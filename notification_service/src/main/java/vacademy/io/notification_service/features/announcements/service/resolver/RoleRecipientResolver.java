@@ -4,16 +4,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import vacademy.io.notification_service.features.announcements.client.AuthServiceClient;
-import vacademy.io.common.auth.entity.User;
 
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
- * Resolves ROLE type recipients with pagination support for scalability
- * Handles large datasets (0.15M+ users) by fetching in batches
+ * Resolves ROLE type recipients to user IDs through auth-service
  */
 @Component
 @RequiredArgsConstructor
@@ -38,17 +34,8 @@ public class RoleRecipientResolver implements RecipientResolver {
                 return new HashSet<>();
             }
             
-            // Get all users by role with pagination
-            Set<String> allUserIds = new HashSet<>();
-            List<User> users = authServiceClient.getUsersByRole(instituteId, roleName);
-            
-            // Note: If auth-service endpoint doesn't support pagination, we'll need to add it
-            // For now, this works but may need pagination if roles have 100K+ users
-            Set<String> userIds = users.stream()
-                    .map(User::getId)
-                    .collect(Collectors.toSet());
-            
-            allUserIds.addAll(userIds);
+            // IDs only: a role can hold 100K+ users
+            Set<String> allUserIds = new HashSet<>(authServiceClient.getUserIdsByRole(instituteId, roleName));
             log.debug("Resolved role {} to {} users", recipientId, allUserIds.size());
             return allUserIds;
             

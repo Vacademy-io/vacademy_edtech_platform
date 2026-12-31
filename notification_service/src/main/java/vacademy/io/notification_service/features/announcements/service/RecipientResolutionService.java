@@ -89,8 +89,20 @@ public class RecipientResolutionService {
                                                             List<AnnouncementRecipient> allRecipients) {
         log.debug("Using centralized recipient resolution for {}", label);
 
+        // USER / ROLE rows without filters are already final user IDs. Sending them to admin-core
+        // only to get them back costs one UNION branch and one bind parameter per user, which
+        // Postgres refuses beyond a few thousand ("all learners" of a large institute).
+        // With top-level exclusion rows the previous route is kept as is.
+        Set<String> directUserIds = new TreeSet<>();
+        boolean keepDirect = allRecipients.stream().noneMatch(AnnouncementRecipient::isExclusion);
+
         // Build centralized request
-        CentralizedRecipientResolutionRequest request = buildCentralizedRequest(instituteId, label, allRecipients);
+        CentralizedRecipientResolutionRequest request =
+                buildCentralizedRequest(instituteId, label, allRecipients, keepDirect ? directUserIds : null);
+        if (request == null) {
+            log.info("Resolved {} without admin-core: {} unique users", label, directUserIds.size());
+            return new ArrayList<>(directUserIds);
+        }
 
         // Call centralized API with pagination to get all users
         List<String> allUserIds = new ArrayList<>();
@@ -112,6 +124,11 @@ public class RecipientResolutionService {
             if (!response.isHasNext() || response.getUserIds() == null || response.getUserIds().size() < pageSize) {
                 break;
             }
+        }
+
+        if (!directUserIds.isEmpty()) {
+            directUserIds.addAll(allUserIds);
+            allUserIds = new ArrayList<>(directUserIds);
         }
 
         log.info("Centralized resolution completed for {}: {} unique users", label, allUserIds.size());
@@ -174,9 +191,14 @@ public class RecipientResolutionService {
      *    hold a JSON array of Exclusions (when the row was saved with per-row exclusions) or
      *    a display name. Try parsing as exclusions; if it's not an exclusion shape, treat it
      *    as a display name and continue without exclusions.
+     *
+     * @param directUserIds when given, collects the users of USER / ROLE rows that have no filters
+     *                      instead of putting them in the request
+     * @return the request, or null when every user was collected in {@code directUserIds}
      */
     private CentralizedRecipientResolutionRequest buildCentralizedRequest(String instituteId, String label,
-                                                                          List<AnnouncementRecipient> allRecipients) {
+                                                                          List<AnnouncementRecipient> allRecipients,
+                                                                          Set<String> directUserIds) {
         CentralizedRecipientResolutionRequest request = new CentralizedRecipientResolutionRequest();
         request.setInstituteId(instituteId);
         request.setPageNumber(0);
@@ -209,6 +231,10 @@ public class RecipientResolutionService {
                 if (resolvedUserIds.isEmpty()) {
                     log.warn("Pre-resolution of {} recipient '{}' yielded no users; skipping",
                             type, actualRecipientId);
+                    continue;
+                }
+                if (directUserIds != null && rowFilters.isEmpty()) {
+                    directUserIds.addAll(resolvedUserIds);
                     continue;
                 }
                 for (String userId : resolvedUserIds) {
@@ -256,6 +282,10 @@ public class RecipientResolutionService {
             }
 
             built.add(rwe);
+        }
+
+        if (built.isEmpty() && directUserIds != null && !directUserIds.isEmpty()) {
+            return null;
         }
 
         // Empty-recipient guard: admin-core requires at least one entry. Sending a

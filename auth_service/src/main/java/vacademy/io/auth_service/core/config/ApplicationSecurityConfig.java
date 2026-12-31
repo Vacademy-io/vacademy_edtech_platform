@@ -82,6 +82,7 @@ public class ApplicationSecurityConfig {
             // User Resolution APIs for notification service - OPEN for internal
             // communication
             "/auth-service/v1/users/by-role",
+            "/auth-service/v1/users/ids-by-role",
             "/auth-service/v1/users/by-ids",
 
             // for whatsapp "thanks ak"
