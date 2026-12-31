@@ -3,6 +3,7 @@ package vacademy.io.admin_core_service.features.fee_management.service;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 import vacademy.io.admin_core_service.features.enroll_invite.entity.EnrollInvite;
 import vacademy.io.admin_core_service.features.fee_management.dto.PayInstallmentsRequestDTO;
 import vacademy.io.admin_core_service.features.fee_management.entity.StudentFeePayment;
@@ -102,12 +103,16 @@ public class LearnerInstallmentPaymentService {
         PaymentInitiationRequestDTO paymentRequest = request.getPaymentInitiationRequest();
         paymentRequest.setAmount(outstanding.doubleValue());
         paymentRequest.setPaymentType(PaymentType.SCHOOL);
-        if (paymentRequest.getCurrency() == null) {
-            paymentRequest.setCurrency(enrollInvite.getCurrency() != null ? enrollInvite.getCurrency() : "INR");
+        // The plan's invite says which institute is paid and in which currency, whatever the request names.
+        if (StringUtils.hasText(enrollInvite.getCurrency())) {
+            paymentRequest.setCurrency(enrollInvite.getCurrency());
+        } else if (paymentRequest.getCurrency() == null) {
+            paymentRequest.setCurrency("INR");
         }
-        if (paymentRequest.getInstituteId() == null) {
-            paymentRequest.setInstituteId(request.getInstituteId() != null
-                    ? request.getInstituteId() : enrollInvite.getInstituteId());
+        if (StringUtils.hasText(enrollInvite.getInstituteId())) {
+            paymentRequest.setInstituteId(enrollInvite.getInstituteId());
+        } else if (paymentRequest.getInstituteId() == null) {
+            paymentRequest.setInstituteId(request.getInstituteId());
         }
         if (paymentRequest.getVendor() == null && enrollInvite.getVendor() != null) {
             paymentRequest.setVendor(enrollInvite.getVendor());

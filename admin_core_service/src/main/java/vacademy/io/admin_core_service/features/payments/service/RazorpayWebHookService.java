@@ -124,6 +124,10 @@ public class RazorpayWebHookService {
     @Autowired(required = false)
     private vacademy.io.admin_core_service.features.commerce.order.payment.CommerceWebhookBranch commerceWebhookBranch;
 
+    /** Not present in tests that build this class by hand; every use is null-safe. */
+    @Autowired(required = false)
+    private PaymentCheckRule paymentCheckRule;
+
     /** Payments made on the QR of a checkout that had closed, which Razorpay refunds itself. */
     @Autowired(required = false)
     private ClosedCheckoutQrRefundService closedCheckoutQrRefundService;
@@ -331,6 +335,13 @@ public class RazorpayWebHookService {
         // Step 8: Update webhook with order details
         webHookService.updateWebHook(webhookId, payload, orderId, eventType);
 
+        // The institute whose secret signed the event is the one the payment belongs to.
+        if (!signedByTheOwner(orderId, instituteId)) {
+            // 200: the same event delivered again would be refused again.
+            updateWebhookStatus(webhookId, WebHookStatus.FAILED, "The payment belongs to another institute");
+            return ResponseEntity.ok("Webhook acknowledged, payment refused.");
+        }
+
         // Step 9: Check payment type and route accordingly
         String paymentType = extractPaymentType(paymentEntity);
 
@@ -356,6 +367,12 @@ public class RazorpayWebHookService {
         return ResponseEntity.ok("Webhook processed successfully");
     }
 
+
+    private boolean signedByTheOwner(String orderId, String instituteId) {
+        return paymentCheckRule == null || paymentCheckRule.passes("webhook",
+                () -> paymentCheckRule.requireSameInstitute("webhook", instituteId,
+                        paymentLogService.owningInstitutesOfOrder(orderId)));
+    }
 
     /** The refund entity of a refund event ({@code payload.refund.entity}), or null. */
     private static JsonNode refundEntityOf(JsonNode webhookData) {

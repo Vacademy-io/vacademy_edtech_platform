@@ -144,6 +144,10 @@ public class PaymentLogService {
     @Autowired(required = false)
     private vacademy.io.admin_core_service.features.commerce.order.payment.CommercePaymentHooks commercePaymentHooks;
 
+    /** Not present in tests that build this class by hand; every use is null-safe. */
+    @Autowired(required = false)
+    private vacademy.io.admin_core_service.features.payments.service.PaymentCheckRule paymentCheckRule;
+
     // Institute default currency for payments recorded without one.
     @Autowired
     private vacademy.io.admin_core_service.features.institute.service.setting.PaymentSettingService paymentSettingService;
@@ -903,6 +907,20 @@ public class PaymentLogService {
         }
     }
 
+    /**
+     * The institutes the logs of an order belong to, for a webhook that is about to be applied: the log with
+     * that id, else those the order-id lookup finds. Empty when there is none yet.
+     */
+    @Transactional
+    public List<String> owningInstitutesOfOrder(String orderId) {
+        if (!StringUtils.hasText(orderId)) {
+            return List.of();
+        }
+        List<PaymentLog> logs = paymentLogRepository.findById(orderId).map(List::of)
+                .orElseGet(() -> findLogsByOrderIdLegacy(orderId));
+        return logs.stream().map(this::resolveOwningInstituteId).filter(StringUtils::hasText).distinct().toList();
+    }
+
     private void applyStatusToOrderLogs(String orderId, String paymentStatus, String instituteId,
             java.util.function.Function<String, List<PaymentLog>> finder) {
         log.info("Attempting to update payment logs by Order ID={}, setting paymentStatus={}", orderId, paymentStatus);
@@ -966,6 +984,12 @@ public class PaymentLogService {
             } catch (Exception e) {
                 log.warn("Error checking for child logs in payment log {}: {}", pLogItem.getId(), e.getMessage());
             }
+        }
+
+        // The institute that confirms a payment is the one its logs belong to, the logs of a cart included.
+        if (paymentCheckRule != null) {
+            paymentCheckRule.check("status", () -> paymentCheckRule.requireSameInstitute("status", instituteId,
+                    allLogsToUpdate.stream().map(this::resolveOwningInstituteId).toList()));
         }
 
         if (allLogsToUpdate.isEmpty()) {

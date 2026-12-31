@@ -20,6 +20,7 @@ import vacademy.io.admin_core_service.features.user_subscription.entity.PaymentP
 import vacademy.io.admin_core_service.features.user_subscription.entity.UserInstitutePaymentGatewayMapping;
 import vacademy.io.admin_core_service.features.user_subscription.entity.UserPlan;
 import vacademy.io.admin_core_service.features.user_subscription.enums.PaymentLogStatusEnum;
+import vacademy.io.admin_core_service.features.user_subscription.enums.PaymentOptionType;
 import vacademy.io.admin_core_service.features.user_subscription.repository.PaymentLogLineItemRepository;
 import vacademy.io.admin_core_service.features.user_subscription.repository.PaymentLogRepository;
 import vacademy.io.admin_core_service.features.user_subscription.service.PaymentLogService;
@@ -39,6 +40,7 @@ import vacademy.io.common.payment.enums.PaymentGateway;
 import vacademy.io.common.payment.enums.PaymentStatusEnum;
 import vacademy.io.common.exceptions.VacademyException;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -75,6 +77,10 @@ public class PaymentService {
 
         @Autowired
         private PaymentLogLineItemRepository paymentLogLineItemRepository;
+
+        /** Not present in tests that build this class by hand; every use is null-safe. */
+        @Autowired(required = false)
+        private PaymentCheckRule paymentCheckRule;
 
         @Autowired
         @org.springframework.context.annotation.Lazy
@@ -462,6 +468,10 @@ public class PaymentService {
                         throw new RuntimeException("User plan does not belong to the specified user");
                 }
 
+                if (paymentCheckRule != null) {
+                        paymentCheckRule.check("plan", () -> requireWhatThePlanSays(request, instituteId, userPlan));
+                }
+
                 // If user is null (Public/Guest flow), use the ID from the Plan itself
                 if (userId == null) {
                         userId = userPlan.getUserId();
@@ -527,6 +537,38 @@ public class PaymentService {
                 updatePaymentLogHelper(paymentLogId, response, request);
 
                 return response;
+        }
+
+        /**
+         * The gateway account is the one of the invite's institute, and the amount is what the enrolment
+         * charged (its first log), else the price of the plan. The first log of an autopay enrolment only
+         * registers the mandate, so there the price counts. A donation has no price.
+         */
+        private void requireWhatThePlanSays(PaymentInitiationRequestDTO request, String instituteId,
+                        UserPlan userPlan) {
+                EnrollInvite invite = userPlan.getEnrollInvite();
+                paymentCheckRule.requireSameInstitute("plan", instituteId,
+                                Collections.singletonList(invite == null ? null : invite.getInstituteId()));
+                if (userPlan.getPaymentOption() != null && PaymentOptionType.DONATION.name()
+                                .equalsIgnoreCase(userPlan.getPaymentOption().getType())) {
+                        return;
+                }
+                List<PaymentLog> logs = paymentLogRepository.findByUserPlanIdOrderByCreatedAtDesc(userPlan.getId());
+                PaymentLog first = logs == null || logs.isEmpty() ? null : logs.get(logs.size() - 1);
+                boolean charged = first != null && first.getPaymentAmount() != null && first.getPaymentAmount() > 0
+                                && !registersMandate(first);
+                PaymentPlan plan = userPlan.getPaymentPlan();
+                Double owed = charged ? first.getPaymentAmount()
+                                : plan == null ? null : Double.valueOf(plan.getActualPrice());
+                String currency = first != null && StringUtils.hasText(first.getCurrency()) ? first.getCurrency()
+                                : plan == null ? null : plan.getCurrency();
+                paymentCheckRule.requireWhatIsOwed("plan", instituteId, request.getAmount(), request.getCurrency(),
+                                owed, currency);
+        }
+
+        private static boolean registersMandate(PaymentLog paymentLog) {
+                return paymentLog.getPaymentSpecificData() != null
+                                && paymentLog.getPaymentSpecificData().contains("\"mandateMaxAmount\"");
         }
 
         /**

@@ -46,6 +46,7 @@ public class SlideController {
     @WithoutAnswerKeys(AnswerKeySurface.AUTHORING)
     @GetMapping("/get-slides/{chapterId}")
     public ResponseEntity<List<SlideDetailProjection>> getSlidesByChapterId(@PathVariable String chapterId, @RequestAttribute("user") CustomUserDetails user) {
+        readRule.require("slide.ofChapter", "not_staff", user, () -> readTests.authorsChapter(user, chapterId));
         return ResponseEntity.ok(slideService.getSlidesByChapterId(chapterId, user));
     }
 

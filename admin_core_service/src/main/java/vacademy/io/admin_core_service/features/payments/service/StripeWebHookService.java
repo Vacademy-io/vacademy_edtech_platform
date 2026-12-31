@@ -38,6 +38,9 @@ public class StripeWebHookService {
     private ObjectMapper objectMapper;
     @Autowired
     private PaymentLogService paymentLogService;
+    /** Not present in tests that build this class by hand; every use is null-safe. */
+    @Autowired(required = false)
+    private PaymentCheckRule paymentCheckRule;
     @Autowired
     private RenewalPaymentService renewalPaymentService;
     @Autowired
@@ -203,6 +206,15 @@ public class StripeWebHookService {
 
         // Update our internal records with the final event type and order ID
         webHookService.updateWebHook(webhookId, payload, orderId, event.getType());
+
+        // The institute whose secret signed the event is the one the payment belongs to.
+        if (paymentCheckRule != null && !paymentCheckRule.passes("webhook",
+                () -> paymentCheckRule.requireSameInstitute("webhook", instituteId,
+                        paymentLogService.owningInstitutesOfOrder(orderId)))) {
+            // 200: the same event delivered again would be refused again.
+            updateWebhookStatus(webhookId, WebHookStatus.FAILED, "The payment belongs to another institute");
+            return ResponseEntity.ok("Webhook acknowledged, payment refused.");
+        }
 
         // Extract payment_type from metadata
         String paymentType = paymentIntent.getMetadata().get("payment_type");
