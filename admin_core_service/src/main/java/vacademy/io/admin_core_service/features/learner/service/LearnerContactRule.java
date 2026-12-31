@@ -6,12 +6,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import vacademy.io.admin_core_service.core.security.RuleMode;
-import vacademy.io.admin_core_service.features.content_scope.dto.LearnerLoginGrantsDTO;
 import vacademy.io.admin_core_service.features.content_scope.service.LearnerLoginGrants;
 import vacademy.io.common.exceptions.VacademyException;
 
 import java.util.Collection;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -54,7 +52,8 @@ public class LearnerContactRule {
                         Map<String, ? extends Collection<String>> staffRoleIds) {
         boolean allowed;
         try {
-            allowed = staffRoleIds.entrySet().stream().anyMatch(e -> allows(e.getKey(), e.getValue()));
+            allowed = staffRoleIds.entrySet().stream()
+                    .anyMatch(e -> grants.allows(e.getKey(), e.getValue(), LearnerLoginGrants.EDIT));
         } catch (RuntimeException e) {
             log.warn("LEARNER_CONTACT_CHECK_FAILED route={} user={} error={}", route, callerId,
                     e.getClass().getSimpleName());
@@ -72,17 +71,5 @@ public class LearnerContactRule {
         if (mode == RuleMode.ENFORCE) {
             throw new VacademyException(HttpStatus.FORBIDDEN, REFUSED);
         }
-    }
-
-    /** A role with a card of its own follows that card, every other one the Teacher card. */
-    private boolean allows(String instituteId, Collection<String> roleIds) {
-        if (roleIds.isEmpty()) {
-            return false;
-        }
-        LearnerLoginGrantsDTO saved = grants.of(instituteId);
-        return roleIds.stream().anyMatch(id -> {
-            List<String> own = saved.roles().get(id);
-            return (own == null ? saved.teacher() : own).contains(LearnerLoginGrants.EDIT);
-        });
     }
 }

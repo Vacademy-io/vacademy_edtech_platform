@@ -73,6 +73,8 @@ class GuardianLinkStaffOnlyTest {
         when(ssigmRepository.findPackageSessionIdsByUserIdAndInstituteId(anyString(), anyString())).thenReturn(List.of());
 
         controller = new ParentLinkController();
+        ReflectionTestUtils.setField(controller, "learnerProfileEditGuard",
+                new LearnerProfileEditGuard(authService));
         ReflectionTestUtils.setField(controller, "parentLinkService", parentLinkService);
         ReflectionTestUtils.setField(controller, "instituteAccessValidator", ValidatorSwitches.off(new InstituteAccessValidator()));
 

@@ -152,6 +152,8 @@ class GuardianCredentialRouteTest {
         ReflectionTestUtils.setField(service, "learnerProfileEditGuard", new LearnerProfileEditGuard(fx.authService));
         ReflectionTestUtils.setField(service, "credentialSendGuard", fx.guard(mode));
         ParentLinkController controller = new ParentLinkController();
+        ReflectionTestUtils.setField(controller, "learnerProfileEditGuard",
+                new LearnerProfileEditGuard(fx.authService));
         ReflectionTestUtils.setField(controller, "parentLinkService", service);
         ReflectionTestUtils.setField(controller, "instituteAccessValidator", fx.validator);
         ReflectionTestUtils.setField(controller, "credentialSendGuard", fx.guard(mode));

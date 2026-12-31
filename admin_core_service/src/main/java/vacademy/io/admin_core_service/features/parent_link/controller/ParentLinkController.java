@@ -5,6 +5,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.admin_core_service.features.admin_activity_logs.annotation.Auditable;
+import vacademy.io.admin_core_service.features.learner.service.LearnerProfileEditGuard;
 import vacademy.io.admin_core_service.features.learner_credentials.service.CredentialSendGuard;
 import vacademy.io.admin_core_service.features.parent_link.dto.BackfillSummaryDTO;
 import vacademy.io.admin_core_service.features.parent_link.dto.CredentialTemplateConfigDTO;
@@ -38,6 +39,10 @@ public class ParentLinkController {
 
     @Autowired
     private CredentialSendGuard credentialSendGuard;
+
+    /** Linking is for an institute's admins, and for a role they allowed it (security.guardian-link.mode). */
+    @Autowired
+    private LearnerProfileEditGuard learnerProfileEditGuard;
 
     /** Reading a learner's guardian link from the dashboard is for institute staff. */
     @Autowired
@@ -75,6 +80,7 @@ public class ParentLinkController {
     public ResponseEntity<ParentLinkActionResponseDTO> link(@RequestAttribute("user") CustomUserDetails userDetails,
             @RequestBody ParentLinkActionRequestDTO request) {
         instituteAccessValidator.requireInstituteStaff(userDetails, request == null ? null : request.getInstituteId());
+        learnerProfileEditGuard.requireCanLinkGuardian("link", userDetails, request.getInstituteId());
         parentLinkService.requireCanLink(userDetails, request);
         return ResponseEntity.ok(parentLinkService.link(request));
     }
@@ -89,6 +95,7 @@ public class ParentLinkController {
             @RequestAttribute("user") CustomUserDetails userDetails,
             @RequestBody NewGuardianLinkRequestDTO request) {
         instituteAccessValidator.requireInstituteStaff(userDetails, request == null ? null : request.getInstituteId());
+        learnerProfileEditGuard.requireCanLinkGuardian("linkNewGuardian", userDetails, request.getInstituteId());
         parentLinkService.requireCanLinkNewGuardian(userDetails, request);
         return ResponseEntity.ok(parentLinkService.linkNewGuardian(request));
     }
@@ -110,6 +117,7 @@ public class ParentLinkController {
     public ResponseEntity<BackfillSummaryDTO> backfill(@RequestAttribute("user") CustomUserDetails userDetails,
             @RequestParam("instituteId") String instituteId) {
         instituteAccessValidator.requireInstituteStaff(userDetails, instituteId);
+        learnerProfileEditGuard.requireCanLinkGuardian("backfill", userDetails, instituteId);
         return ResponseEntity.ok(parentLinkService.backfillGuardians(instituteId));
     }
 
@@ -130,6 +138,7 @@ public class ParentLinkController {
     public ResponseEntity<BackfillSummaryDTO> backfillLeads(@RequestAttribute("user") CustomUserDetails userDetails,
             @RequestParam("instituteId") String instituteId) {
         instituteAccessValidator.requireInstituteStaff(userDetails, instituteId);
+        learnerProfileEditGuard.requireCanLinkGuardian("backfillLeads", userDetails, instituteId);
         return ResponseEntity.ok(parentLinkService.backfillLeadGuardians(instituteId));
     }
 

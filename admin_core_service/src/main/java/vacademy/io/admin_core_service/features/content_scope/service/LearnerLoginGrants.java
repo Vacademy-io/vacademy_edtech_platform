@@ -6,6 +6,7 @@ import vacademy.io.admin_core_service.features.content_scope.dto.LearnerLoginGra
 import vacademy.io.admin_core_service.features.institute.service.setting.InstituteSettingService;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -55,6 +56,21 @@ public class LearnerLoginGrants {
         }
         return new LearnerLoginGrantsDTO(
                 allowedBy(settingService.getSettingByInstituteIdAndKey(instituteId, TEACHER_SETTINGS_KEY)), roles);
+    }
+
+    /**
+     * Whether one of these staff roles was allowed {@code right} in the institute. A role with a card
+     * of its own follows that card, every other one the Teacher card.
+     */
+    public boolean allows(String instituteId, Collection<String> roleIds, String right) {
+        if (roleIds.isEmpty()) {
+            return false;
+        }
+        LearnerLoginGrantsDTO saved = of(instituteId);
+        return roleIds.stream().anyMatch(id -> {
+            List<String> own = saved.roles().get(id);
+            return (own == null ? saved.teacher() : own).contains(right);
+        });
     }
 
     private static List<String> allowedBy(Object card) {

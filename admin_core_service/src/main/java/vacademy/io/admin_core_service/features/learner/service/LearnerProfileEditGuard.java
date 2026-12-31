@@ -64,6 +64,10 @@ public class LearnerProfileEditGuard {
     @Autowired(required = false)
     private LearnerContactRule learnerContactRule;
 
+    /** Who may link a guardian to a learner. Optional for the same reason. */
+    @Autowired(required = false)
+    private GuardianLinkRule guardianLinkRule;
+
     public LearnerProfileEditGuard(AuthService authService) {
         this.authService = authService;
     }
@@ -196,6 +200,21 @@ public class LearnerProfileEditGuard {
         if (!allowed) {
             throw forbidden(refusal);
         }
+    }
+
+    /**
+     * The guardian screens of {@code instituteId}: linking a guardian and a learner is for its admins,
+     * and for a role an admin allowed it ({@link GuardianLinkRule}). The caller is already known to be
+     * staff there.
+     */
+    public void requireCanLinkGuardian(String route, CustomUserDetails caller, String instituteId) {
+        if (guardianLinkRule == null || guardianLinkRule.isOff() || isSuperAdmin(caller)) {
+            return;
+        }
+        guardianLinkRule.requireAllowed(route, caller.getUserId(), instituteId, () -> {
+            Memberships roles = memberships(caller.getUserId());
+            return roles.isAdmin(instituteId) ? null : roles.staffRoleIds.getOrDefault(instituteId, Set.of());
+        });
     }
 
     /** Whether the user holds a role row (not DELETED) in {@code instituteId}. */

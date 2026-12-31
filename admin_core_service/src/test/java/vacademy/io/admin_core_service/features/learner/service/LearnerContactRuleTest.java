@@ -21,6 +21,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -46,6 +47,7 @@ class LearnerContactRuleTest {
                 .thenAnswer(call -> rows.getOrDefault(call.<String>getArgument(0), List.of()));
         when(authService.getUsersFromAuthServiceByUserIds(anyList())).thenReturn(List.of(UserDTO.builder()
                 .id("learner").email(SAME_EMAIL).mobileNumber(SAME_MOBILE).username("asha1").build()));
+        when(grants.allows(anyString(), any(), anyString())).thenCallRealMethod();
         allow(List.of(), Map.of());
         role("learner", A, "STUDENT");
         role("admin", A, "ADMIN");
