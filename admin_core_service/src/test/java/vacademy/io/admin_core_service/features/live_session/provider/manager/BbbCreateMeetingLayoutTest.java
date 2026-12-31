@@ -99,11 +99,21 @@ class BbbCreateMeetingLayoutTest {
     }
 
     @Test
-    @DisplayName("a person teaches, or the AI teacher is switched off for everyone: the layout is as in any meeting")
+    @DisplayName("a person teaches and she helps: her panel and her turns on the main part get the same room")
+    void roomBesideATeacher() throws Exception {
+        assertTrue(createQuery(null, Map.of("ai_class", "TEACHER")).contains("meetingLayout=CUSTOM_LAYOUT"));
+        assertTrue(createQuery(INSTITUTE_PRESENTATION, Map.of("ai_class", "TEACHER")).contains("meetingLayout=CUSTOM_LAYOUT"));
+        assertTrue(createQuery(INSTITUTE_PRESENTATION, Map.of("ai_class", "TEACHER", "default_layout", "SMART_LAYOUT"))
+                .contains("meetingLayout=SMART_LAYOUT"));
+    }
+
+    @Test
+    @DisplayName("no AI teacher, or she is switched off for everyone: the layout is as in any meeting")
     void otherClassesKeepTheirs() throws Exception {
-        assertFalse(createQuery(null, Map.of("ai_class", "TEACHER")).contains("meetingLayout"));
-        assertTrue(createQuery(INSTITUTE_PRESENTATION, Map.of("ai_class", "TEACHER")).contains("meetingLayout=PRESENTATION_FOCUS"));
+        assertFalse(createQuery(null, Map.of("ai_class", "OFF")).contains("meetingLayout"));
+        assertTrue(createQuery(INSTITUTE_PRESENTATION, Map.of("ai_class", "OFF")).contains("meetingLayout=PRESENTATION_FOCUS"));
         assertFalse(createQuery(null, Map.of("ai_class", "AI"), false).contains("meetingLayout"));
+        assertFalse(createQuery(null, Map.of("ai_class", "TEACHER"), false).contains("meetingLayout"));
     }
 
     @Test

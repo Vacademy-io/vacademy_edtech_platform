@@ -31,8 +31,10 @@ final class BbbMeetingLayout {
     }
 
     /**
-     * For a class the AI teacher gives: she is shown in the meeting's main part, and the chat beside her is closed.
-     * A choice that does not suit that, or none (the server's own default does not either), gives way.
+     * For a class with the AI teacher in it. Where she gives it she is shown in the meeting's main part, and the chat
+     * beside her is closed. Where a person teaches she is in a panel beside the class, and has the main part while they
+     * call her: in VIDEO_FOCUS that panel loses its lower half to the box with the main part, and a question's last
+     * choices with it. A choice that does not suit that, or none (the server's own default does not either), gives way.
      */
     static String forAiTeacher(Optional<String> resolved) {
         return resolved.filter(ROOM_FOR_HER::contains).orElse("CUSTOM_LAYOUT");

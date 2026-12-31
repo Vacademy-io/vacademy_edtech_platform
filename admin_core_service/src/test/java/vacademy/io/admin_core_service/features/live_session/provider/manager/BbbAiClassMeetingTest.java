@@ -83,12 +83,17 @@ class BbbAiClassMeetingTest {
     }
 
     @Test
-    @DisplayName("a person teaches: one more plugin and nothing else changes")
+    @DisplayName("a person teaches: one more plugin, a layout with room for her panel, and nothing else changes")
     void teacherLeads() throws Exception {
         Map<String, String> without = createParams(true, Map.of());
         Map<String, String> with = createParams(true, Map.of("ai_class", "TEACHER"));
         assertEquals(List.of(AI), manifests(with));
         assertEquals("false", with.get("lockSettingsHideUserList"));
+        assertTrue(!without.containsKey("meetingLayout"));
+        assertEquals("CUSTOM_LAYOUT", with.remove("meetingLayout"));
+        // A choice that leaves her panel half its height gives way, one that suits is kept.
+        assertEquals("CUSTOM_LAYOUT", createParams(true, Map.of("ai_class", "TEACHER", "default_layout", "VIDEO_FOCUS")).get("meetingLayout"));
+        assertEquals("SMART_LAYOUT", createParams(true, Map.of("ai_class", "TEACHER", "default_layout", "SMART_LAYOUT")).get("meetingLayout"));
         with.remove("pluginManifests");
         assertEquals(without, with);
         assertTrue(!without.containsKey("pluginManifests"));

@@ -382,7 +382,9 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
         }
         params.put("welcome", "");
         Optional<String> layout = BbbMeetingLayout.resolve(bbbCfg.get("default_layout"), instituteSettingJson, objectMapper);
-        if (aiTeaches) {
+        // Also where a person teaches and she helps: her panel beside the class needs its full height, and she has
+        // the main part whenever they call her.
+        if (aiClass) {
             layout = Optional.of(BbbMeetingLayout.forAiTeacher(layout));
         }
         layout.ifPresent(chosen -> params.put("meetingLayout", chosen));
