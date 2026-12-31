@@ -144,7 +144,7 @@ public class PlivoCallbackController {
         if (menu != null && menu.getRootNodeId() != null) {
             IvrNode root = ivrMenuService.getNode(menu.getRootNodeId()).orElse(null);
             if (root != null) {
-                return xml(ivrRenderer.render(root, corr, instituteId, record, token));
+                return xml(ivrRenderer.render(root, corr, instituteId, from, record, token));
             }
         }
         // No IVR authored — route straight to a counsellor / voicemail leg. Pass the
@@ -203,7 +203,7 @@ public class PlivoCallbackController {
 
         // Invalid / no match → replay the current menu so the caller can retry.
         IvrNode toRender = next != null ? next : current;
-        return xml(ivrRenderer.render(toRender, corr, row.getInstituteId(), record,
+        return xml(ivrRenderer.render(toRender, corr, row.getInstituteId(), row.getFromNumber(), record,
                 resolved.getWebhookToken()));
     }
 
@@ -420,7 +420,7 @@ public class PlivoCallbackController {
         boolean record = Boolean.TRUE.equals(resolved.getConfig().getRecordCalls());
         log.info("plivo dial-next: corr={} dialStatus={} hop={} → fallback node {}",
                 corr, dialStatus, hop, fallback.getId());
-        return xml(ivrRenderer.render(fallback, corr, row.getInstituteId(), record,
+        return xml(ivrRenderer.render(fallback, corr, row.getInstituteId(), row.getFromNumber(), record,
                 resolved.getWebhookToken(), hop + 1));
     }
 
