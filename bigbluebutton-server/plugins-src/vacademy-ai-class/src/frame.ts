@@ -166,6 +166,14 @@ export class ClassFrame {
     this.iframe?.focus();
   }
 
+  /** How much room the place has that BBB gave the page there, as it stands. Null = none: BBB did not draw it, or folded it away. */
+  room(where: Where): { width: number; height: number } | null {
+    const { element, where: its } = this.places[this.places.length - 1] ?? {};
+    if (!element || its !== where || !element.isConnected) return null;
+    const { width, height } = element.getBoundingClientRect();
+    return width < 1 || height < 1 ? null : { width, height };
+  }
+
   private readonly lay = (): void => {
     if (!this.iframe) return;
     const { style } = this.iframe;

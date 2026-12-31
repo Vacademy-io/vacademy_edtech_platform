@@ -98,17 +98,62 @@ export interface Story {
    * away again when what it came for is done.
    */
   lent: boolean;
+  /** Beside a person's class: they have called her, and she is at it (over the main part, or kept at the side by what else is there). */
+  called: boolean;
+  /** Its panel at the side was in view as she was called: it is again when she is done and comes back from the main part. */
+  back: boolean;
 }
 
-export const NOTHING_YET: Story = { where: null, begun: [], shown: [], lent: false };
+export const NOTHING_YET: Story = { where: null, begun: [], shown: [], lent: false, called: false, back: false };
+
+/** One of what BBB has on its main part, the lowest first (the plugin SDK's `CURRENT_ELEMENT`). */
+interface Layer {
+  currentElement?: unknown;
+  genericContentId?: unknown;
+}
+
+/** What BBB puts on its main part beside the whiteboard, as the SDK names it. A camera shared like a screen is a SCREEN_SHARE there. */
+const OTHERS = new Set<unknown>(["SCREEN_SHARE", "EXTERNAL_VIDEO", "PINNED_SHARED_NOTES", "GENERIC_CONTENT"]);
+
+/**
+ * Whether anything but the whiteboard and she herself (`own`: her id there) is on the meeting's main part: a shared
+ * screen, a video, pinned notes, another plugin's page. Whichever of them and her came last would lie over the other.
+ */
+export const taken = (pile: unknown, own: string): boolean =>
+  Array.isArray(pile) &&
+  pile.some((layer: Layer | null) => typeof layer === "object" && layer !== null && OTHERS.has(layer.currentElement) && layer.genericContentId !== own);
+
+/**
+ * She has left the main part, and BBB still has her on top of it: it draws nothing there then, no whiteboard either. (A
+ * plugin that leaves is only dropped when it is marked open: she may have been minimised, and then covered by a shared screen.)
+ */
+export const leftOnTop = (pile: unknown, own: string): boolean => {
+  if (!Array.isArray(pile) || pile.length === 0) return false;
+  const top: Layer | null = pile[pile.length - 1];
+  return typeof top === "object" && top !== null && top.genericContentId === own;
+};
+
+/** Narrower than this and than half the window, or lower than `LOW`, BBB's main part is no stage for her. */
+const NARROW = 480;
+const LOW = 120;
+
+/**
+ * Whether BBB's main part is a stage for her, by the place it gave the page there (null = none). In its 'Focus on video'
+ * layout that part is a box under the open side panel, as wide as that panel, and has no width at all without one: she
+ * is better off at the side then, as she is wherever else BBB does not draw her.
+ */
+export const roomy = (place: { width: number; height: number } | null, windowWidth: number): boolean =>
+  place !== null && place.height >= LOW && (place.width >= NARROW || place.width * 2 >= windowWidth);
 
 /**
  * What one piece of news changes. BBB draws no whiteboard under the main part's plugin content, so she only has that
  * part while she gives the class (`aside`: a person has it), and beside a person's class while they have called her
  * (`staged`). There a shared screen would lie over her, so while one is shared she stays at the side, where the page is
- * brought into view for her. Wherever it is, the page is brought into view when the
- * class begins (once, and not over a phone's whole screen) and for each thing that needs this person: once for each,
- * so that closing it is respected.
+ * brought into view for her (`shared`: so is anything else that has the main part, see `taken`, and a main part without
+ * room for her, see `roomy`). Wherever it is, the
+ * page is brought into view when the class begins (once, and not over a phone's whole screen) and for each thing that
+ * needs this person: once for each, so that closing it is respected. And a panel that was in view as she was called is
+ * in view again when she is done: a learner's way to ask is left as they had it.
  */
 export function follow(
   story: Story,
@@ -116,7 +161,7 @@ export function follow(
   about: { mode: Mode; visible: boolean; phone: boolean; shared?: boolean }
 ): { story: Story; open: boolean; close: boolean } {
   if (news.stage === "loading") return { story, open: false, close: false }; // whatever is there stays there
-  if (news.stage === "off") return { story: { ...story, where: null, shown: [], lent: false }, open: false, close: false };
+  if (news.stage === "off") return { story: { ...story, where: null, shown: [], lent: false, called: false, back: false }, open: false, close: false };
   const hers = about.mode === "ai" || (news.staged && !about.shared);
   const where: Where = hers && !news.aside ? "main" : "side";
   const moves = where !== story.where;
@@ -126,7 +171,12 @@ export function follow(
   // She is still at it and a shared screen took the main part from her: the page stays in view, now at the side. (Whoever
   // runs the class has the way to stop her on it.)
   const pushed = story.where === "main" && where === "side" && news.staged;
-  const open = pushed || ((moves || !about.visible) && (needed || (first && !(where === "side" && about.phone))));
+  // Beside a person's class: how they had her panel as she was called, for when she is done. (Not over a phone's whole
+  // screen: there the whiteboard comes back. And her own class is as it was: there the page comes to the side for a person.)
+  const called = about.mode === "teacher" && news.staged;
+  const back = called && (story.called ? story.back : story.where === "side" && about.visible);
+  const returns = story.called && !called && story.where === "main" && where === "side" && story.back && !about.phone;
+  const open = pushed || returns || ((moves || !about.visible) && (needed || (first && !(where === "side" && about.phone))));
   const lent = where === "side" && about.phone && (open || (story.lent && !moves));
   const close = lent && !open && news.done;
   return {
@@ -135,6 +185,8 @@ export function follow(
       begun: first ? [...story.begun, where] : story.begun,
       shown: needed ? [...shown, news.wanted as string] : shown,
       lent: lent && !close,
+      called,
+      back,
     },
     open,
     close,

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { badge, closes, fit, folds, follow, lowers, newsFrom, NOTHING_YET, passFrom, silence, theirs, wording, type Mode, type News, type Story } from "./plan.ts";
+import { badge, closes, fit, folds, follow, leftOnTop, lowers, newsFrom, NOTHING_YET, passFrom, roomy, silence, taken, theirs, wording, type Mode, type News, type Story } from "./plan.ts";
 
 const rows = (over: Record<string, string> = {}) =>
   Object.entries({
@@ -272,13 +272,110 @@ test("a shared screen would lie over her: while one is shared she stays at the s
   teacher.shared = true;
   assert.deepEqual(teacher.hear({ staged: true }), ["side", true]);
   // Not when she was done at the same moment: then it is at the side as they had it.
-  const closed = meetingAt("main");
+  const closed = meeting("teacher");
+  closed.hear({ aside: true });
+  closed.leave();
+  closed.hear({ staged: true, wanted: "teacher" });
   closed.shared = true;
   assert.deepEqual(closed.hear({ aside: true }), ["side", false]);
   // Her own class is not asked: a shared screen goes over her there, and she is back when it ends.
   const hers = meeting("ai");
   hers.shared = true;
   assert.deepEqual(hers.hear(), ["main", true]);
+});
+
+test("a panel that was open as she was called is open again when she is done, and one that was shut stays shut", () => {
+  // A learner on a laptop: the way to ask opened as the class began, and they left it open.
+  const laptop = meeting("teacher");
+  assert.deepEqual(laptop.hear({ aside: true }), ["side", true]);
+  assert.deepEqual(laptop.hear({ staged: true, wanted: "teacher" }), ["main", true]);
+  assert.deepEqual(laptop.hear({ aside: true }), ["side", true]);
+  assert.equal(laptop.visible, true);
+  // Each time anew: shut before the next call, it stays shut after it.
+  laptop.leave();
+  laptop.hear({ staged: true, wanted: "teacher" });
+  assert.deepEqual(laptop.hear({ aside: true }), ["side", false]);
+  // A screen shared in the middle of a call does not make it theirs: it was opened for her then, and they had it shut.
+  laptop.hear({ staged: true, wanted: "teacher" });
+  laptop.shared = true;
+  assert.deepEqual(laptop.hear({ staged: true, wanted: "teacher" }), ["side", true]);
+  laptop.shared = false;
+  assert.deepEqual(laptop.hear({ staged: true, wanted: "teacher" }), ["main", true]);
+  assert.deepEqual(laptop.hear({ aside: true }), ["side", false]);
+  // And one that was open is open again after such a call too.
+  const open = meeting("teacher");
+  open.hear({ aside: true });
+  open.hear({ staged: true, wanted: "teacher" });
+  open.shared = true;
+  open.hear({ staged: true, wanted: "teacher" });
+  open.shared = false;
+  open.hear({ staged: true, wanted: "teacher" });
+  assert.deepEqual(open.hear({ aside: true }), ["side", true]);
+  // Called and done under a shared screen she never left the side: nothing is opened anew, nothing is shut.
+  const beside = meeting("teacher");
+  beside.hear({ aside: true });
+  beside.leave();
+  beside.shared = true;
+  assert.deepEqual(beside.hear({ staged: true, wanted: "teacher" }), ["side", true]);
+  assert.deepEqual(beside.hear({ aside: true }), ["side", false]);
+  assert.equal(beside.visible, true);
+  // Over a phone's whole screen it does not come back by itself: there the whiteboard does.
+  const phone = meeting("teacher", true);
+  assert.deepEqual(phone.hear({ aside: true }), ["side", false]);
+  phone.visible = true; // they opened it themselves
+  assert.equal(phone.hear({ staged: true, wanted: "teacher" })[0], "main");
+  assert.deepEqual(phone.hear({ aside: true }), ["side", false]);
+  assert.equal(phone.lent(), false);
+  // Her own class is as it was: the page comes to the side for a person there, opened once and for what needs them.
+  const hers = meeting("ai");
+  hers.hear();
+  assert.deepEqual(hers.hear({ aside: true }), ["side", true]);
+  assert.deepEqual(hers.hear(), ["main", false]);
+  assert.deepEqual(hers.hear({ aside: true }), ["side", false]);
+});
+
+test("anything but the whiteboard and she herself has the meeting's main part taken", () => {
+  const own = "vacademy-ai-class";
+  const layer = (currentElement: string, genericContentId?: string) => ({ isOpen: true, currentElement, genericContentId });
+  assert.equal(taken([layer("WHITEBOARD")], own), false);
+  assert.equal(taken([layer("WHITEBOARD"), layer("GENERIC_CONTENT", own)], own), false);
+  for (const other of ["SCREEN_SHARE", "EXTERNAL_VIDEO", "PINNED_SHARED_NOTES"]) {
+    assert.equal(taken([layer("WHITEBOARD"), layer(other)], own), true);
+    // Under her as much as over her: whichever came last lies over the other.
+    assert.equal(taken([layer("WHITEBOARD"), layer(other), layer("GENERIC_CONTENT", own)], own), true);
+    assert.equal(taken([layer("WHITEBOARD"), layer("GENERIC_CONTENT", own), layer(other)], own), true);
+  }
+  assert.equal(taken([layer("WHITEBOARD"), layer("GENERIC_CONTENT", "another-plugin")], own), true);
+  // What it cannot read is nothing: she is not kept from the main part by it.
+  for (const odd of [undefined, null, {}, "SCREEN_SHARE", [], [null], [undefined], ["SCREEN_SHARE"], [{}], [{ currentElement: "SOMETHING_NEW" }]]) {
+    assert.equal(taken(odd, own), false);
+  }
+});
+
+test("what BBB kept of her on top of its main part after she left is found, and nothing else is taken for it", () => {
+  const own = "vacademy-ai-class";
+  const layer = (currentElement: string, genericContentId?: string) => ({ isOpen: false, currentElement, genericContentId });
+  assert.equal(leftOnTop([layer("WHITEBOARD"), layer("GENERIC_CONTENT", own)], own), true);
+  // Under a shared screen she is in nobody's way yet: it is seen when the screen has gone.
+  assert.equal(leftOnTop([layer("WHITEBOARD"), layer("GENERIC_CONTENT", own), layer("SCREEN_SHARE")], own), false);
+  assert.equal(leftOnTop([layer("WHITEBOARD")], own), false);
+  assert.equal(leftOnTop([layer("WHITEBOARD"), layer("GENERIC_CONTENT", "another-plugin")], own), false);
+  for (const odd of [undefined, null, {}, [], [null], ["x"]]) assert.equal(leftOnTop(odd, own), false);
+});
+
+test("the meeting's main part is a stage for her only where it has room", () => {
+  // A laptop with BBB's usual layouts: most of the window.
+  assert.equal(roomy({ width: 853, height: 520 }, 1366), true);
+  // A phone held upright has all of its width; held sideways little height, and enough for her board.
+  assert.equal(roomy({ width: 360, height: 300 }, 360), true);
+  assert.equal(roomy({ width: 500, height: 240 }, 740), true);
+  // 'Focus on video': a box under the open side panel, as wide as that, or nothing at all.
+  assert.equal(roomy({ width: 290, height: 200 }, 1366), false);
+  assert.equal(roomy(null, 1366), false);
+  // Half of a small window will do; less will not, and a sliver is no stage however wide.
+  assert.equal(roomy({ width: 400, height: 400 }, 800), true);
+  assert.equal(roomy({ width: 399, height: 400 }, 800), false);
+  assert.equal(roomy({ width: 900, height: 80 }, 1366), false);
 });
 
 test("a count is short", () => {

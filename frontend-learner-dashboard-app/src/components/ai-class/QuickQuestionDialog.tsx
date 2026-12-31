@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus } from "@phosphor-icons/react";
 import { useFieldArray, useForm } from "react-hook-form";
@@ -15,16 +15,9 @@ import type { QuestionNow } from "@/lib/ai-class/protocol";
 
 import { PanelButton } from "./PanelButton";
 import {
-  FIRST_OPTIONS, MOST_OPTIONS, NO_RIGHT, OPTION_CHARS, PROMPT_CHARS, questionFrom, SECONDS_CHOICES, USUAL_SECONDS,
+  EMPTY_FORM, MOST_OPTIONS, NO_RIGHT, OPTION_CHARS, PROMPT_CHARS, questionFrom, SECONDS_CHOICES, type QuestionForm,
 } from "./quick-question";
 import { useNumbers } from "./use-numbers";
-
-interface QuestionForm {
-  prompt: string;
-  options: { text: string }[];
-  right: string;
-  seconds: string;
-}
 
 const draftOf = (form: QuestionForm) => ({
   prompt: form.prompt,
@@ -33,23 +26,21 @@ const draftOf = (form: QuestionForm) => ({
   seconds: Number(form.seconds),
 });
 
-const EMPTY: QuestionForm = {
-  prompt: "",
-  options: Array.from({ length: FIRST_OPTIONS }, () => ({ text: "" })),
-  right: NO_RIGHT,
-  seconds: String(USUAL_SECONDS),
-};
-
 const letter = (place: number): string => String.fromCharCode(65 + place);
 
 interface QuickQuestionDialogProps {
   open: boolean;
   onClose(): void;
   onAsk(question: QuestionNow): void;
+  /**
+   * What stands in the form while it is open, for a panel that comes and goes with its screen: the form begins with it,
+   * and writes it down as it changes.
+   */
+  kept?: { current: QuestionForm | null };
 }
 
 /** An assistant types a question for the whole class: with choices, or without for a short typed answer. */
-export const QuickQuestionDialog: React.FC<QuickQuestionDialogProps> = ({ open, onClose, onAsk }) => {
+export const QuickQuestionDialog: React.FC<QuickQuestionDialogProps> = ({ open, onClose, onAsk, kept }) => {
   const { t } = useTranslation("aiClass");
   const { number } = useNumbers();
   const schema = useMemo(
@@ -72,11 +63,22 @@ export const QuickQuestionDialog: React.FC<QuickQuestionDialogProps> = ({ open, 
         }),
     [t],
   );
-  const form = useForm<QuestionForm>({ resolver: zodResolver(schema), defaultValues: EMPTY });
+  const form = useForm<QuestionForm>({ resolver: zodResolver(schema), defaultValues: kept?.current ?? EMPTY_FORM });
   const { fields, append } = useFieldArray({ control: form.control, name: "options" });
 
+  const { watch, getValues } = form;
+  useEffect(() => {
+    if (!kept || !open) return;
+    const changes = watch(() => {
+      const { options, ...rest } = getValues();
+      kept.current = { ...rest, options: options.map(({ text }) => ({ text })) };
+    });
+    return () => changes.unsubscribe();
+  }, [kept, open, watch, getValues]);
+
   const close = () => {
-    form.reset(EMPTY);
+    form.reset(EMPTY_FORM);
+    if (kept) kept.current = null;
     onClose();
   };
   const send = (values: QuestionForm) => {

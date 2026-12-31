@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { tidied, type ClassState } from "@/lib/ai-class/class-state";
 import { inView, type AiClassController, type ClassAssist } from "@/lib/ai-class/controller";
 import type { DeskDoubt, DeskTaken, WrittenAnswer } from "@/lib/ai-class/protocol";
+
+import type { QuestionForm } from "./quick-question";
 
 /** No sign of a reply for this many seconds in which the class could hear this device: whoever wrote it gets it back. */
 const SENT_WAIT_S = 8;
@@ -81,6 +83,11 @@ export interface DeskWork {
   /** The lists that were opened or folded, by name. */
   lists: Record<string, boolean>;
   setList(name: string, open: boolean): void;
+  /** A question for the whole class is being typed: its form is open. */
+  asking: boolean;
+  ask(open: boolean): void;
+  /** What stands in that form (see `QuickQuestionDialog`); null once it is sent or given up. */
+  asked: { current: QuestionForm | null };
 }
 
 /** Sent, and there is no sign yet of what came of it. */
@@ -206,6 +213,12 @@ export function useDeskWork(controller: AiClassController): DeskWork {
   const [opened, setOpened] = useState<string[]>([]);
   const [lists, setLists] = useState<Record<string, boolean>>({});
   const [told, setTold] = useState<Note>(null);
+  const [asking, setAsking] = useState(false);
+  const asked = useRef<QuestionForm | null>(null);
+  const ask = useCallback((on: boolean) => {
+    if (!on) asked.current = null;
+    setAsking(on);
+  }, []);
   const write = useCallback((what: Writing) => setWriting((all) => ({ ...all, [what.row.id]: what })), []);
   const drop = useCallback((id: string) => setWriting((all) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== id))), []);
   const saw = useCallback(
@@ -259,8 +272,8 @@ export function useDeskWork(controller: AiClassController): DeskWork {
   const said = beside ? controlNote : told;
   const shown = inView(controller);
   return useMemo(
-    () => ({ writing, write, send, drop, saw, inView: shown, told: said, opened, open, lists, setList }),
-    [writing, write, send, drop, saw, shown, said, opened, open, lists, setList],
+    () => ({ writing, write, send, drop, saw, inView: shown, told: said, opened, open, lists, setList, asking, ask, asked }),
+    [writing, write, send, drop, saw, shown, said, opened, open, lists, setList, asking, ask],
   );
 }
 

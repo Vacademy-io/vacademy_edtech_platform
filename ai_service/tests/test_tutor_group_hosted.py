@@ -114,6 +114,75 @@ async def test_given_the_rest_of_the_lesson_in_a_meeting_she_hands_the_class_bac
     assert summary["reason"] == "ended_by_leader" and summary["completed"] is True
 
 
+def _noting(e, room, name, at):
+    """Keeps when a step of the engine was done, by the room's clock."""
+    real = getattr(e, name)
+
+    async def noted(*args, **kwargs):
+        out = await real(*args, **kwargs)
+        at.setdefault(name, room.ms)
+        return out
+    setattr(e, name, noted)
+
+
+@pytest.mark.asyncio
+async def test_a_server_that_dies_right_after_she_gave_the_class_back_leaves_it_with_the_teacher():
+    room, kept, e = _class(hosted=True, led=True, start_wait_seconds=600, leader_gone_seconds=0)
+    await _join(e, 2)
+    await e.on_join("s-run", "Asha Rao", staff=True)
+    room.on_broadcast = _everyone_answers(room, e, pick=lambda event: {"choice": 1})
+    at = {}
+    _noting(e, room, "_back_to_person", at)
+    room.at(5_000, _do(e, "call", what="rest"))
+    room.at(6 * 60_000, _do(e, "end"))
+    await _run(e, room)
+    # Stored with the next beat, not a quarter of a minute later: until then a server that carries the class on would
+    # take it for hers, speak over the teacher and ask for the meeting's main part again.
+    saved = next(c for c in kept.checkpoints if c["saved_ms"] >= at["_back_to_person"])
+    assert saved["led"] is True and saved["saved_ms"] - at["_back_to_person"] <= 1_000 * eng.PULSE_SECONDS + 500
+    again = eng.ClassEngine(e.plan, e.cfg, CuttableRoom(), brain=FakeBrain(), store=FakeStore(), resume=saved)
+    assert again._led is True and again._more_to_teach() is False
+
+
+@pytest.mark.asyncio
+async def test_a_server_that_dies_right_after_the_teacher_took_the_class_back_does_not_teach_on():
+    room, kept, e = _class(hosted=True, led=True, start_wait_seconds=600, leader_gone_seconds=0)
+    await _join(e, 2)
+    await e.on_join("s-run", "Asha Rao", staff=True)
+    room.on_broadcast = _everyone_answers(room, e, pick=lambda event: {"choice": 1})
+    at = {}
+    _noting(e, room, "_take_lead", at)
+    room.at(5_000, _do(e, "call", what="rest"))
+    room.at(21_000, _do(e, "lead"))                              # in the middle of what she gives
+    room.at(2 * 60_000, _do(e, "end"))
+    await _run(e, room)
+    assert e._more_to_teach() is True                            # she was not at the lesson's end
+    saved = next(c for c in kept.checkpoints if c["saved_ms"] >= at["_take_lead"])
+    assert saved["led"] is True and saved["saved_ms"] - at["_take_lead"] <= 1_000 * eng.PULSE_SECONDS + 500
+    assert eng.ClassEngine(e.plan, e.cfg, CuttableRoom(), brain=FakeBrain(), store=FakeStore(), resume=saved)._led is True
+
+
+@pytest.mark.asyncio
+async def test_calling_her_again_after_the_whole_lesson_was_given_leaves_it_given():
+    room, _store, e = _class(hosted=True, led=True, start_wait_seconds=600, leader_gone_seconds=0)
+    await _join(e, 2)
+    await e.on_join("s-run", "Asha Rao", staff=True)
+    room.on_broadcast = _everyone_answers(room, e, pick=lambda event: {"choice": 1})
+    total, seen = e.plan.total_concepts, []
+
+    async def look():
+        seen.append((e.done, e.progress()["percent"]))
+    # The teacher gave the first step themselves and has her give the rest from the second one.
+    room.at(5_000, _do(e, "call", what="rest", topic=0, step=1))
+    room.at(4 * 60_000, look)
+    room.at(4 * 60_000 + 5_000, _do(e, "call", what="step", topic=0, step=1))    # one step once more
+    room.at(5 * 60_000, look)
+    room.at(6 * 60_000, _do(e, "end"))
+    summary = await _run(e, room)
+    assert seen == [(total, 100), (total, 100)]                  # what a person taught before her still counts
+    assert summary["completed"] is True and summary["progress"]["percent"] == 100
+
+
 @pytest.mark.asyncio
 async def test_on_her_own_screen_the_rest_of_the_lesson_still_ends_the_class():
     room, _store, e = _class(led=True, leader_gone_seconds=0)

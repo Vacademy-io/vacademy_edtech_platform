@@ -24,6 +24,21 @@ export interface QuestionDraft {
   seconds: number;
 }
 
+/** The form as it is typed: every choice in a field of its own, and the seconds as the list gives them. */
+export interface QuestionForm {
+  prompt: string;
+  options: { text: string }[];
+  right: string;
+  seconds: string;
+}
+
+export const EMPTY_FORM: QuestionForm = {
+  prompt: "",
+  options: Array.from({ length: FIRST_OPTIONS }, () => ({ text: "" })),
+  right: NO_RIGHT,
+  seconds: String(USUAL_SECONDS),
+};
+
 /** prompt = nothing is asked; one_option = a single choice is no choice; right_empty = the choice marked right is empty. */
 export type DraftProblem = "prompt" | "one_option" | "right_empty";
 

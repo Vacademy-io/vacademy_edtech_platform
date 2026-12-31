@@ -27,6 +27,7 @@ import { ReplayScreen } from "./ReplayScreen";
 import { Scores } from "./Scores";
 import { Strip } from "./Strip";
 import { TeacherTile } from "./TeacherTile";
+import { TypedAnswersContext } from "./typed-answers";
 import { useFlat } from "./use-flat";
 import { useInHand, type InHand } from "./use-in-hand";
 import type { OwnCamera } from "./use-own-camera";
@@ -50,6 +51,12 @@ const SENT_AWAY = new Set(["ended_by_staff", "ended_by_leader"]);
 const PHONE_BACK_AFTER_S = 12;
 /** What staff are only told: nothing waits for them here, and they go when they like. */
 const ONLY_TOLD = new Set(["class", "report", "notice"]);
+/**
+ * Beside a person's class: for this long her page keeps the meeting's main part while it does not know how the class
+ * stands. Long enough for a class that goes to another server in good order, or is being ended; after it the whiteboard
+ * is the person's again.
+ */
+const UNSURE_MS = 10_000;
 
 interface PlainProps {
   icon: Icon;
@@ -118,27 +125,35 @@ export interface MeetPlace {
   staged: boolean;
   /** She has had it in such a class: whoever teaches gets their panel back each time she is done. */
   stood: boolean;
+  /**
+   * Beside a class a person teaches: for longer than a moment it has not been known how the class stands (her server is
+   * away, or this page's line to it). The whiteboard is theirs again until it is.
+   */
+  away: boolean;
 }
 
 /**
  * What needs this person now. Whoever leads put the question themselves, and called the AI teacher themselves; in a
  * class she was to give, they need this page to give it back to her, and to read how it went.
  */
-function wantedNow({ stage, state, details, connection }: AiClassController, { been, stood, staged }: MeetPlace, staff: boolean): string | null {
+function wantedNow({ stage, state, details, connection }: AiClassController, { been, stood, staged, away }: MeetPlace, staff: boolean): string | null {
   const hers = details?.led !== true;
   if (stage === "over") return staff && hers && been ? "report" : null;
   if (stage === "refused") return "notice";
   if (stage !== "in") return null;
-  // She gives the class, and they are cut off from her.
-  if (connection === "lost") return hers && !personHas(state) ? "line" : null;
+  // Beside a person's class she speaks to everyone only while nobody has taken the word from her.
+  const speaks = atWork({ state, details }) && (hers || state.speaker === null);
+  // They are cut off from her while she gives the class, or while she speaks to it: they are told, where they can try again.
+  if (connection === "lost") return (hers ? !personHas(state) : speaks) ? "line" : null;
   // Their own class: the panel that was taken from the side for her comes back as soon as she has the middle no longer
-  // (she is done, or they took the word from her), not before she ever had it.
-  if (state.staff) return state.assistant && personHas(state) && (hers || (stood && !staged)) ? "class" : null;
+  // (she is done, they took the word from her, or she is away), not before she ever had it.
+  if (state.staff) return state.assistant && (personHas(state) || away) && (hers || (stood && !staged)) ? "class" : null;
   const moment = stageMoment(state);
   // Once its time is up nothing is asked of them: how it went can wait until she has the class again.
   if (moment === "question" && !state.question?.closed) return `question ${state.question?.round.round_id ?? ""}`;
   if (moment === "my_turn") return "turn";
-  return atWork({ state, details }) ? "teacher" : null;
+  // (While she is away there is nothing of hers to look at: the class is the person's.)
+  return speaks && !away ? "teacher" : null;
 }
 
 type Standing = Omit<MeetingNews, "done">;
@@ -422,8 +437,9 @@ function useSteadyRefusal(now: AiClassController): AiClassController {
  * nobody has taken the word from her): what she writes is seen by all then, as large as the teacher's own whiteboard.
  */
 function useMeetPlace(controller: AiClassController): MeetPlace & { goAside(): void } {
-  const { stage, state, details, connection } = controller;
+  const { stage, state, details, connection, meeting } = controller;
   const [on, setOn] = useState({ stage: false, been: false, placed: false, stood: false });
+  const [away, setAway] = useState(false);
   const beside = details?.led === true;
   const inside = stage === "in" && state.snapshotSeen;
   // Cut off for good it does not know who has the class: it is not in anybody's way then.
@@ -433,14 +449,28 @@ function useMeetPlace(controller: AiClassController): MeetPlace & { goAside(): v
   const told = inside && connection === "connected" && !state.snapshotNeeded;
   const known = told && !state.oneMoment && !state.ending && state.phase !== "ended";
   const hers = beside ? atWork(controller) && state.speaker === null : !personHas(state);
-  // (Beside a person's class nothing of hers stays over their whiteboard once the class is not known to be going on.)
-  const onStage = known ? hers : on.stage && !lost && !(beside ? stage !== "in" : stage === "over" && isStaff(controller));
+  // Beside a person's class nothing of hers stays over their whiteboard once the class is not known to be going on: not
+  // when it is over, and not for longer than a moment while her server is away or this page has no line to it. (Nothing
+  // on the page could be pressed to get the whiteboard back: all of it goes to her server.)
+  const unsure = beside && stage === "in" && !known;
+  useEffect(() => {
+    if (!unsure) {
+      setAway(false);
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setAway(true), UNSURE_MS);
+    return () => window.clearTimeout(timer);
+  }, [unsure]);
+  const gone = unsure && away;
+  const onStage = known ? hers : on.stage && !lost && !(beside ? stage !== "in" || gone : stage === "over" && isStaff(controller));
   const been = on.been || known;
   const placed = stage !== "waiting" && (on.placed || inside || lost || stage === "over" || stage === "refused");
-  const stood = on.stood || (beside && onStage);
+  // (Had, as the meeting says: one that keeps her at the side, for a shared screen or because it cannot move her, has
+  // taken no panel from anybody.)
+  const stood = on.stood || (beside && onStage && meeting?.main === true);
   if (onStage !== on.stage || been !== on.been || placed !== on.placed || stood !== on.stood) setOn({ stage: onStage, been, placed, stood });
   const goAside = useCallback(() => setOn((now) => ({ ...now, stage: false })), []);
-  return { aside: beside ? !onStage : placed && (stage === "refused" || !onStage), been, staged: beside && onStage, stood, goAside };
+  return { aside: beside ? !onStage : placed && (stage === "refused" || !onStage), been, staged: beside && onStage, stood, away: gone, goAside };
 }
 
 interface MeetScreenProps {
@@ -546,7 +576,8 @@ export const MeetScreen: React.FC<MeetScreenProps> = ({ controller: now, onNews,
       {closable && back}
       <div className="relative min-h-0 flex-1">
         {stage === "in" || room ? (
-          <>
+          // The class is another screen in the middle than at the side: half an answer goes with it from one to the other.
+          <TypedAnswersContext.Provider value={hand.typed}>
             {!aside ? (
               <LiveClass controller={controller} camera={NO_CAMERA} hand={hand} />
             ) : state.snapshotSeen ? (
@@ -558,7 +589,7 @@ export const MeetScreen: React.FC<MeetScreenProps> = ({ controller: now, onNews,
               </>
             )}
             {stage === "in" && <ClassAnnouncer controller={controller} />}
-          </>
+          </TypedAnswersContext.Provider>
         ) : stage === "over" && watching && loadReplay ? (
           <ReplayScreen load={loadReplay} myName={controller.myName} onExit={() => setWatching(false)} />
         ) : stage === "over" ? (

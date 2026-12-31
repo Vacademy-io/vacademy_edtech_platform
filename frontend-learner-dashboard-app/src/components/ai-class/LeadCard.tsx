@@ -42,6 +42,9 @@ export const LeadCard: React.FC<{ controller: AiClassController }> = ({ controll
   // Nothing was prepared for it: there are no steps to call her for.
   const bare = controller.details?.bare === true;
   const busy = state.phase === "ended" || (assist.floor === "none" && state.speaker !== null);
+  // Beside a class a person teaches in a meeting she gives it back at the lesson's end. A class that was set up as hers
+  // ends there, also in a meeting, and so does any class on her own screen.
+  const stays = Boolean(controller.meeting) && controller.details?.led === true;
   return (
     <div className="flex flex-col gap-2">
       <p className="text-caption text-muted-foreground">{t(bare ? "meet.idle" : "assist.lead.idle")}</p>
@@ -63,8 +66,7 @@ export const LeadCard: React.FC<{ controller: AiClassController }> = ({ controll
             {t("assist.lead.askRest")}
           </PanelButton>
           <p className="text-caption text-muted-foreground">
-            {/* In a meeting she gives the class back at the lesson's end; on her own screen the class ends there. */}
-            {t(!controller.meeting ? "assist.lead.restHint" : desk?.more_to_teach === false ? "assist.lead.restDone" : "assist.lead.restHintMeeting")}
+            {t(!stays ? "assist.lead.restHint" : desk?.more_to_teach === false ? "assist.lead.restDone" : "assist.lead.restHintMeeting")}
           </p>
         </>
       )}

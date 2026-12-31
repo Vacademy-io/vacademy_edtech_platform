@@ -70,7 +70,9 @@ export const LiveClass: React.FC<LiveClassProps> = ({ controller, camera, hand, 
   const meets = Boolean(controller.meeting) && !isStaff(controller);
   const beside = meets && form === "beside";
   const { draft, setDraft, write, work } = hand;
-  const [sheet, setSheet] = useState<SheetTab | null>(null);
+  // A question for the class that was being typed on the screen before this one (in a meeting) is gone on with: on a
+  // narrow screen its form is in the sheet for running the class.
+  const [sheet, setSheet] = useState<SheetTab | null>(work.asking ? "run" : null);
   const [tab, setTab] = useState<MeetTab>("ask");
   const [look, setLook] = useState<LookAt | null>(null);
   const place = useKeepPlace<HTMLDivElement>();

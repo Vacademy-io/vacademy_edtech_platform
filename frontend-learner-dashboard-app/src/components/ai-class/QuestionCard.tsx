@@ -169,6 +169,8 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({ controller, question
           transcribe={controller.transcribe}
           voice={canSpeak(controller)}
           flat={flat}
+          // A question taken back is asked again under the same id: its opening time tells the two apart.
+          about={`${round.round_id}-${round.opens_at_ms}`}
           onSend={(text, spoken) => controller.answer({ text, spoken })}
         />
       )}

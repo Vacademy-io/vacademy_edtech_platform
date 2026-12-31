@@ -476,7 +476,6 @@ export const AssistantPanel: React.FC<AssistantPanelProps> = ({ controller, came
   const bare = details?.bare === true;
   // Private messages stand by themselves, above.
   const questions = openOnDesk(desk, false);
-  const [asking, setAsking] = useState(false);
   const [ending, setEnding] = useState(false);
   const lobby = state.phase === "lobby";
   const speaking = assist.floor !== "none" || state.speaker !== null;
@@ -571,7 +570,7 @@ export const AssistantPanel: React.FC<AssistantPanelProps> = ({ controller, came
       {meeting && !led && !lobby && <TakeOver controller={controller} />}
       {compact && !lobby && (
         <div className="flex flex-col gap-2">
-          <PanelButton type="button" buttonType="secondary" onClick={() => setAsking(true)} className="min-h-11 w-full gap-2">
+          <PanelButton type="button" buttonType="secondary" onClick={() => begun.ask(true)} className="min-h-11 w-full gap-2">
             <Question size={18} />
             {t("meet.askClass")}
           </PanelButton>
@@ -622,7 +621,7 @@ export const AssistantPanel: React.FC<AssistantPanelProps> = ({ controller, came
               </PanelButton>
             )}
             {!compact && (
-              <PanelButton type="button" buttonType="secondary" onClick={() => setAsking(true)} className="min-h-11 min-w-0 flex-auto gap-2">
+              <PanelButton type="button" buttonType="secondary" onClick={() => begun.ask(true)} className="min-h-11 min-w-0 flex-auto gap-2">
                 <Question size={18} />
                 {t("assist.ask.open")}
               </PanelButton>
@@ -707,7 +706,8 @@ export const AssistantPanel: React.FC<AssistantPanelProps> = ({ controller, came
         </PanelButton>
       </div>
 
-      <QuickQuestionDialog open={asking} onClose={() => setAsking(false)} onAsk={assist.askNow} />
+      {/* Held with what is begun on learners' questions: this panel goes with its screen, and what is typed for the class must not. */}
+      <QuickQuestionDialog open={begun.asking} kept={begun.asked} onClose={() => begun.ask(false)} onAsk={assist.askNow} />
       <AlertDialog open={ending} onOpenChange={(next) => !next && setEnding(false)}>
         <AlertDialogContent className="max-w-vw-90 rounded-2xl p-4 sm:max-w-md sm:p-6">
           <AlertDialogHeader>

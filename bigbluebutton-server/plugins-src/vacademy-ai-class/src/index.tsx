@@ -34,7 +34,7 @@ import {
   type PluginApi,
 } from "bigbluebutton-html-plugin-sdk";
 import { ClassFrame, HANDHELD, isHandheld, isPhone, PHONE, type Heard, type MeetingWord } from "./frame";
-import { badge, folds, follow, NOTHING_YET, passFrom, theirs, wording, type Pass, type Story, type Where } from "./plan";
+import { badge, folds, follow, leftOnTop, NOTHING_YET, passFrom, roomy, taken, theirs, wording, type Pass, type Story, type Where } from "./plan";
 
 /**
  * Nothing here may reach BBB: an uncaught error is caught by the client's
@@ -127,15 +127,24 @@ function Word({ api, onWord }: { api: PluginApi; onWord: (word: OwnWord) => void
   return null;
 }
 
-/** Beside a person's class, for everyone: is a screen shared now. It would lie over her in the main part. */
-function Shared({ api, onShared }: { api: PluginApi; onShared: (shared: boolean) => void }) {
+/** She in the meeting's main part, as BBB knows her. */
+const STAGE = "vacademy-ai-class";
+
+/**
+ * Beside a person's class, for everyone: does anything else have the meeting's main part now. A shared screen, a camera
+ * shared like one, a video or pinned notes would lie over her there, or she over them.
+ */
+function Shared({ api, pile, onShared }: { api: PluginApi; pile: unknown; onShared: (shared: boolean) => void }) {
   const screens = api.useCustomSubscription?.<ScreenResult>(SCREEN_SUBSCRIPTION)?.data?.screenshare;
+  // What BBB itself has there (see `pile`). To somebody who has just come in that may be out of date, so what is shared is
+  // asked for as well; and of the two, whichever says so is believed.
+  const there = taken(pile, STAGE);
   // (A reconnect brings nothing for a moment: it is as it was.)
   const known = screens !== undefined;
-  const shared = (screens ?? []).some((s) => s.contentType === "screenshare" && !s.stoppedAt);
+  const shared = there || (screens ?? []).some((s) => !s.stoppedAt);
   useEffect(() => {
-    if (known) onShared(shared);
-  }, [onShared, known, shared]);
+    if (known || there) onShared(shared);
+  }, [onShared, known, there, shared]);
   return null;
 }
 
@@ -166,20 +175,19 @@ function Hand({ api, onHand, lower }: HandProps) {
 
 const BADGE_AGAIN_MS = 2_000;
 
-/** She in the meeting's main part, as BBB knows her. */
-const STAGE = "vacademy-ai-class";
 const NOBODY = (): ReactDOM.Root => ({ render() {}, unmount() {} }) as unknown as ReactDOM.Root;
 const LEFTOVER_MS = 1_000;
 const SWEEP_MS = 200;
+/** By then BBB has laid its main part out for her. */
+const ROOM_MS = 1_500;
 
 /**
  * BBB keeps a pile of what has the main part, and draws no whiteboard while a plugin is on top of it. A plugin that
  * leaves is only dropped when it is marked open: she may have been minimised, and then covered by a shared screen.
  * Looked at only while she is not there.
  */
-function Leftover({ api, onFound }: { api: PluginApi; onFound: () => void }) {
-  const pile = api.useUiData?.(LayoutPresentationAreaUiDataNames.CURRENT_ELEMENT, []);
-  const left = Array.isArray(pile) && pile[pile.length - 1]?.genericContentId === STAGE;
+function Leftover({ pile, onFound }: { pile: unknown; onFound: () => void }) {
+  const left = leftOnTop(pile, STAGE);
   useEffect(() => {
     if (!left) return undefined;
     // For a moment it looks like that each time she leaves.
@@ -257,8 +265,16 @@ function InMeeting({ api, pass, locale, staff, asked }: InMeetingProps) {
   const [where, setWhere] = useState<Where | null>(null);
   /** She has had the main part: what BBB may have kept of her there is looked for (see `Leftover`). */
   const [stood, setStood] = useState(pass.mode === "ai");
-  /** Somebody shares a screen. Only asked beside a person's class. */
+  /** Somebody shares a screen, or something else has the main part (see `Shared`). Only asked beside a person's class. */
   const shared = useRef(false);
+  /**
+   * Beside a person's class BBB had no room for her on its main part (see `roomy`): the window's size then. She stays at
+   * the side from there on while the window is of that size; with another one it is tried again, at the next call.
+   */
+  const tight = useRef<{ width: number; height: number } | null>(null);
+  const roomCheck = useRef<number | undefined>(undefined);
+  /** They have called her, by the page's last word. */
+  const onCall = useRef(false);
   /** What the page said last, and what is done with it: done again when a screen comes or goes. */
   const last = useRef<{ news: Parameters<Heard["news"]>[0]; heed: Heard["news"] } | null>(null);
   /** Where the page can be seen now. For a moment that is still the old place, after it was given another one. */
@@ -266,6 +282,11 @@ function InMeeting({ api, pass, locale, staff, asked }: InMeetingProps) {
   const seenNow = useRef<Where | null>(null);
   const story = useRef<Story>(NOTHING_YET);
   const lower = useRef<() => void>(() => undefined);
+  /**
+   * What BBB has on its main part, the lowest first, as it said last. Listened to from the start: to whoever asks later
+   * BBB tells what was there as the meeting opened, and only what it says of each change after that is right.
+   */
+  const pile: unknown = api.useUiData?.(LayoutPresentationAreaUiDataNames.CURRENT_ELEMENT, []);
   /** Which menu entry is there. BBB opens a panel only as its entry first appears: opening again = a new entry. */
   const entry = useRef(0);
   /** The meeting's side menu is open. (Of a closed one BBB says nothing until it has been open.) */
@@ -345,11 +366,29 @@ function InMeeting({ api, pass, locale, staff, asked }: InMeetingProps) {
     const heed: Heard["news"] = (news) => {
       last.current = { news, heed };
       const before = story.current.where;
+      // A window of another size may have room for her: never tried in the middle of a call.
+      const { innerWidth: width, innerHeight: height } = window;
+      if (!(news.staged && onCall.current) && tight.current && (tight.current.width !== width || tight.current.height !== height)) tight.current = null;
+      onCall.current = news.staged;
       const does = follow(story.current, news, {
-        mode: pass.mode, visible: before !== null && seenNow.current === before, phone: isHandheld(), shared: shared.current,
+        mode: pass.mode, visible: before !== null && seenNow.current === before, phone: isHandheld(), shared: shared.current || tight.current !== null,
       });
       story.current = does.story;
       const now = does.story.where;
+      if (now !== "main") window.clearTimeout(roomCheck.current);
+      else if (pass.mode === "teacher" && before !== "main") {
+        // Called: does BBB give her room there? If not she goes on at the side, in view, as under a shared screen.
+        window.clearTimeout(roomCheck.current);
+        roomCheck.current = window.setTimeout(
+          () =>
+            attempt("looking for room", () => {
+              if (story.current.where !== "main" || roomy(frame.current?.room("main") ?? null, window.innerWidth)) return;
+              tight.current = { width: window.innerWidth, height: window.innerHeight };
+              if (last.current) last.current.heed(last.current.news);
+            }),
+          ROOM_MS
+        );
+      }
       attempt("showing", () => {
         if (before === "main" && now !== "main") attempt("unfolding", panel.unfold);
         if (before === "side" && now !== "side") {
@@ -398,6 +437,9 @@ function InMeeting({ api, pass, locale, staff, asked }: InMeetingProps) {
       mine.dispose();
       frame.current = null;
       last.current = null;
+      window.clearTimeout(roomCheck.current);
+      tight.current = null;
+      onCall.current = false;
       story.current = NOTHING_YET;
       attempt("clearing", panel.clear);
     };
@@ -442,8 +484,8 @@ function InMeeting({ api, pass, locale, staff, asked }: InMeetingProps) {
     <>
       {asked && <Word api={api} onWord={onWord} />}
       {!staff && pass.mode === "ai" && <Hand api={api} onHand={onHand} lower={lower} />}
-      {pass.mode === "teacher" && <Shared api={api} onShared={onShared} />}
-      {stood && where !== "main" && <Leftover api={api} onFound={panel.sweep} />}
+      {pass.mode === "teacher" && <Shared api={api} pile={pile} onShared={onShared} />}
+      {stood && where !== "main" && <Leftover pile={pile} onFound={panel.sweep} />}
       {button && <PhoneButton label={short} name={name} count={count} onOpen={() => panel.open("side")} />}
     </>
   );

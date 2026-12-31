@@ -1134,7 +1134,8 @@ class ClassEngine:
         if self._walking and self.round is None and self._speaker is None:
             self._cuts += 1
             await self._hush()
-        self._dirty = True
+        # Stored with the next beat: a server that carried the class on from an older save would teach on, over them.
+        self.save_soon()
         await self._emit(self._control_event())
         await self._send_desks()
 
@@ -1445,7 +1446,9 @@ class ClassEngine:
                 continue
             if not skipped and not saved:
                 self._covered.add((ti, ci))
-            self.done = len(self._covered)
+            # Never fewer than before: steps the person gave themselves were counted when she was given the rest, and
+            # a lesson given to its end stays given when she is called for a step of it once more.
+            self.done = max(self.done, len(self._covered))
             await self._advance(ti, ci + 1)
             await self._emit({"type": "progress", "progress": self.progress()})
         if recap and not self._leaving() and not self._stop:
@@ -2236,7 +2239,9 @@ class ClassEngine:
         self._paused, self._paused_at = False, None
         if self.phase != TEACHING:
             await self._set_phase(TEACHING)
-        self._dirty = True
+        # Stored with the next beat: the last save has the class as hers, at the lesson's end, and a server that carried
+        # it on from there would speak over the person and give the class back a second time.
+        self.save_soon()
         await self._emit(self._control_event())
         await self._send_desks()
 

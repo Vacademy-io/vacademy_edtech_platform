@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { PaperPlaneRight, PlusMinus } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 
 import { PanelButton } from "./PanelButton";
 import { SpeakButton, SpeechProblem } from "./SpeakButton";
+import { TypedAnswersContext } from "./typed-answers";
 import { useSpokenText } from "./use-spoken-text";
 
 interface AnswerFieldProps {
@@ -21,13 +22,16 @@ interface AnswerFieldProps {
   voice: boolean;
   /** There is little height. */
   flat?: boolean;
+  /** The question it answers, as it was asked this time: what is typed for it is kept where the screen comes and goes. */
+  about?: string;
 }
 
 /** The typed answer: a number, or a few words that can also be spoken. */
-export const AnswerField: React.FC<AnswerFieldProps> = ({ kind, ready, onSend, transcribe, voice, flat }) => {
+export const AnswerField: React.FC<AnswerFieldProps> = ({ kind, ready, onSend, transcribe, voice, flat, about }) => {
   const { t } = useTranslation("aiClass");
-  const [text, setText] = useState("");
-  const [spoken, setSpoken] = useState(false);
+  const held = useContext(TypedAnswersContext);
+  const [text, setText] = useState(() => (about !== undefined && held?.of(about)?.text) || "");
+  const [spoken, setSpoken] = useState(() => (about !== undefined && held?.of(about)?.spoken) || false);
   const formRef = useRef<HTMLFormElement>(null);
   const speech = useSpokenText({
     transcribe,
@@ -40,11 +44,27 @@ export const AnswerField: React.FC<AnswerFieldProps> = ({ kind, ready, onSend, t
   // Seconds count here: the field is ready to type in, unless they are busy elsewhere (writing a doubt).
   useEffect(() => {
     const busy = document.activeElement && document.activeElement !== document.body;
-    if (!busy) formRef.current?.querySelector<HTMLElement>("input, textarea")?.focus({ preventScroll: true });
+    if (busy) return;
+    const field = formRef.current?.querySelector<HTMLInputElement | HTMLTextAreaElement>("input, textarea");
+    field?.focus({ preventScroll: true });
+    // What was typed before the screen changed is gone on with: not written in front of.
+    if (!field?.value) return;
+    try {
+      field.setSelectionRange(field.value.length, field.value.length);
+    } catch {
+      // A field of a kind that has no caret to place refuses: what was typed is in it all the same.
+    }
   }, []);
 
+  useEffect(() => {
+    if (about !== undefined) held?.keep(about, text ? { text, spoken } : null);
+  }, [held, about, text, spoken]);
+
   const send = () => {
-    if (ready && text.trim()) onSend(text, spoken);
+    if (!ready || !text.trim()) return;
+    // Sent, it is not half an answer any more: a field that comes again for it (it was refused) is empty, as on one screen.
+    if (about !== undefined) held?.keep(about, null);
+    onSend(text, spoken);
   };
   const submit = (
     <PanelButton type="submit" scale="large" disable={!ready || !text.trim()} className="min-h-12 min-w-28 gap-2">

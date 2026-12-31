@@ -203,7 +203,7 @@ describe("an AI class inside a meeting", () => {
   });
 
   describe("what it tells the meeting", () => {
-    const place = { aside: false, been: true, staged: false, stood: false };
+    const place = { aside: false, been: true, staged: false, stood: false, away: false };
     const news = (c: AiClassController, over: Partial<typeof place> = {}) => newsOf(c, { ...place, ...over });
 
     it("is what needs a learner, each under a name of its own", () => {
@@ -215,6 +215,25 @@ describe("an AI class inside a meeting", () => {
       expect(news(controller(stateOf({ led: false })))).toMatchObject({ wanted: "teacher" });
       // Where the class is hers she always does: nothing new.
       expect(news(controller(stateOf({ led: false }), { details: HERS }))).toMatchObject({ wanted: null });
+    });
+
+    it("is her, beside a person's class, only while she has the word and can be reached", () => {
+      // The person who teaches took the word from her: the whiteboard is theirs, and her page is not needed.
+      expect(news(controller(stateOf({ led: false, speaker } as never)))).toMatchObject({ wanted: null });
+      expect(news(controller(stateOf({ call, speaker } as never)))).toMatchObject({ wanted: null });
+      // (A class of her own that somebody leads for a while: as it was.)
+      expect(news(controller(stateOf({ call, speaker } as never), { details: HERS }))).toMatchObject({ wanted: "teacher" });
+      // Her server is away for longer than a moment: there is nothing of hers to look at, and whoever teaches gets
+      // their panel, which says so.
+      expect(news(controller(stateOf({ led: false })), { away: true })).toMatchObject({ wanted: null });
+      expect(news(controller(stateOf({ ...staff, led: false }, desk)), { stood: true, away: true })).toMatchObject({ wanted: "class" });
+      expect(news(controller(stateOf({ ...staff, led: false }, desk)), { stood: true })).toMatchObject({ wanted: null });
+      // Cut off from her while she speaks to the class: they are told, staff too. Not while the person teaches.
+      expect(news(controller(stateOf({ call }), { connection: "lost" }))).toMatchObject({ wanted: "line" });
+      expect(news(controller(stateOf({ led: false }), { connection: "lost" }))).toMatchObject({ wanted: "line" });
+      expect(news(controller(stateOf({ ...staff, call }, desk), { connection: "lost" }))).toMatchObject({ wanted: "line" });
+      expect(news(controller(stateOf({}), { connection: "lost" }))).toMatchObject({ wanted: null });
+      expect(news(controller(stateOf({ led: false, speaker } as never), { connection: "lost" }))).toMatchObject({ wanted: null });
     });
 
     it("is, for whoever teaches, nothing they did themselves: only what they need to give the class back, and how it went", () => {
@@ -303,6 +322,7 @@ describe("an AI class inside a meeting", () => {
     afterEach(() => {
       undo();
       vi.useRealTimers();
+      vi.unstubAllGlobals();
     });
     const MAIN = { ...MEETING, main: true };
     const mount = (loadReplay?: () => Promise<never>, lower?: () => void) => {
@@ -326,6 +346,12 @@ describe("an AI class inside a meeting", () => {
     const wait = (ms: number) => {
       for (let at = 0; at < ms; at += 1_000) act(() => void vi.advanceTimersByTime(1_000));
     };
+    const type = (field: HTMLInputElement | HTMLTextAreaElement, text: string) =>
+      act(() => {
+        const kind = field instanceof HTMLTextAreaElement ? HTMLTextAreaElement : HTMLInputElement;
+        Object.getOwnPropertyDescriptor(kind.prototype, "value")!.set!.call(field, text);
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+      });
     const hers = stateOf({ led: false });
     const theirs = stateOf({ led: false, speaker } as never);
 
@@ -372,6 +398,69 @@ describe("an AI class inside a meeting", () => {
       draw(stateOf({ ...staff, led: false, speaker } as never, desk), { details: LED });
       expect(told()).toMatchObject({ aside: true, staged: false, wanted: "class" });
     });
+    it("takes no panel from whoever teaches where the meeting never gave her the middle", () => {
+      // A screen was shared all the while, or the meeting does not know how to move her: their panel was beside the
+      // class throughout, and what they closed stays closed.
+      const { draw, told } = mount();
+      const SIDE = { ...MEETING, main: false };
+      draw(stateOf(staff, desk), { details: LED, meeting: SIDE });
+      draw(stateOf({ ...staff, call }, desk), { details: LED, meeting: SIDE });
+      expect(told()).toMatchObject({ aside: false, staged: true, wanted: null });
+      draw(stateOf(staff, desk), { details: LED, meeting: SIDE });
+      expect(told()).toMatchObject({ aside: true, staged: false, wanted: null });
+    });
+
+    it("gives a person's whiteboard back when her server is away for longer than a moment", () => {
+      for (const who of [{}, staff]) {
+        const called = stateOf({ ...who, call }, desk);
+        const { draw, told } = mount();
+        draw(called, { details: LED });
+        expect(told()).toMatchObject({ aside: false, staged: true });
+        // Her class goes to another server in good order: a moment, and nothing moves.
+        draw({ ...called, oneMoment: true }, { details: LED });
+        wait(4_000);
+        expect(told()).toMatchObject({ aside: false, staged: true });
+        draw(called, { details: LED });
+        expect(told()).toMatchObject({ aside: false, staged: true });
+        // Her server is gone: nothing on her page could be pressed to get the whiteboard back, so it goes by itself.
+        draw({ ...called, oneMoment: true }, { details: LED });
+        wait(9_000);
+        expect(told()).toMatchObject({ aside: false, staged: true });
+        wait(2_000);
+        expect(told()).toMatchObject({ stage: "in", aside: true, staged: false, wanted: "you" in who ? "class" : null });
+        // She is back, and still at it.
+        draw(called, { details: LED });
+        expect(told()).toMatchObject({ aside: false, staged: true });
+        // The same when it is this page that has no line to her.
+        draw(called, { details: LED, connection: "reconnecting" });
+        wait(11_000);
+        expect(told()).toMatchObject({ aside: true, staged: false });
+        draw(called, { details: LED });
+        expect(told()).toMatchObject({ aside: false, staged: true });
+        undo();
+      }
+      // A class of her own waits for her where it is, as before: there is no whiteboard to give back.
+      const { draw, told } = mount();
+      draw(hers);
+      draw({ ...hers, oneMoment: true });
+      wait(30_000);
+      expect(told()).toMatchObject({ stage: "in", aside: false });
+    });
+
+    it("says at the side that the line to her is lost while she speaks beside a person's class", () => {
+      const { draw, told } = mount();
+      const retry = vi.fn();
+      const called = stateOf({ call, caption: "A newton is a unit." });
+      draw(called, { details: LED });
+      expect(told()).toMatchObject({ aside: false, staged: true });
+      draw(called, { details: LED, connection: "lost", problem: "lost", retry });
+      expect(told()).toMatchObject({ stage: "in", aside: true, staged: false, wanted: "line" });
+      draw(called, { details: LED, connection: "lost", problem: "lost", retry, meeting: { ...MEETING, main: false } });
+      expect(page()).toContain(en.notice.lost);
+      press(en.retry);
+      expect(retry).toHaveBeenCalledTimes(1);
+    });
+
     const over = (reason: string, ...events: object[]) =>
       classReducer(stateOf({ led: false }, ...events), { type: "over", reason, given: true, at: 9_000 } as never);
 
@@ -501,6 +590,87 @@ describe("an AI class inside a meeting", () => {
       draw(hers);
       draw(theirs);
       expect(box().value).toBe("Why is force");
+    });
+
+    it("goes on with an answer a learner is typing when it goes to the side and back, and with nothing of one that was sent", () => {
+      const { draw } = mount();
+      const asked = { ...(round as object), kind: "open", options: [] };
+      const answer = vi.fn();
+      const field = () => document.querySelector<HTMLTextAreaElement>(`textarea[aria-label="${en.question.textLabel}"]`)!;
+      draw(stateOf({ led: false, round: asked as never }), { answer });
+      type(field(), "It makes things mo");
+      // Somebody takes the class over in the middle of it: the question is at the side now, and its seconds run on.
+      draw(stateOf({ led: false, round: asked, speaker } as never), { answer });
+      expect(field().value).toBe("It makes things mo");
+      type(field(), "It makes things move");
+      draw(stateOf({ led: false, round: asked as never }), { answer });
+      expect(field().value).toBe("It makes things move");
+      // Sent, it is no half answer any more: a field that comes for it again is empty, as it is on one screen.
+      press(en.question.send);
+      expect(answer).toHaveBeenCalledWith({ text: "It makes things move", spoken: false });
+      draw(stateOf({ led: false, round: asked, speaker } as never), { answer });
+      expect(field().value).toBe("");
+      // And the same question asked once more is another one.
+      type(field(), "It pu");
+      draw(stateOf({ led: false, round: { ...asked, opens_at_ms: 5_500 } as never }), { answer });
+      expect(field().value).toBe("");
+    });
+
+    it("goes on with the question a teacher is typing for the class when she is done, and the page goes to the side", async () => {
+      vi.stubGlobal("matchMedia", (media: string) => ({ media, matches: media === "(min-width: 1024px)", addEventListener: () => undefined, removeEventListener: () => undefined }));
+      vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+      const { draw } = mount();
+      const askNow = vi.fn();
+      const prompt = () => document.querySelector<HTMLTextAreaElement>(`textarea[placeholder="${en.assist.ask.promptPlaceholder}"]`);
+      const choice = (letter: string) => document.querySelector<HTMLInputElement>(`input[aria-label="${en.reveal.option.replace("{{letter}}", letter)}"]`);
+      // She explains a step over the main part; meanwhile they type what they will ask right after her.
+      draw(stateOf({ ...staff, call } as never, desk), { details: LED }, { askNow });
+      expect(prompt()).toBeNull();
+      press(en.meet.askClass);
+      type(prompt()!, "Which one is a unit of force?");
+      type(choice("A")!, "newton");
+      type(choice("B")!, "metre");
+      press(en.assist.ask.addOption);
+      // She is done: the class is theirs again, at the side, and the form is as they left it.
+      draw(stateOf(staff, desk), { details: LED }, { askNow });
+      expect(prompt()?.value).toBe("Which one is a unit of force?");
+      expect([choice("A")?.value, choice("B")?.value, choice("E")?.value]).toEqual(["newton", "metre", ""]);
+      // (The form is checked before it is sent, which takes a moment.)
+      await act(async () => {
+        button(en.assist.ask.send)!.click();
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(askNow).toHaveBeenCalledWith({ prompt: "Which one is a unit of force?", options: ["newton", "metre"], seconds: 30 });
+      expect(prompt()).toBeNull();
+      // Asked, it is not there again when she comes once more; nor is one that was given up.
+      draw(stateOf({ ...staff, call } as never, desk), { details: LED }, { askNow });
+      expect(prompt()).toBeNull();
+      press(en.meet.askClass);
+      type(prompt()!, "And of length?");
+      press(en.assist.ask.cancel);
+      draw(stateOf(staff, desk), { details: LED }, { askNow });
+      expect(prompt()).toBeNull();
+      press(en.meet.askClass);
+      expect(prompt()?.value).toBe("");
+    });
+
+    it("opens what a teacher was typing for the class by itself on a narrow screen, where it is behind a sheet over the main part", () => {
+      vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+      const { draw } = mount();
+      const prompt = () => document.querySelector<HTMLTextAreaElement>(`textarea[placeholder="${en.assist.ask.promptPlaceholder}"]`);
+      draw(stateOf(staff, desk), { details: LED });
+      press(en.meet.askClass);
+      type(prompt()!, "Which one is a unit of force?");
+      // She comes on for the step they called her for a moment ago.
+      draw(stateOf({ ...staff, call } as never, desk), { details: LED });
+      wait(1_000);
+      expect(prompt()?.value).toBe("Which one is a unit of force?");
+      // Without one, nothing opens over her.
+      press(en.assist.ask.cancel);
+      draw(stateOf(staff, desk), { details: LED });
+      draw(stateOf({ ...staff, call } as never, desk), { details: LED });
+      wait(1_000);
+      expect(document.querySelector('[role="dialog"]')).toBeNull();
     });
 
     it("goes on with learners' questions while whoever runs it shares their screen, without saying whose they are", () => {
