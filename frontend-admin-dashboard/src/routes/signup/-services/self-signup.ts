@@ -148,13 +148,20 @@ export const completeSignup = async (
     return data;
 };
 
+/** The demo's code: the backend checks the demo's email rules before it mails one. */
+export const requestDemoOtp = async (product: string, email: string): Promise<void> => {
+    await axios.post(`${API}/request-otp`, { product, email, demo: true });
+};
+
 export interface DemoDetails {
     full_name: string;
     email: string;
     phone: string;
+    /** From verifySignupOtp: the workspace is opened for the address it proves. */
+    signup_token: string;
 }
 
-/** The one-screen demo: name, email and phone, no code. Signs the visitor straight in. */
+/** The one-screen demo: name, email and phone, once the email code is verified. Signs the visitor in. */
 export const startDemo = async (
     context: SignupContext,
     details: DemoDetails

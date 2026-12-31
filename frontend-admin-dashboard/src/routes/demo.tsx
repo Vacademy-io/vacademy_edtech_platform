@@ -10,7 +10,7 @@ const searchSchema = z.object({
     ...utmSearchSchema,
 });
 
-/** Evalezy one-screen demo (evalezy.vacademy.io/demo): name, email, phone, then the app. */
+/** Evalezy one-screen demo (evalezy.vacademy.io/demo): name, email, phone, the email code, then the app. */
 export const Route = createFileRoute('/demo')({
     validateSearch: searchSchema,
     component: DemoPage,
