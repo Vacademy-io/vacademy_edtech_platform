@@ -241,6 +241,67 @@ class SignInStepGateTest {
         gateAt(START, "log", DATE, "inst-a,inst-b");
         assertThat(output).contains("security.two-step.mode=LOG enforce-from=2030-01-31T18:30:00Z early-institutes=2")
                 .doesNotContain("inst-a");
+        demoGate(START, "log", DATE, "", "inst-c,inst-d,inst-e");
+        assertThat(output).contains("early-institutes=0 demo-institutes=3").doesNotContain("inst-c");
+    }
+
+    // ── The demo list ──
+
+    private SignInStepGate demoGate(Instant now, String mode, String date, String early, String demo) {
+        SignInStepGate gate = new SignInStepGate(store, roles, mode, date, early, demo);
+        gate.clock = Clock.fixed(now, ZoneOffset.UTC);
+        return gate;
+    }
+
+    @Test
+    void demoListIsNeverAskedAfterTheDateOrWhileEnforcing(CapturedOutput output) {
+        request.addHeader(SignInStepGate.CLIENT_HEADER, "1");
+        assertEquals(SecondStepLevel.NOT_ASKED, signIn(demoGate(START, "log", DATE, "", " inst-a , "), staff()).level());
+        assertEquals(SecondStepLevel.NOT_ASKED, signIn(demoGate(START, "enforce", "", "", "inst-a"), staff()).level());
+        // On both lists: the demo list wins.
+        assertEquals(SecondStepLevel.NOT_ASKED,
+                signIn(demoGate(START.minusSeconds(1), "log", DATE, "inst-a", "inst-a"), staff()).level());
+        assertThat(store.challengesByHash).isEmpty();
+        assertThat(output).contains("TWO_STEP_DEMO_NOT_ASKED user=staff-1");
+        // Old clients are let in too: nothing is asked, so nothing needs showing.
+        request.removeHeader(SignInStepGate.CLIENT_HEADER);
+        assertEquals(SecondStepLevel.NOT_ASKED, signIn(demoGate(START, "log", DATE, "", "inst-a"), staff()).level());
+    }
+
+    @Test
+    void demoListLeavesOutOnlyStaffWhoseInstitutesAreAllOnIt() {
+        request.addHeader(SignInStepGate.CLIENT_HEADER, "1");
+        User twoPlaces = user("u-6", "x@example.org", null, role("ADMIN", "inst-a", "ACTIVE"),
+                role("TEACHER", "inst-b", "ACTIVE"));
+        assertTrue(!signIn(demoGate(START, "log", DATE, "", "inst-a"), twoPlaces).proceeds(), "one real institute: asked");
+        assertTrue(signIn(demoGate(START, "log", DATE, "", "inst-b,inst-a"), twoPlaces).proceeds());
+        assertTrue(!signIn(demoGate(START, "log", DATE, "", "inst-b"), staff()).proceeds(), "another institute's list");
+        assertTrue(!signIn(demoGate(START, "log", DATE, "", " , "), staff()).proceeds(), "an empty list leaves nobody out");
+        assertTrue(!signIn(gateAt(START, "log", DATE, ""), staff()).proceeds(), "no list");
+        // A revoked role in a real institute does not count against a demo account.
+        User left = user("u-7", "y@example.org", null, role("ADMIN", "inst-a", "ACTIVE"),
+                role("TEACHER", "inst-b", "DELETED"));
+        assertTrue(signIn(demoGate(START, "log", DATE, "", "inst-a"), left).proceeds());
+    }
+
+    @Test
+    void demoListDoesNotReachAPlatformAccount() {
+        request.addHeader(SignInStepGate.CLIENT_HEADER, "1");
+        User platform = user("platform-2", "p@example.org", null, role("ADMIN", "inst-a", "ACTIVE"));
+        try (MockedStatic<SuperAdminAuthUtil> list = mockStatic(SuperAdminAuthUtil.class, CALLS_REAL_METHODS)) {
+            list.when(() -> SuperAdminAuthUtil.isSuperAdminUserId("platform-2")).thenReturn(true);
+            SignInStepGate gate = demoGate(START, "log", DATE, "", "inst-a");
+            assertTrue(!signIn(gate, platform).proceeds());
+            assertEquals(SignInStepMode.ENFORCE, gate.effectiveMode(platform, List.of("inst-a")));
+        }
+    }
+
+    @Test
+    void demoListMeansNothingWhileOff() {
+        SignInStepGate gate = demoGate(START, "off", DATE, "", "inst-a");
+        assertNull(signIn(gate, staff()).level());
+        assertTrue(!gate.demoOnly(staff(), List.of("inst-a")));
+        assertEquals(SignInStepMode.OFF, gate.effectiveMode(staff(), List.of("inst-a")));
     }
 
     // ── Who ──

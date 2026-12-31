@@ -115,6 +115,24 @@ class SecondStepSettingsTest {
     }
 
     @Test
+    void statusTellsDemoStaffOfNoDate() {
+        String date = START.toString();
+        when(notifications.emailTakesMail("teacher@example.org")).thenReturn(false);
+        for (Instant now : List.of(START.minusSeconds(1), START)) {
+            SignInStepGate demo = new SignInStepGate(store, roles, "log", date, "", "inst-a");
+            demo.clock = Clock.fixed(now, ZoneOffset.UTC);
+            assertThat(new SecondStepSelfService(store, demo, factors, "Test").status(staff))
+                    .containsEntry("mode", "LOG").containsEntry("applies", true)
+                    .doesNotContainKey("enforce_from").doesNotContainKey("email_takes_mail");
+        }
+        // Another institute's demo list changes nothing for this person.
+        SignInStepGate other = new SignInStepGate(store, roles, "log", date, "", "inst-b");
+        other.clock = Clock.fixed(START, ZoneOffset.UTC);
+        assertThat(new SecondStepSelfService(store, other, factors, "Test").status(staff))
+                .containsEntry("mode", "ENFORCE").containsEntry("enforce_from", "2030-01-31T18:30:00Z");
+    }
+
+    @Test
     void statusSaysWhenMailToTheAddressDoesNotGoOut() {
         String date = START.toString();
         Instant before = START.minusSeconds(1);

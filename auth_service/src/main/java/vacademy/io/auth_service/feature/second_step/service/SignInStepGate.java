@@ -43,8 +43,10 @@ import java.util.stream.Collectors;
  * that is asked or refused here leaves the user's other devices signed in.
  *
  * <p>Only users with a live staff role are ever asked; learners and parents pass straight on in
- * every mode. There is no allowlist and no parameter that skips the step: a client that does not
- * say it can show the step is refused, never let through.
+ * every mode. No parameter of a request skips the step: a client that does not say it can show the
+ * step is refused, never let through. The one exception is set by the operator, not by a request:
+ * staff who belong only to the demo institutes named in {@code security.two-step.demo-institutes}
+ * (sample data, logins handed to visitors) are not asked.
  */
 @Service
 public class SignInStepGate {
@@ -68,26 +70,42 @@ public class SignInStepGate {
     private final Instant enforceFrom;
     /** Staff who belong only to these institutes are asked while the mode is still LOG. */
     private final Set<String> earlyInstitutes;
+    /** Staff who belong only to these institutes are never asked: demo accounts with sample data. */
+    private final Set<String> demoInstitutes;
     Clock clock = Clock.systemUTC();
     /** Absent in unit tests that do not set it: support sign-in is then not offered. */
     @Autowired(required = false)
     SupportSignInSettings support;
 
+    /** Without a demo list: nobody is left out. */
+    public SignInStepGate(SecondStepStore store, UserRoleRepository userRoleRepository, String mode,
+                          String enforceFrom, String earlyInstitutes) {
+        this(store, userRoleRepository, mode, enforceFrom, earlyInstitutes, "");
+    }
+
+    @Autowired
     public SignInStepGate(SecondStepStore store, UserRoleRepository userRoleRepository,
                           @Value("${security.two-step.mode:off}") String mode,
                           @Value("${security.two-step.enforce-from:}") String enforceFrom,
-                          @Value("${security.two-step.early-institutes:}") String earlyInstitutes) {
+                          @Value("${security.two-step.early-institutes:}") String earlyInstitutes,
+                          @Value("${security.two-step.demo-institutes:}") String demoInstitutes) {
         this.store = store;
         this.userRoleRepository = userRoleRepository;
         this.mode = SignInStepMode.parse(mode);
         this.enforceFrom = parseDate(enforceFrom);
-        this.earlyInstitutes = Arrays.stream((earlyInstitutes == null ? "" : earlyInstitutes).split(","))
-                .map(String::trim).filter(id -> !id.isEmpty()).collect(Collectors.toUnmodifiableSet());
-        log.info("security.two-step.mode={} enforce-from={} early-institutes={}", this.mode,
-                this.enforceFrom == null ? "none" : this.enforceFrom, this.earlyInstitutes.size());
+        this.earlyInstitutes = ids(earlyInstitutes);
+        this.demoInstitutes = ids(demoInstitutes);
+        log.info("security.two-step.mode={} enforce-from={} early-institutes={} demo-institutes={}", this.mode,
+                this.enforceFrom == null ? "none" : this.enforceFrom, this.earlyInstitutes.size(),
+                this.demoInstitutes.size());
         if (this.mode == SignInStepMode.OFF && this.enforceFrom != null) {
             log.warn("security.two-step.enforce-from is set but has no effect while security.two-step.mode is off");
         }
+    }
+
+    private static Set<String> ids(String list) {
+        return Arrays.stream((list == null ? "" : list).split(","))
+                .map(String::trim).filter(id -> !id.isEmpty()).collect(Collectors.toUnmodifiableSet());
     }
 
     /** Blank or unreadable = no date, so a mistyped value never starts the step. */
@@ -128,6 +146,21 @@ public class SignInStepGate {
     }
 
     /**
+     * True for staff who are never asked: every institute where they hold a live staff role is a
+     * named demo institute. One role anywhere else, or a platform account, and the person is asked
+     * like everyone. Always false while the step is off.
+     */
+    public boolean demoOnly(User user, Collection<String> staffInstitutes) {
+        return mode != SignInStepMode.OFF && !staffInstitutes.isEmpty()
+                && demoInstitutes.containsAll(staffInstitutes) && !PasswordOnlyAccounts.includes(user);
+    }
+
+    /** The mode that applies now to this person: {@link #effectiveMode(Collection)}, but LOG for demo-only staff. */
+    public SignInStepMode effectiveMode(User user, Collection<String> staffInstitutes) {
+        return demoOnly(user, staffInstitutes) ? SignInStepMode.LOG : effectiveMode(staffInstitutes);
+    }
+
+    /**
      * The level a one-time-proof sign-in records, or null (nothing recorded) when the step is off.
      * An account that only opens with its password is refused here whatever the mode, so a route
      * that takes a code or an outside identity as full proof can never open one.
@@ -161,6 +194,10 @@ public class SignInStepGate {
         boolean clientCanAsk = route.showsStep() && clientCanAsk();
         String inst = ctx == null ? null : ctx.getInstituteId();
         String client = ctx == null ? null : ctx.getClientName();
+        if (demoOnly(user, staffInstitutes)) {
+            event("DEMO_NOT_ASKED", user.getId(), inst, route, client, clientCanAsk, null);
+            return SignInStepDecision.proceed(SecondStepLevel.NOT_ASKED);
+        }
         if (effectiveMode(staffInstitutes) == SignInStepMode.LOG || !route.asks()) {
             event("WOULD_ASK", user.getId(), inst, route, client, clientCanAsk, null);
             return SignInStepDecision.proceed(SecondStepLevel.NOT_ASKED);

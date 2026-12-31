@@ -52,8 +52,12 @@ public class SecondStepSelfService {
         Map<String, Object> status = new LinkedHashMap<>();
         List<String> staffInstitutes = gate.staffInstitutes(user);
         Optional<SecondStepStore.UserStep> step = store.findUserStep(user.getId());
-        status.put("mode", gate.effectiveMode(staffInstitutes).name());
-        gate.enforceFrom().ifPresent(date -> status.put("enforce_from", date.toString()));
+        // Staff of demo institutes only are never asked, so they are told of no start date.
+        boolean demoOnly = gate.demoOnly(user, staffInstitutes);
+        status.put("mode", gate.effectiveMode(user, staffInstitutes).name());
+        if (!demoOnly) {
+            gate.enforceFrom().ifPresent(date -> status.put("enforce_from", date.toString()));
+        }
         status.put("applies", !staffInstitutes.isEmpty());
         status.put("totp_enabled", step.map(SecondStepStore.UserStep::totpEnabled).orElse(false));
         status.put("recovery_codes_left", store.unusedRecoveryCodes(user.getId()).size());
@@ -69,7 +73,7 @@ public class SecondStepSelfService {
         status.put("email_confirmed", emailConfirmed);
         status.put("phone_confirmed", factors.addressConfirmed(user, SecondStepFactors.WHATSAPP));
         // Said only to staff who are, or will be, asked for a code and have not received one yet.
-        if (!staffInstitutes.isEmpty() && !emailConfirmed && SignInStepGate.hasEmail(user)
+        if (!staffInstitutes.isEmpty() && !demoOnly && !emailConfirmed && SignInStepGate.hasEmail(user)
                 && (gate.enforceFrom().isPresent() || gate.effectiveMode(staffInstitutes) == SignInStepMode.ENFORCE)
                 && Boolean.FALSE.equals(factors.emailTakesMail(user))) {
             status.put("email_takes_mail", false);
