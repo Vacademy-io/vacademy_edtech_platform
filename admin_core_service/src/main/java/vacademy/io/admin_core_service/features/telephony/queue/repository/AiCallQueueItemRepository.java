@@ -725,6 +725,23 @@ public interface AiCallQueueItemRepository extends JpaRepository<AiCallQueueItem
     int cancelEngineCallsAndCallbacksForLead(@Param("instituteId") String instituteId, @Param("responseId") String responseId,
                                              @Param("userId") String userId, @Param("reason") String reason);
 
+    /**
+     * The agent (campaign id) of the newest AI call this institute placed to this phone, at
+     * most one element. Runs while the caller is on the line: the phone expression must stay
+     * exactly as in idx_ai_call_queue_phone_last10 (V882).
+     */
+    @Query(value = """
+            SELECT q.campaign_id FROM ai_call_queue q
+             WHERE q.institute_id = :instituteId
+               AND RIGHT(regexp_replace(q.phone_number, '[^0-9]', '', 'g'), 10) = :last10
+               AND q.status = 'DIALED'
+               AND q.dispatched_at >= :since
+             ORDER BY q.dispatched_at DESC
+             LIMIT 1
+            """, nativeQuery = true)
+    List<String> findLastDialledAgent(@Param("instituteId") String instituteId, @Param("last10") String last10,
+                                      @Param("since") Instant since);
+
     /** Marks a callback as alerted so the watch never tells anyone twice. */
     @Modifying
     @Transactional

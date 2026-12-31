@@ -651,6 +651,28 @@ export function IvrMenuEditor({
                                                 asks for a person, the call is transferred to the
                                                 agent’s handoff number.
                                             </p>
+                                            <div className="mt-2 flex items-center gap-2">
+                                                <Switch
+                                                    id={`callback-last-agent-${node.id}`}
+                                                    checked={!!node.callbackToLastAgent}
+                                                    onCheckedChange={(v) =>
+                                                        patchNode(node.id, {
+                                                            callbackToLastAgent: v,
+                                                        })
+                                                    }
+                                                />
+                                                <Label
+                                                    htmlFor={`callback-last-agent-${node.id}`}
+                                                    className="text-subtitle font-regular"
+                                                >
+                                                    Callbacks go to the agent that last called them
+                                                </Label>
+                                            </div>
+                                            <p className="text-caption text-neutral-500">
+                                                If one of your AI agents called this person in the
+                                                last 30 days, that agent answers. Everyone else
+                                                talks to the agent picked above.
+                                            </p>
                                         </div>
                                     )}
 

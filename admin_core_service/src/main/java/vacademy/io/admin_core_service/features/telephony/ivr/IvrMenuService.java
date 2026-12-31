@@ -175,6 +175,7 @@ public class IvrMenuService {
                     .dialUserIds(writeJson(n.getDialUserIds()))
                     .nextNodeId(blankToNull(n.getNextNodeId()))
                     .aiAgentId(blankToNull(n.getAiAgentId()))
+                    .callbackToLastAgent(Boolean.TRUE.equals(n.getCallbackToLastAgent()))
                     .timeoutSeconds(n.getTimeoutSeconds() == null ? 6 : n.getTimeoutSeconds())
                     .maxRetries(n.getMaxRetries() == null ? 2 : n.getMaxRetries())
                     .build());
@@ -278,6 +279,7 @@ public class IvrMenuService {
                     .dialUserIds(readList(n.getDialUserIds()))
                     .nextNodeId(n.getNextNodeId())
                     .aiAgentId(n.getAiAgentId())
+                    .callbackToLastAgent(n.getCallbackToLastAgent())
                     .timeoutSeconds(n.getTimeoutSeconds())
                     .maxRetries(n.getMaxRetries())
                     .build());

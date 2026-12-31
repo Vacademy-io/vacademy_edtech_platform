@@ -56,6 +56,12 @@ public class IvrNode {
     @Column(name = "ai_agent_id", length = 36)
     private String aiAgentId;
 
+    /** AI_AGENT: a person one of the institute's AI agents called recently is answered by that
+     *  same agent; {@link #aiAgentId} takes everyone else (V882). */
+    @Column(name = "callback_to_last_agent", nullable = false)
+    @Builder.Default
+    private Boolean callbackToLastAgent = Boolean.FALSE;
+
     @Column(name = "timeout_seconds", nullable = false)
     @Builder.Default
     private Integer timeoutSeconds = 6;
