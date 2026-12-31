@@ -41,6 +41,7 @@ import vacademy.io.admin_core_service.features.enroll_invite.entity.PackageSessi
 import vacademy.io.admin_core_service.features.enroll_invite.repository.EnrollInviteRepository;
 import vacademy.io.admin_core_service.features.enroll_invite.repository.PackageSessionEnrollInvitePaymentOptionPlanToReferralOptionRepository;
 import vacademy.io.admin_core_service.features.enroll_invite.service.EnrollInviteService;
+import vacademy.io.admin_core_service.features.enroll_invite.service.InviteFormAdminNotificationService;
 import vacademy.io.admin_core_service.features.enroll_invite.service.InviteReferralOptions;
 import vacademy.io.admin_core_service.features.enroll_invite.service.InviteSubOrgGuard;
 import vacademy.io.admin_core_service.features.enroll_invite.service.PackageSessionEnrollInvitePaymentOptionPlanToReferralOptionService;
@@ -299,7 +300,7 @@ final class InviteRoutes implements AutoCloseable {
                             mock(ShortLinkIntegrationService.class), mock(FacultySubjectPackageSessionMappingRepository.class),
                             mock(InstituteSettingService.class), mock(WorkflowTriggerService.class), mock(AuthService.class),
                             mock(CouponCodeRepository.class), mock(StudentSessionInstituteGroupMappingRepository.class),
-                            mock(CounselorPoolRepository.class))
+                            mock(CounselorPoolRepository.class), mock(InviteFormAdminNotificationService.class))
                     .start(Wiring.class, AuditableAspect.class, InviteSubOrgGuard.class, AudienceRoleAccessService.class,
                             InstituteStaffCheck.class, ReferralOptionInstituteGuard.class, ReferralOptionService.class,
                             PackageSessionEnrollInvitePaymentOptionPlanToReferralOptionService.class,

@@ -767,7 +767,7 @@ public class AuthService {
         String normalized = email.toLowerCase().trim();
         // Primary: dedicated internal endpoint — pass raw value, RestTemplate encodes once
         try {
-            String endpoint = AuthServiceRoutes.GET_USER_BY_EMAIL + "?emailId=" + normalized;
+            String endpoint = AuthServiceRoutes.GET_USER_BY_EMAIL + "?email=" + normalized;
             ObjectMapper objectMapper = new ObjectMapper();
             ResponseEntity<String> response = hmacClientUtils.makeHmacRequest(
                     clientName, HttpMethod.GET.name(), authServerBaseUrl, endpoint, null);
@@ -775,10 +775,10 @@ public class AuthService {
                 return objectMapper.readValue(response.getBody(), UserDTO.class);
             }
         } catch (Exception e) {
-            if (e.getMessage() != null && e.getMessage().contains("404")) {
-                return null;
+            // 404: no account under the address as sent; the search below also finds other spellings of it.
+            if (e.getMessage() == null || !e.getMessage().contains("404")) {
+                logger.warn("getUserByEmail primary failed: {}", e.getClass().getSimpleName());
             }
-            logger.warn("getUserByEmail primary failed for '{}': {}", normalized, e.getMessage());
         }
         // Fallback: search-ids with raw value (same no-pre-encode pattern as getUserByMobileNumber)
         try {
@@ -798,7 +798,7 @@ public class AuthService {
                 }
             }
         } catch (Exception e) {
-            logger.warn("getUserByEmail fallback failed for '{}': {}", normalized, e.getMessage());
+            logger.warn("getUserByEmail fallback failed: {}", e.getClass().getSimpleName());
         }
         return null;
     }

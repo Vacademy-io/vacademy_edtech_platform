@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.admin_core_service.features.admin_activity_logs.annotation.Auditable;
 import vacademy.io.admin_core_service.features.enroll_invite.dto.AssignCpoToPackageSessionDTO;
 import vacademy.io.admin_core_service.features.enroll_invite.dto.EnrollInviteDTO;
@@ -11,6 +12,7 @@ import vacademy.io.admin_core_service.features.enroll_invite.dto.EnrollInviteFil
 import vacademy.io.admin_core_service.features.enroll_invite.dto.EnrollInviteListItemDTO;
 import vacademy.io.admin_core_service.features.enroll_invite.dto.UpdateEnrollInvitePackageSessionPaymentOptionDTO;
 import vacademy.io.admin_core_service.features.enroll_invite.service.EnrollInviteService;
+import vacademy.io.admin_core_service.features.enroll_invite.service.InviteFormAdminNotificationService;
 import vacademy.io.admin_core_service.features.enroll_invite.service.InviteReferralOptions;
 import vacademy.io.admin_core_service.features.enroll_invite.service.InviteSubOrgGuard;
 import vacademy.io.admin_core_service.features.enroll_invite.service.PackageSessionEnrollInviteToPaymentOptionService;
@@ -33,6 +35,12 @@ public class EnrollInviteController {
 
     @Autowired
     private InviteReferralOptions inviteReferralOptions;
+
+    @Autowired
+    private InstituteAccessValidator instituteAccessValidator;
+
+    @Autowired
+    private InviteFormAdminNotificationService inviteFormAdminNotificationService;
 
     // `user` is optional on the mutations below on purpose: a request without the
     // JWT attribute is not answered with a 400 for that. It feeds created_by /
@@ -73,16 +81,29 @@ public class EnrollInviteController {
     }
 
     @GetMapping("/{instituteId}/{enrollInviteId}")
-    public ResponseEntity<EnrollInviteDTO> getEnrollInvite(@PathVariable("instituteId") String instituteId,
+    public ResponseEntity<EnrollInviteDTO> getEnrollInvite(
+            @RequestAttribute(value = "user", required = false) CustomUserDetails user,
+            @PathVariable("instituteId") String instituteId,
             @PathVariable("enrollInviteId") String enrollInviteId) {
-        return ResponseEntity.ok(enrollInviteService.findByEnrollInviteId(enrollInviteId, instituteId));
+        return ResponseEntity.ok(answerFor(user, instituteId,
+                enrollInviteService.findByEnrollInviteId(enrollInviteId, instituteId)));
     }
 
     @GetMapping("/default/{instituteId}/{packageSessionId}")
-    public ResponseEntity<EnrollInviteDTO> getDefaultEnrollInvite(@PathVariable("instituteId") String instituteId,
+    public ResponseEntity<EnrollInviteDTO> getDefaultEnrollInvite(
+            @RequestAttribute(value = "user", required = false) CustomUserDetails user,
+            @PathVariable("instituteId") String instituteId,
             @PathVariable("packageSessionId") String packageSessionId) {
-        return ResponseEntity
-                .ok(enrollInviteService.findDefaultEnrollInviteByPackageSessionId(packageSessionId, instituteId));
+        return ResponseEntity.ok(answerFor(user, instituteId,
+                enrollInviteService.findDefaultEnrollInviteByPackageSessionId(packageSessionId, instituteId)));
+    }
+
+    /** The team's notification addresses are for staff of the institute, as in the open invite answer. */
+    private EnrollInviteDTO answerFor(CustomUserDetails user, String instituteId, EnrollInviteDTO invite) {
+        if (invite != null && (user == null || !instituteAccessValidator.isStaffOfInstitute(user, instituteId))) {
+            invite.setSettingJson(inviteFormAdminNotificationService.redactFromSettingJson(invite.getSettingJson()));
+        }
+        return invite;
     }
 
     @PutMapping("/update-default-enroll-invite-config")

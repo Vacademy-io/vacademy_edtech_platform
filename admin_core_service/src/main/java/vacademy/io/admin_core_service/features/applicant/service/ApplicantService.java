@@ -437,6 +437,9 @@ public class ApplicantService {
          */
         public java.util.List<ApplicationStageDTO> getApplicationStages(String instituteId, String source,
                         String sourceId, String workflowType) {
+                if (!org.springframework.util.StringUtils.hasText(instituteId)) {
+                        throw new VacademyException("instituteId is required");
+                }
 
                 // Backward Compatibility: Default to "APPLICATION" if workflowType is
                 // null/empty

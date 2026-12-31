@@ -337,7 +337,7 @@ class OwnRecordIdsTest {
         names.put(PRODUCT_PAGE, "coursePageId productPageId");
         names.put(COUPON_CODE, "couponCodeId");
         names.put(LIVE_SESSION, "liveSessionId");
-        names.put(LIVE_SCHEDULE, "deletedScheduleIds scheduleId");
+        names.put(LIVE_SCHEDULE, "deletedScheduleIds joinScheduleId scheduleId");
         names.put(CLASS_REMINDER, "deletedNotificationActionIds");
         names.put(ENQUIRY, "enquiryIds");
         names.put(LEAD_LIST, "audienceId audienceIds");

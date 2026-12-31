@@ -115,6 +115,7 @@ final class OwnRecordIds {
             entry("productPageId", PRODUCT_PAGE), entry("coursePageId", PRODUCT_PAGE),
             entry("couponCodeId", COUPON_CODE), entry("liveSessionId", LIVE_SESSION),
             entry("scheduleId", LIVE_SCHEDULE), entry("deletedScheduleIds", LIVE_SCHEDULE),
+            entry("joinScheduleId", LIVE_SCHEDULE),
             entry("deletedNotificationActionIds", CLASS_REMINDER),
             entry("enquiryIds", ENQUIRY), entry("audienceIds", LEAD_LIST), entry("audienceId", LEAD_LIST),
             entry("customFieldId", FORM_FIELD), entry("fieldId", FORM_FIELD), entry("commaSeparatedFieldsIds", FORM_FIELD),

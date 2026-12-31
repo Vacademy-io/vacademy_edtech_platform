@@ -38,13 +38,13 @@ public class LeadJourneyBatchService {
     private final AuthService authService;
 
     @Transactional(readOnly = true)
-    public Map<String, List<TimelineEventDTO>> journeyBatch(List<String> userIds) {
+    public Map<String, List<TimelineEventDTO>> journeyBatch(String instituteId, List<String> userIds) {
         Map<String, List<TimelineEventDTO>> byUser = timelineEventService.getJourneyBatch(userIds);
         if (userIds == null || userIds.isEmpty()) return byUser;
 
         List<TelephonyCallLog> dispositioned;
         try {
-            dispositioned = callLogRepository.findByUserIdInAndDispositionKeyIsNotNull(userIds);
+            dispositioned = callLogRepository.findByInstituteIdAndUserIdInAndDispositionKeyIsNotNull(instituteId, userIds);
         } catch (Exception e) {
             // The journey (timeline part) must still export if the call-log
             // lookup hiccups.

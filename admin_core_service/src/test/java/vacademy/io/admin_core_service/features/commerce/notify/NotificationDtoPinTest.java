@@ -53,7 +53,8 @@ class NotificationDtoPinTest {
         NotificationSettingsDtos.TriggerView trigger = view.getTriggers().get(0);
         assertEquals(set("trigger", "enabled", "email_enabled", "whatsapp_enabled", "handled_by_workflow", "version",
                 "variables", "whatsapp", "email"), names(trigger));
-        assertEquals(set("template_name", "default_template_name", "status", "text"), names(trigger.getWhatsapp()));
+        assertEquals(set("template_name", "default_template_name", "sender", "status", "text"),
+                names(trigger.getWhatsapp()));
         assertEquals(set("subject", "body", "overridden"), names(trigger.getEmail()));
     }
 

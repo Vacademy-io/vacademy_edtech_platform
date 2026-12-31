@@ -302,8 +302,8 @@ public class SubOrgPartnerOnboardingService {
                 dto.setUsers(List.of(toUser));
                 notificationService.sendEmailViaUnified(dto, parent.getId());
             }
-            log.info("Partner welcome email sent for sub-org {} to {} (certificate attached: {})",
-                    org.getId(), admin.getEmail(), certificatePdf != null);
+            log.info("Partner welcome email sent for sub-org {} (certificate attached: {})",
+                    org.getId(), certificatePdf != null);
         } catch (Exception e) {
             log.error("Partner welcome email failed for sub-org {}: {}", org.getId(), e.getMessage(), e);
         }

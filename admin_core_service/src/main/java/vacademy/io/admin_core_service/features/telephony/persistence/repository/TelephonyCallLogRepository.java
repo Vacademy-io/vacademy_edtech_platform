@@ -53,11 +53,12 @@ public interface TelephonyCallLogRepository extends JpaRepository<TelephonyCallL
     int markCreditsBilled(@Param("id") String id, @Param("at") java.time.Instant at);
 
     /**
-     * Dispositioned calls for a batch of lead users — the CSV export's lead
+     * Dispositioned calls of one institute for a batch of lead users — the CSV export's lead
      * journey merges these in, because a counsellor's quick disposition only
      * lives on the call row (CallDispositionService writes no timeline event).
      */
-    List<TelephonyCallLog> findByUserIdInAndDispositionKeyIsNotNull(List<String> userIds);
+    List<TelephonyCallLog> findByInstituteIdAndUserIdInAndDispositionKeyIsNotNull(String instituteId,
+                                                                                    List<String> userIds);
 
     /**
      * Dedup guard for AI dispatch: has an AI call for this (institute, user, provider)

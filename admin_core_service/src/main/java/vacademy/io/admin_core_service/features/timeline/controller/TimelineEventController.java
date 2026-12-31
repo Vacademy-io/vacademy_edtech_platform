@@ -32,6 +32,9 @@ public class TimelineEventController {
         private vacademy.io.admin_core_service.features.timeline.service.LeadJourneyBatchService leadJourneyBatchService;
 
         @Autowired
+        private vacademy.io.admin_core_service.core.security.InstituteAccessValidator instituteAccessValidator;
+
+        @Autowired
         private vacademy.io.admin_core_service.features.timeline.service.LeadJourneyFollowupService leadJourneyFollowupService;
 
         @Autowired
@@ -161,7 +164,8 @@ public class TimelineEventController {
         public ResponseEntity<Map<String, List<TimelineEventDTO>>> getJourneyBatch(
                         @RequestBody List<String> studentUserIds) {
                 // Timeline events + call dispositions merged — see LeadJourneyBatchService.
-                return ResponseEntity.ok(leadJourneyBatchService.journeyBatch(studentUserIds));
+                return ResponseEntity.ok(leadJourneyBatchService.journeyBatch(
+                                instituteAccessValidator.clientInstituteId(), studentUserIds));
         }
 
         /**
