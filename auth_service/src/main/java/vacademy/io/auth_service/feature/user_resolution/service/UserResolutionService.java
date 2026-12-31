@@ -55,6 +55,22 @@ public class UserResolutionService {
         }
     }
 
+    /** IDs of the users holding an ACTIVE role in the institute; same rows as the by-role lookup. */
+    @Transactional(readOnly = true)
+    public List<String> getUserIdsByInstituteAndRole(String instituteId, String roleName) {
+        return entityManager.createQuery("""
+                        SELECT DISTINCT ur.user.id
+                        FROM UserRole ur
+                        JOIN ur.role r
+                        WHERE ur.instituteId = :instituteId
+                          AND r.name = :roleName
+                          AND ur.status = 'ACTIVE'
+                        """, String.class)
+                .setParameter("instituteId", instituteId)
+                .setParameter("roleName", roleName)
+                .getResultList();
+    }
+
     /**
      * Get users by list of IDs - with caching for contact information
      * Users are sanitized before caching to avoid circular reference serialization

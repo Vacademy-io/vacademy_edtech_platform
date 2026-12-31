@@ -54,6 +54,19 @@ public class UserResolutionController {
     }
 
     /**
+     * Only the IDs behind {@link #getUsersByRole}. An institute can have over 100,000 learners;
+     * counting or targeting them needs no contact details.
+     */
+    @GetMapping("/ids-by-role")
+    public ResponseEntity<List<String>> getUserIdsByRole(
+            @RequestParam String instituteId,
+            @RequestParam String roleName,
+            HttpServletRequest httpRequest) {
+        requireOwnService("ids-by-role", httpRequest);
+        return ResponseEntity.ok(userResolutionService.getUserIdsByInstituteAndRole(instituteId, roleName));
+    }
+
+    /**
      * Get users by list of user IDs (for getting contact information)
      * Used by notification service to get email/phone details for delivery
      */

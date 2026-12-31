@@ -101,6 +101,32 @@ public class AuthServiceClient {
     }
 
     /**
+     * IDs of the users holding a role in an institute, without loading the users themselves.
+     * Falls back to the full lookup when auth-service cannot answer (e.g. not deployed yet).
+     */
+    public List<String> getUserIdsByRole(String instituteId, String roleName) {
+        try {
+            String url = UriComponentsBuilder.fromHttpUrl(authServiceBaseUrl + "/auth-service/v1/users/ids-by-role")
+                    .queryParam("instituteId", instituteId)
+                    .queryParam("roleName", roleName)
+                    .toUriString();
+
+            HttpHeaders headers = new HttpHeaders();
+            sign(headers);
+
+            List<String> ids = restTemplate.exchange(url, HttpMethod.GET, new HttpEntity<>(headers),
+                    new ParameterizedTypeReference<List<String>>() {}).getBody();
+            if (ids != null) {
+                return ids;
+            }
+        } catch (Exception e) {
+            log.warn("ids-by-role failed for role {} in institute {}, using by-role: {}",
+                    roleName, instituteId, e.getMessage());
+        }
+        return getUsersByRole(instituteId, roleName).stream().map(User::getId).toList();
+    }
+
+    /**
      * Server-side paginated user search by role + name, scoped to an institute. Used by chat
      * people-search so we never pull the whole institute into memory. The auth endpoint is
      * JWT-authenticated, so the caller's Authorization + clientId headers are forwarded.
