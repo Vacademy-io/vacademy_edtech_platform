@@ -23,8 +23,10 @@ import java.util.List;
  *
  * <p>{@link #PAID_ROWS_CTE} is the billing summary's {@code paid} CTE (UserPlanRepository
  * getBillingSummary) with the SUM taken apart into rows: the same PAID filter, the same window on
- * {@code payment_log.created_at}, the same institute scoping (plan's invite, or an invoice of the
- * institute when no course filter is on), the same one-invoice-per-payment LATERAL. So any total
+ * {@code payment_log.created_at}, the same institute scoping (plan's invite, an invoice of the
+ * institute when no course filter is on, or a fee payment taken at the office for the institute's
+ * fee bills), the same one-invoice-per-payment LATERAL. An office fee payment has no plan of its
+ * own, so it is placed on the invite of the largest bill it paid. So any total
  * of its rows equals the Collected card for the same window and course filter.
  *
  * <p>Each row also carries what the dashboard slices by:
@@ -58,7 +60,16 @@ public interface PaymentDashboardRepository extends JpaRepository<UserPlan, Stri
                            AS paid_at,
                          UPPER(COALESCE(NULLIF(TRIM(pl.vendor), ''), 'OTHER')) AS method,
                          COALESCE(up.user_id, pl.user_id, inv.user_id) AS payer_id,
-                         up.enroll_invite_id AS enroll_invite_id,
+                         COALESCE(up.enroll_invite_id,
+                           CASE WHEN pl.user_plan_id IS NULL THEN (
+                             SELECT fup.enroll_invite_id
+                               FROM student_fee_allocation_ledger fal
+                               JOIN student_fee_payment fab ON fab.id = fal.student_fee_payment_id
+                               JOIN user_plan fup ON fup.id = fab.user_plan_id
+                              WHERE fal.payment_log_id = pl.id
+                                AND fab.institute_id = :instituteId
+                              ORDER BY fal.amount_allocated DESC, fal.id
+                              LIMIT 1) END) AS enroll_invite_id,
                          CASE WHEN up.source = 'SUB_ORG' THEN 'SUB_ORG'
                               WHEN po.source = 'LIVE_SESSION' OR inv.source = 'LIVE_SESSION' THEN 'LIVE_SESSION'
                               WHEN UPPER(COALESCE(pl.vendor, '')) IN ('MANUAL', 'OFFLINE')
@@ -102,7 +113,9 @@ public interface PaymentDashboardRepository extends JpaRepository<UserPlan, Stri
                                   WHERE psli.enroll_invite_id = ei.id
                                     AND psli.status = 'ACTIVE'
                                     AND psli.package_session_id IN (:packageSessionIds))))
-                       OR (:noPackageSessions = true AND inv.institute_id = :instituteId))
+                       OR (:noPackageSessions = true AND inv.institute_id = :instituteId)
+                       OR""" + PaymentLogRepository.FEE_OFFICE_LOG_IN_SESSIONS_PL + """
+                       )
                 """;
 
         String PAID_ROWS_CTE = " WITH paid_rows AS (" + PAID_ROW_COLUMNS + " FROM payment_log pl " + PAID_ROW_JOINS
@@ -127,6 +140,11 @@ public interface PaymentDashboardRepository extends JpaRepository<UserPlan, Stri
                     FROM invoice li
                     JOIN invoice_payment_log_mapping lm ON lm.invoice_id = li.id
                    WHERE li.institute_id = :instituteId
+                  UNION
+                  SELECT fl.payment_log_id
+                    FROM student_fee_payment fb
+                    JOIN student_fee_allocation_ledger fl ON fl.student_fee_payment_id = fb.id
+                   WHERE fb.institute_id = :instituteId
                 ), paid_all AS MATERIALIZED (
                 """ + PAID_ROW_COLUMNS + "," + PaymentGroupSql.IS_ORDER_PARENT_PL + " AS order_parent"
                         + " FROM institute_logs il JOIN payment_log pl ON pl.id = il.id "

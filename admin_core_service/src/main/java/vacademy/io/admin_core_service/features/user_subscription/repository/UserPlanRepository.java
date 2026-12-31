@@ -1012,7 +1012,9 @@ public interface UserPlanRepository extends JpaRepository<UserPlan, String> {
                                   WHERE psli.enroll_invite_id = ei.id
                                     AND psli.status = 'ACTIVE'
                                     AND psli.package_session_id IN (:packageSessionIds))))
-                       OR (:noPackageSessions = true AND inv.institute_id = :instituteId))
+                       OR (:noPackageSessions = true AND inv.institute_id = :instituteId)
+                       OR""" + PaymentLogRepository.FEE_OFFICE_LOG_IN_SESSIONS_PL + """
+                       )
                 ), live AS (
                   SELECT * FROM obligations WHERE is_live
                 ), inst_mix AS (

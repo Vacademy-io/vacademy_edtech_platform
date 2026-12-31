@@ -231,6 +231,33 @@ public interface PaymentLogRepository extends JpaRepository<PaymentLog, String> 
           + " WHERE fz_up.id = pl.user_plan_id AND fz_po.type = 'FREE')) ";
 
   /**
+   * A fee payment taken at the office (Pay instalments) carries no plan and no invoice link, so
+   * neither of the two usual routes ties it to an institute. It belongs to the institute whose
+   * fee bills it paid, found through the allocation ledger (idx_ledger_payment_log). Reads the
+   * payment_log alias {@code pl}; only logs without a plan are probed.
+   */
+  String FEE_OFFICE_LOG_PL =
+      " (pl.user_plan_id IS NULL AND EXISTS (SELECT 1 FROM student_fee_allocation_ledger fo_l"
+          + " JOIN student_fee_payment fo_b ON fo_b.id = fo_l.student_fee_payment_id"
+          + " WHERE fo_l.payment_log_id = pl.id AND fo_b.institute_id = :instituteId)) ";
+
+  /**
+   * {@link #FEE_OFFICE_LOG_PL} under a course or batch filter ({@code :noPackageSessions},
+   * {@code :packageSessionIds}): the payment counts when a bill it paid sits on a plan whose
+   * invite is ACTIVE for a selected session. A payment spread over bills of two courses counts
+   * in full under each of them.
+   */
+  String FEE_OFFICE_LOG_IN_SESSIONS_PL =
+      " (pl.user_plan_id IS NULL AND EXISTS (SELECT 1 FROM student_fee_allocation_ledger fo_l"
+          + " JOIN student_fee_payment fo_b ON fo_b.id = fo_l.student_fee_payment_id"
+          + " WHERE fo_l.payment_log_id = pl.id AND fo_b.institute_id = :instituteId"
+          + " AND (:noPackageSessions = true OR EXISTS (SELECT 1 FROM user_plan fo_up"
+          + " JOIN package_session_learner_invitation_to_payment_option fo_ps"
+          + " ON fo_ps.enroll_invite_id = fo_up.enroll_invite_id"
+          + " WHERE fo_up.id = fo_b.user_plan_id AND fo_ps.status = 'ACTIVE'"
+          + " AND fo_ps.package_session_id IN (:packageSessionIds))))) ";
+
+  /**
    * Combined paginated query: returns payment log IDs from both regular (via user_plan/enroll_invite)
    * and admin-created invoice paths (via invoice_payment_log_mapping).
    *
@@ -272,8 +299,11 @@ public interface PaymentLogRepository extends JpaRepository<PaymentLog, String> 
    * ahead of the Collected card, and reading it as FAILED would ask admins to chase a learner who
    * already paid. It sits in no bucket, like a cancelled row - see BUCKET_PREDICATE.
    *
-   * The three arms this screen unions together: payment logs reached through a user plan,
-   * payment logs reached through an invoice, and invoices raised but never paid against.
+   * The arms this screen unions together: payment logs reached through a user plan, payment
+   * logs reached through an invoice, invoices raised but never paid against, and fee payments
+   * taken at the office ({@link #FEE_OFFICE_LOG_PL}). The last arm classifies a row exactly as
+   * the invoice arm does for a log without a plan, so a log on both arms still collapses to one
+   * row. It follows the invoice arm's rule for filters that only a plan can answer.
    *
    * <p>Held as one constant because the list, its count and the summary must filter on exactly
    * the same rows — the list and count used to carry separate copies of this SQL, so a filter
@@ -510,6 +540,53 @@ public interface PaymentLogRepository extends JpaRepository<PaymentLog, String> 
                       ))
                 OR (:searchNumeric = true AND CAST(i.total_amount AS TEXT) LIKE CONCAT('%', :searchString, '%'))
                 OR (:noSearchFilter = false AND i.invoice_number ILIKE CONCAT('%', :searchString, '%')))
+        UNION
+        SELECT pl.id, pl.created_at, 'PAYMENT_LOG' AS row_type,
+               CASE
+                 WHEN pl.payment_status IS NULL THEN 'NOT_INITIATED'
+                 WHEN pl.payment_status = 'PAID' THEN 'PAID'
+                 WHEN pl.payment_status IN ('VOIDED', 'BOUNCED') THEN 'CANCELLED'
+                 WHEN pl.payment_status = 'FAILED' THEN 'FAILED'
+                 WHEN pl.payment_status = 'PAYMENT_PENDING'
+                      AND strpos(pl.payment_specific_data, 'closed_checkout_qr_payments') > 0
+                      AND strpos(pl.payment_specific_data, '"refund_status":"processed"') > 0
+                      THEN 'GATEWAY_REFUNDED'
+                 WHEN pl.payment_status = 'PAYMENT_PENDING' AND pl.created_at IS NOT NULL
+                      AND pl.created_at + make_interval(hours => CAST(:abandonedAfterHours AS int)) < NOW()
+                      THEN 'ABANDONED'
+                 ELSE pl.payment_status
+               END AS row_status,
+               pl.payment_amount AS row_amount,
+               UPPER(COALESCE(
+                   CASE WHEN pl.currency ~ '^[A-Za-z]{3}$' THEN pl.currency END,
+                   '')) AS row_currency,
+               true AS due_eligible,
+               COALESCE(pl.payment_group_id, pl.id) AS group_key
+        FROM payment_log pl
+        WHERE :includeInvoiceLogs = true
+          AND :typeUserInvoice = false
+          AND :noPaymentPlanFilter = true
+          AND :noSourceFilter = true
+          AND (:noPaymentModeFilter = true
+                OR pl.payment_mode IN (:paymentModes)
+                OR CONCAT(pl.payment_mode, '|', pl.payment_sub_mode) IN (:paymentModes))
+          AND (:noCentreFilter = true OR pl.sub_org_id IN (:centreIds)
+                OR (:centreIncludesNone = true AND pl.sub_org_id IS NULL))
+          AND""" + FEE_OFFICE_LOG_PL + """
+          AND """ + PAID_AT + """
+            >= :startDate
+          AND """ + PAID_AT + """
+            <= :endDate
+          AND (:noPaymentStatusFilter = true OR pl.payment_status IN (:paymentStatuses))
+          AND (:userId IS NULL OR pl.user_id = :userId)
+          AND (:noSearchFilter = true
+                OR (:noSearchUserIds = false AND pl.user_id IN (:searchUserIds))
+                OR (:noSearchFilter = false AND EXISTS (
+                      SELECT 1 FROM student sst
+                      WHERE sst.user_id = pl.user_id
+                        AND """ + STUDENT_SEARCH_MATCH + """
+                      ))
+                OR (:searchNumeric = true AND CAST(pl.payment_amount AS TEXT) LIKE CONCAT('%', :searchString, '%')))
       """;
 
   /**
