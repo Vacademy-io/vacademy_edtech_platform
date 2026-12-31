@@ -382,7 +382,7 @@
     <div id="boot" aria-hidden="true" style="color: #b9c0d2"><i></i><i></i><i></i></div>
     <script>
         try {
-            var bootColour = localStorage.getItem('theme-code') || '';
+            var bootColour = localStorage.getItem('theme-brand-hex') || '';
             if (/^#[0-9a-f]{6}$/i.test(bootColour)) {
                 document.getElementById('boot').style.color = bootColour;
             }

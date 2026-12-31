@@ -25,6 +25,7 @@ import { useInstituteDetailsStore } from '@/stores/students/students-list/useIns
 import { RouteAccessGuard } from './route-access-guard';
 import { TrialBanner } from '@/components/common/trial-banner/TrialBanner';
 import { SecondStepNotice } from '@/components/common/auth/SecondStepNotice';
+import { NewYearGreeting } from '@/components/common/new-year/NewYearGreeting';
 import { YearReviewBar } from '@/routes/year-review/-components/YearReviewBar';
 import { useNavSnapshotStore } from '@/lib/capabilities/use-entitlement';
 import { TELLEO_PLANS_PATH } from '@/services/ai-plans/storefront';
@@ -252,6 +253,8 @@ export const LayoutContainer = ({
                     page flow, so it pushes the page down instead of covering it. */}
                     <SecondStepNotice />
                     <YearReviewBar />
+                    {/* The first days of 2027, once per person: a wish and the news of the new look. */}
+                    <NewYearGreeting />
                     <StudentSidebarProvider>
                         <div
                             className={cn(

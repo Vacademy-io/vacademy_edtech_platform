@@ -45,6 +45,7 @@ vi.mock('@/providers/theme/theme-provider', () => ({
         instituteThemeCode: 'blue',
         setPrimaryTheme: () => {},
         getPrimaryColorCode: () => '#2563eb', // design-lint-ignore: test data
+        getBrandHex: () => '#2563eb', // design-lint-ignore: test data
     }),
 }));
 vi.mock('@tanstack/react-query', async (original) => ({

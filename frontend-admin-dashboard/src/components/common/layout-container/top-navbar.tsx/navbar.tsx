@@ -987,7 +987,7 @@ export function Navbar({ showMobileBackButton }: { showMobileBackButton?: boolea
                                     // Initials fallback so the dropdown trigger always has a visible
                                     // affordance — without this, mobile users with no profile pic
                                     // saw nothing tappable and couldn't reach Logout / Switch to Learner.
-                                    <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-neutral-800 text-body font-semibold text-white">
+                                    <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-solid text-body font-semibold text-primary-foreground">
                                         {(adminDetails?.full_name || getUserName() || '?')
                                             .trim()
                                             .charAt(0)
@@ -1041,7 +1041,7 @@ export function Navbar({ showMobileBackButton }: { showMobileBackButton?: boolea
                                                                 className="object-cover"
                                                             />
                                                         )}
-                                                        <AvatarFallback className="bg-neutral-800 text-h2 text-white">
+                                                        <AvatarFallback className="bg-primary-solid text-h2 text-primary-foreground">
                                                             {getInitials(adminDetails?.full_name)}
                                                         </AvatarFallback>
                                                     </Avatar>

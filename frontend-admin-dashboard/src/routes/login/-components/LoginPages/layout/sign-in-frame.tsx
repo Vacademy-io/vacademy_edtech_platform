@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import useInstituteLogoStore from '@/components/common/layout-container/sidebar/institutelogo-global-zustand';
 import { LanguageDropdown } from '@/components/common/localization/language-dropdown';
 import { hostProduct, loginLogo } from '@/lib/product-host';
 import { cn } from '@/lib/utils';
 import { isNative } from '@/native/platform';
+import { useTheme } from '@/providers/theme/theme-provider';
 import { getCachedInstituteBranding, type DomainResolveResponse } from '@/services/domain-routing';
 import { getSubdomain, HOLISTIC_SUBDOMAIN, VACADEMY_SUBDOMAIN } from '@/utils/subdomain';
 
@@ -42,13 +43,27 @@ function useDoorSign(branding?: Branding) {
     };
 }
 
+/**
+ * On an institute's own address the page wears its colour before anybody has signed in: the
+ * address already says whose door this is. Says whether this is such a door: the shared address
+ * keeps the house panel, whoever used this browser last.
+ */
+function useDoorColour(branding?: Branding): boolean {
+    const { setPrimaryColor } = useTheme();
+    const code = (branding ?? getCachedInstituteBranding())?.instituteThemeCode;
+    useEffect(() => {
+        if (code) setPrimaryColor(code);
+    }, [code, setPrimaryColor]);
+    return Boolean(code);
+}
+
 /** The house mark at poster size: three strokes rising from the edge, in the institute's colour. */
 const Poster = () => (
     <div
         aria-hidden
         className="absolute inset-y-0 end-0 -z-10 flex items-end gap-2 pe-5 motion-safe:duration-700 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-10 lg:gap-6 lg:pe-14"
     >
-        {['h-1/2 bg-neutral-800', 'h-5/6 bg-mark', 'h-2/3 bg-primary-300'].map((stroke) => (
+        {['h-1/2 bg-white/10', 'h-5/6 bg-mark', 'h-2/3 bg-primary-300'].map((stroke) => (
             <span
                 key={stroke}
                 className={cn('w-4 translate-y-1/4 -skew-x-12 rounded-full lg:w-20', stroke)}
@@ -91,11 +106,17 @@ export function SignInFrame({
 }: SignInFrameProps) {
     const { t } = useTranslation('loginFormContainer');
     const { logo, name, width, height } = useDoorSign(branding);
+    const ownDoor = useDoorColour(branding);
     const ownSize = typeof width === 'number' || typeof height === 'number';
 
     return (
         <div className="min-h-screen-safe flex w-full flex-col bg-white lg:flex-row">
-            <aside className="relative isolate flex shrink-0 flex-col justify-center gap-4 overflow-hidden bg-neutral-900 px-5 py-6 sm:px-8 lg:sticky lg:top-0 lg:h-screen lg:w-5/12 lg:justify-start lg:gap-8 lg:p-14">
+            <aside
+                className={cn(
+                    'relative isolate flex shrink-0 flex-col justify-center gap-4 overflow-hidden px-5 py-6 sm:px-8 lg:sticky lg:top-0 lg:h-screen lg:w-5/12 lg:justify-start lg:gap-8 lg:p-14',
+                    ownDoor ? 'bg-brand-deep' : 'bg-neutral-900'
+                )}
+            >
                 <Poster />
                 <div className="flex flex-wrap items-center gap-3 lg:flex-col lg:items-start lg:gap-8">
                     {logo && (
@@ -108,9 +129,9 @@ export function SignInFrame({
                                     ownSize
                                         ? 'max-w-full'
                                         : name
-                                          ? 'h-10 max-w-36 lg:h-16 lg:max-w-56'
+                                          ? 'h-14 max-w-44 lg:h-20 lg:max-w-56'
                                           : // The logo is the only name here, so it takes the room.
-                                            'h-12 max-w-48 lg:h-24 lg:max-w-72'
+                                            'h-16 max-w-56 lg:h-28 lg:max-w-72'
                                 )}
                                 style={
                                     ownSize

@@ -84,7 +84,7 @@ const RailActiveTile = () => (
         className="absolute inset-0 rounded-lg bg-nav-active"
         transition={{ type: 'spring', bounce: 0, duration: 0.3 }}
     >
-        <NavMark className="start-1 h-5 bg-primary-400" />
+        <NavMark className="start-1 h-5 bg-nav-mark" />
     </motion.span>
 );
 
@@ -233,7 +233,14 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
 
                 {/* The product a team works in: Sales is the CRM, Learning the LMS */}
                 {RAIL_GROUP_PRODUCT[cat.id as SidebarCategory] && (
-                    <span className="relative z-10 -mt-0.5 text-2xs leading-none tracking-tight opacity-70">
+                    <span
+                        className={cn(
+                            'relative z-10 -mt-0.5 text-2xs leading-none tracking-tight',
+                            // Faded only where it stands on the rail: on the open team's tile,
+                            // which can be the institute's own colour, it keeps its full strength.
+                            !isActive && 'opacity-70'
+                        )}
+                    >
                         {RAIL_GROUP_PRODUCT[cat.id as SidebarCategory]}
                     </span>
                 )}

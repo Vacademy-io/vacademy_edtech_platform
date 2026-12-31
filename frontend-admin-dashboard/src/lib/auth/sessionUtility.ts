@@ -327,6 +327,8 @@ const LOGOUT_PRESERVE_KEYS = [
     'evalezy-welcome-tutorial',
     'theme-code',
     'theme-custom-color',
+    // The colour for the mark shown while the app loads (index.html, providers/theme).
+    'theme-brand-hex',
     'vite-ui-theme',
     'current_domain_branding',
     // A website "Buy <plan>" click waiting for sign-up / log-in (lib/plan-buy-intent.ts):
@@ -342,12 +344,15 @@ const LOGOUT_PRESERVE_KEYS = [
 // it must outlive signing out of the first.
 // `second_step_notice_later:` = "Remind me later" on the sign-in notice (lib/auth/second-step-notice.ts),
 // keyed by user: a time at most a day ahead, so signing in again does not cut the day short.
+// `new_year_2027_greeted:` = who has had the greeting for 2027 (components/common/new-year), keyed by
+// user: somebody is greeted once on a device, not at every sign-in.
 const LOGOUT_PRESERVE_PREFIXES = [
     'crm-lead-columns:',
     'crm-saved-views:',
     'vac_device_trust_',
     'vac_support_sign_in_',
     'second_step_notice_later:',
+    'new_year_2027_greeted:',
 ];
 
 // Expire every cookie visible to this document on the current host AND every

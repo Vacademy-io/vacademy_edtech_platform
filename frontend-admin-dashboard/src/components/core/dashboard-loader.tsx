@@ -177,18 +177,15 @@ export const DashboardLoader = ({
     size?: number;
     fullscreen?: boolean;
 }) => {
-    const { getPrimaryColorCode } = useTheme();
-    const [loaderColor, setLoaderColor] = useState<string>(getPrimaryColorCode());
+    const { getBrandHex } = useTheme();
+    const [loaderColor, setLoaderColor] = useState<string>(getBrandHex());
     const containerMinHeight = height || '100%';
 
     useEffect(() => {
-        const cachedBranding = getCachedInstituteBranding();
-        if (cachedBranding?.instituteThemeCode) {
-            setLoaderColor(cachedBranding.instituteThemeCode);
-        } else {
-            setLoaderColor(getPrimaryColorCode());
-        }
-    }, [getPrimaryColorCode]);
+        // The colour itself, never the theme's code: 'amber' or 'primary' is not a CSS colour.
+        // The provider already starts on the code of an institute's own address.
+        setLoaderColor(getBrandHex());
+    }, [getBrandHex]);
 
     return (
         <div

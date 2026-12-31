@@ -39,7 +39,7 @@ import {
     isCustomThemeCode,
 } from '@/constants/themes/preset-themes';
 import { FONT_CHOICES, DEFAULT_FONT_KEY } from '@/constants/themes/fonts';
-import { rampHexFromHex, SHADES } from '@/lib/theme-ramp';
+import { brandRail, rampHexFromHex, SHADES } from '@/lib/theme-ramp';
 import { resolveFontStack } from '@/utils/font';
 
 const toHex = (h: number, s: number, l: number) => `#${convert.hsl.hex([h, s, l])}`;
@@ -129,13 +129,39 @@ const buildNavColorFields = (
     { key: 'text', label: t('sidebar.colorFields.text') },
 ];
 
-const buildLightNavPreview = (brandHex: string): NavRoleColors => ({
-    surface: toHex(0, 0, 100),
-    surfaceHover: toHex(210, 40, 96),
-    active: rampHexFromHex(brandHex)['50'],
-    activeText: brandHex,
-    text: toHex(222.2, 20, 20),
-});
+/**
+ * What the admin menu wears when no sidebar colours are saved (theme-provider.tsx): a deep shade
+ * of the institute's own colour with the open team on the colour itself, or the house ink for an
+ * institute still on the starting orange.
+ */
+const STARTING_BRAND = 'ed7424';
+const buildDefaultNavPreview = (brandHex: string): NavRoleColors => {
+    if (brandHex.replace('#', '').toLowerCase() === STARTING_BRAND) {
+        return {
+            surface: toHex(230, 42, 14),
+            surfaceHover: toHex(230, 30, 21),
+            active: toHex(230, 28, 25),
+            activeText: toHex(0, 0, 100),
+            text: toHex(226, 24, 78),
+        };
+    }
+    const [h, s, l] = convert.hex.hsl(brandHex.replace('#', ''));
+    const rail = brandRail(h, s, l);
+    return {
+        surface: toHex(...rail.surface),
+        surfaceHover: toHex(...rail.surfaceHover),
+        active: toHex(...rail.active),
+        activeText: toHex(...rail.activeText),
+        text: toHex(...rail.text),
+    };
+};
+
+/** The open team under a ready-made sidebar style: the tones the rail really draws it in. */
+const openTeamTones = (brandHex: string): Pick<NavRoleColors, 'active' | 'activeText'> => {
+    const [h, s, l] = convert.hex.hsl(brandHex.replace('#', ''));
+    const rail = brandRail(h, s, l);
+    return { active: toHex(...rail.active), activeText: toHex(...rail.activeText) };
+};
 
 // Charcoal-rail-ish seed (active item = the real brand color) so switching to
 // Custom starts from something real, not black-on-black.
@@ -230,7 +256,7 @@ export const ThemeEditor = ({
     const { t } = useTranslation('settingsThemeEditor');
     const queryClient = useQueryClient();
     const { data: instituteDetails } = useSuspenseQuery(useInstituteQuery());
-    const { setPrimaryColor, getPrimaryColorCode } = useTheme();
+    const { setPrimaryColor, getPrimaryColorCode, getBrandHex } = useTheme();
     const NAV_COLOR_FIELDS = buildNavColorFields(t);
 
     const [selectedTheme, setSelectedTheme] = useState(PRESET_THEMES[0]?.code || 'primary');
@@ -921,13 +947,19 @@ export const ThemeEditor = ({
 
                 {/* Live sidebar mockup — self-contained, never the real sidebar. */}
                 {(() => {
-                    const brandHex = getPrimaryColorCode();
+                    // What Save would store (built as before), drawn the way the admin menu
+                    // shows it: the open team in the colour that is really in use.
+                    const seed = getPrimaryColorCode();
+                    const brandHex = getBrandHex();
+                    const preset = (
+                        navPresets.find((p) => p.id === selectedNavPresetId) ?? navPresets[0]!
+                    ).build(seed);
                     const nav =
                         selectedNavPresetId === CUSTOM_NAV_ID
-                            ? (customNav ?? buildDefaultCustomNav(brandHex))
-                            : ((navPresets.find((p) => p.id === selectedNavPresetId) ?? navPresets[0]!).build(
-                                  brandHex
-                              ) ?? buildLightNavPreview(brandHex));
+                            ? (customNav ?? buildDefaultCustomNav(seed))
+                            : preset
+                              ? { ...preset, ...openTeamTones(brandHex) }
+                              : buildDefaultNavPreview(brandHex);
                     return (
                         // design-lint-ignore: computed per-institute nav colors
                         <div

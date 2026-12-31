@@ -398,6 +398,9 @@ body:has([data-assistant-fab='avoid']) .assistant-fab {
         --nav-active: 230 28% 25%;
         --nav-active-text: 0 0% 100%;
         --nav-text: 226 24% 78%;
+        --nav-mark: var(--primary-400);
+        /* The panel of the sign-in pages: house ink, or the institute's own dark tone. */
+        --brand-deep: var(--c-ink-900);
 
         /* Charts. One series on its own wears the institute's colour (--primary-500).
            Several series wear these, always in this order: neighbours stay apart for

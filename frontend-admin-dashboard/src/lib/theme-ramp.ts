@@ -156,6 +156,26 @@ export function brandTones(hue: number, sat: number, light: number) {
     };
 }
 
+/**
+ * The left rail in an institute's own colour: a deep shade of it for the surface, pale words in
+ * the same hue, and the open team on the colour itself: the tone buttons use, so what stands on
+ * it can always be read. A brand that is itself nearly black gets a tile lifted clear of the
+ * surface; a grey brand stays grey.
+ */
+export function brandRail(hue: number, sat: number, light: number) {
+    const base: Hsl = [wrapHue(hue), clamp(sat), clamp(light)];
+    const { solid, foreground } = brandTones(...base);
+    const railSat = Math.min(62, Math.max(base[1] * 0.85, Math.min(35, base[1] * 1.4)));
+    const lifted = solid[2] < 30;
+    return {
+        surface: [base[0], railSat, 15] as Hsl,
+        surfaceHover: [base[0], railSat, 20] as Hsl,
+        text: [base[0], Math.min(28, railSat), 84] as Hsl,
+        active: lifted ? ([solid[0], solid[1], 30] as Hsl) : solid,
+        activeText: lifted ? ([0, 0, 100] as Hsl) : foreground,
+    };
+}
+
 /** Writes every brand variable (--primary*, tints and deep tones) for one base colour. */
 export function applyBrand(style: CSSStyleDeclaration, base: Hsl): void {
     const ramp = rampFromHsl(...base);

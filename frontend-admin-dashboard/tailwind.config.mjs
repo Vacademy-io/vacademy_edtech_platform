@@ -255,7 +255,9 @@ module.exports = {
                     active: 'hsl(var(--nav-active))',
                     'active-text': 'hsl(var(--nav-active-text))',
                     text: 'hsl(var(--nav-text) / <alpha-value>)',
+                    mark: 'hsl(var(--nav-mark))',
                 },
+                'brand-deep': 'hsl(var(--brand-deep))',
                 destructive: {
                     DEFAULT: 'hsl(var(--destructive))',
                     foreground: 'hsl(var(--destructive-foreground))',
