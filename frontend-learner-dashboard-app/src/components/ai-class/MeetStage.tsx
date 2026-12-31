@@ -66,6 +66,8 @@ const RoundButton: React.FC<RoundButtonProps> = ({ icon, label, hint, badge, act
 const Hand: React.FC<{ controller: AiClassController; className?: string }> = ({ controller, className }) => {
   const { t } = useTranslation("aiClass");
   const { up, place } = useHand(controller);
+  // Beside a class a person teaches hands go up in the meeting, for that person: she is only there for what she was called for.
+  if (controller.details?.led === true) return null;
   if (controller.meeting?.hand === null) {
     return (
       <RoundButton

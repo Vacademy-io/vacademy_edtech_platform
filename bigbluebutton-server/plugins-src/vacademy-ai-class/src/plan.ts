@@ -49,6 +49,11 @@ export interface News {
   stage: "loading" | "waiting" | "in" | "over" | "off";
   /** It belongs beside the meeting now. */
   aside: boolean;
+  /**
+   * Beside a person's class: they called her, and she is to have the main part for as long as she is at it. (Her own
+   * class needs no such word: it has the main part whenever it is not `aside`.)
+   */
+  staged: boolean;
   /** What on it needs this person now, under a name of its own. */
   wanted: string | null;
   waiting: number;
@@ -64,7 +69,7 @@ export function newsFrom(data: unknown): News | null {
   if (said.from !== FROM_PAGE || typeof said.stage !== "string" || !STAGES.has(said.stage)) return null;
   const waiting = typeof said.waiting === "number" && Number.isFinite(said.waiting) ? Math.max(0, Math.floor(said.waiting)) : 0;
   const wanted = typeof said.wanted === "string" && said.wanted !== "" ? said.wanted.slice(0, 80) : null;
-  return { stage: said.stage as News["stage"], aside: said.aside === true, wanted, waiting, done: said.done === true };
+  return { stage: said.stage as News["stage"], aside: said.aside === true, staged: said.staged === true, wanted, waiting, done: said.done === true };
 }
 
 /** They pressed the page's own way back (see `closable`). */
@@ -99,23 +104,29 @@ export const NOTHING_YET: Story = { where: null, begun: [], shown: [], lent: fal
 
 /**
  * What one piece of news changes. BBB draws no whiteboard under the main part's plugin content, so she only has that
- * part while she gives the class (`aside`: a person has it). Wherever it is, the page is brought into view when the
+ * part while she gives the class (`aside`: a person has it), and beside a person's class while they have called her
+ * (`staged`). There a shared screen would lie over her, so while one is shared she stays at the side, where the page is
+ * brought into view for her. Wherever it is, the page is brought into view when the
  * class begins (once, and not over a phone's whole screen) and for each thing that needs this person: once for each,
  * so that closing it is respected.
  */
 export function follow(
   story: Story,
   news: News,
-  about: { mode: Mode; visible: boolean; phone: boolean }
+  about: { mode: Mode; visible: boolean; phone: boolean; shared?: boolean }
 ): { story: Story; open: boolean; close: boolean } {
   if (news.stage === "loading") return { story, open: false, close: false }; // whatever is there stays there
   if (news.stage === "off") return { story: { ...story, where: null, shown: [], lent: false }, open: false, close: false };
-  const where: Where = about.mode === "ai" && !news.aside ? "main" : "side";
+  const hers = about.mode === "ai" || (news.staged && !about.shared);
+  const where: Where = hers && !news.aside ? "main" : "side";
   const moves = where !== story.where;
   const shown = moves || news.wanted === null ? [] : story.shown;
   const first = news.stage === "in" && !story.begun.includes(where);
   const needed = news.wanted !== null && !shown.includes(news.wanted);
-  const open = (moves || !about.visible) && (needed || (first && !(where === "side" && about.phone)));
+  // She is still at it and a shared screen took the main part from her: the page stays in view, now at the side. (Whoever
+  // runs the class has the way to stop her on it.)
+  const pushed = story.where === "main" && where === "side" && news.staged;
+  const open = pushed || ((moves || !about.visible) && (needed || (first && !(where === "side" && about.phone))));
   const lent = where === "side" && about.phone && (open || (story.lent && !moves));
   const close = lent && !open && news.done;
   return {

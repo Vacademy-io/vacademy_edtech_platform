@@ -12,6 +12,7 @@ import type { ClassEvent, DeskEvent, SnapshotEvent } from "@/lib/ai-class/protoc
 import en from "@/locales/en/aiClass.json";
 
 import { AssistantPanel } from "./AssistantPanel";
+import { LeadCard } from "./LeadCard";
 import { ClassSummaryCard } from "./ClassSummaryCard";
 import { ClassWall } from "./ClassWall";
 import { LobbyCard } from "./LobbyCard";
@@ -274,6 +275,22 @@ describe("what staff who run a class are shown", () => {
     expect(busy).not.toContain("Go live with my voice");
     // Before the bell: one press starts the class and makes them live.
     expect(panel(state({ ...staff, phase: "lobby", led: true }))).toContain("Start the class and go live");
+  });
+
+  it("says what the rest of the lesson ends with: the class on her own screen, the class given back in a meeting", () => {
+    const led = { type: "control", t: 1, seq: 11, paused: false, ending: false, led: true };
+    const card = (more: boolean, meeting: boolean) =>
+      renderToStaticMarkup(
+        <LeadCard
+          controller={{
+            ...controller(state(staff, { ...desk, at: [0, 0], going_to_step: null, more_to_teach: more }, steps, led)), ...(meeting ? { meeting: {} } : {}),
+          } as AiClassController}
+        />
+      );
+    expect(card(true, false)).toContain(en.assist.lead.restHint);
+    expect(card(true, true)).toContain(en.assist.lead.restHintMeeting);
+    expect(card(true, true)).not.toContain(en.assist.lead.restHint);
+    expect(card(false, true)).toContain(en.assist.lead.restDone);
   });
 
   it("puts a shared screen in the board's place, and tells whoever shares it that it is on", () => {

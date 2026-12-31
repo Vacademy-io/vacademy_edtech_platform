@@ -62,7 +62,10 @@ export const LeadCard: React.FC<{ controller: AiClassController }> = ({ controll
             <FastForward size={18} />
             {t("assist.lead.askRest")}
           </PanelButton>
-          <p className="text-caption text-muted-foreground">{t("assist.lead.restHint")}</p>
+          <p className="text-caption text-muted-foreground">
+            {/* In a meeting she gives the class back at the lesson's end; on her own screen the class ends there. */}
+            {t(!controller.meeting ? "assist.lead.restHint" : desk?.more_to_teach === false ? "assist.lead.restDone" : "assist.lead.restHintMeeting")}
+          </p>
         </>
       )}
     </div>

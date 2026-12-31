@@ -88,6 +88,44 @@ async def test_the_class_goes_on_while_the_teachers_panel_is_shut_and_she_comes_
     assert summary["reason"] == "ended_by_leader"
 
 
+@pytest.mark.asyncio
+async def test_given_the_rest_of_the_lesson_in_a_meeting_she_hands_the_class_back_and_stays():
+    room, _store, e = _class(hosted=True, led=True, start_wait_seconds=600, leader_gone_seconds=0)
+    await _join(e, 2)
+    await e.on_join("s-run", "Asha Rao", staff=True)
+    room.on_broadcast = _everyone_answers(room, e, pick=lambda event: {"choice": 1})
+    after = []
+
+    async def look():
+        after.append((e.phase, e._led, e.standing_still, e._more_to_teach()))
+    room.at(5_000, _do(e, "call", what="rest"))
+    room.at(4 * 60_000, look)                                    # well after the lesson's end: the teacher's class goes on
+    room.at(4 * 60_000 + 5_000, _do(e, "call", what="rest"))    # nothing is left to give her
+    room.at(4 * 60_000 + 10_000, _do(e, "call", what="step", topic=0, step=0))   # but she comes for a step, as before
+    room.at(6 * 60_000, _do(e, "end"))
+    summary = await _run(e, room)
+    assert after == [(eng.TEACHING, True, True, False)]          # theirs again, and nobody is charged for her silence
+    leds = [c["led"] for c in room.all("control")]
+    assert False in leds and leds[-1] is True
+    assert [m["reason"] for m in room.to("s-run", "control_refused")] == ["nothing_left"]
+    # She says that it is theirs again, both times; the goodbye is the teacher's.
+    assert room.spoken.count(BACK) == 2 and room.spoken[-1] == BACK and e._closing_line() not in room.spoken
+    assert room.all("ended") and len(room.all("ended")) == 1
+    assert summary["reason"] == "ended_by_leader" and summary["completed"] is True
+
+
+@pytest.mark.asyncio
+async def test_on_her_own_screen_the_rest_of_the_lesson_still_ends_the_class():
+    room, _store, e = _class(led=True, leader_gone_seconds=0)
+    await _join(e, 2)
+    await e.on_join("s-run", "Asha Rao", staff=True)
+    room.on_broadcast = _everyone_answers(room, e, pick=lambda event: {"choice": 1})
+    room.at(5_000, _do(e, "start"))
+    room.at(8_000, _do(e, "call", what="rest"))
+    summary = await _run(e, room)
+    assert summary["reason"] == "completed" and room.all("control")[-1]["led"] is False
+
+
 def _bare(**cfg):
     room, kept = CuttableRoom(), FakeStore()
     e = eng.ClassEngine(lessons.open_lesson("Optics", "en"), _cfg(guesses=False, hosted=True, led=True, start_wait_seconds=600,

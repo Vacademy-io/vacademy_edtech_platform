@@ -26,9 +26,12 @@ test("nobody without a ticket, a known mode and a safe address gets the page", (
 test("only the page's own messages are read, and odd values do no harm", () => {
   const said = (over: object) => newsFrom({ from: "vacademy-ai-class", stage: "in", ...over });
   assert.deepEqual(said({ aside: true, wanted: "question r1", waiting: 2.7, done: true }), {
-    stage: "in", aside: true, wanted: "question r1", waiting: 2, done: true,
+    stage: "in", aside: true, staged: false, wanted: "question r1", waiting: 2, done: true,
   });
-  assert.deepEqual(said({ aside: "yes", wanted: true, waiting: -3, done: 1 }), { stage: "in", aside: false, wanted: null, waiting: 0, done: false });
+  assert.deepEqual(said({ staged: true }), { stage: "in", aside: false, staged: true, wanted: null, waiting: 0, done: false });
+  assert.deepEqual(said({ aside: "yes", staged: "yes", wanted: true, waiting: -3, done: 1 }), {
+    stage: "in", aside: false, staged: false, wanted: null, waiting: 0, done: false,
+  });
   assert.equal(said({ wanted: "" })?.wanted, null);
   assert.equal(said({ wanted: "x".repeat(500) })?.wanted?.length, 80);
   assert.equal(said({ waiting: Number.NaN })?.waiting, 0);
@@ -41,8 +44,11 @@ function meeting(mode: Mode, phone = false) {
   const it = {
     /** They look at the page. Closing it, or folding the meeting's main part away = false. */
     visible: false,
+    /** Somebody shares a screen. */
+    shared: false,
     hear(over: Partial<News> = {}) {
-      const does = follow(story, { stage: "in", aside: false, wanted: null, waiting: 0, done: false, ...over }, { mode, visible: it.visible, phone });
+      const news = { stage: "in" as const, aside: false, staged: false, wanted: null, waiting: 0, done: false, ...over };
+      const does = follow(story, news, { mode, visible: it.visible, phone, shared: it.shared });
       if (does.story.where !== story.where) it.visible = does.story.where === "main"; // BBB shows what comes over its main part
       story = does.story;
       if (does.open) it.visible = true;
@@ -222,6 +228,57 @@ test("the middle, folded away, is opened for what needs them", () => {
 
 test("the page alone cannot have the middle of a class that a person teaches", () => {
   assert.deepEqual(meeting("teacher").hear({ aside: false }), ["side", true]);
+});
+
+test("beside a person's class she has the middle while they have called her, and the page comes back to the side after", () => {
+  const laptop = meeting("teacher");
+  assert.deepEqual(laptop.hear({ aside: true }), ["side", true]); // the class begins: her panel
+  laptop.leave(); // a learner closes it and watches the teacher
+  // Called: she is over the middle for everyone, in view although they had closed her panel.
+  assert.deepEqual(laptop.hear({ staged: true, wanted: "teacher" }), ["main", true]);
+  assert.equal(laptop.visible, true);
+  // Done: her panel is back at the side, shut as they had it; whoever is wanted there (the teacher) has it opened.
+  assert.deepEqual(laptop.hear({ aside: true }), ["side", false]);
+  assert.deepEqual(meetingAt("main").hear({ aside: true, wanted: "class" }), ["side", true]);
+  // An older page never says the word: it stays at the side whatever else it says.
+  assert.deepEqual(meeting("teacher").hear({ aside: false, wanted: "teacher" }), ["side", true]);
+});
+
+/** Beside a person's class, with her called and over the middle. */
+function meetingAt(where: "main") {
+  const it = meeting("teacher");
+  it.hear({ aside: true });
+  assert.equal(it.hear({ staged: true, wanted: "teacher" })[0], where);
+  return it;
+}
+
+test("a shared screen would lie over her: while one is shared she stays at the side, where the page is opened for her", () => {
+  const laptop = meeting("teacher");
+  laptop.hear({ aside: true });
+  laptop.leave();
+  laptop.shared = true;
+  assert.deepEqual(laptop.hear({ staged: true, wanted: "teacher" }), ["side", true]);
+  // The screen goes while she is still at it: now she has the middle.
+  laptop.shared = false;
+  assert.deepEqual(laptop.hear({ staged: true, wanted: "teacher" }), ["main", true]);
+  // And one that comes while she is there sends her to the side, in view.
+  laptop.shared = true;
+  assert.deepEqual(laptop.hear({ staged: true, wanted: "teacher" }), ["side", true]);
+  // Whoever runs the class is not wanted for anything while she is at it, and still keeps the page in view: the way to stop her is on it.
+  const teacher = meeting("teacher");
+  teacher.hear({ aside: true, wanted: "class" });
+  assert.equal(teacher.hear({ staged: true })[0], "main");
+  assert.equal(teacher.visible, true);
+  teacher.shared = true;
+  assert.deepEqual(teacher.hear({ staged: true }), ["side", true]);
+  // Not when she was done at the same moment: then it is at the side as they had it.
+  const closed = meetingAt("main");
+  closed.shared = true;
+  assert.deepEqual(closed.hear({ aside: true }), ["side", false]);
+  // Her own class is not asked: a shared screen goes over her there, and she is back when it ends.
+  const hers = meeting("ai");
+  hers.shared = true;
+  assert.deepEqual(hers.hear(), ["main", true]);
 });
 
 test("a count is short", () => {

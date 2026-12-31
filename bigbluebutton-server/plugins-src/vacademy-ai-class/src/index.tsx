@@ -6,7 +6,9 @@
  * carries a ticket (`userdata-vacademy_ai_class`). It shows the learner app's
  * page `/ai-class-meet`, where the class itself lives:
  *
- * - a person teaches: she is in a side panel, beside the chat;
+ * - a person teaches: she is in a side panel, beside the chat, and has the
+ *   main part while they have called her to explain or ask something (not
+ *   while a screen is shared: that would lie over her);
  * - she teaches: she has the main part of the meeting. A shared screen goes
  *   over her, and she is back when it ends. BBB draws no whiteboard under her
  *   there, so whenever a person has the class the page goes to the side.
@@ -122,6 +124,18 @@ function Word({ api, onWord }: { api: PluginApi; onWord: (word: OwnWord) => void
   useEffect(() => {
     if (known) onWord({ mic, sharing });
   }, [onWord, known, mic, sharing]);
+  return null;
+}
+
+/** Beside a person's class, for everyone: is a screen shared now. It would lie over her in the main part. */
+function Shared({ api, onShared }: { api: PluginApi; onShared: (shared: boolean) => void }) {
+  const screens = api.useCustomSubscription?.<ScreenResult>(SCREEN_SUBSCRIPTION)?.data?.screenshare;
+  // (A reconnect brings nothing for a moment: it is as it was.)
+  const known = screens !== undefined;
+  const shared = (screens ?? []).some((s) => s.contentType === "screenshare" && !s.stoppedAt);
+  useEffect(() => {
+    if (known) onShared(shared);
+  }, [onShared, known, shared]);
   return null;
 }
 
@@ -241,6 +255,12 @@ function InMeeting({ api, pass, locale, staff, asked }: InMeetingProps) {
   const frame = useRef<ClassFrame | null>(null);
   const [waiting, setWaiting] = useState(0);
   const [where, setWhere] = useState<Where | null>(null);
+  /** She has had the main part: what BBB may have kept of her there is looked for (see `Leftover`). */
+  const [stood, setStood] = useState(pass.mode === "ai");
+  /** Somebody shares a screen. Only asked beside a person's class. */
+  const shared = useRef(false);
+  /** What the page said last, and what is done with it: done again when a screen comes or goes. */
+  const last = useRef<{ news: Parameters<Heard["news"]>[0]; heed: Heard["news"] } | null>(null);
   /** Where the page can be seen now. For a moment that is still the old place, after it was given another one. */
   const [seen, setSeen] = useState<Where | null>(null);
   const seenNow = useRef<Where | null>(null);
@@ -322,9 +342,12 @@ function InMeeting({ api, pass, locale, staff, asked }: InMeetingProps) {
   }, [api]);
 
   useEffect(() => {
-    const news: Heard["news"] = (news) => {
+    const heed: Heard["news"] = (news) => {
+      last.current = { news, heed };
       const before = story.current.where;
-      const does = follow(story.current, news, { mode: pass.mode, visible: before !== null && seenNow.current === before, phone: isHandheld() });
+      const does = follow(story.current, news, {
+        mode: pass.mode, visible: before !== null && seenNow.current === before, phone: isHandheld(), shared: shared.current,
+      });
       story.current = does.story;
       const now = does.story.where;
       attempt("showing", () => {
@@ -345,6 +368,7 @@ function InMeeting({ api, pass, locale, staff, asked }: InMeetingProps) {
       });
       frame.current?.tell({ lent: does.story.lent });
       setWhere(now);
+      if (now === "main") setStood(true);
       setWaiting(news.waiting);
       if (news.stage !== "loading") setOver(news.stage === "over");
     };
@@ -368,11 +392,12 @@ function InMeeting({ api, pass, locale, staff, asked }: InMeetingProps) {
         seenNow.current = null;
       });
     // (The title is for whoever has the page read aloud: a changed language does not start the class anew for it.)
-    const mine = new ClassFrame(pass, called.current.section, { news, seen, close, lower: () => attempt("lowering the hand", () => lower.current()) });
+    const mine = new ClassFrame(pass, called.current.section, { news: heed, seen, close, lower: () => attempt("lowering the hand", () => lower.current()) });
     frame.current = mine;
     return () => {
       mine.dispose();
       frame.current = null;
+      last.current = null;
       story.current = NOTHING_YET;
       attempt("clearing", panel.clear);
     };
@@ -402,13 +427,23 @@ function InMeeting({ api, pass, locale, staff, asked }: InMeetingProps) {
     return () => window.clearInterval(again);
   }, [beside, count, panel]);
 
+  const onShared = useMemo(
+    () => (now: boolean) => {
+      if (now === shared.current) return;
+      shared.current = now;
+      // Her place may be another now: the page's last word is looked at again.
+      if (last.current) attempt("moving for a shared screen", () => last.current?.heed(last.current.news));
+    },
+    []
+  );
   const onWord = useMemo(() => (word: Partial<MeetingWord>) => frame.current?.tell(word), []);
   const onHand = useMemo(() => (hand: boolean | null) => onWord({ hand }), [onWord]);
   return (
     <>
       {asked && <Word api={api} onWord={onWord} />}
       {!staff && pass.mode === "ai" && <Hand api={api} onHand={onHand} lower={lower} />}
-      {pass.mode === "ai" && where !== "main" && <Leftover api={api} onFound={panel.sweep} />}
+      {pass.mode === "teacher" && <Shared api={api} onShared={onShared} />}
+      {stood && where !== "main" && <Leftover api={api} onFound={panel.sweep} />}
       {button && <PhoneButton label={short} name={name} count={count} onOpen={() => panel.open("side")} />}
     </>
   );

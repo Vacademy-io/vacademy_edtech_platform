@@ -203,11 +203,11 @@ describe("an AI class inside a meeting", () => {
   });
 
   describe("what it tells the meeting", () => {
-    const place = { aside: false, been: true };
+    const place = { aside: false, been: true, staged: false, stood: false };
     const news = (c: AiClassController, over: Partial<typeof place> = {}) => newsOf(c, { ...place, ...over });
 
     it("is what needs a learner, each under a name of its own", () => {
-      expect(news(controller(stateOf({})), { aside: true })).toEqual({ stage: "in", aside: true, wanted: null, waiting: 0 });
+      expect(news(controller(stateOf({})), { aside: true })).toEqual({ stage: "in", aside: true, staged: false, wanted: null, waiting: 0 });
       expect(news(controller(stateOf({ round })))).toMatchObject({ wanted: "question r1" });
       expect(news(controller(stateOf({ round: { ...(round as object), round_id: "r2" } as never })))).toMatchObject({ wanted: "question r2" });
       expect(news(controller(stateOf({ call })))).toMatchObject({ wanted: "teacher" });
@@ -218,7 +218,7 @@ describe("an AI class inside a meeting", () => {
     });
 
     it("is, for whoever teaches, nothing they did themselves: only what they need to give the class back, and how it went", () => {
-      expect(news(controller(stateOf({ ...staff, round, call }, desk)))).toEqual({ stage: "in", aside: false, wanted: null, waiting: 1 });
+      expect(news(controller(stateOf({ ...staff, round, call }, desk)))).toEqual({ stage: "in", aside: false, staged: false, wanted: null, waiting: 1 });
       const teacher = { ...staff, led: false };
       expect(news(controller(stateOf(teacher), { details: HERS }))).toMatchObject({ wanted: null });
       expect(news(controller(stateOf({ ...teacher, speaker } as never), { details: HERS }))).toMatchObject({ wanted: "class" });
@@ -279,7 +279,7 @@ describe("an AI class inside a meeting", () => {
       expect(join).toHaveBeenCalledTimes(1);
       act(() => void vi.advanceTimersByTime(2_000));
       expect(join).toHaveBeenCalledTimes(2);
-      expect(news.mock.calls.at(-1)).toEqual([{ stage: "loading", aside: true, wanted: null, waiting: 0, done: false }]);
+      expect(news.mock.calls.at(-1)).toEqual([{ stage: "loading", aside: true, staged: false, wanted: null, waiting: 0, done: false }]);
     });
 
     it("keeps what it said on the page while it asks again behind it", () => {
@@ -290,11 +290,11 @@ describe("an AI class inside a meeting", () => {
         draw(at(over));
         expect(document.body.textContent).toContain(en.meet.credits);
       }
-      expect(news.mock.calls).toEqual([[{ stage: "waiting", aside: true, wanted: "notice", waiting: 0, done: false }]]);
+      expect(news.mock.calls).toEqual([[{ stage: "waiting", aside: true, staged: false, wanted: "notice", waiting: 0, done: false }]]);
       // She can come now.
       draw(at({ stage: "in", state: stateOf({ ...staff, led: false }) }));
       expect(document.body.textContent).not.toContain(en.meet.credits);
-      expect(news.mock.calls.at(-1)).toEqual([{ stage: "in", aside: false, wanted: null, waiting: 0, done: false }]);
+      expect(news.mock.calls.at(-1)).toEqual([{ stage: "in", aside: false, staged: false, wanted: null, waiting: 0, done: false }]);
     });
   });
 
@@ -328,6 +328,50 @@ describe("an AI class inside a meeting", () => {
     };
     const hers = stateOf({ led: false });
     const theirs = stateOf({ led: false, speaker } as never);
+
+    it("beside a class a person teaches, asks for the middle while she is called, and is her panel until the meeting gives it", () => {
+      const { draw, told } = mount();
+      const SIDE = { ...MEETING, main: false };
+      const called = stateOf({ call, caption: "A newton is a unit." });
+      draw(stateOf({}), { details: LED, meeting: SIDE });
+      expect(told()).toMatchObject({ aside: true, staged: false, wanted: null });
+      // Called: she asks for the middle. Until the meeting has put her there this is her panel still (a shared screen
+      // keeps her at the side, and so does a meeting that cannot move her).
+      draw(called, { details: LED, meeting: SIDE });
+      expect(told()).toMatchObject({ aside: false, staged: true, wanted: "teacher" });
+      expect(page()).toContain(en.meet.helper);
+      // There: the class as she gives it, without a hand to raise for her: hands are the teacher's in their class.
+      draw(called, { details: LED, meeting: MAIN });
+      expect(page()).not.toContain(en.meet.helper);
+      expect(page()).toContain("A newton is a unit.");
+      expect(page()).not.toContain(en.hand.short);
+      // Somebody takes the word from her: the whiteboard is theirs at once.
+      draw(stateOf({ call, speaker } as never), { details: LED, meeting: MAIN });
+      expect(told()).toMatchObject({ aside: true, staged: false });
+      // Done: back to the side, and the page is her panel again before the meeting has moved it.
+      draw(stateOf({}), { details: LED, meeting: MAIN });
+      expect(told()).toMatchObject({ aside: true, staged: false, wanted: null });
+      expect(page()).toContain(en.meet.helper);
+      // Given the rest of the lesson she has the middle to its end.
+      draw(stateOf({ led: false }), { details: LED, meeting: MAIN });
+      expect(told()).toMatchObject({ aside: false, staged: true });
+    });
+
+    it("gives whoever teaches their panel back each time she is done, and not before she was ever called", () => {
+      const { draw, told } = mount();
+      draw(stateOf(staff, desk), { details: LED, meeting: { ...MEETING, main: false } });
+      expect(told()).toMatchObject({ aside: true, staged: false, wanted: null });
+      draw(stateOf({ ...staff, call }, desk), { details: LED });
+      expect(told()).toMatchObject({ aside: false, staged: true, wanted: null }); // they called her themselves
+      expect(page()).toContain(en.bar.run); // over the middle their panel is behind its button
+      draw(stateOf(staff, desk), { details: LED });
+      expect(told()).toMatchObject({ aside: true, staged: false, wanted: "class" });
+      // And when they take the word from her while she has the rest of the lesson: the way to hand back is on it.
+      draw(stateOf({ ...staff, led: false }, desk), { details: LED });
+      expect(told()).toMatchObject({ aside: false, staged: true, wanted: null });
+      draw(stateOf({ ...staff, led: false, speaker } as never, desk), { details: LED });
+      expect(told()).toMatchObject({ aside: true, staged: false, wanted: "class" });
+    });
     const over = (reason: string, ...events: object[]) =>
       classReducer(stateOf({ led: false }, ...events), { type: "over", reason, given: true, at: 9_000 } as never);
 
@@ -391,19 +435,19 @@ describe("an AI class inside a meeting", () => {
       draw(hers, { connection: "reconnecting" });
       expect(told()).toMatchObject({ aside: false });
       draw(hers, { connection: "lost", problem: "lost", retry });
-      expect(told()).toEqual({ stage: "in", aside: true, wanted: "line", waiting: 0, done: false });
+      expect(told()).toEqual({ stage: "in", aside: true, staged: false, wanted: "line", waiting: 0, done: false });
       expect(page()).toContain(en.notice.lost);
       press(en.retry);
       expect(retry).toHaveBeenCalledTimes(1);
       // In the room again, but the class has not said how it stands: a person may have it by now.
       draw(hers, { connection: "reconnecting" });
       draw(classReducer(hers, { type: "connected", at: 8_000 }));
-      expect(told()).toMatchObject({ aside: true, wanted: null });
+      expect(told()).toMatchObject({ aside: true, staged: false, wanted: null });
       draw(hers);
       expect(told()).toMatchObject({ aside: false });
       // With a person teaching there is nothing they miss at once.
       draw(theirs, { connection: "lost", problem: "lost" });
-      expect(told()).toMatchObject({ aside: true, wanted: null });
+      expect(told()).toMatchObject({ aside: true, staged: false, wanted: null });
     });
 
     it("says so to somebody whose line never came about, with a way to try again", () => {
@@ -416,7 +460,7 @@ describe("an AI class inside a meeting", () => {
         expect(told()).toMatchObject({ stage: "loading" });
         expect(page()).not.toContain(en.notice.lost);
         at("lost");
-        expect(told()).toEqual({ stage: "in", aside: true, wanted: details === HERS ? "line" : null, waiting: 0, done: false });
+        expect(told()).toEqual({ stage: "in", aside: true, staged: false, wanted: details === HERS ? "line" : null, waiting: 0, done: false });
         expect(page()).toContain(en.notice.lost);
         press(en.retry);
         expect(retry).toHaveBeenCalledTimes(1);
@@ -493,7 +537,7 @@ describe("an AI class inside a meeting", () => {
       const { draw, told } = mount();
       draw(hers);
       draw(over("completed"), { stage: "over" });
-      expect(told()).toEqual({ stage: "over", aside: false, wanted: null, waiting: 0, done: false });
+      expect(told()).toEqual({ stage: "over", aside: false, staged: false, wanted: null, waiting: 0, done: false });
       expect(page()).toContain(en.meet.goesOn);
       expect(page()).toContain("closes in 1:00");
       wait(59_000);
@@ -557,7 +601,7 @@ describe("an AI class inside a meeting", () => {
       expect(told()).toMatchObject({ aside: false });
       const done = classReducer(stateOf(teacher), { type: "over", reason: "completed", given: true, at: 9_000 } as never);
       draw(done, { stage: "over", role: "assistant" });
-      expect(told()).toEqual({ stage: "over", aside: true, wanted: "report", waiting: 0, done: false });
+      expect(told()).toEqual({ stage: "over", aside: true, staged: false, wanted: "report", waiting: 0, done: false });
       expect(page()).toContain(en.meet.over);
       expect(page()).toContain(en.meet.micsOff);
       expect(page()).not.toContain(en.meet.goesOn);
@@ -569,7 +613,7 @@ describe("an AI class inside a meeting", () => {
     it("opens nothing for somebody who comes when it is over already", () => {
       const { draw, told } = mount();
       draw(over("completed"), { stage: "over" });
-      expect(told()).toEqual({ stage: "over", aside: true, wanted: null, waiting: 0, done: false });
+      expect(told()).toEqual({ stage: "over", aside: true, staged: false, wanted: null, waiting: 0, done: false });
       expect(page()).not.toContain(en.meet.goesOn);
     });
 
@@ -860,10 +904,10 @@ describe("an AI class inside a meeting", () => {
       const asked = { led: false, round, speaker } as never;
       draw(stateOf(asked));
       expect(panel()).toContain("What is force?");
-      expect(told()).toMatchObject({ aside: true, wanted: "question r1" });
+      expect(told()).toMatchObject({ aside: true, staged: false, wanted: "question r1" });
       draw(stateOf(asked, close));
       expect(panel()).not.toContain("What is force?");
-      expect(told()).toMatchObject({ aside: true, wanted: null });
+      expect(told()).toMatchObject({ aside: true, staged: false, wanted: null });
       // Whoever leads put the question: she goes on with it at once, and it stays until then.
       const led = { details: LED };
       draw(stateOf({ led: true, round }, close), led);

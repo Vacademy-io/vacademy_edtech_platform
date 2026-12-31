@@ -522,6 +522,8 @@
             "noQuestions": "No questions to answer yet.",
             "askRest": "Teach the rest of the lesson",
             "restHint": "She then leads the class to its end. You can take the lead back at any time.",
+            "restHintMeeting": "She teaches to the end of the lesson, then the class is yours again. You can take the lead back at any time.",
+            "restDone": "The whole lesson has been taught. You can still call her for any step.",
             "take": "I will lead from here",
             "takeHint": "The AI teacher stops and only speaks when you call her.",
             "start": "Start the class and go live",

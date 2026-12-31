@@ -28,6 +28,12 @@ export interface MeetingNews {
    */
   aside: boolean;
   /**
+   * Beside a class a person teaches: they called the AI teacher, and she is to have the meeting's main part for as long
+   * as she is at it. The meeting may keep her at the side all the same (a shared screen would lie over her; an older
+   * meeting does not know the word): the page goes by where it is (`ClassMeeting.main`).
+   */
+  staged: boolean;
+  /**
    * What on this page needs this person now (a question to the class, the AI teacher speaking), under a name of its
    * own: a new name is a new thing, to be brought into view although they closed the page over the last one.
    */

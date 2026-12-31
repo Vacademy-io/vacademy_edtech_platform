@@ -2214,9 +2214,31 @@ class ClassEngine:
                 else:
                     await self._walk_on()
                     if not self._led:
-                        return
+                        if not self._stays():
+                            return
+                        await self._back_to_person()
         finally:
             self._walking = False
+
+    def _stays(self) -> bool:
+        """She has given the rest of a lesson that a person teaches in a meeting, to its end: their class goes on, so
+        she is there for it as before, to be asked and to be called. (On her own screen the lesson's end is the class's.)"""
+        return self.cfg.hosted and self.cfg.led and not (self._stop or self._suspended or self._more_to_teach())
+
+    async def _back_to_person(self) -> None:
+        """The lesson is given: the class is the person's again, and she is quiet until she is called."""
+        # Said while the class is still hers: in a person's class she has no voice unless called.
+        if self.audience() > 0:
+            await self._say(lines.say("back_to_teacher", self.lang))
+        if self._stop or self._led:
+            return                         # ended meanwhile, or they took the lead back while she said it
+        self._lead_on()
+        self._paused, self._paused_at = False, None
+        if self.phase != TEACHING:
+            await self._set_phase(TEACHING)
+        self._dirty = True
+        await self._emit(self._control_event())
+        await self._send_desks()
 
     async def _walk_on(self) -> None:
         ti, start = self._cursor
@@ -2284,7 +2306,11 @@ class ClassEngine:
                 self._ahead(self._leader_line())
             if self.doubts.open_count() or self.hands:
                 self._ahead(lines.say("doubts_intro", self.lang))
-            self._ahead(self._closing_line() if last_topic else self._line_after(ti + 1, -1))
+            if not last_topic:
+                self._ahead(self._line_after(ti + 1, -1))
+            else:
+                # In a person's class in a meeting she does not close it: she gives it back.
+                self._ahead(lines.say("back_to_teacher", self.lang) if self.cfg.hosted and self.cfg.led else self._closing_line())
             self._look_at_doubts()         # the ones still waiting, while the topic is summed up
             await self._recap(topic)
             if not self._moving:

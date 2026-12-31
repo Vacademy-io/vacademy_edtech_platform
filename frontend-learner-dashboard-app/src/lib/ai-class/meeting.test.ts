@@ -65,12 +65,12 @@ describe("the meeting around a class page", () => {
 
   it("is told how the page stands, once for each change, and nothing about anybody", () => {
     const { link, around } = inMeeting();
-    const quiet = { stage: "in", aside: false, wanted: null, waiting: 0, done: false } as const;
+    const quiet = { stage: "in", aside: false, staged: false, wanted: null, waiting: 0, done: false } as const;
     link.tell(quiet);
     link.tell({ ...quiet });
-    link.tell({ stage: "in", aside: true, wanted: "question r1", waiting: 2, done: false });
+    link.tell({ stage: "in", aside: true, staged: false, wanted: "question r1", waiting: 2, done: false });
     expect(around.postMessage.mock.calls).toEqual([
-      [{ from: FROM_PAGE, ...quiet }, "*"], [{ from: FROM_PAGE, stage: "in", aside: true, wanted: "question r1", waiting: 2, done: false }, "*"],
+      [{ from: FROM_PAGE, ...quiet }, "*"], [{ from: FROM_PAGE, stage: "in", aside: true, staged: false, wanted: "question r1", waiting: 2, done: false }, "*"],
     ]);
   });
 
@@ -93,7 +93,7 @@ describe("the meeting around a class page", () => {
     page.parent = page;
     const link = linkToMeeting(page);
     link.open();
-    expect(() => link.tell({ stage: "in", aside: false, wanted: null, waiting: 0, done: false })).not.toThrow();
+    expect(() => link.tell({ stage: "in", aside: false, staged: false, wanted: null, waiting: 0, done: false })).not.toThrow();
     expect(() => link.close()).not.toThrow();
     expect(() => link.lowerHand()).not.toThrow();
     expect(link.now().mic).toBe(false);
