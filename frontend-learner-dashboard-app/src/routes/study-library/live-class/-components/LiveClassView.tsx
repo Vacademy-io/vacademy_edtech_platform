@@ -97,8 +97,10 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
   const { t } = useTranslation("study");
   const liveSessionTerm = getTerminology(ContentTerms.LiveSession, SystemTerms.LiveSession);
   const liveSessionsTerm = getTerminologyPlural(ContentTerms.LiveSession, SystemTerms.LiveSession);
-  const sessionTerm = getTerminology(ContentTerms.Session, SystemTerms.Session);
-  const sessionsTerm = getTerminologyPlural(ContentTerms.Session, SystemTerms.Session);
+  const sessionTerm = getTerminology(ContentTerms.LiveSession, SystemTerms.Session);
+  // The live classes on this page, by the institute's own word for them when it has one
+  // (Lectures); otherwise plainly "Sessions". Never the word for an academic session.
+  const sessionsTerm = getTerminologyPlural(ContentTerms.LiveSession, SystemTerms.Session);
   const batchTerm = getTerminology(ContentTerms.Batch, SystemTerms.Batch);
 
   const { setNavHeading } = useNavHeadingStore();

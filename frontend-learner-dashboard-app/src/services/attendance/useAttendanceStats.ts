@@ -6,6 +6,7 @@ import { format, parseISO, subDays, isPast, isToday } from "date-fns";
 export type AttendancePeriod = "7d" | "30d" | "90d";
 
 export interface AttendanceStats {
+  /** Classes attended out of classes held, as a whole percentage (see computeAttendanceStats). */
   attendancePercentage: number;
   currentStreak: number;
   totalClassDays: number;
@@ -105,8 +106,24 @@ export function computeAttendanceStats(
   const presentDays = dayStatuses.filter((d) => d.status === "PRESENT").length;
   const absentDays = dayStatuses.filter((d) => d.status === "ABSENT").length;
   const unmarkedDays = dayStatuses.filter((d) => d.status === "UNMARKED").length;
+  // The percentage is counted per class, not per day: with several classes a day, a day
+  // marked present for one attended class out of four would overstate it. With one class a
+  // day the two are the same number. A class counts once it is over (today's classes wait
+  // until they are marked present), the same rule as "classes this month" on the home page.
+  let heldClasses = 0;
+  let attendedClasses = 0;
+  for (const s of schedules) {
+    const present = s.attendanceStatus === "PRESENT";
+    if (!present) {
+      if (!s.meetingDate || notStartedYet(s, now)) continue;
+      const day = parseISO(s.meetingDate);
+      if (isToday(day) || !isPast(day)) continue;
+    }
+    heldClasses++;
+    if (present) attendedClasses++;
+  }
   const attendancePercentage =
-    totalClassDays > 0 ? Math.round((presentDays / totalClassDays) * 100) : 0;
+    heldClasses > 0 ? Math.round((attendedClasses / heldClasses) * 100) : 0;
 
   // Streak: sort descending, walk from most recent, count consecutive PRESENT
   const sorted = [...dayStatuses].sort(

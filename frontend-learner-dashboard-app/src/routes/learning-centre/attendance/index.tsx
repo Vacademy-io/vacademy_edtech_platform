@@ -144,10 +144,19 @@ function RouteComponent() {
     if (page >= totalPages) setPage(totalPages - 1);
   }, [page, totalPages]);
 
+  // Latest class first: the report arrives in no particular order.
+  const orderedSchedules = useMemo(() => {
+    const rows = attendanceData?.schedules;
+    if (!rows) return rows;
+    const key = (r: { meetingDate?: string | null; startTime?: string | null }) =>
+      `${r.meetingDate ?? ""}T${r.startTime ?? ""}`;
+    return [...rows].sort((a, b) => key(b).localeCompare(key(a)));
+  }, [attendanceData]);
+
   const paginatedData = useMemo(() => {
     const start = page * pageSize;
-    return attendanceData?.schedules?.slice(start, start + pageSize);
-  }, [attendanceData, page]);
+    return orderedSchedules?.slice(start, start + pageSize);
+  }, [orderedSchedules, page]);
 
   // const allRowsSelected =
   //   !isNullOrEmptyOrUndefined(paginatedData) &&

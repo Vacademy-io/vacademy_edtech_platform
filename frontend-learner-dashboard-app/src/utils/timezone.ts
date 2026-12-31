@@ -1,6 +1,5 @@
 import { SessionDetails } from "@/routes/study-library/live-class/-types/types";
 import { fromZonedTime, formatInTimeZone } from "date-fns-tz";
-import { formatDate } from "@/lib/formatters";
 
 export const getUserTimezone = (): string => {
   try {
@@ -136,23 +135,31 @@ export const formatSessionTimeInUserTimezone = (
   return formatInTimeZone(utcDate, getUserTimezone(), "h:mm aa");
 };
 
+/**
+ * The short name of a time zone ("GMT+5:30", "EST"), read from the formatter's own
+ * time-zone part. Cutting it out of a formatted date by position returned the year
+ * ("2026") whenever the date itself contained a comma.
+ */
+export const shortTimezoneName = (date: Date, timeZone: string): string => {
+  try {
+    const part = new Intl.DateTimeFormat(undefined, {
+      timeZone,
+      timeZoneName: "short",
+    })
+      .formatToParts(date)
+      .find((p) => p.type === "timeZoneName");
+    return part?.value || timeZone;
+  } catch {
+    return timeZone;
+  }
+};
+
 export const getTimezoneDisplayInfo = (sessionTimezone: string) => {
   const now = new Date();
   const userTimezone = getUserTimezone();
 
-  const sessionTzName =
-    formatDate(now, {
-      timeZone: sessionTimezone,
-      timeZoneName: "short",
-    })
-      .split(", ")[1] || sessionTimezone;
-
-  const userTzName =
-    formatDate(now, {
-      timeZone: userTimezone,
-      timeZoneName: "short",
-    })
-      .split(", ")[1] || userTimezone;
+  const sessionTzName = shortTimezoneName(now, sessionTimezone);
+  const userTzName = shortTimezoneName(now, userTimezone);
 
   return {
     sessionTz: sessionTzName,
