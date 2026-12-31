@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { GET_USER_ROLES_COUNT } from '@/constants/urls';
@@ -11,6 +12,13 @@ import {
 import { getSystemAlertsQuery } from '@/services/notifications/system-alerts';
 import { useUpcomingSessions } from '@/routes/study-library/live-session/-hooks/useLiveSessions';
 import { getInstituteDashboardData } from '../-services/dashboard-services';
+import { getTimetable } from '@/services/class-timetable';
+import {
+    keepOwnClasses,
+    localDayKey,
+    OWN_CLASSES_WINDOW_DAYS,
+    type OwnClass,
+} from '../-utils/own-classes';
 
 /**
  * Every data source the dashboard reads more than once, as one hook each.
@@ -38,6 +46,43 @@ export const useDashboardUpcomingSessions = (instituteId: string, enabled = true
         staleTime: DASHBOARD_STALE_MS,
         enabled: enabled && !!instituteId,
     });
+
+/** The classes the signed-in person is the teacher of, from today for the next month. */
+export const useOwnClasses = (instituteId: string, enabled = true) =>
+    useQuery<OwnClass[]>({
+        queryKey: ['dashboard-own-classes', instituteId],
+        queryFn: async () => {
+            const from = new Date();
+            const to = new Date(from);
+            to.setDate(to.getDate() + OWN_CLASSES_WINDOW_DAYS);
+            const rows = await getTimetable({
+                instituteId,
+                from: localDayKey(from),
+                to: localDayKey(to),
+            });
+            return rows.map((r) => ({ scheduleId: r.scheduleId, date: r.date }));
+        },
+        staleTime: DASHBOARD_STALE_MS,
+        retry: false,
+        enabled: enabled && !!instituteId,
+    });
+
+/**
+ * Today/upcoming sessions as the dashboard shows them to this person: a teacher sees their own
+ * (see -utils/own-classes), everyone else the institute's. `own` is the teacher's own classes,
+ * undefined for other roles and while it loads.
+ */
+export const useDashboardSessionsForRole = (
+    instituteId: string,
+    ownOnly: boolean,
+    enabled = true
+) => {
+    const all = useDashboardUpcomingSessions(instituteId, enabled);
+    const ownQuery = useOwnClasses(instituteId, enabled && ownOnly);
+    const own = ownOnly ? ownQuery.data : undefined;
+    const data = useMemo(() => keepOwnClasses(all.data, own), [all.data, own]);
+    return { query: all, data, own, ownLoading: ownOnly && ownQuery.isLoading };
+};
 
 /**
  * Bills whose concession/penalty awaits approval. Same key as the Adjustment Approvals page,

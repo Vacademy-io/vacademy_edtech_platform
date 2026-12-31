@@ -195,7 +195,15 @@ export const buildAdminKpis = (s: AdminKpiSources, t: TFunction): DashboardKpi[]
     ];
 };
 
+/**
+ * `ownToday` is the teacher's own classes dated today (finished ones included) when the
+ * timetable names their classes; without it the count comes from the sessions list.
+ */
 export const buildTeacherKpis = (
     sessions: SourceState<UpcomingSessionDay[]>,
-    t: TFunction
-): DashboardKpi[] => [buildClassesTodayKpi(sessions, t, false)];
+    t: TFunction,
+    ownToday?: number
+): DashboardKpi[] => {
+    const kpi = buildClassesTodayKpi(sessions, t, false);
+    return [ownToday === undefined || kpi.status !== 'ready' ? kpi : { ...kpi, value: ownToday }];
+};

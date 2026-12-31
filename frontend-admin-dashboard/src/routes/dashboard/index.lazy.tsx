@@ -1,4 +1,5 @@
 import { sanitizeRichHtml } from '@/lib/sanitize-html';
+import { greetingName } from '@/lib/greeting-name';
 import {
     getActiveRoleDisplaySettingsKey,
     getCurrentInstituteId,
@@ -300,7 +301,9 @@ function MyCoursesWidget() {
                     const { getMyCourses } = await import(
                         '../study-library/courses/-services/approval-services'
                     );
-                    return await getMyCourses();
+                    // One row comes back per course, level and session, so a wide page is
+                    // read and the courses in it are counted once each.
+                    return await getMyCourses(0, 200);
                 } catch (error) {
                     console.error('Failed to fetch courses:', error);
                     throw error;
@@ -319,10 +322,13 @@ function MyCoursesWidget() {
                 // Handle V2 paginated response - use totalElements for counts
                 if (response && response.content) {
                     const courses = response.content;
-                    const totalAuthored = response.totalElements || courses.length;
-                    const inReview = courses.filter(
-                        (course: any) => course.courseStatus === 'IN_REVIEW'
-                    ).length;
+                    const distinctCourses = (rows: any[]) =>
+                        new Set(rows.map((row: any) => row.courseId ?? row.packageEntity?.id ?? row))
+                            .size;
+                    const totalAuthored = distinctCourses(courses);
+                    const inReview = distinctCourses(
+                        courses.filter((course: any) => course.courseStatus === 'IN_REVIEW')
+                    );
 
                     setCourseCounts({
                         authored: totalAuthored,
@@ -605,8 +611,7 @@ export function DashboardComponent({ onOpenAllAlerts }: { onOpenAllAlerts?: () =
                                     : hour < 17
                                       ? 'greeting.afternoon'
                                       : 'greeting.evening';
-                            const firstName =
-                                adminDetails?.full_name?.split(' ')?.[0] || adminDetails?.full_name;
+                            const firstName = greetingName(adminDetails?.full_name);
                             return (
                                 <Trans
                                     t={t}
@@ -647,7 +652,8 @@ export function DashboardComponent({ onOpenAllAlerts }: { onOpenAllAlerts?: () =
                     </div>
                 </TrackedWidget>
             )}
-            {getValue() && (
+            {/* The welcome line invites setting up the admin dashboard: for admins only. */}
+            {getValue() && isAdmin && (
                 <>
                     <p className="mt-0.5 text-2xs text-neutral-600 sm:text-xs">
                         {t(welcomeTextKey(entitlement))}

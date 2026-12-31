@@ -4,7 +4,8 @@ import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/ca
 import { MyButton } from '@/components/design-system/button';
 import { Plus, PencilSimpleLine, DownloadSimple, VideoCamera } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
-import { useDashboardUpcomingSessions } from '../-hooks/useDashboardSources';
+import { useDashboardSessionsForRole } from '../-hooks/useDashboardSources';
+import { getRolesForCurrentInstitute } from '@/lib/auth/instituteUtils';
 import { useLiveSessionStore } from '@/routes/study-library/live-session/schedule/-store/sessionIdstore';
 import {
     getSessionBySessionId,
@@ -72,7 +73,13 @@ const LiveClassesWidget: React.FC<LiveClassesWidgetProps> = ({ instituteId }) =>
         !schedulingLoading &&
         (schedulingSettings.singleScheduleEnabled || schedulingSettings.bulkScheduleEnabled);
     // Shared with the KPI band's "classes today" so the list is fetched once per load.
-    const { data: upcomingData } = useDashboardUpcomingSessions(instituteId);
+    // A teacher (not an admin) sees their own classes here, not the whole institute's.
+    const ownOnly = React.useMemo(() => {
+        const roles = getRolesForCurrentInstitute();
+        return roles.includes('TEACHER') && !roles.includes('ADMIN');
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- re-read on institute switch
+    }, [instituteId]);
+    const { data: upcomingData } = useDashboardSessionsForRole(instituteId, ownOnly);
     const queryClient = useQueryClient();
     const {
         mutateAsync: fetchReport,

@@ -630,6 +630,26 @@ export const getSystemFieldDefaultLabel = (key: string, fallback = ''): string =
     return canonical || EXTRA_DEFAULT_LABELS[accessor] || fallback;
 };
 
+/**
+ * The names of a system field as stored, made readable. A new institute is created with the
+ * raw key as both names ("fatherName", "mobileNumber"), and that is what the Students list
+ * printed as its column headers. Such a default becomes the standard label ("Father's
+ * Name"); a name the institute chose itself (it differs from the default) is always kept.
+ */
+export const readableSystemFieldNames = (
+    key: string,
+    defaultValue: string,
+    customValue: string
+): { defaultValue: string; customValue: string } => {
+    const squash = (text: string) => (text || '').replace(/[^a-z0-9]/gi, '').toLowerCase();
+    const isRawKey =
+        !!defaultValue && !/\s/.test(defaultValue) && squash(defaultValue) === squash(key);
+    const standard = isRawKey ? getSystemFieldDefaultLabel(key) : '';
+    if (!standard) return { defaultValue, customValue };
+    const renamed = !!customValue && customValue !== defaultValue;
+    return { defaultValue: standard, customValue: renamed ? customValue : standard };
+};
+
 // Mapping Functions
 
 /**
@@ -771,10 +791,11 @@ const mapApiResponseToUI = (apiResponse: ApiCustomFieldResponse): CustomFieldSet
     if (fixedFieldRenameDtos.length > 0) {
         // Use the fixedFieldRenameDtos from API
         fixedFieldRenameDtos.forEach((dto) => {
+            const names = readableSystemFieldNames(dto.key, dto.defaultValue, dto.customValue);
             systemFields.push({
                 key: dto.key,
-                defaultValue: dto.defaultValue,
-                customValue: dto.customValue,
+                defaultValue: names.defaultValue,
+                customValue: names.customValue,
                 order: dto.order,
                 visibility: dto.visibility,
             });

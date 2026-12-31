@@ -21,12 +21,13 @@ import {
 } from '../-services/dashboard-kpis-service';
 import { toSourceState } from '../-services/dashboard-sources';
 import {
-    useDashboardUpcomingSessions,
+    useDashboardSessionsForRole,
     useInstituteDashboardCounts,
     useInstituteFeeCollection,
     useTeamMemberCount,
 } from '../-hooks/useDashboardSources';
 import SourceErrorNotice from './SourceErrorNotice';
+import { localDayKey, ownClassesToday } from '../-utils/own-classes';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { formatInstituteMoney, resolveInstituteCurrency } from '@/utils/institute-currency';
 import { useEntitlement } from '@/lib/capabilities/use-entitlement';
@@ -115,10 +116,12 @@ export default function KpiBand({ instituteId, roles }: KpiBandProps) {
     const feesInPlan = isKpiEntitled('outstandingFees', entitlement);
     const sessionsInPlan = isKpiEntitled('classesToday', entitlement);
     const feeQuery = useInstituteFeeCollection(instituteId, isAdmin && feesInPlan);
-    const sessionsQuery = useDashboardUpcomingSessions(
+    const roleSessions = useDashboardSessionsForRole(
         instituteId,
+        isTeacher,
         (isAdmin || isTeacher) && sessionsInPlan
     );
+    const sessionsQuery = roleSessions.query;
 
     const refetchByKpi: Record<string, () => void> = {
         activeLearners: () => void countsQuery.refetch(),
@@ -129,7 +132,11 @@ export default function KpiBand({ instituteId, roles }: KpiBandProps) {
         classesToday: () => void sessionsQuery.refetch(),
     };
 
-    const sessions = toSourceState(sessionsQuery);
+    const sessions = {
+        ...toSourceState(sessionsQuery),
+        data: roleSessions.data,
+        ...(roleSessions.ownLoading ? { isLoading: true } : {}),
+    };
     const allItems: DashboardKpi[] = isAdmin
         ? buildAdminKpis(
               {
@@ -141,7 +148,11 @@ export default function KpiBand({ instituteId, roles }: KpiBandProps) {
               t
           )
         : isTeacher
-          ? buildTeacherKpis(sessions, t)
+          ? buildTeacherKpis(
+                sessions,
+                t,
+                ownClassesToday(roleSessions.own, localDayKey(new Date()))
+            )
           : [];
     const items = allItems.filter((k) => isKpiEntitled(k.id, entitlement));
 

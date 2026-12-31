@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { greetingName } from '@/lib/greeting-name';
 import { useQuery } from '@tanstack/react-query';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
@@ -46,6 +47,6 @@ export function DashboardSwitch({ legacy }: { legacy: React.ReactNode }) {
         );
     }
     if (!useCrm) return <>{legacy}</>;
-    const first = admin?.full_name?.split(' ')?.[0] || admin?.full_name || undefined;
+    const first = greetingName(admin?.full_name) || undefined;
     return <CrmDashboard displayName={first} fallback={legacy} />;
 }
