@@ -329,16 +329,16 @@ public class SelfSignupManager {
     }
 
     /**
-     * The one-screen demo: name, email and phone, no code, and the visitor is signed in. The email is
-     * not proven, so: one account per email (a "+tag" alias is refused, it would make that free),
+     * The one-screen demo: name, email and phone, and the visitor is signed in. The email must be
+     * proven first with the code from request-otp / verify-otp: an address nobody reads never gets a
+     * workspace. Still one account per email (a "+tag" alias is refused, it would make that free),
      * throwaway inboxes are refused, and admin-core opens the workspace with the product's demo-portal
-     * credit amount (the {@link #DEMO_PORTAL_TAG} tag) instead of the trial amount. The login details
-     * go to the email in the welcome mail, so a wrong address only loses its own way back in.
+     * credit amount (the {@link #DEMO_PORTAL_TAG} tag) instead of the trial amount.
      */
     public JwtResponseDto demoSignup(SelfSignupDemoRequest request, String ip) {
         ProductConfigDTO product = requireProduct(request.getProduct());
-        // A product whose trial needs a proven phone (Telleo) has no code-less demo: it would hand out
-        // the trial without the phone check, and record a phone nobody proved.
+        // A product whose trial needs a proven phone (Telleo) has no demo: the demo proves only the
+        // email, so it would hand out the trial without the phone check and record an unproven phone.
         if (rulesOf(product).requiresPhone()) {
             throw new VacademyException(HttpStatus.BAD_REQUEST, "Start your free trial from the sign-up page");
         }
@@ -347,15 +347,9 @@ public class SelfSignupManager {
         if (fullName.length() < 2 || fullName.length() > 80) {
             throw new VacademyException(HttpStatus.BAD_REQUEST, "Enter your name");
         }
-        String email = requireEmail(request.getEmail());
-        String local = email.substring(0, email.indexOf('@'));
-        String domain = email.substring(email.indexOf('@') + 1);
-        if (local.contains("+")) {
-            throw new VacademyException(HttpStatus.BAD_REQUEST, "Use your email address without a + part");
-        }
-        if (DisposableEmailDomains.isDisposable(domain)) {
-            throw new VacademyException(HttpStatus.BAD_REQUEST, "Use your work or personal email, not a temporary inbox");
-        }
+        Claims proof = tokenService.verify(request.getSignupToken());
+        String email = requireEmail(proof.get("email", String.class));
+        assertDemoEmailAllowed(email);
         String phone = requirePhone(request.getPhone());
 
         assertEmailIsFree(email);
@@ -510,6 +504,18 @@ public class SelfSignupManager {
         if (userRepository.findFirstByEmailOrderByCreatedAtDesc(email).isPresent()) {
             throw new VacademyException(HttpStatus.CONFLICT,
                     "An account already exists for " + email + ". Please log in instead.");
+        }
+    }
+
+    /** The demo's own email rules: one demo per real inbox, so no "+tag" alias and no throwaway inbox. */
+    private static void assertDemoEmailAllowed(String email) {
+        String local = email.substring(0, email.indexOf('@'));
+        String domain = email.substring(email.indexOf('@') + 1);
+        if (local.contains("+")) {
+            throw new VacademyException(HttpStatus.BAD_REQUEST, "Use your email address without a + part");
+        }
+        if (DisposableEmailDomains.isDisposable(domain)) {
+            throw new VacademyException(HttpStatus.BAD_REQUEST, "Use your work or personal email, not a temporary inbox");
         }
     }
 

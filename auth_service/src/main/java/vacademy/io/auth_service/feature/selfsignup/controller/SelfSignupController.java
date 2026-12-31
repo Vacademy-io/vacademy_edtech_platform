@@ -57,7 +57,7 @@ public class SelfSignupController {
         return manager.signup(request, clientIp(http));
     }
 
-    /** The one-screen demo: name, email and phone, no code. Tokens come back at once. */
+    /** The one-screen demo: name, phone and the signup_token from verify-otp. Tokens come back at once. */
     @PostMapping("/demo")
     public JwtResponseDto demo(@RequestBody SelfSignupDemoRequest request, HttpServletRequest http) {
         return manager.demoSignup(request, clientIp(http));
