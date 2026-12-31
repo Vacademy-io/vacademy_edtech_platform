@@ -27,12 +27,15 @@ type FormQuestions = UploadQuestionPaperFormType['questions'];
  * (the AI couldn't decide) yields a question with no marked answer — the
  * encoder leaves auto_evaluation_json empty and the teacher can set it later
  * in the slide editor; we never guess a wrong "correct" option.
+ *
+ * The ids are new on every call, whatever the generated questions carry: a question belongs to one
+ * quiz slide, so call this once for each slide that is created.
  */
 export const transformGeneratedQuestions = (
     questions: GeneratedQuestion[]
 ): QuizSlideQuestion[] => {
     const formQuestions = questions.map((q) => ({
-        id: q.id || crypto.randomUUID(),
+        id: crypto.randomUUID(),
         questionName: q.question || '',
         questionType: 'MCQS',
         explanation: q.explanation || '',

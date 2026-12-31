@@ -117,7 +117,6 @@ export const useAddToCourse = () => {
             let docHtml: string | null = null;
             let pdfFileId: string | null = null;
             let pdfPages = 1;
-            let quizQuestions: ReturnType<typeof transformGeneratedQuestions> | null = null;
             let linkAssessmentId: string | null = null;
 
             if (content.kind === 'NOTES') {
@@ -155,8 +154,7 @@ export const useAddToCourse = () => {
                 }
                 linkAssessmentId = content.assessmentId;
             } else {
-                quizQuestions = transformGeneratedQuestions(content.questions || []);
-                if (quizQuestions.length === 0) {
+                if (!content.questions?.length) {
                     throw new Error(t('errors.noQuestions'));
                 }
             }
@@ -206,7 +204,7 @@ export const useAddToCourse = () => {
                     } else {
                         newSlideId = await createQuizSlide(ctx, {
                             title: finalTitle,
-                            questions: quizQuestions!,
+                            questions: transformGeneratedQuestions(content.questions || []),
                             slideOrder,
                         });
                     }
