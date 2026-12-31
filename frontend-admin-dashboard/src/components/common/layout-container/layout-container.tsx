@@ -253,8 +253,10 @@ export const LayoutContainer = ({
                     page flow, so it pushes the page down instead of covering it. */}
                     <SecondStepNotice />
                     <YearReviewBar />
-                    {/* The first days of 2027, once per person: a wish and the news of the new look. */}
-                    <NewYearGreeting />
+                    {/* The first days of 2027, once per person: a wish and the news of the new look.
+                    Not while the account could not be loaded: the card would have no name to wish,
+                    and closing it there would spend the one greeting. */}
+                    {!shellDataMissing && <NewYearGreeting />}
                     <StudentSidebarProvider>
                         <div
                             className={cn(

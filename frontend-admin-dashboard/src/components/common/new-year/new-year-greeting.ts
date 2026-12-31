@@ -67,10 +67,22 @@ function markGreeted() {
     listeners.forEach((listener) => listener());
 }
 
+/**
+ * The same person often has the dashboard open in several tabs. The card is closed once: when
+ * another tab remembers the greeting (or the storage is cleared), this tab looks again.
+ */
+const onStorage = (event: StorageEvent) => {
+    if (event.key !== null && !event.key.startsWith(GREETED_KEY_PREFIX)) return;
+    if (isGreeted()) openedThisLoad = false;
+    listeners.forEach((listener) => listener());
+};
+
 function subscribe(listener: () => void) {
+    if (listeners.size === 0) window.addEventListener('storage', onStorage);
     listeners.add(listener);
     return () => {
         listeners.delete(listener);
+        if (listeners.size === 0) window.removeEventListener('storage', onStorage);
     };
 }
 

@@ -260,6 +260,19 @@ describe('manners', () => {
         expect(localStorage.getItem(`${GREETED_KEY_PREFIX}user-1`)).toBeNull();
     });
 
+    it('closes here when it was closed in another tab of the same browser', async () => {
+        show();
+        await pass(1000);
+        expect(greeting()).toBeTruthy();
+        // Another tab's storage write is not this tab's business: the card stays.
+        act(() => void window.dispatchEvent(new StorageEvent('storage', { key: 'theme-code' })));
+        expect(greeting()).toBeTruthy();
+        const key = `${GREETED_KEY_PREFIX}user-1`;
+        localStorage.setItem(key, '1');
+        act(() => void window.dispatchEvent(new StorageEvent('storage', { key })));
+        expect(greeting()).toBeNull();
+    });
+
     it('waits while something else is open, and comes when it has closed', async () => {
         const other = document.createElement('div');
         other.setAttribute('role', 'dialog');

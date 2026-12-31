@@ -50,7 +50,9 @@ function useDoorSign(branding?: Branding) {
  */
 function useDoorColour(branding?: Branding): boolean {
     const { setPrimaryColor } = useTheme();
-    const code = (branding ?? getCachedInstituteBranding())?.instituteThemeCode;
+    const door = branding ?? getCachedInstituteBranding();
+    // The same pair the start-up reads (src/index.tsx): older address rows carry only `theme`.
+    const code = door?.instituteThemeCode ?? door?.theme;
     useEffect(() => {
         if (code) setPrimaryColor(code);
     }, [code, setPrimaryColor]);
