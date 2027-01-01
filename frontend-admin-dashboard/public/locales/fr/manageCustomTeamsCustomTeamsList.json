@@ -44,6 +44,7 @@
     "toast": {
         "removeScheduled": "Membre programmé pour être retiré — l'accès continue jusqu'à la date choisie",
         "removed": "Membre retiré de {{org}}",
-        "removeFailed": "Échec du retrait du membre"
+        "removeFailed": "Échec du retrait du membre",
+        "rolesKept": "Cette personne a toujours le rôle {{roles}} dans votre établissement, sans limite à ce {{org}}. Modifiez-le dans Équipes si ce n'est pas voulu."
     }
 }

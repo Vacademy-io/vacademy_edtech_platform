@@ -42,6 +42,7 @@
     "toast": {
         "removeScheduled": "Member scheduled for removal — access continues until the chosen date",
         "removed": "Member removed from {{org}}",
-        "removeFailed": "Failed to remove member"
+        "removeFailed": "Failed to remove member",
+        "rolesKept": "This person still has the role {{roles}} at your institute, not limited to this {{org}}. Change it under Teams if that is not intended."
     }
 }

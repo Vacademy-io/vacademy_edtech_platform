@@ -155,6 +155,8 @@ export function SubOrgLearnersComponent({ adminMappings, instituteDetails }: Sub
   }, [selectedPackageSession, adminMappings]);
 
   useEffect(() => {
+    // Ticked learners belong to the batch they were ticked in.
+    setSelectedMembers([]);
     if (selectedPackageSession) {
       loadMembers();
     }

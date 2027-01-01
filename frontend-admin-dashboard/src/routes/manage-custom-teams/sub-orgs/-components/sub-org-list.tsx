@@ -53,6 +53,7 @@ import { humanizeStatus, subOrgDisplayStatus } from '../../-utils/status-display
 import createInviteLink from '@/routes/manage-students/invite/-utils/createInviteLink';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { subOrgPermission } from '@/lib/display-settings/sub-org-module';
+import { isCallerSubOrgMember } from '@/lib/auth/facultyAccessUtils';
 import { cn } from '@/lib/utils';
 import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
 import { SearchField } from '@/components/design-system/search-field';
@@ -141,8 +142,9 @@ export function SubOrgList({
     // Mirrors the backend's PERM_MANAGE_TEAM gate on resend-admin-credentials, so a role
     // without it never sees a menu item that would only 403.
     const canShareCredentials = subOrgPermission('canManageTeam');
-    // Mirrors the backend's PERM_EDIT_CONFIG gate on deactivate / activate.
-    const canChangeStatus = subOrgPermission('canEditConfig');
+    // Mirrors the backend's gates on deactivate / activate: PERM_EDIT_CONFIG, and never a
+    // sub-org's own people.
+    const canChangeStatus = subOrgPermission('canEditConfig') && !isCallerSubOrgMember();
     // Prefer the institute's white-label learner domain so the invite opens on
     // the institute's own portal; a backend `short_url` (already domain-correct)
     // still wins when present.

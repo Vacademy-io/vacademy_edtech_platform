@@ -45,6 +45,8 @@ export interface SubOrgAccess {
     packageIds: string[];
     packageSessionIds: string[];
     permissions: string[];
+    /** The user is this sub-org's own admin or team member, not head-office staff looking after it. */
+    isMember?: boolean;
 }
 
 export interface FacultyAccessData {

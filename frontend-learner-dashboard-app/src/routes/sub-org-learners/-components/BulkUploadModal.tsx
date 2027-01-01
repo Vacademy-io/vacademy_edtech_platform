@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import * as XLSX from 'xlsx';
 import { useTranslation } from 'react-i18next';
 import { AdminMappings, InstituteCustomField, AddMemberRequest, addMember } from '@/services/sub-organization-learner-management';
+import { identityFieldOf } from '../-utils/identity-field';
 
 // Members uploaded here are always staff. The backend models staff as the LEARNER
 // org-role, so every row is sent as LEARNER — the sheet no longer carries a role column.
@@ -81,7 +82,7 @@ export function BulkUploadModal({
     );
 
     sortedFields.forEach(field => {
-      const { fieldName, fieldType, isMandatory, config } = field.custom_field;
+      const { fieldName, fieldKey, fieldType, isMandatory, config } = field.custom_field;
       const displayName = capitalizeFieldName(fieldName);
       const headerText = isMandatory ? `${displayName}*` : displayName;
       headers.push(headerText);
@@ -94,9 +95,9 @@ export function BulkUploadModal({
         sampleRow.push('Doe');
       } else if (matchesFieldName(fieldName, ['name', 'full name', 'fullname'])) {
         sampleRow.push('John Doe');
-      } else if (matchesFieldName(fieldName, ['email'])) {
+      } else if (identityFieldOf(fieldName, fieldKey) === 'email') {
         sampleRow.push('john.doe@example.com');
-      } else if (matchesFieldName(fieldName, ['phone', 'mobile', 'mobile_number'])) {
+      } else if (identityFieldOf(fieldName, fieldKey) === 'phone') {
         sampleRow.push('+61412345678');
       } else if (fieldNameLower.includes('moodle username')) {
         sampleRow.push('johndoe');
@@ -178,11 +179,6 @@ export function BulkUploadModal({
     const selectedMapping = getSelectedMapping();
     if (!selectedMapping) return null;
 
-    // Helper to match field names case-insensitively
-    const matchesFieldName = (fieldName: string, targets: string[]) => {
-      return targets.some(t => fieldName.toLowerCase() === t.toLowerCase());
-    };
-
     // Helper to capitalize first letter of each word (for matching capitalized headers)
     const capitalizeFieldName = (name: string): string => {
       return name
@@ -226,22 +222,21 @@ export function BulkUploadModal({
     );
 
     fieldsToInclude.forEach(field => {
-      const { fieldName, id } = field.custom_field;
-      const fieldNameLower = fieldName.toLowerCase();
-      
+      const { fieldName, fieldKey, id } = field.custom_field;
+
       // Try to find the value in the row (with or without * suffix)
       let value = getRowValue(fieldName);
 
-      // Map to standard fields based on field name (case-insensitive)
-      if (matchesFieldName(fieldName, ['name', 'full name', 'fullname'])) {
+      const identity = identityFieldOf(fieldName, fieldKey);
+      if (identity === 'fullName') {
         fullName = value;
-      } else if (matchesFieldName(fieldName, ['first name', 'firstname'])) {
+      } else if (identity === 'firstName') {
         firstName = value;
-      } else if (matchesFieldName(fieldName, ['last name', 'lastname'])) {
+      } else if (identity === 'lastName') {
         lastName = value;
-      } else if (matchesFieldName(fieldName, ['email'])) {
+      } else if (identity === 'email') {
         email = value;
-      } else if (matchesFieldName(fieldName, ['phone', 'mobile', 'mobile_number']) && !fieldNameLower.includes('type')) {
+      } else if (identity === 'phone') {
         phone = value;
         // Ensure phone starts with +
         if (phone && !phone.startsWith('+')) {
@@ -326,11 +321,11 @@ export function BulkUploadModal({
 
       // Extract email and name for result tracking (case-insensitive)
       const unknownValue = t('subOrgLearners.bulkUpload.unknownValue');
-      const email = getRowValueMultiple(row, ['Email', 'email']) || unknownValue;
+      let email = getRowValueMultiple(row, ['Email', 'email']) || unknownValue;
       const firstName = getRowValueMultiple(row, ['First Name', 'first name', 'FirstName', 'firstname']);
       const lastName = getRowValueMultiple(row, ['Last Name', 'last name', 'LastName', 'lastname']);
       const nameField = getRowValueMultiple(row, ['name', 'Name', 'full name', 'Full Name', 'fullname', 'FullName']);
-      const fullName = nameField || `${firstName} ${lastName}`.trim() || unknownValue;
+      let fullName = nameField || `${firstName} ${lastName}`.trim() || unknownValue;
 
       try {
         const memberData = mapRowToMemberData(row);
@@ -345,6 +340,9 @@ export function BulkUploadModal({
           });
           continue;
         }
+        // Read by field, so these are right when the columns are renamed.
+        email = memberData.user.email;
+        fullName = memberData.user.full_name;
 
         // Call the API
         await addMember(memberData);
@@ -381,6 +379,10 @@ export function BulkUploadModal({
       }
     }
 
+    // A row refused before the request skips the update above; the last ones would stay unlisted.
+    setProcessedRows(rows.length);
+    setUploadProgress(100);
+    setUploadResults(results);
     setIsUploading(false);
     
     const successCount = results.filter(r => r.status === 'success').length;

@@ -36,6 +36,7 @@ import {
 } from '@/components/common/layout-container/sidebar/utils';
 import { OtherTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { subOrgPermission } from '@/lib/display-settings/sub-org-module';
+import { isCallerSubOrgMember } from '@/lib/auth/facultyAccessUtils';
 
 export const Route = createLazyFileRoute('/manage-custom-teams/sub-orgs/$subOrgSlug')({
     component: InstituteAdminSubOrgPage,
@@ -91,6 +92,8 @@ function InstituteAdminSubOrgPage() {
     // caller has SUB_ORG-linked access), so drop the two mutating header actions
     // rather than showing buttons whose effects they can't complete.
     const canEditConfig = subOrgPermission('canEditConfig');
+    // A sub-org's own people never switch it off or on; the backend refuses them too.
+    const canChangeStatus = canEditConfig && !isCallerSubOrgMember();
     // Institutes rename this concept via Settings → Naming (Channel Partner,
     // Branch, Franchise, VLE …). Every label below reads from those settings.
     const term = getTerminology(OtherTerms.SubOrg, SystemTerms.SubOrg);
@@ -244,17 +247,19 @@ function InstituteAdminSubOrgPage() {
                                                 ? t('resync.inProgress')
                                                 : t('resync.action')}
                                         </MyButton>
-                                        <MyButton
-                                            type="button"
-                                            buttonType="secondary"
-                                            scale="small"
-                                            onClick={() => setStatusOpen(true)}
-                                        >
-                                            <Power className="size-4" />
-                                            {subOrgActive
-                                                ? tStatus('action.deactivate')
-                                                : tStatus('action.activate')}
-                                        </MyButton>
+                                        {canChangeStatus && (
+                                            <MyButton
+                                                type="button"
+                                                buttonType="secondary"
+                                                scale="small"
+                                                onClick={() => setStatusOpen(true)}
+                                            >
+                                                <Power className="size-4" />
+                                                {subOrgActive
+                                                    ? tStatus('action.deactivate')
+                                                    : tStatus('action.activate')}
+                                            </MyButton>
+                                        )}
                                         <MyButton
                                             type="button"
                                             buttonType="primary"
@@ -306,7 +311,7 @@ function InstituteAdminSubOrgPage() {
                     subOrgName={selectedSubOrg.name}
                 />
             )}
-            {selectedSubOrg && canEditConfig && (
+            {selectedSubOrg && canChangeStatus && (
                 <SubOrgStatusDialog
                     open={statusOpen}
                     onOpenChange={setStatusOpen}

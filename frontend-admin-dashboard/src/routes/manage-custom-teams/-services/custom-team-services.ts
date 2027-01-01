@@ -784,6 +784,10 @@ export const removeSubOrgTeamMember = async (
     access_till_date?: string;
     deactivated_mappings?: number;
     scheduled_mappings?: number;
+    /** Roles at the institute that stopped with the person's last sub-org access. */
+    paused_roles?: string[];
+    /** Roles of their own at the institute, which now apply to all of it. */
+    kept_roles?: string[];
 }> => {
     const response = await authenticatedAxiosInstance({
         method: 'POST',

@@ -266,12 +266,21 @@ export function CustomTeamsList({ mode = 'institute', subOrgId }: CustomTeamsLis
                 access_till_date: vars.accessTillDate,
             });
         },
-        onSuccess: (_data, vars) => {
+        onSuccess: (data, vars) => {
             toast.success(
                 vars.removeMode === 'SOFT'
                     ? t('toast.removeScheduled')
                     : t('toast.removed', { org: subOrgTerm.toLowerCase() })
             );
+            if (data.kept_roles?.length) {
+                toast.warning(
+                    t('toast.rolesKept', {
+                        roles: data.kept_roles.join(', '),
+                        org: subOrgTerm.toLowerCase(),
+                    }),
+                    { duration: 12000 }
+                );
+            }
             setRemoveTarget(null);
             queryClient.invalidateQueries({ queryKey: ['custom-teams'] });
         },
