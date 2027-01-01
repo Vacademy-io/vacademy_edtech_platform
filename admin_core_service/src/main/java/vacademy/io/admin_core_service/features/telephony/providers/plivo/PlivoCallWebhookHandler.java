@@ -83,11 +83,12 @@ public class PlivoCallWebhookHandler implements CallWebhookHandler {
             status = CallStatus.COMPLETED;
             duration = firstParsedInt(env, "Duration", "BillDuration");
         } else if ("inbound_dial_callback".equals(plivoEvent)) {
-            // The no-IVR inbound <Dial> (PlivoInboundResponseRenderer). Plivo sends the
-            // conversation's length (DialBLegDuration) only to the Dial callbackUrl, on its
-            // hangup event, never to the Dial action, so this is the one event that can bill
-            // these calls. Kept apart from dial_callback on purpose: the outbound bridge takes
-            // its billed duration from the a-leg hangup, and must keep doing so.
+            // The inbound <Dial>s: the no-IVR one (PlivoInboundResponseRenderer) and an IVR
+            // DIAL node's (PlivoIvrRenderer). Plivo sends the conversation's length
+            // (DialBLegDuration) only to the Dial callbackUrl, on its hangup event, never to
+            // the Dial action, so this is the one event that can bill these calls. Kept apart
+            // from dial_callback on purpose: the outbound bridge takes its billed duration
+            // from the a-leg hangup, and must keep doing so.
             String dialAction = lower(env.param("DialAction"));
             if ("hangup".equals(dialAction)) {
                 duration = firstParsedInt(env, "DialBLegDuration", "DialBLegBillDuration");

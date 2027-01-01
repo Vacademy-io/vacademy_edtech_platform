@@ -381,12 +381,11 @@ public class PlivoCallbackController {
         boolean answered = parsePositive(req.getParameter("DialBLegDuration"))
                 || "completed".equals(dialStatus);
         if (answered) {
-            // Record the connect BEFORE hanging up: this action callback is the ONLY event
-            // that ever carries the human conversation's talk time (DialBLegDuration) for an
-            // inbound IVR <Dial> — Plivo's dial_callback events map to IN_PROGRESS with no
-            // duration, and there is no a-leg hangup ingestion wired for inbound. Without
-            // this the row stays IN_PROGRESS forever: invisible as a completed call AND
-            // structurally unbillable (the voice meter gates on COMPLETED + duration).
+            // Record the connect BEFORE hanging up, so the row ends COMPLETED even if no
+            // other event about it arrives. The talk time comes from the Dial's callbackUrl
+            // hangup (inbound_dial_callback): Plivo does not send DialBLegDuration to the
+            // action, it is read here only in case it ever does (the first duration written
+            // is kept either way).
             try {
                 Integer blegSecs = parseIntOrNull(req.getParameter("DialBLegDuration"));
                 callLogService.applyEvent(row, NormalizedCallEvent.builder()

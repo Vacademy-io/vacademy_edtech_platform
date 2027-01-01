@@ -2,6 +2,7 @@ package vacademy.io.admin_core_service.features.telephony.persistence.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
 import org.springframework.data.domain.Persistable;
 
 import java.math.BigDecimal;
@@ -19,8 +20,16 @@ import java.sql.Timestamp;
  * hot path (3-5 callbacks per call) that adds up. {@link #markNew()} is
  * called explicitly when constructing a brand-new row, and the @PostLoad
  * hook flips it off so subsequent UPDATEs go through merge as usual.
+ *
+ * <p>{@link DynamicUpdate}: an UPDATE writes only the columns its writer changed.
+ * Many writers touch one row within seconds (the provider's status and recording
+ * callbacks, the AI bot's report, the billing stamp, the recording copy). With a
+ * full-row UPDATE, a writer holding an older copy put that copy's old values back
+ * into columns it never touched, e.g. wiping a duration and credits_billed_at
+ * written a moment earlier.
  */
 @Entity
+@DynamicUpdate
 @Table(name = "telephony_call_log")
 @Getter
 @Setter

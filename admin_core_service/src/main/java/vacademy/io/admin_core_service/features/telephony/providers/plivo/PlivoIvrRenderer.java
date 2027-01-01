@@ -119,13 +119,17 @@ public class PlivoIvrRenderer {
                 if (record) b.append(PlivoRecordXml.bridgeRecord(statusBase));
                 // Ring the number(s), then hand control to /plivo/dial-next: if nobody
                 // answered it follows this node's fallback (next_node_id → another DIAL or a
-                // Voicemail), else it ends the call. callbackUrl keeps live status events.
+                // Voicemail), else it ends the call. The callbackUrl carries the live status
+                // events and, on its hangup, the conversation's length (DialBLegDuration):
+                // Plivo never sends that to the action, so without it an answered call here
+                // had no duration and was never billed. inbound_dial_callback, the same event
+                // as the no-IVR inbound Dial; an IVR only ever answers inbound calls.
                 // Ring time = the node's timeout, floored to 20s so a person can actually pick
                 // up (timeout_seconds is NOT NULL DEFAULT 6, so legacy DIAL nodes ring 20s).
                 int ring = node.getTimeoutSeconds() != null && node.getTimeoutSeconds() > 0
                         ? Math.max(20, node.getTimeoutSeconds()) : 30;
                 b.append("<Dial action=\"").append(esc(dialNextUrl(node.getId(), corr, token, dialHop)))
-                        .append("\" method=\"POST\" callbackUrl=\"").append(esc(statusBase + "&plivoEvent=dial_callback"))
+                        .append("\" method=\"POST\" callbackUrl=\"").append(esc(statusBase + "&plivoEvent=inbound_dial_callback"))
                         .append("\" callbackMethod=\"POST\" timeout=\"").append(ring).append("\"")
                         .append(">");
                 for (String t : targets) {

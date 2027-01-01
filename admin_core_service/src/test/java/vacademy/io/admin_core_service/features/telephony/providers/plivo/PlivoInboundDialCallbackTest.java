@@ -46,6 +46,8 @@ class PlivoInboundDialCallbackTest {
 
         assertThat(ev.getStatus()).isNull();
         assertThat(ev.getDurationSeconds()).isNull();
+        // Plivo's readable name, as the Call Log and the public inbound-call API show it.
+        assertThat(ev.getTerminationReason()).isEqualTo("No Answer");
     }
 
     @Test
