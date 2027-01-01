@@ -282,4 +282,19 @@ public class MediaService {
         return response.getBody();
     }
 
+    /** Moves lesson files behind signed links. File id to outcome; empty when the call did not work. */
+    public Map<String, String> protectLessonFiles(List<String> fileIds) {
+        try {
+            ResponseEntity<String> response = internalClientUtils.makeHmacRequest(
+                    clientName, HttpMethod.POST.name(), mediaServerBaseUrl,
+                    MediaServiceConstants.PROTECT_LESSON_FILES_ROUTE, fileIds);
+            return objectMapper.readValue(response.getBody(), new TypeReference<Map<String, String>>() {
+            });
+        } catch (Exception e) {
+            org.slf4j.LoggerFactory.getLogger(MediaService.class)
+                    .warn("[lesson-files] media service call failed: {}", e.getClass().getSimpleName());
+            return Map.of();
+        }
+    }
+
 }

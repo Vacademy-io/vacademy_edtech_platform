@@ -13,4 +13,6 @@ public class MediaServiceConstants {
     public static final String GET_MULTIPLE_PUBLIC_URLS_BY_ID_ROUTE = "/media-service/internal/get-public-url/id/many";
     /** Learner offline downloads: size/type/checksum for a batch of files (no URL, no raw S3 key). */
     public static final String GET_OFFLINE_ASSET_DETAILS_ROUTE = "/media-service/internal/offline-asset-details";
+    /** Lesson videos and documents move behind signed, expiring links. */
+    public static final String PROTECT_LESSON_FILES_ROUTE = "/media-service/internal/private-media/lesson-files/protect";
 }
