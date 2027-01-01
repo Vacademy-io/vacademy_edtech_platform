@@ -1,7 +1,7 @@
 package vacademy.io.admin_core_service.features.catalog_api.service;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import vacademy.io.admin_core_service.features.common.dto.RatingDetailDTO;
@@ -15,7 +15,10 @@ import vacademy.io.admin_core_service.features.packages.enums.PackageSessionStat
 import vacademy.io.common.auth.dto.UserDTO;
 
 import java.sql.Timestamp;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * GET /courses/{id}/reviews of the Catalogue API: the approved reviews of one catalogue course,
@@ -30,8 +33,6 @@ import java.util.*;
 public class CatalogReviewService {
 
     public static final int DEFAULT_PAGE_SIZE = 20;
-    /** The most approved ratings read for one course; pages past them come back empty. */
-    static final int MAX_READ = 2_000;
 
     private static final List<String> RATING_STATUSES = List.of(StatusEnum.ACTIVE.name());
     private static final List<String> BATCH_STATUSES =
@@ -55,17 +56,19 @@ public class CatalogReviewService {
         RatingSummaryProjection summary =
                 ratingService.getRatingSummaryProjectionForPackage(RatingSourceEnum.PACKAGE.name(), packageId);
 
-        // The open list query has no order of its own, so the newest-first order is set here.
-        List<Rating> all = new ArrayList<>(ratings.getAllRatingsWithFilter(RATING_STATUSES, BATCH_STATUSES,
-                SOURCE_TYPES, packageId, PageRequest.of(0, MAX_READ)).getContent());
-        all.sort(Comparator.comparing(Rating::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())));
-
-        int from = (int) Math.min((long) (page - 1) * pageSize, all.size());
-        int to = Math.min(from + pageSize, all.size());
-        List<Rating> slice = all.subList(from, to);
-        List<RatingDetailDTO> rows = slice.isEmpty()
-                ? List.of()
-                : ratingService.mapRatingPageToDetailDTO(new PageImpl<>(new ArrayList<>(slice))).getContent();
+        // Newest first and paged in SQL (the open store list has no order of its own).
+        long offset = (long) (page - 1) * pageSize;
+        List<RatingDetailDTO> rows = List.of();
+        long total;
+        if (offset > Integer.MAX_VALUE) {
+            total = ratings.findRatingsWithFilterNewestFirst(RATING_STATUSES, BATCH_STATUSES, SOURCE_TYPES, packageId,
+                    PageRequest.of(0, 1)).getTotalElements();
+        } else {
+            Page<Rating> found = ratings.findRatingsWithFilterNewestFirst(RATING_STATUSES, BATCH_STATUSES, SOURCE_TYPES,
+                    packageId, PageRequest.of(page - 1, pageSize));
+            total = found.getTotalElements();
+            if (found.hasContent()) rows = ratingService.mapRatingPageToDetailDTO(found).getContent();
+        }
 
         List<Map<String, Object>> data = new ArrayList<>(rows.size());
         for (RatingDetailDTO r : rows) data.add(reviewView(r));
@@ -76,8 +79,8 @@ public class CatalogReviewService {
         out.put("data", data);
         out.put("page", page);
         out.put("page_size", pageSize);
-        out.put("total", all.size());
-        out.put("has_more", to < all.size());
+        out.put("total", total);
+        out.put("has_more", offset + rows.size() < total);
         return out;
     }
 

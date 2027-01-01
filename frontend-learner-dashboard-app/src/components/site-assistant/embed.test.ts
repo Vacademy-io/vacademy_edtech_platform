@@ -187,7 +187,7 @@ describe("public/site-assistant.js (loader)", () => {
   };
 
   it("stays small", () => {
-    expect(new TextEncoder().encode(LOADER).length).toBeLessThan(13000); // 9500 before the bubble's halo / dot / hover label, first-visit reveal + VacademyAssistant.open
+    expect(new TextEncoder().encode(LOADER).length).toBeLessThan(14000); // 9500 before the bubble's halo / dot / hover label, first-visit reveal, inline basic look + VacademyAssistant.open
   });
 
   it("draws only a launcher on page load: no session (and no conversation row) per page view", async () => {
@@ -413,6 +413,27 @@ describe("public/site-assistant.js (loader)", () => {
     expect(document.getElementById("vsa-css")!.textContent).toContain("prefers-reduced-motion");
   });
 
+  it("keeps the plain bubble without its stylesheet (a site whose CSP blocks it): the basic look is inline", async () => {
+    localStorage.setItem(
+      "vsa:session:brahm",
+      JSON.stringify({ id: "s0", at: Date.now(), name: "Ask BV", color: "#aa3300" }), // design-lint-ignore: an institute's saved accent colour (data)
+    );
+    new Function(LOADER)();
+    await flush();
+    document.getElementById("vsa-css")!.remove(); // what a blocked sheet leaves
+    const btn = launcherButton()!;
+    expect(btn.style.width).toBe("56px");
+    expect(btn.style.borderRadius).toBe("50%");
+    expect(btn.style.cursor).toBe("pointer");
+    const [halo, face, dot, label] = Array.from(btn.children) as HTMLElement[];
+    expect(face.style.background).toContain("rgb(170, 51, 0)");
+    expect(face.style.borderRadius).toBe("50%");
+    expect(halo.style.position).toBe("absolute"); // empty, out of flow: nothing shows
+    expect(dot.style.position).toBe("absolute");
+    expect(label.style.opacity).toBe("0"); // the name never shows as stray text
+    expect(label.style.position).toBe("absolute");
+  });
+
   it("window.VacademyAssistant.open({ prompt }) opens the chat from the page's own button and sends the prompt", async () => {
     new Function(LOADER)();
     await flush();
@@ -427,6 +448,34 @@ describe("public/site-assistant.js (loader)", () => {
     window.dispatchEvent(new MessageEvent("message", { data: { ns: SA_NS, type: "ready" }, origin: FRAME_ORIGIN, source: frame.contentWindow }));
     expect(toFrame.mock.calls.map((c) => c[0].type)).toEqual(["init", "open"]);
     expect(toFrame).toHaveBeenLastCalledWith({ ns: SA_NS, type: "open", prompt: "Tell me about the weekend course" }, FRAME_ORIGIN);
+  });
+
+  it("dresses the bubble from the session, so the chat never closes back to a generic bubble", async () => {
+    new Function(LOADER)(); // beforeEach: a recent failed look, so the bubble starts generic
+    await flush();
+    expect(launcherButton()!.getAttribute("aria-label")).toBe("Chat with us");
+    const { fromFrame } = await boot();
+    fromFrame({ ns: SA_NS, type: "resize", open: true });
+    fromFrame({ ns: SA_NS, type: "resize", open: false });
+    const btn = launcherButton()!;
+    expect(btn.getAttribute("aria-label")).toBe("Chat with Ask BV");
+    expect(btn.querySelector(".vsa-t")!.textContent).toBe("Ask BV");
+  });
+
+  it("a prompt whose start failed is not sent later by a plain click", async () => {
+    new Function(LOADER)();
+    await flush();
+    fetchMock.mockImplementationOnce(async () => new Response("{}", { status: 503 }));
+    (window as unknown as { VacademyAssistant: { open: (o?: { prompt?: string }) => void } }).VacademyAssistant.open({ prompt: "Fees?" });
+    await flush();
+    expect(document.querySelector("iframe")).toBeNull();
+    launcherButton()!.click(); // the visitor tries again, without a prompt
+    await flush();
+    const frame = document.querySelector("iframe") as HTMLIFrameElement;
+    const toFrame = vi.fn();
+    Object.defineProperty(frame.contentWindow!, "postMessage", { value: toFrame, configurable: true });
+    window.dispatchEvent(new MessageEvent("message", { data: { ns: SA_NS, type: "ready" }, origin: FRAME_ORIGIN, source: frame.contentWindow }));
+    expect(toFrame).toHaveBeenLastCalledWith({ ns: SA_NS, type: "open", prompt: "" }, FRAME_ORIGIN);
   });
 
   it('data-launcher="none" draws no bubble; the page opens the chat itself', async () => {

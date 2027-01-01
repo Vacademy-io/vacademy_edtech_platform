@@ -61,6 +61,7 @@ function create(resume) {
     var a = s.assistant || {}, av = httpsUrl(a.avatar_url);
     warmAvatar(av); // downloads while the iframe boots, so the header avatar is already cached
     set(ls, SKEY, JSON.stringify({ id: s.session_id, at: Date.now(), name: a.name, color: a.accent_color, pos: a.position, av: av }));
+    if (btn) dress({ name: a.name, color: a.accent_color, pos: a.position, av: av }); // the bubble the chat closes back to
   });
 }
 function httpsUrl(u) { return typeof u === "string" && /^https:\/\//i.test(u) && u.length < 2e3 ? u : ""; }
@@ -140,19 +141,17 @@ function css() {
   if (d.getElementById("vsa-css")) return;
   var st = d.createElement("style");
   st.id = "vsa-css";
-  st.textContent = "button.vsa-b{width:56px;height:56px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;" +
-    "box-shadow:0 4px 16px #0003;transition:transform .2s,box-shadow .2s,opacity .3s;font:600 14px/1.2 system-ui,sans-serif}" +
-    "button.vsa-b:hover,button.vsa-b:focus-visible{transform:scale(1.06);box-shadow:0 8px 24px #0004}" +
+  // Extras only (halo, dot, hover label, motion): the basic look is set inline (CSSOM), which a strict CSP
+  // that blocks this sheet still allows, so such a site keeps the plain bubble it had.
+  st.textContent = "button.vsa-b{transition:transform .2s,box-shadow .2s,opacity .3s;font:600 14px/1.2 system-ui,sans-serif}" +
+    "button.vsa-b:hover,button.vsa-b:focus-visible{transform:scale(1.06);box-shadow:0 8px 24px #0004!important}" +
     "button.vsa-b:focus-visible{outline:2px solid var(--vsa-c);outline-offset:6px}" +
-    ".vsa-f{position:relative;display:grid;place-items:center;box-sizing:border-box;width:100%;height:100%;border-radius:50%;" +
-    "overflow:hidden;background:var(--vsa-c)}button.vsa-p .vsa-f{background:#fff;border:3px solid var(--vsa-r)}" +
-    ".vsa-f img{width:100%;height:100%;object-fit:cover}" +
-    ".vsa-h{position:absolute;inset:-11px;border-radius:50%;background:var(--vsa-r);opacity:.5;pointer-events:none;animation:vsa-k 2.4s ease-in-out infinite}" +
-    ".vsa-d{position:absolute;top:0;right:0;width:12px;height:12px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 2px #fff;pointer-events:none}" +
-    ".vsa-t{position:absolute;top:50%;right:calc(100% + 18px);transform:translate(8px,-50%);opacity:0;white-space:nowrap;" +
-    "padding:8px 14px;border-radius:999px;background:#fff;color:#1f2937;box-shadow:0 4px 16px #0002;pointer-events:none;transition:opacity .2s,transform .2s}" +
+    ".vsa-h{inset:-11px;border-radius:50%;background:var(--vsa-r);opacity:.5;animation:vsa-k 2.4s ease-in-out infinite}" +
+    ".vsa-d{top:0;right:0;width:12px;height:12px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 2px #fff}" +
+    ".vsa-t{top:50%;right:calc(100% + 18px);transform:translate(8px,-50%);padding:8px 14px;border-radius:999px;" +
+    "background:#fff;color:#1f2937;box-shadow:0 4px 16px #0002;transition:opacity .2s,transform .2s}" +
     "button.vsa-b[data-side=left] .vsa-t{right:auto;left:calc(100% + 18px);transform:translate(-8px,-50%)}" +
-    "button.vsa-b:hover .vsa-t,button.vsa-b:focus-visible .vsa-t{opacity:1;transform:translate(0,-50%)}" +
+    "button.vsa-b:hover .vsa-t,button.vsa-b:focus-visible .vsa-t{opacity:1!important;transform:translate(0,-50%)}" +
     "@keyframes vsa-k{50%{transform:scale(1.1);opacity:.2}}" +
     "@media (prefers-reduced-motion:reduce){button.vsa-b,.vsa-t{transition:none}.vsa-h{animation:none}}";
   d.head.append(st);
@@ -167,14 +166,19 @@ function dress(s, done) {
   btn.setAttribute("data-side", side);
   btn.style.setProperty("--vsa-c", c);
   btn.style.setProperty("--vsa-r", rgba(c, .3));
+  var f = btn.children[1];
+  if (f.querySelector("img")) f.style.borderColor = rgba(c, .3); // a face already up keeps its white disc
+  else f.style.background = c;
   if (!av) return done && done();
   var im = new Image(); // face on the bubble once loaded, chat icon until then
   im.onload = function () {
     if (!btn) return;
     im.alt = "";
-    btn.children[1].textContent = "";
-    btn.children[1].append(im);
-    btn.classList.add("vsa-p"); // a white face in a tinted ring; no accent disc behind a transparent picture
+    im.style.cssText = "width:100%;height:100%;object-fit:cover";
+    f.textContent = "";
+    f.append(im);
+    f.style.background = "#fff"; // a white face in a tinted ring; no accent disc behind a transparent picture
+    f.style.border = "3px solid " + rgba(c, .3);
     done && done();
   };
   im.onerror = done || null;
@@ -189,7 +193,13 @@ function launcher() {
   btn.className = "vsa-b";
   btn.innerHTML = '<span class="vsa-h"></span><span class="vsa-f"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" ' +
     'stroke="#fff" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span class="vsa-d"></span><span class="vsa-t" aria-hidden="true"></span>';
-  btn.style.cssText = "position:fixed;bottom:24px;z-index:2147483000";
+  var k = btn.children;
+  btn.style.cssText = "position:fixed;bottom:24px;z-index:2147483000;width:56px;height:56px;padding:0;border:0;" +
+    "border-radius:50%;background:none;cursor:pointer;box-shadow:0 4px 16px #0003";
+  k[0].style.cssText = k[2].style.cssText = "position:absolute;pointer-events:none";
+  k[1].style.cssText = "position:relative;display:grid;place-items:center;box-sizing:border-box;width:100%;height:100%;" +
+    "border-radius:50%;overflow:hidden";
+  k[3].style.cssText = "position:absolute;opacity:0;pointer-events:none;white-space:nowrap";
   btn.onclick = function () { chat(); };
   dress(s.id ? s : l || {});
   d.body.append(btn);
@@ -212,7 +222,7 @@ function launcher() {
 function start() {
   if (busy || frame) return;
   busy = true;
-  create(true).then(mount, function (e) { busy = false; fail(e); });
+  create(true).then(mount, function (e) { busy = false; pending = null; fail(e); }); // a failed start drops its prompt
 }
 // Open the chat (bubble click or the page's own button); a prompt is sent as the visitor's message.
 function chat(prompt) {
