@@ -131,7 +131,9 @@ public class EngagementLedgerService {
                 m.put("receivedAt", row.getReceivedAt() != null ? row.getReceivedAt().toInstant().toString() : null);
                 m.put("wamid", row.getMessageId());
                 m.put("mailbox", row.getMailbox());
-                m.put("repliedToActionId", row.getRepliedToActionId());
+                String repliedTo = row.getRepliedToActionId();
+                if (repliedTo == null) repliedTo = forwardedEngineEmail(instituteId, row);
+                m.put("repliedToActionId", repliedTo);
                 out.add(m);
             }
         }
@@ -154,6 +156,33 @@ public class EngagementLedgerService {
             out.add(m);
         }
         return out;
+    }
+
+    /** How far back a forwarded reply may reach for the engine email it answers. */
+    static final Duration FORWARD_LOOKBACK = Duration.ofDays(30);
+
+    /**
+     * The engine email a reply with no thread link answers, when its quoted forward names the address we
+     * wrote to and it keeps our subject (see {@link ForwardedReplyMatch}); null when none does or on error.
+     */
+    String forwardedEngineEmail(String instituteId, NotificationLogRepository.InboundEmailRow row) {
+        try {
+            String topic = ForwardedReplyMatch.topic(row.getSubject());
+            if (topic.isEmpty()) return null;
+            List<String> addresses = ForwardedReplyMatch.quotedAddresses(payloadBody(row.getPayload()),
+                    row.getFromAddress(), row.getMailbox());
+            if (addresses.isEmpty()) return null;
+            Instant until = row.getReceivedAt() != null ? row.getReceivedAt().toInstant() : Instant.now();
+            List<ForwardedReplyMatch.Sent> sent = new ArrayList<>();
+            for (NotificationLogRepository.EngineEmailRow e : notificationLogRepository.findEngineEmailsTo(
+                    instituteId, addresses, until.minus(FORWARD_LOOKBACK), until)) {
+                sent.add(new ForwardedReplyMatch.Sent(e.getActionId(), e.getPayload()));
+            }
+            return ForwardedReplyMatch.pick(sent, topic, objectMapper);
+        } catch (Exception e) {
+            log.warn("Forwarded reply match failed in institute {}: {}", instituteId, e.getMessage());
+            return null;
+        }
     }
 
     private String payloadBody(String payload) {

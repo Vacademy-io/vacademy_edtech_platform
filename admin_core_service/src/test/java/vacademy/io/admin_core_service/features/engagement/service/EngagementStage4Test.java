@@ -387,6 +387,63 @@ class EngagementStage4Test {
         }
 
         @Test
+        @DisplayName("a colleague proposing a meeting is handed to the counsellor, told to answer the colleague")
+        void colleagueInterestHandedOver() {
+            var live = EngagementLeadExitsTest.live("m1", "e1", "u1", "ar1");
+            when(replyQueries.findLiveMembersByEmail(INST, "president@prayatna.example")).thenReturn(List.of());
+            when(replyQueries.findLiveMemberOfAction(INST, "act-9")).thenReturn(List.of(live));
+            assertTrue(responder.handleEmailReply(INST, "president@prayatna.example",
+                    "Re: A digital layer for your language series",
+                    "This is regarding your email to Unsiec Publication. We can schedule a Zoom meeting next week."
+                            + " Will 5th Jan 11:30 AM work for you?", "<msg-3@mail>", "act-9", null));
+            verify(handover).handOver(eq(engine), eq("m1"), eq("EMAIL"),
+                    argThat(why -> why.contains("president@prayatna.example") && why.contains("Answer president@")),
+                    anyString(), eq(true));
+            verify(members, never()).optOutMembers(anyList(), any());
+        }
+
+        @Test
+        @DisplayName("a reply to an engine email whose lead no engine holds waits in the inbox and alerts the team")
+        void unmatchedReplyIsNeverDropped() {
+            when(replyQueries.findLiveMembersByEmail(INST, "someone@other.example")).thenReturn(List.of());
+            when(replyQueries.findLiveMemberOfAction(INST, "act-7")).thenReturn(List.of());
+            when(replyQueries.findHandedOverLeadByEmail(INST, "someone@other.example")).thenReturn(List.of());
+            EngagementAction sent = new EngagementAction();
+            sent.setId("act-7");
+            sent.setInstituteId(INST);
+            sent.setEngineId("e1");
+            sent.setMemberId("m1");
+            when(actions.findById("act-7")).thenReturn(Optional.of(sent));
+            assertTrue(responder.handleEmailReply(INST, "someone@other.example", "Re: x", "Can we talk on Monday?",
+                    "<msg-4@mail>", "act-7", null));
+            verify(actions).save(argThat(a -> "REPLY".equals(a.getKind()) && "OPEN".equals(a.getStatus())
+                    && "m1".equals(a.getMemberId()) && a.getRationale().contains("someone@other.example")));
+            verify(alerts).notifyEscalated(eq(engine), any(), any(),
+                    argThat(r -> r.contains("someone@other.example")), anyString());
+        }
+
+        @Test
+        @DisplayName("an email that answers no engine email and no lead stays quiet, as before")
+        void unrelatedEmailStaysQuiet() {
+            when(replyQueries.findLiveMembersByEmail(INST, "someone@other.example")).thenReturn(List.of());
+            when(replyQueries.findHandedOverLeadByEmail(INST, "someone@other.example")).thenReturn(List.of());
+            assertFalse(responder.handleEmailReply(INST, "someone@other.example", "Hello", "Can we talk on Monday?",
+                    "<msg-5@mail>", null, null));
+            verify(alerts, never()).notifyEscalated(any(), any(), any(), anyString(), anyString());
+        }
+
+        @Test
+        @DisplayName("proposing a meeting counts as interest; a polite no that mentions one does not")
+        void meetingWordsAreInterest() {
+            assertTrue(EngagementReplyResponder.showsInterest(
+                    "We can schedule a Zoom meeting next week. Will 5th Jan 11:30 AM work for you?"));
+            assertTrue(EngagementReplyResponder.showsInterest("Let's talk on Monday"));
+            assertTrue(EngagementReplyResponder.showsInterest("When are you available? Please call us."));
+            assertFalse(EngagementReplyResponder.showsInterest("We are not interested, no meeting please"));
+            assertFalse(EngagementReplyResponder.showsInterest("Please unsubscribe me, do not schedule anything"));
+        }
+
+        @Test
         @DisplayName("O2: a discount request goes to a counsellor on email too, and is never auto-answered")
         void discountHandedOver() {
             brainSays(decision("ANSWER", "We offer 10% off.", "wants_pricing", 0.9));
