@@ -106,7 +106,9 @@ public class InstituteSettingAccessGuard {
             // whose requests those roles decide.
             "FEE_ADJUSTMENT_SETTINGS",
             // Per-role screenshot and screen-recording block: not for the teachers it binds.
-            "SCREEN_CAPTURE_PROTECTION_SETTING");
+            "SCREEN_CAPTURE_PROTECTION_SETTING",
+            // The name mark over lessons: same reason.
+            "SLIDE_WATERMARK_SETTING");
 
     /** Per-custom-role display blobs ({@code CUSTOM_ROLE_DISPLAY_SETTINGS_<roleId>} and the like). */
     static final String CUSTOM_ROLE_DISPLAY_PREFIX = "CUSTOM_ROLE_DISPLAY_SETTINGS";

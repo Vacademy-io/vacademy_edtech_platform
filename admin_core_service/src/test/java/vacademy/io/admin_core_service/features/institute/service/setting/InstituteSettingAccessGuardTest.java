@@ -88,7 +88,7 @@ class InstituteSettingAccessGuardTest {
                 "TEACHER_DISPLAY_SETTINGS", "CUSTOM_ROLE_DISPLAY_SETTINGS_abc123", "NAMING_SETTING",
                 "ASSISTANT_TOOLS_SETTING", "MCP_SERVER_SETTING", "USER_IDENTIFIER", "AUDIENCE_ROLE_ACCESS",
                 "LIVE_SESSION_SETTING", "FEE_CONTROL_SETTING", "FEE_ADJUSTMENT_SETTINGS",
-                "SCREEN_CAPTURE_PROTECTION_SETTING")) {
+                "SCREEN_CAPTURE_PROTECTION_SETTING", "SLIDE_WATERMARK_SETTING")) {
             assertEquals(InstituteSettingAccessGuard.Level.ADMIN, InstituteSettingAccessGuard.requiredLevel(key), key);
         }
         // Case / whitespace variants must not slip a protected key through.

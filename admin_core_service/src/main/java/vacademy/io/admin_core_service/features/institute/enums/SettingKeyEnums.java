@@ -25,6 +25,9 @@ public enum SettingKeyEnums {
     // "mobile":true,"desktop":true,"web":true}}}). Read by the apps from the institute details;
     // absent = captures allowed. Written by institute ADMINs only (InstituteSettingAccessGuard).
     SCREEN_CAPTURE_PROTECTION_SETTING,
+    // Per-role name + last-4-digits mark over lessons ({"version":1,"roles":{"LEARNER":{"enabled":false}}}).
+    // Absent = on for learners, off for everyone else. Written by institute ADMINs only.
+    SLIDE_WATERMARK_SETTING,
     AI_CALLING_SETTING,
     CRM_INTELLIGENCE_SETTING,
     VOICE_CALLING_SETTING,
