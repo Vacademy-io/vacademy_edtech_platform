@@ -69,6 +69,7 @@ public class PlivoCallWebhookHandler implements CallWebhookHandler {
 
         CallStatus status;
         Integer duration = null;
+        String reason = firstNonBlank(hangupCause, callStatus);
 
         if (recordUrl != null) {
             // Recording arrives (often after hangup). Map to a terminal status so the
@@ -81,6 +82,24 @@ public class PlivoCallWebhookHandler implements CallWebhookHandler {
             // wins, so a later/earlier hangup-only event still coexists safely.
             status = CallStatus.COMPLETED;
             duration = firstParsedInt(env, "Duration", "BillDuration");
+        } else if ("inbound_dial_callback".equals(plivoEvent)) {
+            // The no-IVR inbound <Dial> (PlivoInboundResponseRenderer). Plivo sends the
+            // conversation's length (DialBLegDuration) only to the Dial callbackUrl, on its
+            // hangup event, never to the Dial action, so this is the one event that can bill
+            // these calls. Kept apart from dial_callback on purpose: the outbound bridge takes
+            // its billed duration from the a-leg hangup, and must keep doing so.
+            String dialAction = lower(env.param("DialAction"));
+            if ("hangup".equals(dialAction)) {
+                duration = firstParsedInt(env, "DialBLegDuration", "DialBLegBillDuration");
+                status = duration != null ? CallStatus.COMPLETED : null; // a miss is labelled by /dial-next
+                reason = env.param("DialBLegHangupCauseName");
+            } else {
+                boolean answered = "answer".equals(dialAction) || "connected".equals(dialAction)
+                        || (dialBLeg != null && dialBLeg.contains("answer"));
+                status = answered ? CallStatus.IN_PROGRESS : null;
+                // A live event is no end reason; the first one written would stick.
+                reason = null;
+            }
         } else if ("ring".equals(plivoEvent) || (callStatus != null && callStatus.contains("ringing"))) {
             status = CallStatus.COUNSELLOR_RINGING;
         } else if ("dial_callback".equals(plivoEvent)) {
@@ -99,7 +118,7 @@ public class PlivoCallWebhookHandler implements CallWebhookHandler {
                 .status(status)
                 .durationSeconds(duration)
                 .recordingUrl(recordUrl)
-                .terminationReason(firstNonBlank(hangupCause, callStatus))
+                .terminationReason(reason)
                 .rawPayload(env.getRawBody())
                 .build();
     }

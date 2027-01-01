@@ -161,6 +161,20 @@ class PlivoRecordXmlTest {
         assertFalse(xml.contains("<Record"), xml);
     }
 
+    /** The action is what records the talk time; callbackUrl gives the live status. */
+    @Test
+    void noIvrInboundDialCarriesTheDialNextActionAndLiveStatus() throws Exception {
+        String action = "https://api.example.test/admin-core-service/v1/telephony/plivo/dial-next?corr=c1&token=t";
+        String xml = (String) new PlivoInboundResponseRenderer()
+                .render(decision(true), "918031448921", STATUS_BASE, action);
+        assertTrue(xml.contains(" action=\"https://api.example.test/admin-core-service/v1/telephony/plivo/dial-next?corr=c1&amp;token=t\""), xml);
+        assertTrue(xml.contains("plivoEvent=inbound_dial_callback"), xml);
+        assertFalse(xml.contains("plivoEvent=dial_action"), "the action must be the XML endpoint: " + xml);
+        // Well-formed XML (the & in both URLs escaped), or Plivo drops the call.
+        DocumentBuilderFactory.newInstance().newDocumentBuilder()
+                .parse(new java.io.ByteArrayInputStream(xml.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    }
+
     /**
      * The SPI two-arg form has no call-log id, so a recording callback could not be
      * attributed to a row — it must degrade to a plain <Dial>, not emit an orphan.
