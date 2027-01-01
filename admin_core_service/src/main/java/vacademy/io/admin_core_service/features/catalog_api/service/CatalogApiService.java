@@ -1194,6 +1194,15 @@ public class CatalogApiService {
         throw notFound();
     }
 
+    /**
+     * The package {@code id} names in this institute's catalogue: that package, or the card's main
+     * package when {@code id} is the card's course id. 404 not_found when the catalogue does not
+     * list it, so a key never reads a course of another institute.
+     */
+    public String packageIdOf(String instituteId, String id) {
+        return find(loader.snapshot(instituteId), id, null).primary().packageId();
+    }
+
     public Map<String, Object> course(String instituteId, String id, String language) {
         CatalogSnapshot s = loader.snapshot(instituteId);
         Found found = find(s, id, language);
