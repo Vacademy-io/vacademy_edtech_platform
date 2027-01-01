@@ -132,7 +132,12 @@ public class EngagementReplyResponder {
             + "|more info(?:rmation)?|information|price|prices|pricing|fees?|cost|charges|plans?|quotation|quote"
             + "|demo|trial|presentation|deck|send (?:me|us)|share (?:the |your )?\\w+|contact me|reach me"
             + "|my (?:number|no|cell|mobile|phone)|whatsapp me|kitna|kitne|kya rate|rate kya|bhejo|bhej do"
-            + "|bataiye|batao|jankari|detail|discount|concession|negotiat\\w*)(?:$|[^\\p{L}])");
+            + "|bataiye|batao|jankari|detail|discount|concession|negotiat\\w*"
+            // Proposing to meet is the clearest interest of all: "we can schedule a Zoom meeting next week,
+            // will 5th Jan 11:30 work for you?" (a real reply of 31 Dec 2026 that no word above matched).
+            + "|meeting|meet|zoom|google meet|gmeet|teams call|schedule|call (?:me|us)|give (?:me|us) a call"
+            + "|let'?s (?:talk|connect|discuss|speak)|(?:does|will|would|can) [^.?!]{0,40}work for you"
+            + "|when (?:are|would) you (?:be )?(?:available|free)|appointment|mulakat)(?:$|[^\\p{L}])");
 
     /** "Not interested" anywhere in the message, not only as the whole message. */
     static final Pattern NOT_INTERESTED_ANYWHERE = Pattern.compile(
@@ -922,9 +927,9 @@ public class EngagementReplyResponder {
         if (handledAsMeetingReply(instituteId, "EMAIL", null, from, body, replyKey(messageId))) return true;
 
         List<EngagementReplyMemberQueries.LiveMember> live = replyMemberQueries.findLiveMembersByEmail(instituteId, from);
-        // D4: written from another address, but it answers one of our emails: the conversation it answers. Only
-        // a person handles it: an answer would go to the lead's own address, and the writer is not the lead,
-        // so no opt-out, exit, contact capture or handover follows from it.
+        // D4: written from another address, but it answers one of our emails: the conversation it answers. The
+        // writer is not the lead, so no opt-out, exit or contact capture follows from it. Interest does go to a
+        // counsellor, who is told to answer the writer (a colleague the lead forwarded our email to).
         boolean otherAddress = false;
         if (live.isEmpty() && repliedToActionId != null && !repliedToActionId.isBlank()) {
             live = replyMemberQueries.findLiveMemberOfAction(instituteId, repliedToActionId);
@@ -934,7 +939,9 @@ public class EngagementReplyResponder {
         if (live.isEmpty()) {
             // No engine holds them: a lead handed to a counsellor writes to that counsellor (O4).
             boolean stop = OPT_OUT.matcher(body).find() || (!topic.isEmpty() && OPT_OUT.matcher(topic).find());
-            return !stop && forwardToCounsellor(instituteId, null, from, "EMAIL", body, replyKey(messageId), now);
+            if (stop) return false;
+            if (forwardToCounsellor(instituteId, null, from, "EMAIL", body, replyKey(messageId), now)) return true;
+            return alertUnmatchedReply(instituteId, from, body, messageId, repliedToActionId, now);
         }
         if (memberRepository.claimHandledReply(instituteId, replyKey(messageId), now) == 0) return false;
 
@@ -1019,7 +1026,7 @@ public class EngagementReplyResponder {
         boolean autoAnswer = decision != null && decision.isAnswer() && emailAutoReply(engine);
         // O2: only interest goes to a counsellor: a question, an objection or "ok thanks" is answered here.
         // Before this every email reply but a stop or a dispute was handed over. The same rule as WhatsApp.
-        boolean interest = !otherAddress && !"stop-mention".equals(label)
+        boolean interest = !"stop-mention".equals(label)
                 && (decision != null ? interested(body, decision) : showsInterest(body));
 
         note.setEngineId(target.getEngineId());
@@ -1042,7 +1049,8 @@ public class EngagementReplyResponder {
         boolean sent = autoAnswer && sendNow(savedNote, instituteId, now);
         if (interest && interestHandover != null && engine != null
                 && interestHandover.handOver(engine, target.getMemberId(), "EMAIL",
-                        "callback".equals(label) ? "They replied by email asking for a call" : "They replied by email",
+                        otherAddress ? colleagueReplied(from)
+                                : "callback".equals(label) ? "They replied by email asking for a call" : "They replied by email",
                         body, true) != null) {
             // D3: the counsellor takes it from here; the answer (if any) already went out. An unsent draft is
             // closed, so the inbox and the counsellor do not both answer.
@@ -1066,6 +1074,46 @@ public class EngagementReplyResponder {
                         memberRepository.findById(target.getMemberId()).orElse(null)), false, emailVars, now);
             }
         }
+        return true;
+    }
+
+    /** The hand-over reason when a colleague of the lead answered: the counsellor must answer that person. */
+    static String colleagueReplied(String from) {
+        return "Their colleague " + from + " replied by email to our email to this lead. Answer " + from
+                + ", not the lead's own address";
+    }
+
+    /**
+     * A reply to one of our engine emails whose lead no engine holds any more (left, handed over, converted),
+     * from an address no handed-over lead has. Before this it was dropped without a trace: now it waits in the
+     * inbox on that lead's engine and the engine's alert contacts are told. Once per message.
+     */
+    boolean alertUnmatchedReply(String instituteId, String from, String body, String messageId,
+                                String repliedToActionId, Instant now) {
+        if (repliedToActionId == null || repliedToActionId.isBlank() || teamAlertService == null) return false;
+        EngagementAction sent = actionRepository.findById(repliedToActionId).orElse(null);
+        if (sent == null || !instituteId.equals(sent.getInstituteId()) || sent.getMemberId() == null) return false;
+        EngagementEngine engine = engineRepository.findById(sent.getEngineId()).orElse(null);
+        EngagementMember member = memberRepository.findById(sent.getMemberId()).orElse(null);
+        if (engine == null || member == null) return false;
+        if (memberRepository.claimHandledReply(instituteId, replyKey(messageId), now) == 0) return false;
+        EngagementAction note = new EngagementAction();
+        note.setInstituteId(instituteId);
+        note.setEngineId(engine.getId());
+        note.setMemberId(member.getId());
+        note.setKind("REPLY");
+        note.setActionType("SEND_MESSAGE");
+        note.setChannel("EMAIL");
+        note.setStatus("OPEN");
+        note.setPriority(BigDecimal.valueOf(85));
+        note.setScheduledFor(now);
+        note.setExpiresAt(now.plus(Duration.ofHours(taskExpireHours)));
+        note.setRationale(cap(from + " replied by email to our email to this lead, but no engine works this lead"
+                + " any more (" + member.getStatus() + "), so nobody was assigned. Read it and answer " + from
+                + " by email. Their message: " + body));
+        EngagementAction saved = actionRepository.save(note);
+        teamAlertService.notifyEscalated(engine, member, saved != null ? saved : note,
+                "a reply to our email that no engine could pick up (from " + from + ")", body);
         return true;
     }
 

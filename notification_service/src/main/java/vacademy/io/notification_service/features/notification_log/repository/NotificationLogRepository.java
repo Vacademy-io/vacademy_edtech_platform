@@ -1489,6 +1489,33 @@ public interface NotificationLogRepository extends JpaRepository<NotificationLog
     List<InboundEmailRow> findInboundEmailsSince(@Param("instituteId") String instituteId,
                                                  @Param("since") Instant since);
 
+    interface EngineEmailRow {
+        String getActionId();
+        String getPayload();
+    }
+
+    /**
+     * Engine emails sent to any of these addresses in a window, newest first: the candidates a reply that
+     * lost its thread (a forward answered by a colleague) may answer. Uses the institute channel index.
+     */
+    @Query(value = """
+            SELECT nl.correlation_id AS "actionId", nl.message_payload AS "payload"
+            FROM notification_log nl
+            WHERE nl.institute_id = :instituteId
+              AND nl.channel_id IN (:addresses)
+              AND nl.notification_type = 'EMAIL'
+              AND nl.source = 'ENGAGEMENT_ENGINE'
+              AND nl.correlation_id IS NOT NULL
+              AND nl.notification_date >= :since
+              AND nl.notification_date <= :until
+            ORDER BY nl.notification_date DESC
+            LIMIT 20
+            """, nativeQuery = true)
+    List<EngineEmailRow> findEngineEmailsTo(@Param("instituteId") String instituteId,
+                                            @Param("addresses") List<String> addresses,
+                                            @Param("since") Instant since,
+                                            @Param("until") Instant until);
+
     @Query(value = """
             SELECT LOWER(channel_id) AS "channelId",
                    MAX(notification_date) FILTER (WHERE notification_type = 'EMAIL') AS "lastSentAt",
