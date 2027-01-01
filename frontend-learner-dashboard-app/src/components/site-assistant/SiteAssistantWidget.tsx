@@ -87,15 +87,37 @@ export const SiteAssistantWidget: React.FC<Props> = ({
       aria-haspopup="dialog"
       aria-expanded={false}
       className={cn(
-        "flex size-14 items-center justify-center rounded-full text-primary-foreground shadow-lg transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 active:scale-95",
-        pictureShown ? "bg-transparent" : "bg-primary-500",
+        "group/sa-launcher flex size-14 items-center justify-center rounded-full text-primary-foreground shadow-lg transition duration-200 hover:scale-105 hover:shadow-xl focus-visible:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-500 active:scale-95",
         variant === "hosted"
           ? cn("site-assistant-launcher fixed z-catalogue-fixed", sideClass, launcherOffsetClassName)
           : cn("absolute bottom-3", side === "start" ? "start-3" : "end-3"),
       )}
       data-stack={stackLevel}
     >
-      <AssistantAvatar url={display.avatarUrl} className="size-full" onPictureChange={setPictureShown} />
+      {/* The halo sits behind the face: the button paints nothing itself. */}
+      <span aria-hidden="true" className="site-assistant-halo pointer-events-none absolute -inset-3 rounded-full bg-primary-100" />
+      <span
+        className={cn(
+          "relative flex size-full rounded-full",
+          // A white face in a tinted ring once the picture is up (no accent disc behind a transparent one).
+          pictureShown && "border-2 border-primary-200 bg-white",
+        )}
+      >
+        <AssistantAvatar url={display.avatarUrl} className="size-full" onPictureChange={setPictureShown} />
+      </span>
+      <span aria-hidden="true" className="pointer-events-none absolute end-0 top-0 size-3 rounded-full bg-danger-500 ring-2 ring-white" />
+      {variant === "hosted" && (
+        // The name on hover / keyboard focus (the embed frame is launcher-sized, so it has no room for it).
+        <span
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-palette-border-strong bg-catalogue-bg-elevated px-4 py-2 text-sm font-semibold text-palette-text opacity-0 shadow-lg transition duration-200 group-hover/sa-launcher:opacity-100 group-focus-visible/sa-launcher:opacity-100",
+            side === "start" ? "start-full ms-4" : "end-full me-4",
+          )}
+        >
+          {display.name}
+        </span>
+      )}
     </button>
   );
 
