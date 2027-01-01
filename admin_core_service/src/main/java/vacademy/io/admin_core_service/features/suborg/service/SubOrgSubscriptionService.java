@@ -35,6 +35,7 @@ import vacademy.io.admin_core_service.features.packages.service.PackageSessionSe
 import vacademy.io.admin_core_service.features.suborg.dto.CreateSubOrgSubscriptionDTO;
 import vacademy.io.admin_core_service.features.suborg.dto.CreateSubOrgSubscriptionResponseDTO;
 import vacademy.io.admin_core_service.features.suborg.dto.SeatUsageDTO;
+import vacademy.io.admin_core_service.features.suborg.dto.SubOrgSubscriptionStatusDTO;
 import vacademy.io.admin_core_service.features.user_subscription.entity.PaymentOption;
 import vacademy.io.admin_core_service.features.user_subscription.entity.PaymentPlan;
 import vacademy.io.admin_core_service.features.user_subscription.entity.UserPlan;
@@ -82,6 +83,7 @@ public class SubOrgSubscriptionService {
     private final UserPlanRepository userPlanRepository;
     private final InstituteSettingWriter instituteSettingWriter;
     private final InviteRoleNamesGuard inviteRoleNames;
+    private final SubOrgRoleAccessService subOrgRoleAccessService;
 
     /**
      * Creates a sub-org with an org-level EnrollInvite that the sub-org admin
@@ -421,15 +423,19 @@ public class SubOrgSubscriptionService {
     }
 
     /**
-     * Deactivates all scoped FREE invites for a sub-org (called on org plan expiry).
+     * Deactivates all scoped FREE invites for a sub-org (called on org plan expiry). The
+     * org-level invite stays: it holds the sub-org's settings and is what a renewal pays
+     * against, and nothing could bring it back.
      */
     @Transactional
     public void deactivateScopedInvites(String subOrgId, String instituteId) {
         List<EnrollInvite> scopedInvites = enrollInviteRepository
                 .findBySubOrgIdAndInstituteId(subOrgId, instituteId,
                         List.of(StatusEnum.ACTIVE.name()));
+        String orgInviteId = findOrgLevelSubOrgInvite(subOrgId, instituteId).map(EnrollInvite::getId).orElse(null);
 
         for (EnrollInvite invite : scopedInvites) {
+            if (invite.getId().equals(orgInviteId)) continue;
             invite.setStatus(StatusEnum.DELETED.name());
             enrollInviteRepository.save(invite);
             log.info("Deactivated scoped invite id={} for sub-org={}", invite.getId(), subOrgId);
@@ -752,10 +758,6 @@ public class SubOrgSubscriptionService {
      * the legacy permission set without a migration.
      *
      * Looks up the FIRST active org-level invite for (subOrgId, parentInstituteId).
-     * Sub-orgs only ever have one org-level invite (see createSubOrgWithSubscription),
-     * so this is fine; if that invariant ever changes, prefer the most recent one.
-     */
-    /**
      * Pick the *original* org-level SUB_ORG invite for a sub-org — the one created at
      * sub-org creation that carries the settingJson with AUTH_ROLES / MEMBER_COUNT /
      * ALLOWED_TEAM_ROLES / ADMIN_PERMISSIONS. After the admin pays, {@link #createScopedFreeInvites}
@@ -771,8 +773,8 @@ public class SubOrgSubscriptionService {
                         List.of(StatusEnum.ACTIVE.name()));
         if (candidates.isEmpty()) return Optional.empty();
         // Prefer invites with a non-blank settingJson (the org-level one) — earliest first
-        // because the original is the oldest. Fall back to the most-recent invite of any
-        // shape so legacy sub-orgs (created before settingJson existed) still resolve to
+        // because the original is the oldest. Fall back to the oldest invite of any shape
+        // (later ones are per-course) so legacy sub-orgs (created before settingJson existed) still resolve to
         // a row callers can update.
         EnrollInvite withSettings = candidates.stream()
                 .filter(i -> StringUtils.hasText(i.getSettingJson()))
@@ -781,7 +783,38 @@ public class SubOrgSubscriptionService {
                         java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())))
                 .orElse(null);
         if (withSettings != null) return Optional.of(withSettings);
-        return Optional.of(candidates.get(0));
+        return Optional.of(candidates.get(candidates.size() - 1));
+    }
+
+    /** Invite link, plan status and per-course seat usage of a sub-org, for the parent's detail view. */
+    @Transactional(readOnly = true)
+    public SubOrgSubscriptionStatusDTO getSubscriptionStatus(String subOrgId, String parentInstituteId) {
+        EnrollInvite orgInvite = findOrgLevelSubOrgInvite(subOrgId, parentInstituteId).orElse(null);
+        List<SeatUsageDTO> seatUsages = new ArrayList<>();
+        String planStatus = null;
+        if (orgInvite != null) {
+            for (PackageSessionLearnerInvitationToPaymentOption link :
+                    packageSessionEnrollInviteToPaymentOptionService.findByInvite(orgInvite)) {
+                if (link.getPackageSession() == null) continue;
+                String psId = link.getPackageSession().getId();
+                seatUsages.add(getSeatUsage(subOrgId, parentInstituteId, psId));
+                if (planStatus == null) {
+                    planStatus = mappingRepository.findRootAdminMappingBySubOrgAndPackageSession(subOrgId, psId)
+                            .map(StudentSessionInstituteGroupMapping::getUserPlanId)
+                            .filter(StringUtils::hasText)
+                            .flatMap(userPlanRepository::findById)
+                            .map(UserPlan::getStatus)
+                            .orElse(null);
+                }
+            }
+        }
+        return SubOrgSubscriptionStatusDTO.builder()
+                .subOrgId(subOrgId)
+                .orgUserPlanStatus(planStatus)
+                .inviteCode(orgInvite != null ? orgInvite.getInviteCode() : null)
+                .shortUrl(orgInvite != null ? orgInvite.getShortUrl() : null)
+                .seatUsages(seatUsages)
+                .build();
     }
 
     public String resolveAdminPermissionCsv(String subOrgId, String parentInstituteId) {
@@ -1027,6 +1060,7 @@ public class SubOrgSubscriptionService {
                             + ". Remove or move those learners first.");
         }
 
+        Set<String> losingACourse = new LinkedHashSet<>();
         for (String psId : toRemove) {
             // Invites of this sub-org that touch the PS: org invite + mirrors + scoped FREE.
             List<String> inviteIds = enrollInviteRepository
@@ -1053,10 +1087,17 @@ public class SubOrgSubscriptionService {
                     enrollInviteRepository.save(invite);
                 }
             }
+            losingACourse.addAll(facultyMappingRepository.findActiveUserIdsBySubOrgAndPackageSession(subOrgId, psId));
             int revoked = facultyMappingRepository.markDeletedForSubOrgPackageSession(subOrgId, psId);
             log.info("Unlinked PS {} from sub-org {}: {} invite(s) touched, {} access row(s) revoked",
                     psId, subOrgId, inviteIds.size(), revoked);
         }
+
+        // A team member whose only courses were these has no access left to narrow their role.
+        if (!losingACourse.isEmpty()) {
+            facultyMappingRepository.markInviteRowsDeletedWithoutCourse(subOrgId, losingACourse);
+        }
+        subOrgRoleAccessService.accessEnded(parentInstituteId, subOrgId, losingACourse, "COURSE_UNLINKED");
 
         if (linkedPsLabels.size() - toRemove.size() <= 1
                 && Boolean.TRUE.equals(orgInvite.getIsBundled())) {

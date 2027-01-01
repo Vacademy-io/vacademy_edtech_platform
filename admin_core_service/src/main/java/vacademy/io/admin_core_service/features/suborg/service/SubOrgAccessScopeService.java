@@ -119,7 +119,8 @@ public class SubOrgAccessScopeService {
             return null;
         }
         if (user.isRootUser() && rootFlagSeesAllBranches(user, parentInstituteId)
-                && rootFlagCoversInstitute(user, parentInstituteId)) {
+                && rootFlagCoversInstitute(user, parentInstituteId)
+                && !belongsToSubOrg(user, parentInstituteId, null)) {
             logRootFlagDecision("subOrgScope.visibleSubOrgs", user, parentInstituteId, null, false, false);
             return null;
         }
@@ -241,7 +242,8 @@ public class SubOrgAccessScopeService {
                 : resolveParentInstituteId(subOrgId);
 
         if (user.isRootUser() && rootFlagSeesAllBranches(user, instituteId)
-                && rootFlagCoversInstitute(user, instituteId)) {
+                && rootFlagCoversInstitute(user, instituteId)
+                && !belongsToSubOrg(user, instituteId, subOrgId)) {
             logRootFlagDecision("subOrgScope.canAccessSubOrg", user, parentInstituteId, subOrgId, false, false);
             return;
         }
@@ -281,7 +283,7 @@ public class SubOrgAccessScopeService {
         if (user == null || !StringUtils.hasText(user.getUserId()) || !StringUtils.hasText(subOrgId)) {
             return;
         }
-        if (user.isRootUser()) {
+        if (user.isRootUser() && !belongsToSubOrg(user, null, subOrgId)) {
             logRootFlagDecision("subOrgScope.notCrossSubOrg", user, null, subOrgId, false, true);
             return;
         }
@@ -314,12 +316,23 @@ public class SubOrgAccessScopeService {
      * when {@code enforce} would refuse; {@code enforce} decides them like a caller without a
      * sub-organisation, by the two checks that follow (ADMIN of the institute, permission of a
      * role), and writes the same line when it refuses.
+     *
+     * <p>Creating a sub-organisation and editing one's configuration (seat limit, courses,
+     * permissions) are head office's. {@code security.sub-org-own-config.mode} decides what a
+     * sub-organisation's own admin or team gets for them in their own institute; see
+     * {@link #checkSubOrgConfig}.
      */
     public void assertRolePermission(CustomUserDetails user, String instituteId, String permissionKey) {
         if (user == null || !StringUtils.hasText(user.getUserId())) {
             return;
         }
-        if (user.isRootUser() && rootFlagCoversInstitute(user, instituteId)) {
+        boolean headOfficeOnly = PERM_CREATE.equals(permissionKey) || PERM_EDIT_CONFIG.equals(permissionKey);
+        boolean subOrgMember = (user.isRootUser() || (headOfficeOnly && subOrgConfigMode != RuleMode.OFF))
+                && belongsToSubOrg(user, instituteId, null);
+        if (headOfficeOnly && subOrgMember) {
+            checkSubOrgConfig(user, instituteId, permissionKey);
+        }
+        if (user.isRootUser() && !subOrgMember && rootFlagCoversInstitute(user, instituteId)) {
             if (!READ_PERMISSIONS.contains(permissionKey)) {
                 logRootFlagDecision("subOrgScope.rolePermission", user, instituteId, null, true, false);
             }
@@ -347,6 +360,92 @@ public class SubOrgAccessScopeService {
             }
             throw new VacademyException(HttpStatus.FORBIDDEN,
                     "Access denied: your role is not permitted to perform this action");
+        }
+    }
+
+    /**
+     * Whether the caller is an admin or team member of a sub-org of this institute (or, when a
+     * sub-org is named, of any institute it is linked to). Such a person carries the root flag and
+     * often the parent's ADMIN role like head office does, so neither may open the other sub-orgs
+     * to them.
+     */
+    public boolean belongsToSubOrg(CustomUserDetails user, String instituteId, String subOrgId) {
+        if (user == null || isPlatformSuperAdmin(user)) {
+            return false;
+        }
+        Set<String> own = subOrgLeadScopeService.subOrgMemberInstituteIds(user.getUserId());
+        if (own.isEmpty()) {
+            return false;
+        }
+        if (StringUtils.hasText(instituteId) && own.contains(instituteId)) {
+            return !wasAdminBefore(user.getUserId(), instituteId);
+        }
+        if (StringUtils.hasText(subOrgId)) {
+            return instituteSubOrgRepository.findBySuborgId(subOrgId).stream()
+                    .anyMatch(link -> own.contains(link.getInstituteId())
+                            && !wasAdminBefore(user.getUserId(), link.getInstituteId()));
+        }
+        return !StringUtils.hasText(instituteId);
+    }
+
+    /** Absent in tests that build this class by hand. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private SubOrgRoleAccessService subOrgRoleAccessService;
+
+    private final Cache<String, Boolean> adminBefore = Caffeine.newBuilder()
+            .expireAfterWrite(Duration.ofMinutes(5)).maximumSize(10_000).build();
+
+    /**
+     * An owner or admin of the institute who set up a sub-org with their own account stays head
+     * office. Without a clear answer they count as the sub-org's.
+     */
+    private boolean wasAdminBefore(String userId, String instituteId) {
+        if (subOrgRoleAccessService == null) {
+            return false;
+        }
+        String key = userId + '|' + instituteId;
+        Boolean known = adminBefore.getIfPresent(key);
+        if (known == null) {
+            try {
+                known = subOrgRoleAccessService.wasAdminBefore(instituteId, userId);
+            } catch (RuntimeException e) {
+                log.warn("Could not read since when a sub-org member is an admin of institute {}: {}",
+                        InstituteStaffCheck.logId(instituteId), e.getMessage());
+                return false;
+            }
+            adminBefore.put(key, known);
+        }
+        return known;
+    }
+
+    /** {@code security.sub-org-own-config.mode}; see {@link #checkSubOrgConfig}. */
+    public static final String OWN_CONFIG_PROPERTY = "security.sub-org-own-config.mode";
+
+    private RuleMode subOrgConfigMode = RuleMode.LOG;
+
+    /** Env SECURITY_SUB_ORG_OWN_CONFIG_MODE: off, log (default) or enforce; any other value is log. */
+    @Value("${" + OWN_CONFIG_PROPERTY + ":log}")
+    void setSubOrgConfigMode(String value) {
+        subOrgConfigMode = RuleMode.of(value);
+        log.info("A sub-organisation's own people and its configuration: {}={}.", OWN_CONFIG_PROPERTY, subOrgConfigMode);
+    }
+
+    /**
+     * A sub-org's own person asks to create a sub-org or edit a configuration. A role that has the
+     * permission on its card passes. For anyone else {@code log} writes
+     * {@code SUB_ORG_OWN_CONFIG_WOULD_REFUSE} and passes, {@code enforce} writes it and refuses.
+     */
+    private void checkSubOrgConfig(CustomUserDetails user, String instituteId, String permissionKey) {
+        RuleMode mode = subOrgConfigMode;
+        if (mode == RuleMode.OFF || hasRolePermission(user.getUserId(), instituteId, permissionKey)) {
+            return;
+        }
+        log.warn("SUB_ORG_OWN_CONFIG_WOULD_REFUSE user={} institute={} permission={} mode={}",
+                InstituteStaffCheck.logId(user.getUserId()), InstituteStaffCheck.logId(instituteId),
+                permissionKey, mode);
+        if (mode == RuleMode.ENFORCE) {
+            throw new VacademyException(HttpStatus.FORBIDDEN,
+                    "Only the parent institute can create a sub-organization or change its configuration");
         }
     }
 

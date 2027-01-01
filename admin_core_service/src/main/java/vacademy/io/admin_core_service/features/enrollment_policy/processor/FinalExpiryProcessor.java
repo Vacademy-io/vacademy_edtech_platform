@@ -136,6 +136,12 @@ public class FinalExpiryProcessor implements IEnrolmentPolicyProcessor {
         notifyAdminsOfExpiry(subOrgId, packageSessionId, context);
         moveAllMappingsToInvitedAndExpireUserPlan(allSubOrgMappings, userPlan);
 
+        // A member added by the sub-org has a plan of their own under the same sub-org. Its end
+        // is theirs alone; only the plan the sub-org itself bought closes the sub-org's invites.
+        if (!isSubOrgsOwnPlan(allSubOrgMappings, userPlan)) {
+            return;
+        }
+
         // Deactivate scoped FREE invites for this sub-org
         try {
             String instituteId = userPlan.getEnrollInvite() != null
@@ -147,6 +153,14 @@ public class FinalExpiryProcessor implements IEnrolmentPolicyProcessor {
         } catch (Exception e) {
             log.error("Error deactivating scoped invites for sub-org={}: {}", subOrgId, e.getMessage());
         }
+    }
+
+    /** True when the plan's holder is the sub-org's ROOT_ADMIN, who buys on its behalf. */
+    private static boolean isSubOrgsOwnPlan(List<StudentSessionInstituteGroupMapping> mappings, UserPlan userPlan) {
+        return mappings.stream().anyMatch(m -> userPlan.getUserId() != null
+                && userPlan.getUserId().equals(m.getUserId())
+                && m.getCommaSeparatedOrgRoles() != null
+                && m.getCommaSeparatedOrgRoles().toUpperCase().contains("ROOT_ADMIN"));
     }
 
     private void handleIndividualUserExpiry(EnrolmentContext context, UserPlan userPlan) {

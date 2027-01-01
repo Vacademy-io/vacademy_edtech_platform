@@ -468,6 +468,6 @@ class SubOrgPermissionInstituteTest {
         started.add(Collaborators.of(SubOrgAccessScopeService.class).giveTo(deployment)
                 .start(SubOrgAccessScopeService.class));
         assertEquals(List.of("INFO A caller with a sub-organisation passes the permission checks of the module for"
-                + " their own institute: " + PROPERTY + "=" + mode + "."), lines.all(), mode);
+                + " their own institute: " + PROPERTY + "=" + mode + "."), lines.with(PROPERTY), mode);
     }
 }

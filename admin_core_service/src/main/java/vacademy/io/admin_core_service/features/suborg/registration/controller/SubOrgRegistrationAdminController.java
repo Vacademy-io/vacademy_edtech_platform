@@ -18,6 +18,7 @@ import vacademy.io.admin_core_service.features.suborg.registration.dto.SubOrgReg
 import vacademy.io.admin_core_service.features.suborg.registration.dto.SubOrgRegistrationFlowDTOs.TemplateListItemDTO;
 import vacademy.io.admin_core_service.features.suborg.registration.dto.TemplateDetailDTO;
 import vacademy.io.admin_core_service.features.suborg.registration.service.SubOrgRegistrationTemplateService;
+import vacademy.io.admin_core_service.features.suborg.service.SubOrgAccessScopeService;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
 
@@ -39,6 +40,7 @@ public class SubOrgRegistrationAdminController {
     private final InstituteRoleUserClient instituteRoleUserClient;
     private final InstituteRepository instituteRepository;
     private final InviteRoleNamesGuard inviteRoleNames;
+    private final SubOrgAccessScopeService subOrgAccessScopeService;
 
     @PostMapping("/template/create")
     public ResponseEntity<Map<String, Object>> createTemplate(
@@ -177,6 +179,13 @@ public class SubOrgRegistrationAdminController {
         }
         if (instituteId == null || instituteId.isBlank()) {
             throw new VacademyException(HttpStatus.BAD_REQUEST, "Institute ID is required");
+        }
+
+        // Registrations and their links belong to head office. A sub-org's own admin holds the
+        // parent's ADMIN role too, so this comes before the role is looked at.
+        if (subOrgAccessScopeService.belongsToSubOrg(user, instituteId, null)) {
+            throw new VacademyException(HttpStatus.FORBIDDEN,
+                    "Only the parent institute can manage registrations");
         }
 
         // The root flag counts for an ADMIN of THIS institute, and for anyone else only while

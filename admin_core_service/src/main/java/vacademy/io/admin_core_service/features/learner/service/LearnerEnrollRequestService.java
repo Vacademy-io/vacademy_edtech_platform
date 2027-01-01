@@ -99,6 +99,10 @@ public class LearnerEnrollRequestService {
     @Autowired
     private EnrollInviteService enrollInviteService;
 
+    /** Gives a returning sub-org admin back the role paused when their access ended. */
+    @Autowired
+    private vacademy.io.admin_core_service.features.suborg.service.SubOrgRoleAccessService subOrgRoleAccessService;
+
     @Autowired
     private vacademy.io.admin_core_service.features.commerce.common.CommerceLegacyGuard commerceLegacyGuard;
 
@@ -409,6 +413,7 @@ public class LearnerEnrollRequestService {
             }
             List<String> askedRoles = learnerEnrollRequestDTO.getUser().getRoles();
             String typedMobile = learnerEnrollRequestDTO.getUser().getMobileNumber();
+            java.time.LocalDateTime accountAskedAt = java.time.LocalDateTime.now(java.time.ZoneOffset.UTC);
             UserDTO user = authService.createUserFromAuthServiceForLearnerEnrollment(learnerEnrollRequestDTO.getUser(),
                     learnerEnrollRequestDTO.getInstituteId(), sendCredentials, learndashBaseUrl);
             // auth-service sends a password with this answer only for an account it created here.
@@ -428,6 +433,11 @@ public class LearnerEnrollRequestService {
                     learnerEnrollRequestDTO.getInstituteId()));
             learnerEnrollRequestDTO.setUser(user);
             EnrollInvite enrollInvite = getValidatedEnrollInvite(enrollDTO.getEnrollInviteId());
+            if (EnrollInviteTag.SUB_ORG.name().equals(enrollInvite.getTag())
+                    && StringUtils.hasText(enrollInvite.getSubOrgId())) {
+                subOrgRoleAccessService.withdrawRolesIfSignUpFails(enrollInvite.getInstituteId(),
+                        enrollInvite.getSubOrgId(), user.getId(), askedRoles, accountAskedAt);
+            }
             // Generate coupon code for new learner enrollment
             learnerCouponService.generateCouponCodeForLearner(user.getId(), learnerEnrollRequestDTO.getInstituteId(),
                     enrollInvite.getInviteCode());
@@ -638,6 +648,10 @@ public class LearnerEnrollRequestService {
                     enrollDTO.getPackageSessionIds(),
                     enrollInvite,
                     userPlan);
+            // Its failures are only logged; without a single access row the admin's role would
+            // open the whole parent institute.
+            subOrgRoleAccessService.requireNarrowed(enrollInvite.getInstituteId(),
+                    learnerEnrollRequestDTO.getUser().getId());
 
             // A FREE partner plan is active right here; paid ones become active in the payment
             // webhook (UserPlanService.applyOperationsOnFirstPayment), which runs the same
@@ -997,6 +1011,7 @@ public class LearnerEnrollRequestService {
                             packageSessionId, e.getMessage());
                 }
             }
+            subOrgRoleAccessService.accessGranted(subOrgId, List.of(userId), user.getRoles(), true);
         } catch (Exception e) {
             log.error("Error in postProcessSubOrgEnrollment for user={} sub-org={}: {}",
                     userId, subOrgId, e.getMessage(), e);

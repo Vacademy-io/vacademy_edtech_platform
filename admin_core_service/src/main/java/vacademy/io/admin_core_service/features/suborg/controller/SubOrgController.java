@@ -28,7 +28,6 @@ import vacademy.io.admin_core_service.features.suborg.dto.CreateSubOrgSubscripti
 import vacademy.io.admin_core_service.features.suborg.dto.CreateSubOrgSubscriptionResponseDTO;
 import vacademy.io.admin_core_service.features.suborg.dto.SeatUsageDTO;
 import vacademy.io.admin_core_service.features.suborg.dto.SubOrgFinanceDetailDTO;
-import vacademy.io.admin_core_service.features.suborg.dto.SubOrgListItemDTO;
 import vacademy.io.admin_core_service.features.suborg.dto.SubOrgSubscriptionStatusDTO;
 import vacademy.io.admin_core_service.features.suborg.service.SubOrgAccessScopeService;
 import vacademy.io.admin_core_service.features.suborg.service.SubOrgAdminCredentialService;
@@ -43,7 +42,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/admin-core-service/institute/v1/sub-org")
@@ -458,33 +456,6 @@ public class SubOrgController {
             @RequestParam String instituteId,
             @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
         subOrgAccessScopeService.assertCanAccessSubOrg(user, subOrgId, instituteId);
-        // Get org-level invite for this sub-org
-        List<EnrollInvite> orgInvites = enrollInviteRepository
-                .findBySubOrgIdAndInstituteId(subOrgId, instituteId,
-                        List.of(StatusEnum.ACTIVE.name(), StatusEnum.DELETED.name()));
-
-        String inviteCode = null;
-        String shortUrl = null;
-        if (!orgInvites.isEmpty()) {
-            inviteCode = orgInvites.get(0).getInviteCode();
-            shortUrl = orgInvites.get(0).getShortUrl();
-        }
-
-        // Get scoped invites to build seat usage list
-        List<EnrollInvite> scopedInvites = enrollInviteRepository
-                .findBySubOrgIdAndInstituteId(subOrgId, instituteId,
-                        List.of(StatusEnum.ACTIVE.name()));
-
-        List<SeatUsageDTO> seatUsages = new ArrayList<>();
-        // For each scoped invite, get seat usage from its linked package sessions
-        // This is a simplified version - full implementation would resolve package sessions
-        // from the invite mappings
-
-        return ResponseEntity.ok(SubOrgSubscriptionStatusDTO.builder()
-                .subOrgId(subOrgId)
-                .inviteCode(inviteCode)
-                .shortUrl(shortUrl)
-                .seatUsages(seatUsages)
-                .build());
+        return ResponseEntity.ok(subOrgSubscriptionService.getSubscriptionStatus(subOrgId, instituteId));
     }
 }

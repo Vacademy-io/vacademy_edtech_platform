@@ -117,6 +117,13 @@ public class SubOrgTeamService {
     private vacademy.io.admin_core_service.features.enroll_invite.service
             .PackageSessionEnrollInviteToPaymentOptionService pslipoService;
 
+    /** Pauses the parent-institute role with the last sub-org access, and gives it back. */
+    @Autowired
+    private SubOrgRoleAccessService subOrgRoleAccessService;
+
+    @Autowired
+    private vacademy.io.admin_core_service.features.auth_service.service.AuthService authService;
+
     @Value("${auth.server.baseurl}")
     private String authServerBaseUrl;
 
@@ -245,25 +252,32 @@ public class SubOrgTeamService {
             throw new VacademyException("institute_id is required");
         }
 
-        ensureCallerCanAccessSubOrg(caller, request.getInstituteId(), request.getSubOrgId());
         subOrgAccessScopeService.assertRolePermission(caller, request.getInstituteId(),
                 SubOrgAccessScopeService.PERM_MANAGE_TEAM);
+        ensureCallerCanAccessSubOrg(caller, request.getInstituteId(), request.getSubOrgId());
 
-        // For non-admin callers, reject system roles.
-        boolean callerIsSystemAdmin = hasSystemRole(caller, request.getInstituteId(), "ADMIN", "TEACHER");
+        // A sub-org's own admin usually holds the parent's ADMIN role too, so the role alone
+        // does not make somebody head office.
+        boolean callerIsHeadOffice = isHeadOffice(caller, request.getInstituteId());
         String roleName = request.getRoleName();
+        if (!StringUtils.hasText(roleName)) {
+            throw new VacademyException("role_name is required");
+        }
         // Commerce roles are granted only from the team screen by an institute ADMIN, never
         // through a sub-org team invite.
         if (vacademy.io.admin_core_service.core.security.InstituteAccessValidator.isCommerceRoleName(roleName)) {
             throw new VacademyException("Commerce roles cannot be assigned to a sub-org team member");
         }
-        if (!callerIsSystemAdmin) {
-            if (!StringUtils.hasText(roleName) || SYSTEM_ROLES.contains(roleName.toUpperCase())) {
+        if (!callerIsHeadOffice) {
+            // A team member with ADMIN is a second admin of the sub-org, narrowed to it like the
+            // first; only an admin may appoint one.
+            if (SYSTEM_ROLES.contains(roleName.toUpperCase())
+                    && !hasSystemRole(caller, request.getInstituteId(), "ADMIN", "TEACHER")) {
                 throw new VacademyException("Sub-org admins can only assign custom roles");
             }
             // ALLOWED_TEAM_ROLES allow-list (configured at sub-org creation, editable
-            // later by the parent admin). Empty / null = no restriction. Parent admins
-            // bypass this gate so they can add members in any role they choose.
+            // later by the parent admin). Empty / null = no restriction. Head office
+            // bypasses this gate so they can add members in any role they choose.
             List<String> allowed = readAllowedTeamRolesFromSubOrgSettings(
                     request.getSubOrgId(), request.getInstituteId());
             if (allowed != null && !allowed.isEmpty()
@@ -299,7 +313,7 @@ public class SubOrgTeamService {
                 throw new VacademyException("Package session " + psId + " does not belong to this sub-org");
             }
         }
-        if (!callerIsSystemAdmin) {
+        if (!callerIsHeadOffice) {
             Set<String> accessiblePs = new HashSet<>(facultyMappingRepository
                     .findAccessIdsByUserIdAndInstituteId(caller.getUserId(), request.getInstituteId(),
                             List.of("ACTIVE")));
@@ -318,21 +332,37 @@ public class SubOrgTeamService {
         invitePayload.put("roles", List.of(roleName));
         invitePayload.put("is_root_user", false);
 
-        String inviteRoute = "/auth-service/internal/v1/user-invitation/invite?instituteId=" + request.getInstituteId();
-        ResponseEntity<String> inviteResponse = internalClientUtils.makeHmacRequest(
-                applicationName, HttpMethod.POST.name(), authServerBaseUrl, inviteRoute, invitePayload);
-
-        String userId;
-        try {
-            ObjectMapper mapper = new ObjectMapper();
-            Map<String, Object> respMap = mapper.readValue(inviteResponse.getBody(), new TypeReference<>() {});
-            userId = extractUserId(respMap);
-            if (!StringUtils.hasText(userId)) {
-                throw new VacademyException("Auth service did not return a user id");
+        // Somebody whose role was paused when their sub-org access ended: an invite is refused for
+        // a paused role, so theirs is given back below, once the rows that narrow it exist.
+        String comingBackId = authService.findUserByEmailStrict(request.getUser().getEmail())
+                .map(vacademy.io.common.auth.dto.UserDTO::getId)
+                .filter(id -> subOrgRoleAccessService.hasPausedRole(request.getInstituteId(), id, roleName))
+                .orElse(null);
+        java.time.LocalDateTime inviteAskedAt = java.time.LocalDateTime.now(ZoneOffset.UTC);
+        String userId = comingBackId;
+        boolean newRole = false;
+        if (comingBackId == null) {
+            String inviteRoute = "/auth-service/internal/v1/user-invitation/invite?instituteId=" + request.getInstituteId();
+            ResponseEntity<String> inviteResponse = internalClientUtils.makeHmacRequest(
+                    applicationName, HttpMethod.POST.name(), authServerBaseUrl, inviteRoute, invitePayload);
+            try {
+                ObjectMapper mapper = new ObjectMapper();
+                Map<String, Object> respMap = mapper.readValue(inviteResponse.getBody(), new TypeReference<>() {});
+                userId = extractUserId(respMap);
+                if (!StringUtils.hasText(userId)) {
+                    throw new VacademyException("Auth service did not return a user id");
+                }
+                newRole = !Boolean.TRUE.equals(respMap.getOrDefault("already_member", respMap.get("alreadyMember")));
+            } catch (Exception e) {
+                log.error("Failed to invite user via auth-service", e);
+                throw new VacademyException("Failed to create user");
             }
-        } catch (Exception e) {
-            log.error("Failed to invite user via auth-service", e);
-            throw new VacademyException("Failed to create user");
+        }
+        if (newRole) {
+            subOrgRoleAccessService.withdrawRolesIfSignUpFails(request.getInstituteId(), request.getSubOrgId(),
+                    userId, List.of(roleName), inviteAskedAt);
+            subOrgRoleAccessService.roleCameWithSubOrg(request.getInstituteId(), request.getSubOrgId(),
+                    userId, roleName);
         }
 
         // 2. Create FSPSSM entries. For each PS:
@@ -345,7 +375,9 @@ public class SubOrgTeamService {
         // resolver. Avoid hardcoding "FULL" here — that path silently dropped any
         // granular permission the institute admin chose at sub-org creation.
         String accessPermission;
-        if (StringUtils.hasText(request.getAccessPermission())) {
+        // Named permissions are head office's to choose; a sub-org admin's team gets what the
+        // sub-org itself was given.
+        if (callerIsHeadOffice && StringUtils.hasText(request.getAccessPermission())) {
             accessPermission = request.getAccessPermission();
         } else {
             accessPermission = subOrgSubscriptionService
@@ -353,8 +385,11 @@ public class SubOrgTeamService {
         }
         int psGranted = 0;
         int inviteGranted = 0;
-        Set<String> grantedInviteIds = new HashSet<>();
-        for (String psId : requestedPsIds) {
+        // Adding somebody who is already on this sub-org's team must not stack a second set of
+        // rows, and it cancels an access end date set by an earlier soft removal.
+        Set<String> alreadyHeld = keepExistingAccess(userId, request.getSubOrgId());
+        Set<String> grantedInviteIds = new HashSet<>(alreadyHeld);
+        for (String psId : new java.util.LinkedHashSet<>(requestedPsIds)) {
             FacultySubjectPackageSessionMapping psMapping = new FacultySubjectPackageSessionMapping();
             psMapping.setUserId(userId);
             psMapping.setPackageSessionId(psId);
@@ -367,8 +402,10 @@ public class SubOrgTeamService {
             psMapping.setAccessPermission(accessPermission);
             psMapping.setLinkageType("SUB_ORG");
             psMapping.setSuborgId(request.getSubOrgId());
-            facultyMappingRepository.save(psMapping);
-            psGranted++;
+            if (!alreadyHeld.contains(psId)) {
+                facultyMappingRepository.save(psMapping);
+                psGranted++;
+            }
 
             // Auto-link SUBORG_LEARNER invites for this (subOrgId, psId) pair
             List<String> linkedInviteIds = enrollInviteRepository
@@ -389,6 +426,11 @@ public class SubOrgTeamService {
                 facultyMappingRepository.save(inviteMapping);
                 inviteGranted++;
             }
+        }
+        subOrgRoleAccessService.accessGranted(request.getSubOrgId(), List.of(userId), List.of(roleName), false);
+        if (comingBackId != null
+                && subOrgRoleAccessService.hasPausedRole(request.getInstituteId(), comingBackId, roleName)) {
+            throw new VacademyException("Could not turn this person's access back on. Please try again.");
         }
 
         Map<String, Object> result = new java.util.HashMap<>();
@@ -423,27 +465,40 @@ public class SubOrgTeamService {
             throw new VacademyException("institute_id is required");
         }
 
-        ensureCallerCanAccessSubOrg(caller, request.getInstituteId(), request.getSubOrgId());
         subOrgAccessScopeService.assertRolePermission(caller, request.getInstituteId(),
                 SubOrgAccessScopeService.PERM_MANAGE_TEAM);
+        ensureCallerCanAccessSubOrg(caller, request.getInstituteId(), request.getSubOrgId());
+        boolean callerIsHeadOffice = isHeadOffice(caller, request.getInstituteId());
 
-        List<String> psIds = (request.getPackageSessionIds() != null
-                && !request.getPackageSessionIds().isEmpty())
-                ? request.getPackageSessionIds()
-                : resolveSubOrgPackageSessionIds(request.getSubOrgId(), request.getInstituteId());
-        if (psIds.isEmpty()) {
+        List<String> subOrgPsIds = resolveSubOrgPackageSessionIds(request.getSubOrgId(), request.getInstituteId());
+        if (subOrgPsIds.isEmpty()) {
             throw new VacademyException(
                     "This sub-org has no courses linked yet, so there is nothing to grant access to");
+        }
+        requireAssignable(request, caller, callerIsHeadOffice);
+        // Named courses must be this sub-org's own, as in addTeamMember.
+        List<String> psIds = (request.getPackageSessionIds() != null
+                && !request.getPackageSessionIds().isEmpty())
+                ? request.getPackageSessionIds() : subOrgPsIds;
+        for (String psId : psIds) {
+            if (StringUtils.hasText(psId) && !subOrgPsIds.contains(psId)) {
+                throw new VacademyException("Package session " + psId + " does not belong to this sub-org");
+            }
         }
 
         // Everything this user already has ACTIVE under THIS sub-org, so a repeat assign
         // is a no-op rather than a second set of rows.
-        Set<String> existing = new HashSet<>(facultyMappingRepository
-                .findAccessIdsByUserIdAndSubOrgId(request.getUserId(), request.getSubOrgId(),
-                        List.of("ACTIVE")));
+        Set<String> existing = keepExistingAccess(request.getUserId(), request.getSubOrgId());
 
         String accessPermission = subOrgSubscriptionService
                 .resolveAdminPermissionCsv(request.getSubOrgId(), request.getInstituteId());
+
+        // A sub-org's own person stays recognisable as one (see SubOrgAccessScopeService#belongsToSubOrg);
+        // rows without a name mean staff of the institute who look after the sub-org.
+        var memberRow = subOrgRoleAccessService.memberRow(request.getInstituteId(), request.getUserId()).orElse(null);
+        String memberName = memberRow == null ? null
+                : StringUtils.hasText(memberRow.getName()) ? memberRow.getName() : "Team member";
+        String memberRole = memberRow == null ? null : memberRow.getTypeId();
 
         int psGranted = 0;
         int inviteGranted = 0;
@@ -455,7 +510,8 @@ public class SubOrgTeamService {
                 skipped++;
             } else {
                 facultyMappingRepository.save(
-                        buildSubOrgMapping(request, "PACKAGE_SESSION", psId, psId, accessPermission));
+                        asMember(buildSubOrgMapping(request, "PACKAGE_SESSION", psId, psId, accessPermission),
+                                memberName, memberRole));
                 psGranted++;
             }
             // Mirror the invite-scoped rows addTeamMember creates, so an assigned member
@@ -468,9 +524,16 @@ public class SubOrgTeamService {
                     continue;
                 }
                 facultyMappingRepository.save(
-                        buildSubOrgMapping(request, "ENROLL_INVITE", inviteId, null, accessPermission));
+                        asMember(buildSubOrgMapping(request, "ENROLL_INVITE", inviteId, null, accessPermission),
+                                memberName, memberRole));
                 inviteGranted++;
             }
+        }
+
+        // Only head office gives back a role head office may have taken away.
+        if (callerIsHeadOffice) {
+            subOrgRoleAccessService.accessGranted(
+                    request.getSubOrgId(), List.of(request.getUserId()), null, true);
         }
 
         Map<String, Object> result = new java.util.HashMap<>();
@@ -481,6 +544,68 @@ public class SubOrgTeamService {
         result.put("invite_granted", inviteGranted);
         result.put("already_had", skipped);
         return result;
+    }
+
+    /**
+     * Who may be assigned. Assigning narrows the person to their sub-orgs, so:
+     * head office cannot do it to themselves (they would lose the rest of the institute), and
+     * a sub-org's own admin can only assign people who are on a team they manage.
+     */
+    private void requireAssignable(SubOrgTeamAssignRequestDTO request, CustomUserDetails caller,
+                                   boolean callerIsHeadOffice) {
+        if (callerIsHeadOffice) {
+            if (request.getUserId().equals(caller.getUserId())) {
+                throw new VacademyException("You cannot assign yourself: you would lose access to "
+                        + "everything outside this sub-org. Ask another admin.");
+            }
+            boolean inInstitute = authService.getRoleMembershipsStrict(request.getUserId()).stream()
+                    .anyMatch(r -> request.getInstituteId().equals(r.get("institute_id")));
+            if (!inInstitute) {
+                throw new VacademyException("This person is not a member of your institute");
+            }
+            return;
+        }
+        // Their role was paused with their access, and assigning by a sub-org does not return it.
+        if (subOrgRoleAccessService.hasPausedRole(request.getInstituteId(), request.getUserId(), null)) {
+            throw new VacademyException("This person's access was ended. Add them to the team again with a role.");
+        }
+        Set<String> own = new HashSet<>(facultyMappingRepository
+                .findDistinctSubOrgIdsByUserAndLinkage(caller.getUserId(), List.of("ACTIVE")));
+        boolean onOwnTeam = facultyMappingRepository
+                .findDistinctSubOrgIdsByUserAndLinkage(request.getUserId(), List.of("ACTIVE", "INACTIVE")).stream()
+                .anyMatch(own::contains);
+        if (!onOwnTeam) {
+            throw new VacademyException("You can only assign people who are already on your team");
+        }
+    }
+
+    /**
+     * What the person already holds ACTIVE in this sub-org. Granting again means they stay, so
+     * an end date left by an earlier soft removal is cleared.
+     */
+    private Set<String> keepExistingAccess(String userId, String subOrgId) {
+        Set<String> held = new HashSet<>();
+        List<FacultySubjectPackageSessionMapping> staying = new ArrayList<>();
+        for (FacultySubjectPackageSessionMapping m : facultyMappingRepository
+                .findByUserIdAndSubOrgIdAndLinkage(userId, subOrgId)) {
+            if (!"ACTIVE".equalsIgnoreCase(m.getStatus())) continue;
+            if (m.getAccessId() != null) held.add(m.getAccessId());
+            if (m.getAccessTillDate() != null) {
+                m.setAccessTillDate(null);
+                staying.add(m);
+            }
+        }
+        if (!staying.isEmpty()) facultyMappingRepository.saveAll(staying);
+        return held;
+    }
+
+    private static FacultySubjectPackageSessionMapping asMember(
+            FacultySubjectPackageSessionMapping row, String name, String roleId) {
+        if (name != null) {
+            row.setName(name);
+            row.setTypeId(roleId);
+        }
+        return row;
     }
 
     private FacultySubjectPackageSessionMapping buildSubOrgMapping(
@@ -526,9 +651,9 @@ public class SubOrgTeamService {
             throw new VacademyException("institute_id is required");
         }
 
-        ensureCallerCanAccessSubOrg(caller, request.getInstituteId(), request.getSubOrgId());
         subOrgAccessScopeService.assertRolePermission(caller, request.getInstituteId(),
                 SubOrgAccessScopeService.PERM_MANAGE_TEAM);
+        ensureCallerCanAccessSubOrg(caller, request.getInstituteId(), request.getSubOrgId());
 
         List<FacultySubjectPackageSessionMapping> mappings = facultyMappingRepository
                 .findByUserIdAndSubOrgIdAndLinkage(request.getUserId(), request.getSubOrgId());
@@ -568,8 +693,15 @@ public class SubOrgTeamService {
             throw new VacademyException("User has no active membership in this sub-org to remove");
         }
         facultyMappingRepository.saveAll(mappings);
+        // With their last access gone, the role that came with it goes too: without the rows
+        // it would open the whole institute. A failure here undoes the removal.
+        SubOrgRoleAccessService.Outcome roles = soft ? SubOrgRoleAccessService.Outcome.NONE
+                : subOrgRoleAccessService.accessEnded(request.getInstituteId(), request.getSubOrgId(),
+                        List.of(request.getUserId()), "REMOVED");
 
         Map<String, Object> result = new java.util.HashMap<>();
+        result.put("paused_roles", roles.paused().getOrDefault(request.getUserId(), List.of()));
+        result.put("kept_roles", roles.kept().getOrDefault(request.getUserId(), List.of()));
         result.put("user_id", request.getUserId());
         result.put("sub_org_id", request.getSubOrgId());
         result.put("mode", soft ? "SOFT" : "HARD");
@@ -686,7 +818,8 @@ public class SubOrgTeamService {
 
         if (accessibleSubOrgs.isEmpty()) {
             // No SUB_ORG linkages → treat as a true admin if they have ADMIN/TEACHER.
-            if (hasSystemRole(caller, instituteId, "ADMIN", "TEACHER")) {
+            if (hasSystemRole(caller, instituteId, "ADMIN", "TEACHER")
+                    && isLinkedUnder(subOrgId, instituteId)) {
                 return;
             }
             throw new VacademyException("You do not have access to this sub-org");
@@ -696,6 +829,18 @@ public class SubOrgTeamService {
         if (!accessibleSubOrgs.contains(subOrgId)) {
             throw new VacademyException("You do not have access to this sub-org");
         }
+    }
+
+    /** Staff of the institute itself: a system role there, and not narrowed to sub-orgs. */
+    private boolean isHeadOffice(CustomUserDetails caller, String instituteId) {
+        return hasSystemRole(caller, instituteId, "ADMIN", "TEACHER")
+                && facultyMappingRepository.findDistinctSubOrgIdsByUserAndLinkage(
+                        caller.getUserId(), List.of("ACTIVE")).isEmpty();
+    }
+
+    private boolean isLinkedUnder(String subOrgId, String instituteId) {
+        return instituteSubOrgRepository.findBySuborgId(subOrgId).stream()
+                .anyMatch(link -> instituteId.equals(link.getInstituteId()));
     }
 
     /**
@@ -857,11 +1002,6 @@ public class SubOrgTeamService {
     }
 
     /**
-     * Mirror of StudentListManager.hasRole — checks JWT authorities first, then JWT claim
-     * fallback. We avoid a DB role check here because user_role lives in auth-service.
-     */
-    @SuppressWarnings("unchecked")
-    /**
      * Looks up ALLOWED_TEAM_ROLES from the sub-org's org-level invite settingJson.
      * Returns null/empty when no allow-list is configured (legacy / unrestricted).
      */
@@ -890,6 +1030,11 @@ public class SubOrgTeamService {
         return null;
     }
 
+    /**
+     * Mirror of StudentListManager.hasRole — checks JWT authorities first, then JWT claim
+     * fallback. We avoid a DB role check here because user_role lives in auth-service.
+     */
+    @SuppressWarnings("unchecked")
     private boolean hasSystemRole(CustomUserDetails user, String instituteId, String... roles) {
         if (user == null) return false;
         boolean fromAuthorities = user.getAuthorities().stream()

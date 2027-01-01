@@ -103,6 +103,9 @@ public class EnrollInviteService {
     private FacultySubjectPackageSessionMappingRepository facultyMappingRepository;
 
     @Autowired
+    private vacademy.io.admin_core_service.features.institute.repository.InstituteSubOrgRepository instituteSubOrgRepository;
+
+    @Autowired
     private vacademy.io.admin_core_service.features.institute.repository.InstituteRepository instituteRepository;
 
     @Autowired
@@ -597,10 +600,32 @@ public class EnrollInviteService {
         return enrollInviteId;
     }
 
+    /**
+     * The SUB_ORG invite is not just a link: it holds the sub-org's courses, seat limit, team
+     * roles and permissions, and nothing restores it. It goes only with the sub-org.
+     */
+    private void refuseLiveSubOrgInvites(List<EnrollInvite> invites) {
+        List<String> inUse = invites.stream()
+                .filter(i -> EnrollInviteTag.SUB_ORG.name().equals(i.getTag())
+                        && StatusEnum.ACTIVE.name().equalsIgnoreCase(i.getStatus())
+                        && StringUtils.hasText(i.getSubOrgId()))
+                .filter(i -> instituteSubOrgRepository.findBySuborgId(i.getSubOrgId()).stream()
+                        .anyMatch(link -> StatusEnum.ACTIVE.name().equalsIgnoreCase(link.getStatus())
+                                && i.getInstituteId() != null && i.getInstituteId().equals(link.getInstituteId())))
+                .map(EnrollInvite::getName)
+                .toList();
+        if (!inUse.isEmpty()) {
+            throw new VacademyException("These links hold the setup of an active partner or branch and cannot be "
+                    + "deleted: " + String.join(", ", inUse)
+                    + ". Mark that partner or branch inactive instead.");
+        }
+    }
+
     @Transactional
     public String deleteEnrollInvites(List<String> enrollInviteIds) {
         commerceLegacyGuard.refuseCommerceInvites(enrollInviteIds, "delete this invite here");
         List<EnrollInvite> enrollInvites = repository.findAllById(enrollInviteIds);
+        refuseLiveSubOrgInvites(enrollInvites);
         for (EnrollInvite enrollInvite : enrollInvites) {
             enrollInvite.setStatus(StatusEnum.DELETED.name());
 

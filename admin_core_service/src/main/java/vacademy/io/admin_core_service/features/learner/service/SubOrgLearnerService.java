@@ -92,6 +92,8 @@ public class SubOrgLearnerService {
     private final StudentSubOrgRepository studentSubOrgRepository;
     private final PackageSessionEnrollInviteToPaymentOptionService packageSessionEnrollInviteToPaymentOptionService;
     private final FacultyService facultyService;
+    private final vacademy.io.admin_core_service.features.faculty.repository.FacultySubjectPackageSessionMappingRepository facultyMappingRepository;
+    private final vacademy.io.admin_core_service.features.suborg.service.SubOrgRoleAccessService subOrgRoleAccessService;
     private final PaymentLogService paymentLogService;
     private final PaymentLogRepository paymentLogRepository;
     private final InvoiceService invoiceService;
@@ -398,7 +400,13 @@ public class SubOrgLearnerService {
         }
 
         // 3. Create or fetch user
+        java.time.LocalDateTime accountAskedAt = java.time.LocalDateTime.now(java.time.ZoneOffset.UTC);
         UserDTO user = createOrFetchUser(request);
+        if (isAdminRole(request.getCommaSeparatedOrgRoles())) {
+            // The rows that narrow the role come later, and a refusal below undoes only them.
+            subOrgRoleAccessService.withdrawRolesIfSignUpFails(request.getInstituteId(), request.getSubOrgId(),
+                    user.getId(), request.getUser().getRoles(), accountAskedAt);
+        }
 
         // 4. Ensure student record exists
         ensureStudentExists(user);
@@ -451,6 +459,10 @@ public class SubOrgLearnerService {
             }
         }
         createStudentSubOrgEntry(user.getId(), subOrg, request.getCommaSeparatedOrgRoles());
+        if (isAdminRole(request.getCommaSeparatedOrgRoles())) {
+            subOrgRoleAccessService.accessGranted(request.getSubOrgId(), List.of(user.getId()),
+                    request.getUser().getRoles(), true);
+        }
 
         String firstMappingId = firstMapping != null ? firstMapping.getId() : null;
         log.info("Created {} mapping(s) for user: {}", psIds.size(), user.getId());
@@ -1011,6 +1023,7 @@ public class SubOrgLearnerService {
                     request.getPackageSessionId(),
                     request.getUserIds(),
                     accessTill);
+            endAdminAccess(request, accessTill);
 
             // No termination workflow for SOFT — access continues until the cut-off.
             log.info("Soft-cancelled {} learners (access until {})", softCount, accessTill);
@@ -1031,6 +1044,7 @@ public class SubOrgLearnerService {
                 request.getPackageSessionId(),
                 request.getUserIds(),
                 LearnerSessionStatusEnum.TERMINATED.name());
+        endAdminAccess(request, null);
 
         triggerTerminationWorkflow(request.getUserIds(), request.getInstituteId(), request.getPackageSessionId(),
                 userDetails);
@@ -1044,6 +1058,26 @@ public class SubOrgLearnerService {
                 .terminatedCount(terminatedCount)
                 .message("Successfully terminated " + terminatedCount + " learner(s)")
                 .build();
+    }
+
+    /**
+     * Adding a member as the sub-org's ADMIN also gives them the dashboard for the course, so
+     * ending that enrolment ends it too: now, or on {@code accessTill} for a soft one (the
+     * nightly SubOrgTeamAccessExpiryJob does it then).
+     */
+    private void endAdminAccess(SubOrgTerminateRequestDTO request, java.sql.Timestamp accessTill) {
+        var rows = facultyMappingRepository.findActiveSubOrgAdminRows(
+                request.getSubOrgId(), request.getPackageSessionId(), request.getUserIds());
+        if (rows.isEmpty()) return;
+        for (var row : rows) {
+            row.setAccessTillDate(accessTill != null ? accessTill : new java.sql.Timestamp(System.currentTimeMillis()));
+            if (accessTill == null) row.setStatus("INACTIVE");
+        }
+        facultyMappingRepository.saveAll(rows);
+        if (accessTill == null) {
+            subOrgRoleAccessService.accessEnded(request.getInstituteId(), request.getSubOrgId(),
+                    rows.stream().map(r -> r.getUserId()).distinct().toList(), "ENROLMENT_ENDED");
+        }
     }
 
     /** Who is leaving this sub-org, read before the write. People active elsewhere are left out. */
@@ -1440,6 +1474,11 @@ public class SubOrgLearnerService {
         Optional<StudentSubOrg> existing = studentSubOrgRepository
                 .findByUserIdAndSubOrgId(userId, subOrg.getId());
         if (existing.isPresent()) {
+            // Back after leaving: the old link must count again.
+            if (!"ACTIVE".equalsIgnoreCase(existing.get().getStatus())) {
+                existing.get().setStatus("ACTIVE");
+                studentSubOrgRepository.save(existing.get());
+            }
             log.info("student_sub_org entry already exists for user={}, sub-org={}", userId, subOrg.getId());
             return;
         }

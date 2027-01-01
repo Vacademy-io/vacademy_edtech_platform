@@ -62,6 +62,12 @@ SELECT iso.suborg_id AS id, COALESCE(i.name, iso.name) AS name, iso.status, iso.
 FROM institute_suborg iso
 LEFT JOIN institutes i ON i.id = iso.suborg_id
 WHERE iso.institute_id = :inst AND iso.suborg_id = :sid
+  AND (iso.suborg_id IN (SELECT f.suborg_id FROM faculty_subject_package_session_mapping f
+                         WHERE f.user_id = :uid AND f.linkage_type = 'SUB_ORG' AND f.status = 'ACTIVE')
+       OR NOT EXISTS (SELECT 1 FROM faculty_subject_package_session_mapping f
+                      JOIN institute_suborg own ON own.suborg_id = f.suborg_id AND own.institute_id = :inst
+                      WHERE f.user_id = :uid AND f.linkage_type = 'SUB_ORG' AND f.status = 'ACTIVE'
+                        AND (UPPER(f.user_type) LIKE '%ADMIN%' OR TRIM(COALESCE(f.name, '')) <> '')))
 ORDER BY iso.created_at DESC
 LIMIT 1
 """
@@ -76,11 +82,16 @@ LIMIT 5
 
 
 def sub_org(ctx: ToolContext, sub_org_id: Any) -> Optional[Dict[str, Any]]:
-    """The sub-org if it is a child of the pinned institute, else None."""
+    """
+    The sub-org if it is a child of the pinned institute, else None. A sub-org's own admin or team
+    member (admin-core's findSubOrgMembershipsOfUser) often holds the parent's ADMIN role as well;
+    for them it is also None unless it is a sub-org of theirs.
+    """
     sid = str(sub_org_id or "").strip()
     if not sid:
         return None
-    rows = cbd._rows(ctx, _SUB_ORG_SQL, {"inst": ctx.principal.institute_id, "sid": sid})
+    rows = cbd._rows(ctx, _SUB_ORG_SQL, {"inst": ctx.principal.institute_id, "sid": sid,
+                                       "uid": ctx.principal.user_id})
     return rows[0] if rows else None
 
 

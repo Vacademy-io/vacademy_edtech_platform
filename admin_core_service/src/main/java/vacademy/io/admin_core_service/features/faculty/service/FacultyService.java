@@ -46,6 +46,10 @@ public class FacultyService {
     private final InstituteAccessValidator instituteAccessValidator;
     private final InstituteRepository instituteRepository;
 
+    /** Absent in tests that build this service by hand. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.suborg.service.SubOrgRoleAccessService subOrgRoleAccessService;
+
     public String addFacultyToSubjectsAndBatches(AddFacultyToSubjectAndBatchDTO addFacultyToSubjectAndBatch,
             String instituteId, CustomUserDetails userDetails) {
         UserDTO userDTO = addFacultyToSubjectAndBatch.getUser();
@@ -128,6 +132,16 @@ public class FacultyService {
         }
 
         facultyRepository.saveAll(updatedMappings);
+        facultyRepository.flush();
+        // Taking somebody off a batch can take their last sub-org access with it.
+        if (subOrgRoleAccessService != null) {
+            updatedMappings.stream()
+                    .filter(m -> "SUB_ORG".equals(m.getLinkageType()) && m.getSuborgId() != null
+                            && FacultyStatusEnum.DELETED.name().equals(m.getStatus()))
+                    .map(FacultySubjectPackageSessionMapping::getSuborgId).distinct()
+                    .forEach(subOrgId -> subOrgRoleAccessService.accessEndedUnderEveryParent(
+                            subOrgId, List.of(updateRequest.getFacultyId()), "REMOVED_FROM_BATCH"));
+        }
         return "success";
     }
 
@@ -513,9 +527,34 @@ public class FacultyService {
         return byId;
     }
 
+    /** The ACTIVE sub-org row that already grants exactly this, or null. */
+    private FacultySubjectPackageSessionMapping heldSubOrgAccess(AddUserAccessDTO dto) {
+        boolean active = !StringUtils.hasText(dto.getStatus())
+                || FacultyStatusEnum.ACTIVE.name().equalsIgnoreCase(dto.getStatus());
+        if (!active || !"SUB_ORG".equals(dto.getLinkageType()) || !StringUtils.hasText(dto.getSuborgId())
+                || !StringUtils.hasText(dto.getPackageSessionId()) || !StringUtils.hasText(dto.getAccessId())) {
+            return null;
+        }
+        var held = facultyRepository
+                .findFirstByUserIdAndSuborgIdAndLinkageTypeAndPackageSessionIdAndAccessTypeAndAccessIdAndStatus(
+                        dto.getUserId(), dto.getSuborgId(), dto.getLinkageType(), dto.getPackageSessionId(),
+                        dto.getAccessType(), dto.getAccessId(), FacultyStatusEnum.ACTIVE.name());
+        return held.orElse(null);
+    }
+
     public FacultySubjectPackageSessionMapping grantUserAccess(AddUserAccessDTO dto) {
         if (!StringUtils.hasText(dto.getUserId())) {
             throw new VacademyException("User ID is required");
+        }
+
+        FacultySubjectPackageSessionMapping held = heldSubOrgAccess(dto);
+        if (held != null) {
+            // Granted again: keep the one row, with what is granted now. An end date left by
+            // an earlier soft removal goes, the person is staying.
+            if (!"ROOT_ADMIN".equalsIgnoreCase(held.getUserType())) held.setUserType(dto.getUserType());
+            if (StringUtils.hasText(dto.getAccessPermission())) held.setAccessPermission(dto.getAccessPermission());
+            held.setAccessTillDate(null);
+            return facultyRepository.save(held);
         }
 
         FacultySubjectPackageSessionMapping mapping = new FacultySubjectPackageSessionMapping();

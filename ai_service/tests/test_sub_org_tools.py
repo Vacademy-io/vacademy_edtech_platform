@@ -486,3 +486,13 @@ async def test_runs_through_execute_tool_with_the_callers_identity(backend):
         "confirm_token": prev["confirm_token"]}, ctx(), setting))
     assert done["summary"]["added"] == 1
     assert backend.writes(sd.ADD_MEMBER_PATH)[0]["body"]["institute_id"] == "inst-1"
+
+
+def test_the_sub_org_lookup_is_asked_for_the_caller(monkeypatch):
+    """A sub-org's own admin may hold the parent's ADMIN role: the lookup must know who asks."""
+    asked = {}
+    monkeypatch.setattr(cbd, "_rows", lambda c, sql, params: asked.update(sql=sql, params=params) or [])
+    c = ctx()
+    assert sd.sub_org(c, "so-1") is None
+    assert asked["params"] == {"inst": c.principal.institute_id, "sid": "so-1", "uid": c.principal.user_id}
+    assert "f.user_id = :uid" in asked["sql"]

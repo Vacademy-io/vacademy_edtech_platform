@@ -749,7 +749,7 @@ public interface StudentSessionInstituteGroupMappingRepository
 
   @Query(value = """
       UPDATE student_session_institute_group_mapping
-      SET status = :status
+      SET status = :status, updated_at = CURRENT_TIMESTAMP
       WHERE sub_org_id = :subOrgId
         AND institute_id = :instituteId
         AND package_session_id = :packageSessionId

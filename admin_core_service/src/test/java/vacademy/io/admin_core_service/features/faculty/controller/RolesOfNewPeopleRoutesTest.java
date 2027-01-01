@@ -47,8 +47,11 @@ import vacademy.io.admin_core_service.features.session.contoller.SessionControll
 import vacademy.io.admin_core_service.features.session.dto.AddNewSessionDTO;
 import vacademy.io.admin_core_service.features.session.service.SessionService;
 import vacademy.io.admin_core_service.features.subject.service.SubjectService;
+import vacademy.io.admin_core_service.features.institute.entity.InstituteSubOrg;
+import vacademy.io.admin_core_service.features.institute.repository.InstituteSubOrgRepository;
 import vacademy.io.admin_core_service.features.suborg.controller.SubOrgTeamController;
 import vacademy.io.admin_core_service.features.suborg.service.SubOrgAccessScopeService;
+import vacademy.io.admin_core_service.features.suborg.service.SubOrgRoleAccessService;
 import vacademy.io.admin_core_service.features.suborg.service.SubOrgSubscriptionService;
 import vacademy.io.admin_core_service.features.suborg.service.SubOrgTeamService;
 import vacademy.io.admin_core_service.features.teacher_scope.service.TeacherScopeService;
@@ -242,6 +245,12 @@ class RolesOfNewPeopleRoutesTest {
         ReflectionTestUtils.setField(teams, "subOrgSubscriptionService", mock(SubOrgSubscriptionService.class));
         ReflectionTestUtils.setField(teams, "subOrgAccessScopeService", mock(SubOrgAccessScopeService.class));
         ReflectionTestUtils.setField(teams, "instituteAccessValidator", validator);
+        InstituteSubOrgRepository branches = mock(InstituteSubOrgRepository.class);
+        when(branches.findBySuborgId(BRANCH)).thenReturn(List.of(
+                InstituteSubOrg.builder().instituteId(INSTITUTE).suborgId(BRANCH).status("ACTIVE").build()));
+        ReflectionTestUtils.setField(teams, "instituteSubOrgRepository", branches);
+        ReflectionTestUtils.setField(teams, "subOrgRoleAccessService", mock(SubOrgRoleAccessService.class));
+        ReflectionTestUtils.setField(teams, "authService", mock(AuthService.class));
         return teams;
     }
 

@@ -28,8 +28,9 @@ import java.util.Map;
  * the status the deactivation set. A row someone changed in between (terminated,
  * re-enrolled) is left as it is.
  *
- * <p>User accounts and auth roles are not touched: one role can cover many sub-orgs, and
- * a member of an inactive sub-org simply has no sub-org grant left to act on.
+ * <p>The team's roles at the parent institute follow their access: whoever has no other
+ * sub-org left has the role that came with it paused, and activating gives it back
+ * ({@link SubOrgRoleAccessService}). User accounts are not touched.
  */
 @Slf4j
 @Service
@@ -59,6 +60,7 @@ public class SubOrgStatusService {
     private final InstituteSubOrgRepository instituteSubOrgRepository;
     private final SubOrgAccessScopeService subOrgAccessScopeService;
     private final SubOrgLeadScopeService subOrgLeadScopeService;
+    private final SubOrgRoleAccessService subOrgRoleAccessService;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -80,6 +82,8 @@ public class SubOrgStatusService {
 
         link.setStatus(STATUS_INACTIVE);
         instituteSubOrgRepository.save(link);
+        subOrgRoleAccessService.accessEnded(parentInstituteId, subOrgId,
+                switchedTeam(subOrgId, parentInstituteId), "SUB_ORG_DEACTIVATED");
         log.info("Sub-org {} (institute {}) deactivated by {}: {}", subOrgId, parentInstituteId,
                 user.getUserId(), switchedOff);
         return result(subOrgId, STATUS_INACTIVE, "switched_off", switchedOff);
@@ -98,11 +102,13 @@ public class SubOrgStatusService {
         for (Target target : TARGETS) {
             restored.put(target.entityType(), run(restoreSql(target), subOrgId, parentInstituteId));
         }
+        List<String> team = switchedTeam(subOrgId, parentInstituteId);
         run("DELETE FROM sub_org_deactivated_row WHERE sub_org_id = :subOrgId AND institute_id = :instituteId",
                 subOrgId, parentInstituteId);
 
         link.setStatus(STATUS_ACTIVE);
         instituteSubOrgRepository.save(link);
+        subOrgRoleAccessService.accessGranted(subOrgId, team, null, true);
         log.info("Sub-org {} (institute {}) activated by {}: {}", subOrgId, parentInstituteId,
                 user.getUserId(), restored);
         return result(subOrgId, STATUS_ACTIVE, "restored", restored);
@@ -122,7 +128,8 @@ public class SubOrgStatusService {
             throw new VacademyException(HttpStatus.BAD_REQUEST, "subOrgId and parentInstituteId are required");
         }
         subOrgAccessScopeService.assertCanAccessSubOrg(user, subOrgId, parentInstituteId);
-        if (!user.isRootUser() && subOrgLeadScopeService.isSubOrgAdmin(user.getUserId())) {
+        if (subOrgAccessScopeService.belongsToSubOrg(user, parentInstituteId, subOrgId)
+                || (!user.isRootUser() && subOrgLeadScopeService.isSubOrgAdmin(user.getUserId()))) {
             throw new VacademyException(HttpStatus.FORBIDDEN,
                     "Only the parent institute can change a sub-organization's status");
         }
@@ -161,6 +168,19 @@ public class SubOrgStatusService {
     private static String snapshotJoin(Target t) {
         return "WHERE r.sub_org_id = :subOrgId AND r.institute_id = :instituteId AND r.entity_type = '"
                 + t.entityType() + "' AND m.id = r.row_id";
+    }
+
+    /** Whose access rows this deactivation switched off. */
+    @SuppressWarnings("unchecked")
+    private List<String> switchedTeam(String subOrgId, String instituteId) {
+        return entityManager.createNativeQuery("SELECT DISTINCT m.user_id "
+                        + "FROM faculty_subject_package_session_mapping m "
+                        + "JOIN sub_org_deactivated_row r ON r.row_id = m.id AND r.entity_type = 'FSPSSM' "
+                        + "WHERE r.sub_org_id = :subOrgId AND r.institute_id = :instituteId "
+                        + "AND m.user_id IS NOT NULL")
+                .setParameter("subOrgId", subOrgId)
+                .setParameter("instituteId", instituteId)
+                .getResultList();
     }
 
     private int run(String sql, String subOrgId, String instituteId) {
