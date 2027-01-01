@@ -6,7 +6,7 @@ const getPublicUrl = vi.fn();
 vi.mock("@/lib/auth/axiosInstance", () => ({ default: { get: (...a: unknown[]) => get(...a) } }));
 vi.mock("@/services/upload_file", () => ({ getPublicUrl: (id: string) => getPublicUrl(id) }));
 
-import { getLessonVideoUrl, isLockedStream } from "./lesson-video";
+import { getLessonVideoUrl, isLockedStream, plainLinkOf } from "./lesson-video";
 
 describe("getLessonVideoUrl", () => {
     beforeEach(() => {
@@ -34,5 +34,10 @@ describe("getLessonVideoUrl", () => {
     it("leaves web addresses alone", async () => {
         expect(await getLessonVideoUrl("https://youtu.be/x")).toBe("https://youtu.be/x");
         expect(get).not.toHaveBeenCalled();
+    });
+
+    it("finds the file behind a locked video for the fallback", async () => {
+        await plainLinkOf("https://x/media-service/public/lesson-video/v1/index.m3u8?t=f1.1800000000.sig");
+        expect(getPublicUrl).toHaveBeenCalledWith("f1");
     });
 });

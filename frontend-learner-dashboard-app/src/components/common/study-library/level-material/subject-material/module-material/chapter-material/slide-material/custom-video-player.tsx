@@ -38,7 +38,7 @@ import {
 import { Preferences } from "@capacitor/preferences";
 import { useContentStore } from "@/stores/study-library/chapter-sidebar-store";
 import VideoQuestionOverlay from "./video-question-overlay";
-import { attachLockedStream, getLessonVideoUrl, isLockedStream } from "@/lib/lesson-video";
+import { attachLockedStream, getLessonVideoUrl, isLockedStream, plainLinkOf } from "@/lib/lesson-video";
 import { useMediaRefsStore } from "@/stores/mediaRefsStore";
 import { cn } from "@/lib/utils";
 import { isNativeApp, saveFile } from "@/lib/download/save-file";
@@ -648,8 +648,18 @@ const CustomVideoPlayer = forwardRef<any, CustomVideoPlayerProps>(
             let gone = false;
             const fail = () => {
                 if (gone) return;
-                setError(t("videoPlayer.error.network"));
-                setIsLoading(false);
+                // Better the ordinary expiring link than no lesson at all.
+                plainLinkOf(actualVideoUrl)
+                    .then((plain) => {
+                        if (gone) return;
+                        if (!plain) throw new Error("no link");
+                        setActualVideoUrl(plain);
+                    })
+                    .catch(() => {
+                        if (gone) return;
+                        setError(t("videoPlayer.error.network"));
+                        setIsLoading(false);
+                    });
             };
             attachLockedStream(video, actualVideoUrl, fail)
                 .then((stop) => {

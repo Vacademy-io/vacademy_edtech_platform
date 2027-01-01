@@ -29,6 +29,12 @@ export const getLessonVideoUrl = async (fileId: string): Promise<string> => {
     return getPublicUrl(fileId);
 };
 
+/** The ordinary expiring link for a locked video that would not play on this device. */
+export const plainLinkOf = (streamUrl: string): Promise<string> => {
+    const pass = new URL(streamUrl).searchParams.get("t") ?? "";
+    return getPublicUrl(pass.split(".")[0]);
+};
+
 /**
  * Plays locked pieces in a <video>. Uses hls.js wherever the browser allows it
  * (Chrome, Edge, Firefox, Android, desktop Safari) and the built-in player on
