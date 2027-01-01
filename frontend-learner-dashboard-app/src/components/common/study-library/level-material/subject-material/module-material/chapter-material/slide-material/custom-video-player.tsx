@@ -38,7 +38,7 @@ import {
 import { Preferences } from "@capacitor/preferences";
 import { useContentStore } from "@/stores/study-library/chapter-sidebar-store";
 import VideoQuestionOverlay from "./video-question-overlay";
-import { getPublicUrl } from "@/services/upload_file";
+import { attachLockedStream, getLessonVideoUrl, isLockedStream } from "@/lib/lesson-video";
 import { useMediaRefsStore } from "@/stores/mediaRefsStore";
 import { cn } from "@/lib/utils";
 import { isNativeApp, saveFile } from "@/lib/download/save-file";
@@ -545,7 +545,7 @@ const CustomVideoPlayer = forwardRef<any, CustomVideoPlayerProps>(
                 if (sourceType === "FILE_ID") {
                     try {
                         console.log("Converting file ID to URL:", videoUrl);
-                        const publicUrl = await getPublicUrl(videoUrl);
+                        const publicUrl = await getLessonVideoUrl(videoUrl);
                         console.log("getPublicUrl response:", publicUrl);
 
                         if (!publicUrl) {
@@ -638,6 +638,32 @@ const CustomVideoPlayer = forwardRef<any, CustomVideoPlayerProps>(
             setError(errorMessage);
             setIsLoading(false);
         };
+
+        // Locked videos play through a small player that fetches the pieces and
+        // the key; an ordinary file uses the <source> tags below.
+        useEffect(() => {
+            const video = videoRef.current;
+            if (!video || !actualVideoUrl || !isLockedStream(actualVideoUrl)) return;
+            let release: (() => void) | null = null;
+            let gone = false;
+            const fail = () => {
+                if (gone) return;
+                setError(t("videoPlayer.error.network"));
+                setIsLoading(false);
+            };
+            attachLockedStream(video, actualVideoUrl, fail)
+                .then((stop) => {
+                    if (gone) stop();
+                    else release = stop;
+                })
+                .catch(fail);
+            return () => {
+                gone = true;
+                release?.();
+            };
+            // Not `t`: a language change must not restart the video.
+            // eslint-disable-next-line react-hooks/exhaustive-deps
+        }, [actualVideoUrl]);
 
         // Load saved verification time from Capacitor preferences
         useEffect(() => {
@@ -2022,9 +2048,13 @@ const CustomVideoPlayer = forwardRef<any, CustomVideoPlayerProps>(
                             // ("Video source not supported" on iOS) while
                             // playing fine as a plain media request.
                         >
-                            <source src={actualVideoUrl} type="video/mp4" />
-                            <source src={actualVideoUrl} type="video/webm" />
-                            <source src={actualVideoUrl} type="video/ogg" />
+                            {!isLockedStream(actualVideoUrl) && (
+                                <>
+                                    <source src={actualVideoUrl} type="video/mp4" />
+                                    <source src={actualVideoUrl} type="video/webm" />
+                                    <source src={actualVideoUrl} type="video/ogg" />
+                                </>
+                            )}
                             {t("videoPlayer.unsupportedBrowser")}
                         </video>
                     )}

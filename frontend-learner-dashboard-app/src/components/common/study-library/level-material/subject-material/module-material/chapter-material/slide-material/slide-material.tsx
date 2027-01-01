@@ -23,6 +23,7 @@ import {
 import { ChatText, CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { DoubtResolutionSidebar } from "./doubt-resolution-sidebar/components/sidebar";
 import CustomVideoPlayer from "./custom-video-player";
+import { getLessonVideoUrl } from "@/lib/lesson-video";
 import QuestionSlide from "./question-slide";
 import AssignmentSlide from "./assignment-slide";
 import { isItemLocked } from "@/components/drip-conditions/helpers";
@@ -971,7 +972,7 @@ export const SlideMaterial = ({
                       slideId: activeItem.id,
                       mimeType: "video/mp4",
                       stream: true,
-                      resolveRemoteUrl: () => getPublicUrl(fileId),
+                      resolveRemoteUrl: () => getLessonVideoUrl(fileId),
                     })
                   : null;
                 if (isStale()) {
@@ -988,7 +989,7 @@ export const SlideMaterial = ({
                   throw new Error("Video not available offline");
                 }
               } else {
-                videoUrl = await getPublicUrl(fileId);
+                videoUrl = await getLessonVideoUrl(fileId);
               }
               if (!videoUrl) throw new Error("Failed to retrieve video URL");
               setContent(

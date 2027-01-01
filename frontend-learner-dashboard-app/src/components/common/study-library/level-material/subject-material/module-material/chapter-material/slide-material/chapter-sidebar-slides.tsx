@@ -31,7 +31,7 @@ import { useDoubtSidebarStore } from "@/stores/study-library/doubt-sidebar-store
 import { cn } from "@/lib/utils";
 import { useEffect, useMemo, useState } from "react";
 import { getStudentDisplaySettings } from "@/services/student-display-settings";
-import { getPublicUrl } from "@/services/upload_file";
+import { getLessonVideoUrl, isLockedStream } from "@/lib/lesson-video";
 import { getPackageSessionId } from "@/utils/study-library/get-list-from-stores/getPackageSessionId";
 import { isItemLocked } from "@/components/drip-conditions/helpers";
 import { LockedBadge } from "@/components/drip-conditions";
@@ -357,8 +357,13 @@ const SlideItem = ({
       const publishedId = slide.video_slide?.published_url;
       if (!publishedId) return;
       try {
-        const url = await getPublicUrl(publishedId);
+        const url = await getLessonVideoUrl(publishedId);
         if (!url) return;
+        // A locked video never shows the original file's address, not even for an icon.
+        if (isLockedStream(url)) {
+          if (!cancelled) setMediaKind("video");
+          return;
+        }
         // Try HEAD request to detect content-type
         try {
           const res = await fetch(url, { method: "HEAD" });

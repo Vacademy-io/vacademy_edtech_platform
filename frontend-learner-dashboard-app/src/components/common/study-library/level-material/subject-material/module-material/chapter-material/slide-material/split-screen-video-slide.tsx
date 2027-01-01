@@ -7,7 +7,7 @@ import { JupyterNotebookSlide } from "./jupyter-notebook-slide";
 import { ScratchProjectSlide } from "./scratch-project-slide";
 import YouTubePlayerWrapper from "./youtube-player";
 import CustomVideoPlayer from "./custom-video-player";
-import { useFileUpload } from "@/hooks/use-file-upload";
+import { getLessonVideoUrl } from "@/lib/lesson-video";
 import { extractVideoId } from "@/utils/study-library/tracking/extractVideoId";
 import { DotsSixVertical } from "@phosphor-icons/react";
 
@@ -36,7 +36,6 @@ export const SplitScreenVideoSlide: React.FC<SplitScreenVideoSlideProps> = ({
   const [leftWidth, setLeftWidth] = useState(50); // Percentage width for left panel
   const [isDragging, setIsDragging] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const { getPublicUrl } = useFileUpload();
   const playerRef = useRef<HTMLVideoElement | null>(null);
 
   const handleMouseDown = (e: React.MouseEvent) => {
@@ -129,7 +128,7 @@ export const SplitScreenVideoSlide: React.FC<SplitScreenVideoSlideProps> = ({
         );
       }
 
-      const videoUrl = await getPublicUrl(fileId);
+      const videoUrl = await getLessonVideoUrl(fileId);
       if (!videoUrl) {
         return (
           <div className="flex items-center justify-center h-full">
