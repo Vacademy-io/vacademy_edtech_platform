@@ -105,5 +105,32 @@
         "partial": "Showing the newest {{shown}} of {{total}} links.",
         "more_one": "+{{count}} more",
         "more_other": "+{{count}} more"
+    },
+    "payments": {
+        "button": "Payments",
+        "paid": "Paid",
+        "overdue": "Overdue",
+        "pending": "Still to pay",
+        "search": "Search by name, email or phone",
+        "filter": "Show by payment status",
+        "via": "Joined through {{name}}",
+        "paidOf": "{{paid}} of {{total}} paid",
+        "paidAmount": "{{amount}} paid",
+        "overdueSince": "{{amount}} overdue since {{date}}",
+        "overdueNow": "{{amount}} overdue",
+        "due": "{{amount}} due {{date}}",
+        "empty": "Nobody has joined yet.",
+        "noMatch": "Nobody matches.",
+        "loadError": "Payments did not load.",
+        "status": {
+            "ALL": "All",
+            "OVERDUE": "Overdue",
+            "DUE_SOON": "Due soon",
+            "PENDING": "Due later",
+            "UNRECORDED": "No payment recorded",
+            "PAID": "Paid",
+            "NOTHING_DUE": "Nothing to pay",
+            "NO_PLAN": "No payment plan"
+        }
     }
 }

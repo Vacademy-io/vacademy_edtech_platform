@@ -121,5 +121,32 @@
         "more_few": "+{{count}} أخرى",
         "more_many": "+{{count}} أخرى",
         "more_other": "+{{count}} أخرى"
+    },
+    "payments": {
+        "button": "المدفوعات",
+        "paid": "المدفوع",
+        "overdue": "المتأخر",
+        "pending": "المتبقي",
+        "search": "ابحث بالاسم أو البريد الإلكتروني أو الهاتف",
+        "filter": "العرض حسب حالة الدفع",
+        "via": "انضم عبر {{name}}",
+        "paidOf": "دُفع {{paid}} من {{total}}",
+        "paidAmount": "دُفع {{amount}}",
+        "overdueSince": "{{amount}} متأخرة منذ {{date}}",
+        "overdueNow": "{{amount}} متأخرة",
+        "due": "{{amount}} مستحقة في {{date}}",
+        "empty": "لم ينضم أحد بعد.",
+        "noMatch": "لا توجد نتائج مطابقة.",
+        "loadError": "تعذّر تحميل المدفوعات.",
+        "status": {
+            "ALL": "الكل",
+            "OVERDUE": "متأخر",
+            "DUE_SOON": "مستحق قريبًا",
+            "PENDING": "مستحق لاحقًا",
+            "UNRECORDED": "لا توجد دفعة مسجلة",
+            "PAID": "مدفوع",
+            "NOTHING_DUE": "لا شيء للدفع",
+            "NO_PLAN": "لا توجد خطة دفع"
+        }
     }
 }

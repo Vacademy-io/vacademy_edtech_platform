@@ -5,6 +5,7 @@ import { withShown } from '@/lib/display-settings/menu-visibility';
 import type { StatusType } from '@/components/design-system/status-chips';
 import type { FeeLearner, FeeMoney, FeeStatus } from '../-services/student-fees';
 import { formatDate } from '@/lib/formatters';
+import type { OutstandingLearner } from '@/services/payment-logs';
 
 export const STATUS_CHIP: Record<FeeStatus, StatusType> = {
     OVERDUE: 'DANGER',
@@ -32,6 +33,27 @@ export function moneyAcross(
     if (parts.length === 0) return money(0, rows[0]?.currency, fallback);
     return parts.map((row) => money(pick(row), row.currency, fallback)).join(' + ');
 }
+
+/** What the balance sheet needs to show a learner; the rest it fetches itself. */
+export const asBalanceLearner = (l: FeeLearner): OutstandingLearner => ({
+    user_id: l.user_id,
+    full_name: l.full_name,
+    email: l.email,
+    mobile_number: l.mobile_number,
+    course_name: l.course_name,
+    payment_type: l.payment_type,
+    plan_status: null,
+    billed: l.total,
+    paid: l.paid,
+    due: l.overdue,
+    upcoming: l.due_soon,
+    plan_count: l.plan_count,
+    pending_installments: l.pending_installments,
+    next_due_date: l.next_due_date,
+    outstanding: l.pending,
+    next_due_amount: l.next_due_amount,
+    currency: l.currency,
+});
 
 /** 0-100. Only meaningful within one currency. */
 export const paidPercent = (paid: number, total: number): number =>
@@ -92,12 +114,23 @@ export function feesCsv(t: TFunction, rows: FeeLearner[], showCentre: boolean): 
         [t('col.phone'), (r) => r.mobile_number],
         [t('col.parentPhone'), (r) => r.parent_mobile_number],
         [t('col.email'), (r) => r.email],
-        [t('col.batch'), (r) => r.batches.map((b) => b.name).filter(Boolean).join('; ')],
+        [
+            t('col.batch'),
+            (r) =>
+                r.batches
+                    .map((b) => b.name)
+                    .filter(Boolean)
+                    .join('; '),
+        ],
         ...(showCentre
             ? [
                   [
                       t('col.centre'),
-                      (r: FeeLearner) => r.centres.map((c) => c.name).filter(Boolean).join('; '),
+                      (r: FeeLearner) =>
+                          r.centres
+                              .map((c) => c.name)
+                              .filter(Boolean)
+                              .join('; '),
                   ] as [string, (row: FeeLearner) => string],
               ]
             : []),

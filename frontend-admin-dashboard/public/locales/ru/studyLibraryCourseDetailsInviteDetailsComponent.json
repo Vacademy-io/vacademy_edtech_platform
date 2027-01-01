@@ -113,5 +113,32 @@
         "more_few": "ещё {{count}}",
         "more_many": "ещё {{count}}",
         "more_other": "ещё {{count}}"
+    },
+    "payments": {
+        "button": "Платежи",
+        "paid": "Оплачено",
+        "overdue": "Просрочено",
+        "pending": "Осталось оплатить",
+        "search": "Поиск по имени, email или телефону",
+        "filter": "Показать по статусу оплаты",
+        "via": "Запись через {{name}}",
+        "paidOf": "Оплачено {{paid}} из {{total}}",
+        "paidAmount": "Оплачено {{amount}}",
+        "overdueSince": "{{amount}} просрочено с {{date}}",
+        "overdueNow": "{{amount}} просрочено",
+        "due": "{{amount}} к оплате {{date}}",
+        "empty": "Пока никто не записался.",
+        "noMatch": "Ничего не найдено.",
+        "loadError": "Не удалось загрузить платежи.",
+        "status": {
+            "ALL": "Все",
+            "OVERDUE": "Просрочено",
+            "DUE_SOON": "Скоро оплата",
+            "PENDING": "Оплата позже",
+            "UNRECORDED": "Платёж не записан",
+            "PAID": "Оплачено",
+            "NOTHING_DUE": "Платить не нужно",
+            "NO_PLAN": "Нет плана оплаты"
+        }
     }
 }

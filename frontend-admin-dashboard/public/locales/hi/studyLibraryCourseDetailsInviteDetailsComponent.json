@@ -105,5 +105,32 @@
         "partial": "{{total}} में से सबसे नए {{shown}} लिंक दिख रहे हैं।",
         "more_one": "+{{count}} और",
         "more_other": "+{{count}} और"
+    },
+    "payments": {
+        "button": "भुगतान",
+        "paid": "भुगतान हुआ",
+        "overdue": "समय से पीछे",
+        "pending": "बाकी",
+        "search": "नाम, ईमेल या फ़ोन से खोजें",
+        "filter": "भुगतान की स्थिति के अनुसार देखें",
+        "via": "{{name}} से जुड़े",
+        "paidOf": "{{total}} में से {{paid}} का भुगतान",
+        "paidAmount": "{{amount}} का भुगतान",
+        "overdueSince": "{{amount}} {{date}} से बकाया",
+        "overdueNow": "{{amount}} बकाया",
+        "due": "{{amount}} {{date}} को देय",
+        "empty": "अभी तक कोई नहीं जुड़ा है।",
+        "noMatch": "कोई मेल नहीं मिला।",
+        "loadError": "भुगतान लोड नहीं हुए।",
+        "status": {
+            "ALL": "सभी",
+            "OVERDUE": "समय से पीछे",
+            "DUE_SOON": "जल्द देय",
+            "PENDING": "बाद में देय",
+            "UNRECORDED": "कोई भुगतान दर्ज नहीं",
+            "PAID": "भुगतान हुआ",
+            "NOTHING_DUE": "कुछ देय नहीं",
+            "NO_PLAN": "कोई भुगतान प्लान नहीं"
+        }
     }
 }

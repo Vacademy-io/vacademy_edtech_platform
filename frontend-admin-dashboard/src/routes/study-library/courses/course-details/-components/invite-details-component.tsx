@@ -25,6 +25,7 @@ import { useDeleteEnrollInvites } from '@/routes/manage-students/invite/-service
 import createInviteLink from '@/routes/manage-students/invite/-utils/createInviteLink';
 import { useDebouncedValue } from '@/routes/erp/people/-hooks/use-debounced-value';
 import { useTranslation } from 'react-i18next';
+import { CoursePaymentsButton } from './invite-links/course-payments-button';
 import { CoursePriceButton } from './invite-links/course-price-button';
 import { InviteLinkCard } from './invite-links/invite-link-card';
 import { EmptyState } from '@/components/design-system/empty-state';
@@ -200,6 +201,7 @@ const InviteDetailsComponent = ({
     return (
         <div className="flex flex-wrap items-center gap-2">
             <CoursePriceButton packageSessionIds={packageSessionIds} />
+            <CoursePaymentsButton packageSessionIds={packageSessionIds} />
             <Dialog>
                 <DialogTrigger asChild>
                     <MyButton

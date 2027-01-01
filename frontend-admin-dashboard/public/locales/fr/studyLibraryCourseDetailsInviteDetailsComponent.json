@@ -106,5 +106,32 @@
         "more_one": "+{{count}} autre",
         "more_many": "+{{count}} autres",
         "more_other": "+{{count}} autres"
+    },
+    "payments": {
+        "button": "Paiements",
+        "paid": "Payé",
+        "overdue": "En retard",
+        "pending": "Reste à payer",
+        "search": "Rechercher par nom, e-mail ou téléphone",
+        "filter": "Afficher par état du paiement",
+        "via": "Inscription via {{name}}",
+        "paidOf": "{{paid}} payés sur {{total}}",
+        "paidAmount": "{{amount}} payés",
+        "overdueSince": "{{amount}} en retard depuis le {{date}}",
+        "overdueNow": "{{amount}} en retard",
+        "due": "{{amount}} à payer le {{date}}",
+        "empty": "Personne ne s’est encore inscrit.",
+        "noMatch": "Aucun résultat.",
+        "loadError": "Les paiements n’ont pas pu être chargés.",
+        "status": {
+            "ALL": "Tous",
+            "OVERDUE": "En retard",
+            "DUE_SOON": "Bientôt dû",
+            "PENDING": "Dû plus tard",
+            "UNRECORDED": "Aucun paiement enregistré",
+            "PAID": "Payé",
+            "NOTHING_DUE": "Rien à payer",
+            "NO_PLAN": "Aucun plan de paiement"
+        }
     }
 }

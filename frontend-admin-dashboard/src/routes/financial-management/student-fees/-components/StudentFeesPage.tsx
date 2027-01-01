@@ -19,7 +19,7 @@ import { NO_CENTRE_FILTER_VALUE } from '@/routes/financial-management/manage-fin
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { resolveInstituteCurrency } from '@/utils/institute-currency';
 import { isUserAdmin } from '@/utils/userDetails';
-import { serverErrorMessage, type OutstandingLearner } from '@/services/payment-logs';
+import { serverErrorMessage } from '@/services/payment-logs';
 import {
     EXPORT_LIMIT,
     FEE_SORTS,
@@ -35,7 +35,7 @@ import {
     type FeeStatus,
     type StudentFeesFilter,
 } from '../-services/student-fees';
-import { feesCsv } from '../-utils/fees';
+import { asBalanceLearner, feesCsv } from '../-utils/fees';
 import { FeeAccessDialog } from './FeeAccessDialog';
 import { FeeGroupsTable } from './FeeGroupsTable';
 import { FeeLearnersTable } from './FeeLearnersTable';
@@ -54,27 +54,6 @@ const PAGE_SIZE = 20;
 const STALE = 60_000;
 
 type View = 'STUDENTS' | 'BATCH' | 'CENTRE';
-
-/** What the balance sheet needs to show a learner; the rest it fetches itself. */
-const asBalanceLearner = (l: FeeLearner): OutstandingLearner => ({
-    user_id: l.user_id,
-    full_name: l.full_name,
-    email: l.email,
-    mobile_number: l.mobile_number,
-    course_name: l.course_name,
-    payment_type: l.payment_type,
-    plan_status: null,
-    billed: l.total,
-    paid: l.paid,
-    due: l.overdue,
-    upcoming: l.due_soon,
-    plan_count: l.plan_count,
-    pending_installments: l.pending_installments,
-    next_due_date: l.next_due_date,
-    outstanding: l.pending,
-    next_due_amount: l.next_due_amount,
-    currency: l.currency,
-});
 
 export function StudentFeesPage({
     linkBatch,
