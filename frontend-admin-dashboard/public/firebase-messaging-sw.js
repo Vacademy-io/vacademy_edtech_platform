@@ -27,10 +27,12 @@ messaging.onBackgroundMessage((payload) => {
       ...payload.data,
       click_action: payload.notification?.click_action || payload.data?.click_action || '/',
     },
-    tag: 'vacademy-admin-notification',
+    // One per message, or each push would replace the one before it. A chat keeps one, with its latest message.
+    tag: payload.data?.conversationId || payload.messageId || 'vacademy-admin-notification',
+    renotify: true,
     requireInteraction: true,
   };
-  self.registration.showNotification(notificationTitle, notificationOptions);
+  const shown = self.registration.showNotification(notificationTitle, notificationOptions);
 
   // Fan out to any open admin tabs so they can refresh in-app state.
   self.clients.matchAll({ includeUncontrolled: true, type: 'window' }).then((clientList) => {
@@ -42,6 +44,8 @@ messaging.onBackgroundMessage((payload) => {
       }
     });
   });
+
+  return shown;
 });
 
 // Route the tap to the right admin route. The `click_action` can be a full path like

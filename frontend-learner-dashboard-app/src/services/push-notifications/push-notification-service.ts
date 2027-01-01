@@ -4,6 +4,7 @@ import { Preferences } from '@capacitor/preferences';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { getCachedInstituteBranding } from '@/services/domain-routing';
 import { RoleTerms, SystemTerms } from '@/types/naming-settings';
+import { pushTarget } from './push-target';
 
 export interface NotificationPayload {
   title: string;
@@ -27,35 +28,6 @@ declare global {
       removeAllListeners: (channel: string) => void;
     };
   }
-}
-
-/**
- * Where a tapped daily-task push should land, or null when the push is not one.
- *
- * The engagement jobs send `{type: 'ENGAGEMENT', slotId, actionUrl}` for a task
- * and `{type: 'ENGAGEMENT_REVEAL', slotId, actionUrl}` when an answer is out.
- * `actionUrl` wins when it is a same-app path; a missing or foreign one falls
- * back to the same URLs the server builds (older servers send no actionUrl).
- * Only paths under /engagement are accepted, so a push can never send the app
- * to an arbitrary page or origin.
- */
-export function engagementPushTarget(data: unknown): string | null {
-  if (!data || typeof data !== 'object') return null;
-  const d = data as Record<string, unknown>;
-  const type = typeof d.type === 'string' ? d.type.toUpperCase() : '';
-  if (type !== 'ENGAGEMENT' && type !== 'ENGAGEMENT_REVEAL') return null;
-  const actionUrl = typeof d.actionUrl === 'string' ? d.actionUrl.trim() : '';
-  // Reject dot segments and backslashes, raw or percent-encoded: the URL parser
-  // resolves "/engagement/%2e%2e/x" to "/x".
-  if (
-    /^\/engagement(?:[/?#]|$)/.test(actionUrl) &&
-    !/\.\.|\\|%2e|%5c|\s/i.test(actionUrl)
-  ) {
-    return actionUrl;
-  }
-  if (type === 'ENGAGEMENT_REVEAL') return '/engagement?tab=answers';
-  const slotId = typeof d.slotId === 'string' ? d.slotId.trim() : '';
-  return slotId ? `/engagement?slot=${encodeURIComponent(slotId)}` : '/engagement';
 }
 
 export interface PushNotificationToken {
@@ -197,8 +169,8 @@ class PushNotificationService {
             const { onFirebaseMessage } = await import('@/services/firebase-config');
             onFirebaseMessage((payload) => {
               this.notifyListeners({
-                title: payload.notification?.title || 'New notification',
-                body: payload.notification?.body || '',
+                title: payload.notification?.title || payload.data?.title || 'New notification',
+                body: payload.notification?.body || payload.data?.body || '',
                 id: payload.messageId || Date.now().toString(),
                 data: payload.data || {}
               });
@@ -236,8 +208,8 @@ class PushNotificationService {
         
         // Setup notification click handler
         window.electronAPI.onNotificationClicked((data: Record<string, unknown>) => {
-          const engagementTarget = engagementPushTarget(data);
-          if (engagementTarget) window.location.href = engagementTarget;
+          const target = pushTarget(data);
+          if (target) window.location.href = target;
           this.notifyListeners({
             title: 'Notification clicked',
             body: '',
@@ -491,58 +463,10 @@ class PushNotificationService {
     }
   }
 
-  // Navigate to notification content based on data
+  // Open the page the push is about. A push that names none just opens the app.
   private navigateToNotificationContent(notification: PushNotificationSchema): void {
-    try {
-      const data = notification.data;
-
-      // Daily-task pushes open /engagement on every platform (web and the
-      // Capacitor webview alike), before the generic actionUrl branch below,
-      // which only logs on native.
-      const engagementTarget = engagementPushTarget(data);
-      if (engagementTarget) {
-        window.location.href = engagementTarget;
-        return;
-      }
-
-      if (data?.actionUrl) {
-        // For web, navigate to the URL
-        if (Capacitor.getPlatform() === 'web') {
-          window.location.href = data.actionUrl;
-        } else {
-          // For mobile apps, use router navigation
-          // This would need to be integrated with your app's navigation system
-          console.log('Navigate to:', data.actionUrl);
-        }
-      } else if (data?.type) {
-        // Handle different notification types
-        switch (data.type) {
-          case 'assignment':
-            console.log('Navigate to assignments');
-            break;
-          case 'live_class':
-            console.log('Navigate to live classes');
-            break;
-          case 'announcement':
-            console.log('Navigate to announcements');
-            break;
-          case 'chat': {
-            // Deep-link a tapped chat push to the specific conversation (falls back to the chat list).
-            // window.location works for web and inside the Capacitor webview.
-            const conversationId = data?.conversationId;
-            window.location.href = conversationId
-              ? `/chat?conversationId=${encodeURIComponent(String(conversationId))}`
-              : '/chat';
-            break;
-          }
-          default:
-            console.log('Navigate to dashboard');
-            break;
-        }
-      }
-    } catch (error) {
-      console.error('Error navigating to notification content:', error);
-    }
+    const target = pushTarget(notification.data);
+    if (target) window.location.href = target;
   }
 
   async sendLocalNotification(notification: NotificationPayload): Promise<void> {

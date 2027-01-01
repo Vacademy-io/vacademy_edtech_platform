@@ -10,6 +10,7 @@ import vacademy.io.notification_service.features.firebase_notifications.reposito
 import vacademy.io.notification_service.features.firebase_notifications.entity.FcmToken;
 import vacademy.io.notification_service.features.firebase_notifications.rules.HeldPush;
 import vacademy.io.notification_service.features.firebase_notifications.rules.HeldPushRepository;
+import vacademy.io.notification_service.features.firebase_notifications.rules.PushLanding;
 import vacademy.io.notification_service.features.firebase_notifications.rules.PushOutcome;
 import vacademy.io.notification_service.features.firebase_notifications.rules.PushRules;
 import vacademy.io.notification_service.features.firebase_notifications.rules.PushUseCase;
@@ -114,7 +115,11 @@ public class PushNotificationService {
             // above can return a token of another institute's app; retrying it on that app's project would
             // show this institute's message inside another institute's branded app.
             boolean sameInstitute = instituteId != null && instituteId.equals(fcmToken.getInstituteId());
-            anyAccepted |= sendToToken(messagingOpt.get(), fcmToken.getToken(), title, body, data, sameInstitute);
+            boolean web = "web".equalsIgnoreCase(fcmToken.getPlatform());
+            boolean adminSite = fcmToken.getDeviceId() != null && fcmToken.getDeviceId().startsWith("admin-");
+            Map<String, String> deviceData = new HashMap<>(data == null ? Map.of() : data);
+            deviceData.put(PushLanding.DATA_KEY, PushLanding.pathFor(data, adminSite));
+            anyAccepted |= sendToToken(messagingOpt.get(), fcmToken.getToken(), title, body, deviceData, sameInstitute, web);
         }
         return anyAccepted ? PushOutcome.SENT : PushOutcome.FAILED;
     }
@@ -142,37 +147,36 @@ public class PushNotificationService {
      * Send push notification to a specific FCM token
      */
     public void sendNotificationToToken(FirebaseMessaging firebaseMessaging, String fcmToken, String title, String body, Map<String, String> data) {
-        sendToToken(firebaseMessaging, fcmToken, title, body, data, true);
+        sendToToken(firebaseMessaging, fcmToken, title, body, data, true, false);
     }
 
     /**
      * @param allowOtherProjects whether a token rejected as another project's may be retried on (and remembered
      *                           for) the other configured Firebase projects.
+     * @param web a browser: the title and body travel in the data, and our service worker shows them. With a
+     *            notification part Firebase's own script shows a second copy, and tapping that one does nothing.
      * @return whether Firebase took the message for this device
      */
     private boolean sendToToken(FirebaseMessaging firebaseMessaging, String fcmToken, String title, String body,
-                             Map<String, String> data, boolean allowOtherProjects) {
+                             Map<String, String> data, boolean allowOtherProjects, boolean web) {
         // A token remembered as belonging to another project goes straight there.
         FirebaseMessaging target = allowOtherProjects ? tokenProject.getOrDefault(fcmToken, firebaseMessaging) : firebaseMessaging;
         Message message = null;
         try {
-            Message.Builder messageBuilder = Message.builder()
-                .setToken(fcmToken)
-                .setNotification(Notification.builder()
-                    .setTitle(title)
-                    .setBody(body)
-                    .build());
-
-            // Add custom data if provided
+            Message.Builder messageBuilder = Message.builder().setToken(fcmToken);
             if (data != null && !data.isEmpty()) {
                 messageBuilder.putAllData(data);
             }
+            if (web) {
+                messageBuilder.putData("title", title == null ? "" : title)
+                        .putData("body", body == null ? "" : body)
+                        .setWebpushConfig(WebpushConfig.builder().putHeader("Urgency", "high").build());
+            } else {
+                messageBuilder.setNotification(Notification.builder().setTitle(title).setBody(body).build());
+            }
 
-            // NOTE: we intentionally do NOT set a hardcoded WebpushFcmOptions link. This service is
-            // multi-tenant (many frontends/origins) so a server-side absolute URL is wrong and a
-            // fixed placeholder broke click-through entirely. The notification carries `data`
-            // (type/action/conversationId/...) and the client (service worker / push-tap handler)
-            // routes the click — see frontend push-notification handling.
+            // No WebpushFcmOptions link: it must be an absolute URL, and each institute has its own domain.
+            // The apps and service workers open data.click_action on their own domain.
 
             message = messageBuilder.build();
             String response = target.send(message);

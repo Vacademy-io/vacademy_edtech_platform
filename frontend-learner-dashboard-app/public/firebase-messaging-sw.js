@@ -84,11 +84,13 @@ messaging.onBackgroundMessage(async (payload) => {
       }
     ],
     requireInteraction: true,
-    tag: 'vacademy-notification'
+    // One per message, or each push would replace the one before it. A chat keeps one, with its latest message.
+    tag: payload.data?.conversationId || payload.messageId || 'vacademy-notification',
+    renotify: true
   };
 
   // Show the system notification
-  self.registration.showNotification(notificationTitle, notificationOptions);
+  const shown = self.registration.showNotification(notificationTitle, notificationOptions);
 
   // Also forward the payload to all controlled clients so UI can update
   // (e.g., add to in-app notification list/toast when the tab is focused again)
@@ -105,6 +107,8 @@ messaging.onBackgroundMessage(async (payload) => {
       }
     });
   });
+
+  return shown;
 });
 
 // Handle notification click events

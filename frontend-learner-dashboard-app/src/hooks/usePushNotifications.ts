@@ -2,6 +2,7 @@ import { useEffect, useCallback } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { PushNotificationSchema } from '@capacitor/push-notifications';
 import { pushNotificationService } from '@/services/push-notifications/push-notification-service';
+import { pushTarget } from '@/services/push-notifications/push-target';
 import { usePushNotificationStore } from '@/stores/push-notification-store';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
@@ -136,14 +137,8 @@ export const usePushNotifications = () => {
         label: 'View',
         onClick: () => {
           markAsRead(notification.id);
-          // Navigate to path from notification data if available
-          // Chat pushes carry a conversationId instead of a path.
-          const conversationId = notification.data?.conversationId;
-          const path =
-            notification.data?.type === 'chat' && conversationId
-              ? `/chat?conversationId=${encodeURIComponent(String(conversationId))}`
-              : notification.data?.path;
-          if (path && typeof path === 'string') {
+          const path = pushTarget(notification.data);
+          if (path) {
             window.location.href = path;
           }
         }
