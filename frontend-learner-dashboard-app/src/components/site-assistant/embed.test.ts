@@ -187,7 +187,7 @@ describe("public/site-assistant.js (loader)", () => {
   };
 
   it("stays small", () => {
-    expect(new TextEncoder().encode(LOADER).length).toBeLessThan(13000); // 9500 before the bubble's halo / dot / hover label, first-visit reveal + VacademyAssistant.open
+    expect(new TextEncoder().encode(LOADER).length).toBeLessThan(14000); // 9500 before the bubble's halo / dot / hover label, first-visit reveal, inline basic look + VacademyAssistant.open
   });
 
   it("draws only a launcher on page load: no session (and no conversation row) per page view", async () => {
@@ -411,6 +411,27 @@ describe("public/site-assistant.js (loader)", () => {
     expect(btn.getAttribute("data-side")).toBe("left");
     expect(document.querySelectorAll("#vsa-css")).toHaveLength(1);
     expect(document.getElementById("vsa-css")!.textContent).toContain("prefers-reduced-motion");
+  });
+
+  it("keeps the plain bubble without its stylesheet (a site whose CSP blocks it): the basic look is inline", async () => {
+    localStorage.setItem(
+      "vsa:session:brahm",
+      JSON.stringify({ id: "s0", at: Date.now(), name: "Ask BV", color: "#aa3300" }), // design-lint-ignore: an institute's saved accent colour (data)
+    );
+    new Function(LOADER)();
+    await flush();
+    document.getElementById("vsa-css")!.remove(); // what a blocked sheet leaves
+    const btn = launcherButton()!;
+    expect(btn.style.width).toBe("56px");
+    expect(btn.style.borderRadius).toBe("50%");
+    expect(btn.style.cursor).toBe("pointer");
+    const [halo, face, dot, label] = Array.from(btn.children) as HTMLElement[];
+    expect(face.style.background).toContain("rgb(170, 51, 0)");
+    expect(face.style.borderRadius).toBe("50%");
+    expect(halo.style.position).toBe("absolute"); // empty, out of flow: nothing shows
+    expect(dot.style.position).toBe("absolute");
+    expect(label.style.opacity).toBe("0"); // the name never shows as stray text
+    expect(label.style.position).toBe("absolute");
   });
 
   it("window.VacademyAssistant.open({ prompt }) opens the chat from the page's own button and sends the prompt", async () => {
