@@ -142,6 +142,8 @@ export const sessionFormSchema = z
         allowPause: z.boolean(),
         // Attendance-only institutes: show this class to learners.
         showToLearners: z.boolean().optional(),
+        // Keep adding dates after the end date. Only institutes that switched this on choose it.
+        autoExtend: z.boolean().optional(),
         // Ask each instructor for learner feedback once an occurrence has ended.
         tutorFeedbackEnabled: z.boolean().optional(),
         // In a room, online or both. Set only by institutes that teach in person.

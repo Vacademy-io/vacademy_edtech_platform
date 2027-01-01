@@ -43,6 +43,8 @@ public class GetSessionByIdResponseDTO {
     private Boolean allowPlayPause;
     // Attendance-only institutes: true when this class is shown to learners.
     private Boolean showToLearners;
+    // False when this weekly class ends on its last date although the institute keeps classes going.
+    private Boolean autoExtend;
     // True when instructors are asked for learner feedback after each occurrence.
     private Boolean tutorFeedbackEnabled;
     // IN_PERSON or BOTH, and the room; null for an online class.

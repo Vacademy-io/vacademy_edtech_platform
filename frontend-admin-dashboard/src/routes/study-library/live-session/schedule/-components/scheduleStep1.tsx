@@ -329,6 +329,7 @@ export default function ScheduleStep1() {
             allowRewind: false,
             allowPause: false,
             showToLearners: false,
+            autoExtend: true,
             // On for new classes while the institute has Tutor Feedback switched on.
             tutorFeedbackEnabled: liveSessionSettings.tutorFeedbackEnabled ?? false,
             enableWaitingRoom: liveSessionSettings.defaultWaitingRoomEnabled ?? false,
@@ -1001,6 +1002,7 @@ export default function ScheduleStep1() {
             allowRewind: schedule.allow_rewind ?? false,
             allowPause: schedule.allow_play_pause ?? false,
             showToLearners: schedule.show_to_learners ?? false,
+            autoExtend: schedule.auto_extend ?? true,
             tutorFeedbackEnabled: schedule.tutor_feedback_enabled ?? false,
             deliveryMode: (schedule.delivery_mode as DeliveryMode | null) ?? 'ONLINE',
             venueId: schedule.venue_id ?? '',
@@ -1570,6 +1572,13 @@ export default function ScheduleStep1() {
             // everyone else the request stays exactly as before.
             if (!liveSessionSettings.attendanceOnlyMode) {
                 delete body.show_to_learners;
+            }
+            // Same for classes that keep going: the choice exists only for weekly classes there.
+            if (
+                !liveSessionSettings.autoExtendEnabled ||
+                updatedData.meetingType !== RecurringType.WEEKLY
+            ) {
+                delete body.auto_extend;
             }
             // Same for tutor feedback: only institutes that switched it on choose per class.
             if (!liveSessionSettings.tutorFeedbackEnabled) {
@@ -2603,7 +2612,20 @@ export default function ScheduleStep1() {
                                         <MyInput
                                             inputType="date"
                                             input={field.value}
-                                            onChangeFunction={field.onChange}
+                                            onChangeFunction={(e) => {
+                                                // Ending an existing class earlier means it really
+                                                // ends then, unless the admin switches it back on.
+                                                const savedEnd = form.formState.defaultValues?.endDate;
+                                                if (
+                                                    isEditModeRef.current &&
+                                                    savedEnd &&
+                                                    e.target.value &&
+                                                    e.target.value < savedEnd
+                                                ) {
+                                                    form.setValue('autoExtend', false);
+                                                }
+                                                field.onChange(e);
+                                            }}
                                             min={computedMin}
                                         />
                                     </FormControl>
@@ -2613,6 +2635,32 @@ export default function ScheduleStep1() {
                         }}
                     />
                 </div>
+            )}
+            {meetingType === RecurringType.WEEKLY && liveSessionSettings.autoExtendEnabled && (
+                <Controller
+                    control={control}
+                    name="autoExtend"
+                    render={({ field }) => (
+                        <label className="flex items-center justify-between gap-4 border-t border-neutral-100 pt-4">
+                            <div>
+                                <div className="text-sm font-medium text-neutral-800">
+                                    {t('timing.autoExtendLabel')}
+                                </div>
+                                <div className="mt-0.5 text-caption text-neutral-500">
+                                    {field.value ?? true
+                                        ? t('timing.autoExtendOnHint', {
+                                              months: liveSessionSettings.autoExtendMonths,
+                                          })
+                                        : t('timing.autoExtendOffHint')}
+                                </div>
+                            </div>
+                            <Switch
+                                checked={field.value ?? true}
+                                onCheckedChange={field.onChange}
+                            />
+                        </label>
+                    )}
+                />
             )}
         </div>
     );

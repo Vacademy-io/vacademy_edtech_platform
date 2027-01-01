@@ -58,7 +58,12 @@
         "weeklyScheduleDescription": "Muestra la opción 'Clase recurrente' en el modo Clase individual.",
         "defaultLinkTitle": "Enlace de clase predeterminado del día",
         "defaultLinkDescription": "Muestra la tarjeta 'Enlace de clase predeterminado' dentro de cada día seleccionado en el horario recurrente, donde los administradores pueden definir un enlace y un nombre de clase de respaldo compartidos por todas las sesiones de ese día.",
-        "disabledBecauseWeeklyOff": "Desactivado porque el horario semanal recurrente está desactivado."
+        "disabledBecauseWeeklyOff": "Desactivado porque el horario semanal recurrente está desactivado.",
+        "autoExtendTitle": "Mantener las clases semanales",
+        "autoExtendDescription": "Añade nuevas fechas automáticamente a las clases semanales en curso, para que no se detengan al llegar a su fecha de fin.",
+        "autoExtendMonthsLabel": "Mantener las clases programadas",
+        "autoExtendMonths": "Con {{months}} meses de antelación",
+        "autoExtendNote": "Se aplica a todas las clases semanales en curso, incluidas las ya creadas. Se omiten los días festivos y no se avisa a nadie de las nuevas fechas. Para que una clase termine, edítala y desactiva esta opción en esa clase."
     },
     "attendanceOnly": {
         "title": "Modo solo asistencia",

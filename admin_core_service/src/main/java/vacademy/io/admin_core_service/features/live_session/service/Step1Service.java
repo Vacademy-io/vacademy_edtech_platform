@@ -266,6 +266,12 @@ public class Step1Service {
                 scheduleNotificationRepository.disableNotificationsByScheduleIds(schedulesToDeleteBeyondEndDate,
                         "DISABLED");
                 scheduleRepository.deleteAllById(schedulesToDeleteBeyondEndDate);
+                // An earlier end date means the class really ends then, so the nightly top-up of
+                // weekly classes must not bring the removed dates back.
+                if (request.getAutoExtend() == null && !Boolean.FALSE.equals(session.getAutoExtend())) {
+                    session.setAutoExtend(false);
+                    sessionRepository.save(session);
+                }
                 // Remove from our working lists to prevent stale data
                 futureSchedules = futureSchedules.stream()
                         .filter(s -> !schedulesToDeleteBeyondEndDate.contains(s.getId()))
@@ -668,6 +674,8 @@ public class Step1Service {
         session.setAllowPlayPause(request.isAllowPlayPause());
         if (request.getShowToLearners() != null)
             session.setShowToLearners(request.getShowToLearners());
+        if (request.getAutoExtend() != null)
+            session.setAutoExtend(request.getAutoExtend());
         if (request.getTutorFeedbackEnabled() != null)
             session.setTutorFeedbackEnabled(request.getTutorFeedbackEnabled());
         // Normalize rather than store verbatim: the read queries splice this column into

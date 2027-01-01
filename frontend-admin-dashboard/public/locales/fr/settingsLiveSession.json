@@ -58,7 +58,12 @@
         "weeklyScheduleDescription": "Afficher l'option « Cours récurrent » sous le mode Cours unique.",
         "defaultLinkTitle": "Lien de cours par défaut pour le jour",
         "defaultLinkDescription": "Afficher la carte « Lien de cours par défaut » dans chaque jour sélectionné du planning récurrent, où les administrateurs peuvent définir un lien de secours et un nom de cours partagés pour toutes les sessions de ce jour.",
-        "disabledBecauseWeeklyOff": "Désactivé car le planning hebdomadaire récurrent est désactivé."
+        "disabledBecauseWeeklyOff": "Désactivé car le planning hebdomadaire récurrent est désactivé.",
+        "autoExtendTitle": "Prolonger les cours hebdomadaires",
+        "autoExtendDescription": "Ajoute automatiquement de nouvelles dates aux cours hebdomadaires en cours, pour qu'ils ne s'arrêtent pas à leur date de fin.",
+        "autoExtendMonthsLabel": "Garder les cours planifiés",
+        "autoExtendMonths": "{{months}} mois à l'avance",
+        "autoExtendNote": "S'applique à tous les cours hebdomadaires en cours, y compris ceux déjà créés. Les jours fériés sont ignorés et personne n'est averti des nouvelles dates. Pour laisser un cours se terminer, modifiez-le et désactivez cette option pour ce cours."
     },
     "attendanceOnly": {
         "title": "Mode présence uniquement",

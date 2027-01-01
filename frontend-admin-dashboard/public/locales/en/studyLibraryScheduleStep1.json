@@ -46,7 +46,10 @@
         "duration": "Duration",
         "hrs": "hrs",
         "mins": "mins",
-        "endDate": "End Date"
+        "endDate": "End Date",
+        "autoExtendLabel": "Keep this class going after the end date",
+        "autoExtendOnHint": "New dates are added automatically, so this class is always scheduled about {{months}} months ahead.",
+        "autoExtendOffHint": "This class ends on the end date."
     },
     "link": {
         "liveClassLink": "Live Class Link",

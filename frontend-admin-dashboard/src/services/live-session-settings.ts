@@ -197,6 +197,9 @@ export const normalizePublicPage = (raw: unknown): PublicPageSettings => {
 export const teachesInPerson = (settings: LiveSessionSettings): boolean =>
     settings.deliveryMode === 'OFFLINE' || settings.deliveryMode === 'HYBRID';
 
+/** How far ahead weekly classes can be kept scheduled. */
+export const AUTO_EXTEND_MONTH_OPTIONS = [3, 6, 9, 12] as const;
+
 export const clashPolicyOf = (settings: LiveSessionSettings, kind: ClashKind): ClashPolicy =>
     settings.clashPolicy?.[kind] ?? (teachesInPerson(settings) ? 'WARN' : 'OFF');
 
@@ -516,6 +519,13 @@ export interface LiveSessionSettings {
      */
     attendanceOnlyMode: boolean;
     /**
+     * Keeps every running weekly class scheduled `autoExtendMonths` ahead, so classes don't stop
+     * because their last date was reached. Done by a backend job (WeeklyClassExtensionService),
+     * for existing classes too; a class can opt out in its form. Off by default.
+     */
+    autoExtendEnabled: boolean;
+    autoExtendMonths: number;
+    /**
      * Master switch for tutor feedback after live classes. When on, classes can ask each
      * instructor for feedback on the learners once they end (a per-class switch, on by default
      * while this is on), and the attendance sheet gets a teacher-remark column. Remarks land in
@@ -635,6 +645,8 @@ export const DEFAULT_LIVE_SESSION_SETTINGS: LiveSessionSettings = {
     disclaimerVideoEnabled: false,
     disclaimerVideoUrl: '',
     attendanceOnlyMode: false,
+    autoExtendEnabled: false,
+    autoExtendMonths: 6,
     tutorFeedbackEnabled: false,
     deliveryMode: 'ONLINE',
     teacherGraceMinutes: 5,

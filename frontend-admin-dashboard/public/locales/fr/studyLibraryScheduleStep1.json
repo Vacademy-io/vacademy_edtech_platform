@@ -43,7 +43,10 @@
         "duration": "Durée",
         "hrs": "h",
         "mins": "min",
-        "endDate": "Date de fin"
+        "endDate": "Date de fin",
+        "autoExtendLabel": "Prolonger ce cours après la date de fin",
+        "autoExtendOnHint": "De nouvelles dates sont ajoutées automatiquement : ce cours reste planifié environ {{months}} mois à l'avance.",
+        "autoExtendOffHint": "Ce cours se termine à la date de fin."
     },
     "link": {
         "liveClassLink": "Lien du cours en direct",

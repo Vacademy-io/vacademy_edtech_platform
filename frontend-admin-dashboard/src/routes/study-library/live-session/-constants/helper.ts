@@ -47,6 +47,8 @@ export interface LiveSessionStep1RequestDTO {
     allow_play_pause?: boolean;
     // Attendance-only institutes: true shows the class to learners.
     show_to_learners?: boolean;
+    // Institutes that keep weekly classes going: false ends this class on its last date.
+    auto_extend?: boolean;
     // True asks each instructor for learner feedback once an occurrence ends.
     tutor_feedback_enabled?: boolean;
     delivery_mode?: string;
@@ -442,6 +444,7 @@ export function transformFormToDTOStep1(
         allowRewind,
         allowPause,
         showToLearners,
+        autoExtend,
         tutorFeedbackEnabled,
         deliveryMode,
         timeZone,
@@ -538,6 +541,7 @@ export function transformFormToDTOStep1(
         allow_rewind: allowRewind,
         allow_play_pause: allowPause,
         show_to_learners: showToLearners,
+        auto_extend: autoExtend,
         tutor_feedback_enabled: tutorFeedbackEnabled,
         session_streaming_service_type: streamingType,
         cover_file_id: coverFileId,

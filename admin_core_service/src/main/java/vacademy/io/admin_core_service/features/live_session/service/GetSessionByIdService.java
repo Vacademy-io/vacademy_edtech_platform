@@ -228,6 +228,7 @@ public class GetSessionByIdService {
         if (first != null && first.getSessionId() != null) {
             liveSessionRepository.findById(first.getSessionId()).ifPresent(liveSession -> {
                 dto.setShowToLearners(liveSession.getShowToLearners());
+                dto.setAutoExtend(liveSession.getAutoExtend());
                 dto.setTutorFeedbackEnabled(liveSession.getTutorFeedbackEnabled());
                 dto.setDeliveryMode(liveSession.getDeliveryMode());
                 dto.setVenueId(liveSession.getVenueId());

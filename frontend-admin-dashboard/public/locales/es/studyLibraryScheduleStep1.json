@@ -43,7 +43,10 @@
         "duration": "Duración",
         "hrs": "h",
         "mins": "min",
-        "endDate": "Fecha de fin"
+        "endDate": "Fecha de fin",
+        "autoExtendLabel": "Continuar esta clase después de la fecha de fin",
+        "autoExtendOnHint": "Las nuevas fechas se añaden automáticamente, así que esta clase queda programada con unos {{months}} meses de antelación.",
+        "autoExtendOffHint": "Esta clase termina en la fecha de fin."
     },
     "link": {
         "liveClassLink": "Enlace de la clase en vivo",

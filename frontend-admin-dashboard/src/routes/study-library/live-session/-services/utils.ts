@@ -122,6 +122,7 @@ export interface Schedule {
     allow_rewind: boolean | null;
     allow_play_pause: boolean | null;
     show_to_learners?: boolean | null;
+    auto_extend?: boolean | null;
     tutor_feedback_enabled?: boolean | null;
     delivery_mode?: string | null;
     venue_id?: string | null;

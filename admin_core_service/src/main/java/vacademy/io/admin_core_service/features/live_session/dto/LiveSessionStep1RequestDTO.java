@@ -45,6 +45,10 @@ public class LiveSessionStep1RequestDTO {
     // leaves the stored value untouched (older clients, edits that omit it).
     private Boolean showToLearners;
 
+    // Institutes that keep weekly classes going: false ends this class on its last date. Null
+    // leaves the stored value untouched, except that a shortened class then counts as ending.
+    private Boolean autoExtend;
+
     // True asks each instructor for learner feedback once an occurrence ends.
     // Null leaves the stored value untouched (older clients, edits that omit it).
     private Boolean tutorFeedbackEnabled;

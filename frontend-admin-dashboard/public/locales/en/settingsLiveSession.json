@@ -58,7 +58,12 @@
         "weeklyScheduleDescription": "Show the 'Recurring Class' radio under Single Class mode.",
         "defaultLinkTitle": "Default class link for the day",
         "defaultLinkDescription": "Show the 'Default Class Link' card inside each selected day in the recurring schedule, where admins can set a fallback link and class name shared across all sessions on that day.",
-        "disabledBecauseWeeklyOff": "Disabled because Recurring weekly schedule is off."
+        "disabledBecauseWeeklyOff": "Disabled because Recurring weekly schedule is off.",
+        "autoExtendTitle": "Keep weekly classes going",
+        "autoExtendDescription": "Adds new dates to running weekly classes by itself, so they don't stop when they reach their end date.",
+        "autoExtendMonthsLabel": "Keep classes scheduled for",
+        "autoExtendMonths": "{{months}} months ahead",
+        "autoExtendNote": "Applies to every weekly class that is still running, including ones already created. Holidays are skipped, and nobody is notified about the new dates. To let a class end, edit it and switch this off for that class."
     },
     "attendanceOnly": {
         "title": "Attendance Only Mode",

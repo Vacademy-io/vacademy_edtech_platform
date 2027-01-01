@@ -185,6 +185,13 @@ public class LiveSession {
     @Column(name = "show_to_learners")
     private Boolean showToLearners;
 
+    /**
+     * Only read while the institute has LIVE_SESSION_SETTING.autoExtendEnabled on: FALSE means this
+     * weekly class really ends on its last date. NULL/TRUE keeps it going. See WeeklyClassExtensionService.
+     */
+    @Column(name = "auto_extend")
+    private Boolean autoExtend;
+
     /** TRUE: ask the instructors for learner feedback after each occurrence ends. */
     @Column(name = "tutor_feedback_enabled")
     private Boolean tutorFeedbackEnabled;

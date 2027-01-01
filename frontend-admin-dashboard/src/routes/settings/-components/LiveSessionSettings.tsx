@@ -33,6 +33,7 @@ import {
     getLiveSessionSettings,
     saveLiveSessionSettings,
     teachesInPerson,
+    AUTO_EXTEND_MONTH_OPTIONS,
 } from '@/services/live-session-settings';
 import { LIVE_SESSION_SETTINGS_QUERY_KEY } from '@/hooks/useLiveSessionSettings';
 import {
@@ -379,6 +380,46 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                                         : undefined
                                 }
                             />
+                            <Separator />
+                            <SettingRow
+                                title={t('recurring.autoExtendTitle')}
+                                description={t('recurring.autoExtendDescription')}
+                                checked={settings.autoExtendEnabled}
+                                onChange={(v) => togglePrimitive('autoExtendEnabled', v)}
+                            />
+                            {settings.autoExtendEnabled && (
+                                <div className="flex flex-col gap-3 pb-2">
+                                    <div className="flex flex-wrap items-center gap-3 text-sm text-neutral-800">
+                                        <span>{t('recurring.autoExtendMonthsLabel')}</span>
+                                        <Select
+                                            value={String(settings.autoExtendMonths)}
+                                            onValueChange={(v) =>
+                                                setSettings((prev) => ({
+                                                    ...prev,
+                                                    autoExtendMonths: Number(v),
+                                                }))
+                                            }
+                                        >
+                                            <SelectTrigger
+                                                className="w-40"
+                                                aria-label={t('recurring.autoExtendMonthsLabel')}
+                                            >
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {AUTO_EXTEND_MONTH_OPTIONS.map((months) => (
+                                                    <SelectItem key={months} value={String(months)}>
+                                                        {t('recurring.autoExtendMonths', { months })}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="rounded-md border border-warning-200 bg-warning-50 px-3 py-2 text-caption text-warning-700">
+                                        {t('recurring.autoExtendNote')}
+                                    </div>
+                                </div>
+                            )}
                         </SectionCard>
 
                     {/* Description visibility */}
