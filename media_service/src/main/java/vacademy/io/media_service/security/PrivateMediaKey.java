@@ -26,6 +26,8 @@ public final class PrivateMediaKey {
     /** Top-level folders whose second segment is the institute id. */
     private static final java.util.Set<String> INSTITUTE_IN_SECOND_SEGMENT = java.util.Set.of("SUPPORT_ATTACHMENT");
 
+    private static final String LESSON_FOLDER = vacademy.io.media_service.service.LessonFileService.PREFIX;
+
     private PrivateMediaKey() {
     }
 
@@ -62,7 +64,9 @@ public final class PrivateMediaKey {
         if (key == null) {
             return null;
         }
-        String[] parts = key.split("/", 3);
+        // A protected lesson file keeps its old key behind the folder name.
+        String own = key.startsWith(LESSON_FOLDER) ? key.substring(LESSON_FOLDER.length()) : key;
+        String[] parts = own.split("/", 3);
         if (parts.length >= 2 && UUID.matcher(parts[0]).matches()) {
             return parts[0].toLowerCase(Locale.ROOT);
         }

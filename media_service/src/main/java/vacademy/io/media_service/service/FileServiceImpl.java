@@ -697,11 +697,17 @@ public class FileServiceImpl implements FileService {
     private String signStoredCdnLink(String url, Date expiresAt) {
         String key = cdnUrlService.keyOfCdnUrl(url);
         if (!StringUtils.hasText(key)
-                || signedLinkPrefixes.stream().noneMatch(p -> StringUtils.hasText(p) && key.startsWith(p.trim()))) {
+                || !isSignedLinkKey(key)) {
             return url;
         }
         String signed = trySignedPrivateCdnUrl(key, expiresAt);
         return signed != null ? signed : url;
+    }
+
+    /** Lesson files always get an expiring link; the other folders are configured. */
+    private boolean isSignedLinkKey(String key) {
+        return key.startsWith(LessonFileService.PREFIX)
+                || signedLinkPrefixes.stream().anyMatch(p -> StringUtils.hasText(p) && key.startsWith(p.trim()));
     }
 
     private boolean isSignedOnly(FileMetadata file) {
@@ -721,7 +727,7 @@ public class FileServiceImpl implements FileService {
             return "https://" + bucketName + ".s3.amazonaws.com/" + cdnUrlService.encodeS3Key(key.trim());
         }
         if (callerTrusted && StringUtils.hasText(key)
-                && signedLinkPrefixes.stream().anyMatch(p -> StringUtils.hasText(p) && key.trim().startsWith(p.trim()))) {
+                && isSignedLinkKey(key.trim())) {
             String signed = trySignedPrivateCdnUrl(key.trim(),
                     new Date(System.currentTimeMillis() + signedLinkHours * 3_600_000L));
             if (signed != null) {

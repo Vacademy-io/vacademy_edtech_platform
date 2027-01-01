@@ -41,7 +41,8 @@ RUN addgroup -S -g 10001 app \
 COPY --from=build /build/target/media_service.jar media_service.jar
 
 # libwebp-tools: cwebp and dwebp, used for the commerce image renditions (rendition/CwebpProcessCodec)
-RUN apk add --no-cache msttcorefonts-installer fontconfig libwebp-tools
+# ffmpeg: cuts lesson videos into locked pieces (lesson_video/VideoPackager)
+RUN apk add --no-cache msttcorefonts-installer fontconfig libwebp-tools ffmpeg
 
 RUN update-ms-fonts
 

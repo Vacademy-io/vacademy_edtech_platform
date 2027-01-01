@@ -106,6 +106,12 @@ public class MediaFileReadGuard {
         return file -> userIdOf(request) == null || allow(route, file, request, () -> false);
     }
 
+    /** The institutes the signed-in caller holds a role in. */
+    public Set<String> institutesOf(HttpServletRequest request) {
+        PrivateMediaAccessPolicy.Caller caller = callerOf(request);
+        return caller == null ? Set.of() : caller.rolesByInstitute().keySet();
+    }
+
     /** Null when the caller may read the file, else the reason. */
     String refusal(FileMetadata file, PrivateMediaAccessPolicy.Caller caller) {
         if (listed(publicSources, file)) {

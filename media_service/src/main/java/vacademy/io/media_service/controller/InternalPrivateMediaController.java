@@ -8,7 +8,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vacademy.io.media_service.dto.FormUploadGrantRequest;
 import vacademy.io.media_service.service.FormUploadGrantService;
+import vacademy.io.media_service.service.LessonFileService;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -22,6 +24,7 @@ import java.util.Map;
 public class InternalPrivateMediaController {
 
     private final FormUploadGrantService formUploadGrantService;
+    private final LessonFileService lessonFileService;
 
     @PostMapping("/form-upload-grants")
     public ResponseEntity<Map<String, Integer>> grantFormUploads(
@@ -29,5 +32,17 @@ public class InternalPrivateMediaController {
         int granted = request == null ? 0
                 : formUploadGrantService.grant(request.getInstituteId(), request.getFormId(), request.getUrls());
         return ResponseEntity.ok(Map.of("granted", granted));
+    }
+
+    /** Lesson files move behind signed, expiring links. Body: file ids; answer: what happened to each. */
+    @PostMapping("/lesson-files/protect")
+    public ResponseEntity<Map<String, String>> protectLessonFiles(@RequestBody(required = false) List<String> fileIds) {
+        return ResponseEntity.ok(lessonFileService.protect(fileIds));
+    }
+
+    /** Undo of {@link #protectLessonFiles}. */
+    @PostMapping("/lesson-files/restore")
+    public ResponseEntity<Map<String, String>> restoreLessonFiles(@RequestBody(required = false) List<String> fileIds) {
+        return ResponseEntity.ok(lessonFileService.restore(fileIds));
     }
 }
