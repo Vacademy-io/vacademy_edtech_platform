@@ -1,5 +1,8 @@
 package vacademy.io.admin_core_service.features.telephony.core;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+import jakarta.persistence.PersistenceContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,6 +47,9 @@ public class CallLogService {
     @Autowired
     private CallTimelineWriter callTimelineWriter;
 
+    @PersistenceContext
+    private EntityManager entityManager;
+
     @Transactional
     public TelephonyCallLog applyEvent(TelephonyCallLog row, NormalizedCallEvent ev) {
         return applyEvent(row, ev, true);
@@ -60,6 +66,7 @@ public class CallLogService {
     @Transactional
     public TelephonyCallLog applyEvent(TelephonyCallLog row, NormalizedCallEvent ev,
                                        boolean voiceBillable) {
+        row = latestLocked(row);
         if (ev.getProviderCallId() != null && row.getProviderCallId() == null) {
             row.setProviderCallId(ev.getProviderCallId());
         }
@@ -125,6 +132,34 @@ public class CallLogService {
             writeTimelineAfterCommit(saved);
         }
         return saved;
+    }
+
+    /**
+     * The row as the database holds it now, locked (SELECT … FOR UPDATE) until this
+     * transaction ends, so the rules above decide on current values.
+     *
+     * <p>Several messages about one call arrive within milliseconds of each other: the
+     * provider's recording callback and the AI bot's report, for one. Each request used to
+     * apply its event to the copy it had read at its start (a repository read, so often from
+     * the read replica). When the other message committed in between, the later one decided
+     * on stale values and saved them back: the bot's duration and the billed stamp were
+     * wiped, and a NO_ANSWER the report had set became COMPLETED. With the lock the second
+     * message waits for the first to commit, then applies on top of it.
+     *
+     * <p>The caller's own pending changes to the row are flushed first, so they are kept. A
+     * copy from outside this persistence context is swapped for this context's instance,
+     * which is refreshed as well: find() alone would hand back a cached instance unrefreshed.
+     * A row that is not in the database yet is returned unchanged.
+     */
+    private TelephonyCallLog latestLocked(TelephonyCallLog row) {
+        if (entityManager == null || row == null || row.getId() == null || row.isNew()) return row;
+        TelephonyCallLog managed = entityManager.contains(row)
+                ? row
+                : entityManager.find(TelephonyCallLog.class, row.getId());
+        if (managed == null) return row;
+        entityManager.flush();
+        entityManager.refresh(managed, LockModeType.PESSIMISTIC_WRITE);
+        return managed;
     }
 
     /**
