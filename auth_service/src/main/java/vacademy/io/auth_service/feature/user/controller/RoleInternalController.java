@@ -71,6 +71,7 @@ public class RoleInternalController {
             m.put("role_id", r.getRoleId());
             m.put("role_name", r.getRoleName());
             m.put("status", r.getStatus());
+            m.put("created_at", r.getCreatedAt() == null ? null : r.getCreatedAt().toString());
             out.add(m);
         }
         return ResponseEntity.ok(out);

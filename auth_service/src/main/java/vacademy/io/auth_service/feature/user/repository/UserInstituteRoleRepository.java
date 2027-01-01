@@ -35,11 +35,15 @@ public interface UserInstituteRoleRepository extends Repository<UserRole, String
 
     interface InstituteRoleIdRow extends InstituteRoleRow {
         String getRoleId();
+
+        /** When the role row was created, UTC like every timestamp the database fills in. */
+        LocalDateTime getCreatedAt();
     }
 
     /** Same rows as {@link #findInstituteRolesByUserId}, each with the id of its role. */
     @Query("""
-                SELECT ur.instituteId AS instituteId, r.id AS roleId, r.name AS roleName, ur.status AS status
+                SELECT ur.instituteId AS instituteId, r.id AS roleId, r.name AS roleName, ur.status AS status,
+                       ur.createdAt AS createdAt
                 FROM UserRole ur
                 JOIN ur.role r
                 WHERE ur.user.id = :userId
