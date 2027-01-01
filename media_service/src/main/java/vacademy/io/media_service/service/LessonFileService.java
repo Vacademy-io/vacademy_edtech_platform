@@ -6,6 +6,8 @@ import com.amazonaws.services.s3.model.ObjectMetadata;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import vacademy.io.media_service.entity.FileMetadata;
@@ -85,6 +87,37 @@ public class LessonFileService {
     /** Points each file back at its original object. */
     public Map<String, String> restore(Collection<String> fileIds) {
         return each(fileIds, this::restoreOne);
+    }
+
+    /**
+     * On a server with no CDN, files moved here cannot be opened, so they go back to their original
+     * objects when the service starts. Never runs where a CDN is configured.
+     */
+    @EventListener(ApplicationReadyEvent.class)
+    public void restoreWhereLinksCannotBeSigned() {
+        if (cdnUrlService.isCdnEnabled() || signer.canSign(PREFIX + "x")) {
+            return;
+        }
+        try {
+            int restored = 0;
+            List<FileMetadata> moved = files.findTop200ByKeyStartingWith(PREFIX);
+            while (!moved.isEmpty()) {
+                int before = restored;
+                for (FileMetadata file : moved) {
+                    if ("restored".equals(restoreOne(file))) {
+                        restored++;
+                    }
+                }
+                if (restored == before) {
+                    log.warn("LESSON_FILE some moved files have no original to go back to");
+                    break;
+                }
+                moved = files.findTop200ByKeyStartingWith(PREFIX);
+            }
+            log.info("LESSON_FILE no CDN here: {} files put back", restored);
+        } catch (Exception e) {
+            log.error("LESSON_FILE could not put files back", e);
+        }
     }
 
     private interface Step {

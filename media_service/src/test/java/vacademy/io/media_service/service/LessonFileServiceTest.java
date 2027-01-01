@@ -76,6 +76,19 @@ class LessonFileServiceTest {
     }
 
     @Test
+    void putsFilesBackOnlyWhereThereIsNoCdn() {
+        FileMetadata f = file(MOVED, "application/pdf");
+        when(files.findTop200ByKeyStartingWith(LessonFileService.PREFIX)).thenReturn(List.of(f), List.of());
+        when(cdn.isCdnEnabled()).thenReturn(true);
+        service.restoreWhereLinksCannotBeSigned();
+        assertEquals(MOVED, f.getKey());
+        when(cdn.isCdnEnabled()).thenReturn(false);
+        when(signer.canSign(anyString())).thenReturn(false);
+        service.restoreWhereLinksCannotBeSigned();
+        assertEquals(KEY, f.getKey());
+    }
+
+    @Test
     void restorePutsTheOldKeyBack() {
         FileMetadata f = file(MOVED, "application/pdf");
         assertEquals("restored", service.restore(List.of("f1")).get("f1"));
