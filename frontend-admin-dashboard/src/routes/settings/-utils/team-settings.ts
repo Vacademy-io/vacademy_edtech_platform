@@ -105,6 +105,7 @@ export const TEAM_SETTINGS: readonly { group: SidebarCategory; tabs: readonly Se
             SettingsTabs.WhiteLabel,
             SettingsTabs.AppStatus,
             SettingsTabs.Notification,
+            SettingsTabs.PushNotifications,
             SettingsTabs.CustomFields,
             SettingsTabs.Language,
             SettingsTabs.Security,

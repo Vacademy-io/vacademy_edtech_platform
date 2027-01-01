@@ -98,6 +98,8 @@ public class WebSecurityConfig {
             "/notification-service/v1/communications/**",
             "/notification-service/v1/email-tracking/**",
             "/notification-service/v1/hub/**",
+            // Push settings of an institute. The controller further requires its admin.
+            "/notification-service/v1/push-settings/**",
             // Manual test push. The controller further requires a platform super admin.
             // register and deactivate stay under the push-notifications permitAll.
             "/notification-service/push-notifications/send-test"

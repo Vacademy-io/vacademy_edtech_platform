@@ -141,6 +141,8 @@ export const SETTINGS_TAB_FEATURES: Readonly<Record<SettingsTabs, readonly strin
     [SettingsTabs.Automations]: AUTOMATION, // workflow recipes
     // EMAIL_SETTING sender addresses — the system-wide utility mail too.
     [SettingsTabs.Notification]: null,
+    // Which pushes go out, and when (push_institute_settings in notification_service).
+    [SettingsTabs.PushNotifications]: null,
     [SettingsTabs.Mentorship]: ['lms.mentorship'],
     // ── Integrations ── always shown
     [SettingsTabs.Integrations]: null,

@@ -8,6 +8,17 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import vacademy.io.notification_service.features.firebase_notifications.repository.FcmTokenRepository;
 import vacademy.io.notification_service.features.firebase_notifications.entity.FcmToken;
+import vacademy.io.notification_service.features.firebase_notifications.rules.HeldPush;
+import vacademy.io.notification_service.features.firebase_notifications.rules.HeldPushRepository;
+import vacademy.io.notification_service.features.firebase_notifications.rules.PushOutcome;
+import vacademy.io.notification_service.features.firebase_notifications.rules.PushRules;
+import vacademy.io.notification_service.features.firebase_notifications.rules.PushUseCase;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.time.Instant;
+import java.util.EnumMap;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -27,6 +38,15 @@ public class PushNotificationService {
     @Autowired
     private FcmTokenRepository fcmTokenRepository;
 
+    @Autowired
+    private PushRules pushRules;
+
+    @Autowired
+    private HeldPushRepository heldPushRepository;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
     /** Tokens that belong to a Firebase project other than their institute's (learned on a fallback send). */
     private final Map<String, FirebaseMessaging> tokenProject = new ConcurrentHashMap<>();
     private static final int TOKEN_PROJECT_CACHE_MAX = 50_000;
@@ -35,13 +55,31 @@ public class PushNotificationService {
     private static final long FALLBACK_MISS_TTL_MS = 60 * 60 * 1000L;
 
     /**
-     * Send push notification to a specific user
+     * Send push notification to a specific user, if the institute's push settings allow it. May wait for
+     * quiet hours to end.
+     *
+     * @return what happened; anything other than SENT or HELD means the person gets nothing
      */
-    public void sendNotificationToUser(String instituteId, String userId, String title, String body, Map<String, String> data) {
+    public PushOutcome sendNotificationToUser(String instituteId, String userId, String title, String body, Map<String, String> data) {
+        PushUseCase useCase = PushUseCase.of(data);
+        PushRules.Decision decision = pushRules.decide(instituteId, useCase, Instant.now());
+        if (decision.off()) {
+            return PushOutcome.TURNED_OFF;
+        }
+        return deliver(instituteId, userId, title, body, data, useCase, decision.holdUntil());
+    }
+
+    /** Send right away, whatever the institute's push settings say. */
+    public PushOutcome sendNow(String instituteId, String userId, String title, String body, Map<String, String> data) {
+        return deliver(instituteId, userId, title, body, data, null, null);
+    }
+
+    private PushOutcome deliver(String instituteId, String userId, String title, String body, Map<String, String> data,
+                                PushUseCase useCase, Instant holdUntil) {
         var messagingOpt = multiTenantFirebaseManager.getMessagingForInstitute(instituteId);
         if (messagingOpt.isEmpty()) {
             logger.warn("Firebase is not initialized for institute {}. Cannot send push notification to user: {}", instituteId, userId);
-            return;
+            return PushOutcome.NO_KEY;
         }
 
         List<FcmToken> userTokens;
@@ -58,11 +96,16 @@ public class PushNotificationService {
         
         if (userTokens.isEmpty()) {
             logger.warn("No active FCM tokens found for user: {}", userId);
-            return;
+            return PushOutcome.NO_DEVICE;
+        }
+        if (holdUntil != null) {
+            hold(instituteId, userId, title, body, data, useCase, holdUntil);
+            return PushOutcome.HELD;
         }
 
         // A device gets a new device_id after each logout, so one token can sit on several rows: send once.
         Set<String> sent = new HashSet<>();
+        boolean anyAccepted = false;
         for (FcmToken fcmToken : userTokens) {
             if (!sent.add(fcmToken.getToken())) {
                 continue;
@@ -71,8 +114,28 @@ public class PushNotificationService {
             // above can return a token of another institute's app; retrying it on that app's project would
             // show this institute's message inside another institute's branded app.
             boolean sameInstitute = instituteId != null && instituteId.equals(fcmToken.getInstituteId());
-            sendToToken(messagingOpt.get(), fcmToken.getToken(), title, body, data, sameInstitute);
+            anyAccepted |= sendToToken(messagingOpt.get(), fcmToken.getToken(), title, body, data, sameInstitute);
         }
+        return anyAccepted ? PushOutcome.SENT : PushOutcome.FAILED;
+    }
+
+    private void hold(String instituteId, String userId, String title, String body, Map<String, String> data,
+                      PushUseCase useCase, Instant until) {
+        HeldPush h = new HeldPush();
+        h.setInstituteId(instituteId);
+        h.setUserId(userId);
+        h.setUseCase(useCase == null ? "OTHER" : useCase.name());
+        h.setTitle(title);
+        h.setBody(body);
+        try {
+            h.setData(data == null ? null : objectMapper.writeValueAsString(data));
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
+        // Join one that already waits, or a steady stream would each start its own wait.
+        h.setSendAfter(heldPushRepository.findFirstByInstituteIdAndUserIdAndUseCaseAndSendAfterAfterOrderBySendAfterAsc(
+                instituteId, userId, h.getUseCase(), Instant.now()).map(HeldPush::getSendAfter).orElse(until));
+        heldPushRepository.save(h);
     }
 
     /**
@@ -85,8 +148,9 @@ public class PushNotificationService {
     /**
      * @param allowOtherProjects whether a token rejected as another project's may be retried on (and remembered
      *                           for) the other configured Firebase projects.
+     * @return whether Firebase took the message for this device
      */
-    private void sendToToken(FirebaseMessaging firebaseMessaging, String fcmToken, String title, String body,
+    private boolean sendToToken(FirebaseMessaging firebaseMessaging, String fcmToken, String title, String body,
                              Map<String, String> data, boolean allowOtherProjects) {
         // A token remembered as belonging to another project goes straight there.
         FirebaseMessaging target = allowOtherProjects ? tokenProject.getOrDefault(fcmToken, firebaseMessaging) : firebaseMessaging;
@@ -114,10 +178,11 @@ public class PushNotificationService {
             String response = target.send(message);
 
             logger.debug("Successfully sent message to token {}: {}", maskToken(fcmToken), response);
+            return true;
 
         } catch (FirebaseMessagingException e) {
             if (allowOtherProjects && isOtherProjectsToken(e) && sendViaOtherProject(target, fcmToken, message)) {
-                return;
+                return true;
             }
             if (target != firebaseMessaging) {
                 tokenProject.remove(fcmToken); // remembered project no longer takes it — re-learn next time
@@ -137,6 +202,7 @@ public class PushNotificationService {
             // Never let one bad token (or a null/short token) abort the rest of a bulk send.
             logger.error("Unexpected error sending notification to token {}: {}", maskToken(fcmToken), e.getMessage());
         }
+        return false;
     }
 
     /**
@@ -200,21 +266,26 @@ public class PushNotificationService {
     }
 
     /**
-     * Send notification to multiple users
+     * Send notification to multiple users.
+     *
+     * @return how many people ended in each outcome
      */
-    public void sendNotificationToUsers(String instituteId, List<String> userIds, String title, String body, Map<String, String> data) {
+    public Map<PushOutcome, Integer> sendNotificationToUsers(String instituteId, List<String> userIds, String title, String body, Map<String, String> data) {
+        Map<PushOutcome, Integer> outcomes = new EnumMap<>(PushOutcome.class);
         if (userIds == null || userIds.isEmpty()) {
-            return;
+            return outcomes;
         }
         // Check once: an institute without Firebase would otherwise log one WARN per recipient (chat and
         // community fan-outs reach hundreds of users).
         if (multiTenantFirebaseManager.getMessagingForInstitute(instituteId).isEmpty()) {
             logger.warn("Firebase is not initialized for institute {}. Skipping push to {} user(s).", instituteId, userIds.size());
-            return;
+            outcomes.put(PushOutcome.NO_KEY, userIds.size());
+            return outcomes;
         }
         for (String userId : userIds) {
-            sendNotificationToUser(instituteId, userId, title, body, data);
+            outcomes.merge(sendNotificationToUser(instituteId, userId, title, body, data), 1, Integer::sum);
         }
+        return outcomes;
     }
 
     /**

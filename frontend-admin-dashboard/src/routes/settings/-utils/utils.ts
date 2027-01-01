@@ -32,6 +32,7 @@ import SyllabusTrackingSettings from '../-components/SyllabusTrackingSettings';
 import TeacherScopeSettings from '../-components/TeacherScopeSettings';
 import PaymentReminderSettings from '../-components/PaymentReminderSettings';
 import AbsenceFollowupSettings from '../-components/AbsenceFollowupSettings';
+import PushNotificationSettings from '../-components/PushNotificationSettings';
 import OnboardingSettings from '../-components/OnboardingSettings';
 import GtmSettings from '../-components/GtmSettings';
 import UtmSettings from '../-components/UtmSettings';
@@ -572,6 +573,14 @@ export const getAvailableSettingsTabs = (): SettingsTabEntry[] => {
             component: NotificationSettings,
             domain: 'Communications',
             group: 'Messaging & Automation',
+        },
+        {
+            tab: SettingsTabs.PushNotifications,
+            value: 'Push Notifications',
+            component: PushNotificationSettings,
+            domain: 'Communications',
+            group: 'Messaging & Automation',
+            keywords: ['push', 'mobile', 'phone', 'alert', 'quiet hours', 'do not disturb'],
         },
         {
             tab: SettingsTabs.Mentorship,

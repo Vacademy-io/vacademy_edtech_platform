@@ -83,6 +83,8 @@ import { getDefaultAdminDisplaySettings } from '@/constants/display-settings/adm
 import { getDefaultTeacherDisplaySettings } from '@/constants/display-settings/teacher-defaults';
 import { MyButton } from '@/components/design-system/button';
 import { ClearAllAlertsButton } from '@/components/common/notifications/ClearAllAlertsButton';
+import { releasePushDevice } from '@/hooks/usePushNotifications';
+import { PushDeviceRow } from '@/components/common/notifications/PushDeviceRow';
 import { DismissAlertButton } from '@/components/common/notifications/DismissAlertButton';
 import AccountDetailsEdit from '@/routes/dashboard/-components/AccountDetailsEdit';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -296,6 +298,7 @@ export function Navbar({ showMobileBackButton }: { showMobileBackButton?: boolea
         resetSelectedSessionStore();
         resetChapterSidebarStore();
 
+        await releasePushDevice();
         endLoginOnServer();
         removeCookiesAndLogout(); // Ensure logout completes
         navigate({
@@ -810,6 +813,7 @@ export function Navbar({ showMobileBackButton }: { showMobileBackButton?: boolea
                                     </div>
                                 )}
                             </div>
+                            <PushDeviceRow onlyWhenUseful className="border-t px-4 py-3" />
                             <Separator />
                             <div className="flex justify-center p-2">
                                 <button

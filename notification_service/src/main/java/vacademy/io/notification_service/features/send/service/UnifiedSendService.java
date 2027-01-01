@@ -22,6 +22,7 @@ import vacademy.io.notification_service.features.chatbot_flow.repository.Notific
 import vacademy.io.notification_service.features.chatbot_flow.service.WhatsAppOptOutStore;
 import vacademy.io.notification_service.features.announcements.client.AdminCoreServiceClient;
 import vacademy.io.notification_service.features.announcements.service.UserAnnouncementPreferenceService;
+import vacademy.io.notification_service.features.firebase_notifications.rules.PushOutcome;
 import vacademy.io.notification_service.features.firebase_notifications.service.PushNotificationService;
 import vacademy.io.notification_service.features.send.dto.SendBatchSummaryDTO;
 import vacademy.io.notification_service.features.send.dto.UnifiedSendRequest;
@@ -989,12 +990,8 @@ public class UnifiedSendService implements SendChannelRouter {
         Map<String, String> data = opts.getPushData() != null ? opts.getPushData() : Map.of();
 
         try {
-            pushNotificationService.sendNotificationToUsers(
-                    request.getInstituteId(), userIds, title, body, data);
-
-            return UnifiedSendResponse.builder()
-                    .total(userIds.size()).accepted(userIds.size()).failed(0)
-                    .status("COMPLETED").build();
+            return pushResponse(userIds.size(), pushNotificationService.sendNotificationToUsers(
+                    request.getInstituteId(), userIds, title, body, data));
         } catch (Exception e) {
             log.error("Push notification failed for institute {}: {}",
                     request.getInstituteId(), e.getMessage(), e);
@@ -1002,6 +999,24 @@ public class UnifiedSendService implements SendChannelRouter {
                     .total(userIds.size()).accepted(0).failed(userIds.size())
                     .status("FAILED").build();
         }
+    }
+
+    /** "accepted" counts people whose push went out or is waiting for quiet hours to end. */
+    private static UnifiedSendResponse pushResponse(int total, Map<PushOutcome, Integer> outcomes) {
+        int accepted = 0;
+        List<UnifiedSendResponse.RecipientResult> results = new ArrayList<>();
+        for (Map.Entry<PushOutcome, Integer> e : outcomes.entrySet()) {
+            if (e.getKey().accepted()) {
+                accepted += e.getValue();
+            }
+            for (int i = 0; i < e.getValue(); i++) {
+                results.add(UnifiedSendResponse.RecipientResult.builder()
+                        .success(e.getKey().accepted()).status(e.getKey().name()).error(e.getKey().reason).build());
+            }
+        }
+        return UnifiedSendResponse.builder()
+                .total(total).accepted(accepted).failed(total - accepted)
+                .status("COMPLETED").results(results).build();
     }
 
     // ==================== System Alert (wired) ====================
@@ -1031,12 +1046,8 @@ public class UnifiedSendService implements SendChannelRouter {
                     opts.getPushData() != null ? opts.getPushData() : Map.of());
             alertData.put("type", "SYSTEM_ALERT");
 
-            pushNotificationService.sendNotificationToUsers(
-                    request.getInstituteId(), userIds, title, body, alertData);
-
-            return UnifiedSendResponse.builder()
-                    .total(userIds.size()).accepted(userIds.size()).failed(0)
-                    .status("COMPLETED").build();
+            return pushResponse(userIds.size(), pushNotificationService.sendNotificationToUsers(
+                    request.getInstituteId(), userIds, title, body, alertData));
         } catch (Exception e) {
             log.error("System alert failed for institute {}: {}",
                     request.getInstituteId(), e.getMessage(), e);

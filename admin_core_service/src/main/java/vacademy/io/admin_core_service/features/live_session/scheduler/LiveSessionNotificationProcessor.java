@@ -238,7 +238,8 @@ public class LiveSessionNotificationProcessor {
                         }
                         notificationService.sendPushViaUnified(
                                 session.getInstituteId(), userIds, pushTitle, pushBody,
-                                Map.of("sessionId", session.getId(), "type", "LIVE_CLASS"));
+                                Map.of("sessionId", session.getId(), "type", "LIVE_CLASS",
+                                        "push_use_case", classUseCase(sn)));
                     }
 
                     // System notifications (SSE)
@@ -253,7 +254,7 @@ public class LiveSessionNotificationProcessor {
                             alertBody = inPersonBody(sn, sessionTitle, place);
                         }
                         notificationService.sendSystemAlertViaUnified(
-                                session.getInstituteId(), userIds, alertTitle, alertBody);
+                                session.getInstituteId(), userIds, alertTitle, alertBody, classUseCase(sn));
                     }
                 }
 
@@ -485,6 +486,11 @@ public class LiveSessionNotificationProcessor {
                     + sessionId + ": " + e.getMessage());
             return Collections.emptyList();
         }
+    }
+
+    /** The switch in Settings → Push notifications this class message obeys. */
+    private static String classUseCase(ScheduleNotification sn) {
+        return NotificationTypeEnum.ON_LIVE.name().equals(sn.getType()) ? "CLASS_LIVE" : "CLASS_STARTS_SOON";
     }
 
     private static String inPersonTitle(ScheduleNotification sn) {
@@ -1218,7 +1224,7 @@ public class LiveSessionNotificationProcessor {
             }
             if (channels.contains("SYSTEM_NOTIFICATION")) {
                 notificationService.sendSystemAlertViaUnified(
-                        session.getInstituteId(), List.of(userId), title, body);
+                        session.getInstituteId(), List.of(userId), title, body, "ATTENDANCE_MARKED");
             }
             if (channels.contains("EMAIL")) {
                 // Build a simple email notification for the student

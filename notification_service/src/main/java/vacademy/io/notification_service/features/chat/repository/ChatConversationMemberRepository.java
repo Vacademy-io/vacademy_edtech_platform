@@ -8,6 +8,7 @@ import vacademy.io.notification_service.features.chat.entity.ChatConversationMem
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Repository
 public interface ChatConversationMemberRepository extends JpaRepository<ChatConversationMember, String> {
@@ -31,6 +32,9 @@ public interface ChatConversationMemberRepository extends JpaRepository<ChatConv
 
     @Query("SELECT m.userId FROM ChatConversationMember m WHERE m.conversationId = :cid AND m.isActive = true")
     List<String> findActiveMemberIds(@Param("cid") String conversationId);
+
+    @Query("SELECT m.userId FROM ChatConversationMember m WHERE m.conversationId = :cid AND m.userRole IN ('ADMIN', 'TEACHER')")
+    Set<String> findStaffMemberIds(@Param("cid") String conversationId);
 
     /**
      * Active, unmuted members who have not read message {@code seq} and whose read cursor is at or after

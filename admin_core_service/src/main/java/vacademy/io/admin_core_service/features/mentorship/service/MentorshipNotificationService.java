@@ -601,7 +601,8 @@ public class MentorshipNotificationService {
 
     private void push(String instituteId, String userId, String title, String body) {
         try {
-            notificationService.sendPushViaUnified(instituteId, List.of(userId), title, body, null);
+            notificationService.sendPushViaUnified(instituteId, List.of(userId), title, body,
+                    java.util.Map.of("push_use_case", "MENTOR_SESSION"));
         } catch (Exception e) {
             log.warn("mentorship push failed: {}", e.getMessage());
         }

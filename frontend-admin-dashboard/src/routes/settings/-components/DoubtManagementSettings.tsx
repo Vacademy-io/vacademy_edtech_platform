@@ -13,7 +13,7 @@ import { ColorPicker } from '@/components/ui/color-picker';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { BASE_URL, GET_INSITITUTE_SETTINGS } from '@/constants/urls';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
-import { usePushNotifications } from '@/hooks/usePushNotifications';
+import { PushDeviceRow } from '@/components/common/notifications/PushDeviceRow';
 import {
     useInstituteAssignees,
     type AssigneeOption,
@@ -409,28 +409,6 @@ export default function DoubtManagementSettings() {
     const { assignees, isLoading: assigneesLoading } = useInstituteAssignees(instituteId);
     const [settings, setSettings] = useState<DoubtManagementSettingsData>(DEFAULT_SETTINGS);
     const [hasChanges, setHasChanges] = useState(false);
-    const { ensurePermission } = usePushNotifications();
-    const [browserPushStatus, setBrowserPushStatus] = useState<
-        NotificationPermission | 'unsupported'
-    >(typeof Notification === 'undefined' ? 'unsupported' : Notification.permission);
-
-    const handleEnablePush = async () => {
-        if (browserPushStatus === 'unsupported') {
-            toast.error(t('toast.pushUnsupported'));
-            return;
-        }
-        await ensurePermission();
-        // Permission state may have changed; re-read to reflect in UI.
-        if (typeof Notification !== 'undefined') {
-            setBrowserPushStatus(Notification.permission);
-            if (Notification.permission === 'granted') {
-                toast.success(t('toast.pushEnabled'));
-            } else if (Notification.permission === 'denied') {
-                toast.error(t('toast.pushBlocked'));
-            }
-        }
-    };
-
     const { data, isLoading } = useQuery({
         queryKey: ['doubt-management-settings'],
         queryFn: fetchSettings,
@@ -809,38 +787,7 @@ export default function DoubtManagementSettings() {
             </SectionCard>
 
             <SectionCard title={t('browserPush.title')} description={t('browserPush.description')}>
-                <div className="flex items-center justify-between gap-4">
-                    <div className="text-sm">
-                        <div className="font-medium text-neutral-800">
-                            {browserPushStatus === 'granted'
-                                ? t('browserPush.status.granted')
-                                : browserPushStatus === 'denied'
-                                  ? t('browserPush.status.denied')
-                                  : browserPushStatus === 'unsupported'
-                                    ? t('browserPush.status.unsupported')
-                                    : t('browserPush.status.default')}
-                        </div>
-                        <p className="mt-0.5 text-xs text-neutral-600">
-                            {browserPushStatus === 'granted' && t('browserPush.hint.granted')}
-                            {browserPushStatus === 'denied' && t('browserPush.hint.denied')}
-                            {browserPushStatus === 'default' && t('browserPush.hint.default')}
-                            {browserPushStatus === 'unsupported' &&
-                                t('browserPush.hint.unsupported')}
-                        </p>
-                    </div>
-                    <MyButton
-                        buttonType="secondary"
-                        scale="medium"
-                        onClick={handleEnablePush}
-                        disable={
-                            browserPushStatus === 'granted' || browserPushStatus === 'unsupported'
-                        }
-                    >
-                        {browserPushStatus === 'granted'
-                            ? t('browserPush.alreadyEnabled')
-                            : t('browserPush.enableButton')}
-                    </MyButton>
-                </div>
+                <PushDeviceRow />
             </SectionCard>
 
             <NotificationEventCard

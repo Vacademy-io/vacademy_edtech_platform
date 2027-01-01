@@ -329,10 +329,11 @@ public class NotificationService {
     }
 
     /**
-     * Bridge: system alert → unified send.
+     * Bridge: system alert → unified send. It also reaches phones as a push, so {@code pushUseCase}
+     * names the switch in Settings → Push notifications it obeys.
      */
     public UnifiedSendResponse sendSystemAlertViaUnified(
-            String instituteId, List<String> userIds, String title, String body) {
+            String instituteId, List<String> userIds, String title, String body, String pushUseCase) {
 
         List<UnifiedSendRequest.Recipient> recipients = userIds.stream()
                 .map(id -> UnifiedSendRequest.Recipient.builder().userId(id).build())
@@ -345,6 +346,7 @@ public class NotificationService {
                 .options(UnifiedSendRequest.SendOptions.builder()
                         .pushTitle(title)
                         .pushBody(body)
+                        .pushData(Map.of("push_use_case", pushUseCase))
                         .source("system-alert-bridge")
                         .build())
                 .build());

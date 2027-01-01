@@ -37,6 +37,7 @@ import vacademy.io.notification_service.features.send.dto.UnifiedSendResponse;
 import vacademy.io.notification_service.features.send.service.MembershipPlaceholders;
 import vacademy.io.notification_service.features.send.service.UnifiedSendService;
 import vacademy.io.notification_service.service.EmailService;
+import vacademy.io.notification_service.features.firebase_notifications.rules.PushOutcome;
 import vacademy.io.notification_service.features.firebase_notifications.service.PushNotificationService;
 import vacademy.io.notification_service.institute.InstituteInternalService;
 import vacademy.io.notification_service.institute.InstituteInfoDTO;
@@ -838,12 +839,18 @@ public class AnnouncementDeliveryService {
                 message.setSentAt(LocalDateTime.now());
                 
                 // Send push notification using institute-specific Firebase
-                pushNotificationService.sendNotificationToUser(announcement.getInstituteId(), message.getUserId(), title, body, customData);
+                PushOutcome outcome = pushNotificationService.sendNotificationToUser(announcement.getInstituteId(), message.getUserId(), title, body, customData);
                 
-                message.setStatus(MessageStatus.DELIVERED);
-                message.setDeliveredAt(LocalDateTime.now());
+                if (outcome == PushOutcome.SENT) {
+                    message.setStatus(MessageStatus.DELIVERED);
+                    message.setDeliveredAt(LocalDateTime.now());
+                } else if (!outcome.accepted()) {
+                    message.setStatus(MessageStatus.FAILED);
+                    message.setErrorMessage(outcome.reason);
+                } // HELD stays SENT: it goes out when quiet hours end
                 
-                createNotificationLog(announcement, message, "PUSH_NOTIFICATION", "SUCCESS", null);
+                createNotificationLog(announcement, message, "PUSH_NOTIFICATION",
+                        outcome.accepted() ? "SUCCESS" : "FAILED", outcome.reason);
                 recipientMessageRepository.save(message);
                 
             } catch (Exception e) {

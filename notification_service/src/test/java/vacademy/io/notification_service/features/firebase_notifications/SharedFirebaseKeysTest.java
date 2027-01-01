@@ -16,7 +16,10 @@ import vacademy.io.notification_service.features.announcements.repository.Instit
 import vacademy.io.notification_service.features.firebase_notifications.entity.FcmToken;
 import vacademy.io.notification_service.features.firebase_notifications.repository.FcmTokenRepository;
 import vacademy.io.notification_service.features.firebase_notifications.service.MultiTenantFirebaseManager;
+import vacademy.io.notification_service.features.firebase_notifications.rules.PushInstituteSettingsRepository;
+import vacademy.io.notification_service.features.firebase_notifications.rules.PushRules;
 import vacademy.io.notification_service.features.firebase_notifications.service.PushNotificationService;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import vacademy.io.notification_service.features.firebase_notifications.service.SharedFirebaseKeys;
 
 import java.security.KeyPairGenerator;
@@ -133,6 +136,7 @@ class SharedFirebaseKeysTest {
         PushNotificationService s = new PushNotificationService();
         ReflectionTestUtils.setField(s, "multiTenantFirebaseManager", mocked);
         ReflectionTestUtils.setField(s, "fcmTokenRepository", tokens);
+        ReflectionTestUtils.setField(s, "pushRules", new PushRules(mock(PushInstituteSettingsRepository.class), new ObjectMapper()));
         when(mocked.getMessagingForInstitute("a")).thenReturn(Optional.of(fcm));
         when(mocked.usesSharedKey("a")).thenReturn(shared);
         return s;

@@ -16,11 +16,13 @@ import vacademy.io.notification_service.features.chat.entity.ChatMessage;
 import vacademy.io.notification_service.features.chat.event.ChatFanoutEvent;
 import vacademy.io.notification_service.features.chat.repository.ChatConversationMemberRepository;
 import vacademy.io.notification_service.features.chat.repository.ChatMessageRepository;
+import vacademy.io.notification_service.features.firebase_notifications.rules.PushUseCase;
 import vacademy.io.notification_service.features.firebase_notifications.service.PushNotificationService;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -173,10 +175,25 @@ public class ChatOfflinePushService {
 
             // PushNotificationService no-ops gracefully when an institute has no Firebase configured
             // or a user has no active token, and auto-deactivates dead tokens.
-            pushNotificationService.sendNotificationToUsers(e.getInstituteId(), recipients, title, body, data);
+            // Staff and learners have their own switch in Settings -> Push notifications.
+            Set<String> staff = community ? Set.of() : memberRepo.findStaffMemberIds(payload.getConversationId());
+            Map<Boolean, List<String>> byStaff = recipients.stream().collect(Collectors.partitioningBy(staff::contains));
+            sendAs(PushUseCase.STAFF_CHAT, byStaff.get(true), e.getInstituteId(), title, body, data);
+            sendAs(community ? PushUseCase.COMMUNITY_CHAT : PushUseCase.LEARNER_CHAT, byStaff.get(false),
+                    e.getInstituteId(), title, body, data);
         } catch (Exception ex) {
             log.warn("Chat push failed for institute {}: {}", e.getInstituteId(), ex.getMessage());
         }
+    }
+
+    private void sendAs(PushUseCase useCase, List<String> userIds, String instituteId, String title, String body,
+                        Map<String, String> data) {
+        if (userIds.isEmpty()) {
+            return;
+        }
+        Map<String, String> tagged = new HashMap<>(data);
+        tagged.put(PushUseCase.DATA_KEY, useCase.name());
+        pushNotificationService.sendNotificationToUsers(instituteId, userIds, title, body, tagged);
     }
 
     /**

@@ -1,0 +1,81 @@
+{
+    "title": "Notifications push",
+    "description": "Choisissez les notifications qui s’affichent sur les téléphones et navigateurs. La cloche, l’e-mail et WhatsApp gardent leurs propres réglages.",
+    "saved": "Réglages push enregistrés.",
+    "saveFailed": "Enregistrement impossible. Réessayez.",
+    "loadFailed": "Impossible de charger ces réglages.",
+    "retry": "Réessayer",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "staff": "Personnel",
+    "notReady": "Le push n’est pas encore actif pour votre institut. Vous pouvez déjà choisir ; cela s’appliquera dès son activation.",
+    "notSaved": "Rien n’est encore enregistré : tous les push partent à toute heure. Les choix ci-dessous sont notre suggestion. Enregistrez pour les utiliser.",
+    "master": {
+        "label": "Envoyer des notifications push",
+        "hint": "Désactivez pour tout arrêter d’un coup."
+    },
+    "which": {
+        "title": "Quoi envoyer",
+        "description": "Un push n’arrive qu’aux personnes ayant autorisé les notifications sur leur appareil."
+    },
+    "groups": {
+        "CLASSES": "Cours",
+        "LEARNING": "Apprentissage",
+        "TESTS": "Tests et rapports",
+        "MESSAGES": "Messages",
+        "TEACHING": "Enseignement"
+    },
+    "uses": {
+        "CLASS_STARTS_SOON": "Le cours commence bientôt",
+        "CLASS_LIVE": "Le cours est en direct",
+        "ATTENDANCE_MARKED": "Présence enregistrée",
+        "MENTOR_SESSION": "Séance de mentorat réservée ou proche",
+        "DAILY_TASKS": "Tâches quotidiennes",
+        "DOUBT_ANSWERED": "Réponse à une question",
+        "BADGE_EARNED": "Badge obtenu",
+        "REPORT_READY": "Résultat ou rapport prêt",
+        "LEARNER_CHAT": "Message de chat, direct ou de groupe",
+        "COMMUNITY_CHAT": "Message du chat de la communauté",
+        "ANNOUNCEMENT": "Annonce de l’institut",
+        "STAFF_CHAT": "Message de chat",
+        "DOUBT_RAISED": "Nouvelle question à traiter",
+        "LEARNER_ABSENT": "Une personne manque souvent les cours"
+    },
+    "quiet": {
+        "title": "Heures calmes",
+        "description": "Les notifications de cette plage attendent la fin. Plusieurs du même type arrivent en une seule.",
+        "label": "Utiliser les heures calmes",
+        "quiet_start": "De",
+        "quiet_end": "À",
+        "timezone": "Fuseau horaire",
+        "bad": "Choisissez deux heures différentes.",
+        "alsoDuring": "Envoyé aussi pendant les heures calmes"
+    },
+    "device": {
+        "title": "Cet appareil",
+        "description": "Chacun active les notifications sur son propre appareil.",
+        "turnOn": "Activer",
+        "turnedOn": "Les notifications sont activées sur cet appareil.",
+        "sendTest": "Envoyer un test",
+        "status": {
+            "on": "Les notifications sont activées",
+            "off": "Recevoir les notifications sur cet appareil",
+            "blocked": "Les notifications sont bloquées",
+            "failed": "Impossible d’activer les notifications",
+            "unsupported": "Non disponible ici"
+        },
+        "hint": {
+            "on": "Vous serez informé même si cette page est fermée.",
+            "off": "Soyez au courant des messages et nouveautés même si cette page est fermée.",
+            "blocked": "Autorisez les notifications de ce site dans les réglages du navigateur, puis rechargez la page.",
+            "failed": "Réessayez. Si cela échoue encore, rechargez la page.",
+            "unsupported": "Ce navigateur ou cette application ne peut pas afficher de push."
+        },
+        "test": {
+            "SENT": "Test envoyé. Il devrait s’afficher dans quelques secondes.",
+            "NO_KEY": "Le push n’est pas encore actif pour votre institut.",
+            "NO_DEVICE": "Cet appareil n’est pas enregistré. Rechargez la page et réessayez.",
+            "FAILED": "Le test n’a pas pu être envoyé. Réessayez."
+        }
+    }
+}

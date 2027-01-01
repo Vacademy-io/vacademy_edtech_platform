@@ -44,9 +44,7 @@ vi.mock('@/lib/auth/instituteUtils', () => ({
     getCurrentInstituteId: () => 'inst-1',
 }));
 
-vi.mock('@/hooks/usePushNotifications', () => ({
-    usePushNotifications: () => ({ ensurePermission: vi.fn(async () => true) }),
-}));
+vi.mock('@/components/common/notifications/PushDeviceRow', () => ({ PushDeviceRow: () => null }));
 
 vi.mock('@/routes/dashboard/-hooks/useInstituteAssignees', () => ({
     useInstituteAssignees: () => ({

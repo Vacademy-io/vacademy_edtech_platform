@@ -232,11 +232,9 @@ export const Route = createRootRouteWithContext<{
     component: () => {
         // Ensure the global title is maintained across all pages
         usePageTitle();
-        // Boot the FCM lifecycle (service worker + token registration + foreground listener).
-        // No-ops silently when notification permission hasn't been granted yet — UI should expose
-        // a button that calls the returned `ensurePermission` from this hook to prompt.
-        usePushNotifications();
         const pathname = useRouterState({ select: (st) => st.location.pathname });
+        // Saves this browser for push after login, and shows pushes that arrive while the site is open.
+        usePushNotifications(pathname);
 
         // The Evalezy shell is deliberately bare: no assistant, dock or popups.
         // So is the public demo frame: the stage page brings its own guide.

@@ -90,6 +90,7 @@ public class StudentReportNotificationService {
         // Deep-link data consumed by the learner app's notification click handler
         Map<String, String> data = new HashMap<>();
         data.put("type", "student_report");
+        data.put("push_use_case", "REPORT_READY"); // the system alert below replaces "type"
         data.put("action", "view_report");
         data.put("reportId", processId);
         data.put("actionUrl", reportUrl);
