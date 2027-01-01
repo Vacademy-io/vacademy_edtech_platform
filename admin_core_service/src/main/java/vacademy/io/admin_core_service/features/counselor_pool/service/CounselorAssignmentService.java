@@ -223,12 +223,15 @@ public class CounselorAssignmentService {
         }
 
         // Step 5: pick the next ACTIVE member by rotation. picked is always eligible — no backup
-        // redirection needed for routing a new lead.
+        // redirection needed for routing a new lead. Both pointers are read fresh from the
+        // table after the locks, never from `locked`: when one request assigns several leads,
+        // `locked` is the copy cached by the first of them and still holds the old pointer.
         Optional<CounselorPoolMember> inPoolOrder = Boolean.TRUE.equals(pool.getUnifiedRotationOrder())
                 ? pickNextInPoolOrder(poolId, candidates)
                 : Optional.empty();
         CounselorPoolMember picked = inPoolOrder.orElseGet(() -> pickNext(candidates, allMembers,
-                resolveRotationPointer(poolId, allMembers, locked.getLastAssignedCounselorId())));
+                resolveRotationPointer(poolId, allMembers,
+                        poolAudienceRepository.findListPointerCounselorId(locked.getId()).orElse(null))));
 
         // Step 6: persist pointer as the actual recipient.
         poolAudienceRepository.updateLastAssigned(
@@ -406,10 +409,7 @@ public class CounselorAssignmentService {
      */
     private Optional<CounselorPoolMember> pickNextInPoolOrder(String poolId,
                                                               List<CounselorPoolMember> candidates) {
-        String poolPointer = poolAudienceRepository
-                .findFirstByPoolIdAndLastAssignedAtIsNotNullOrderByLastAssignedAtDesc(poolId)
-                .map(CounselorPoolAudience::getLastAssignedCounselorId)
-                .orElse(null);
+        String poolPointer = poolAudienceRepository.findPoolPointerCounselorId(poolId).orElse(null);
         if (poolPointer == null) {
             return Optional.empty();
         }
@@ -439,10 +439,7 @@ public class CounselorAssignmentService {
     private String resolveRotationPointer(String poolId,
                                           List<CounselorPoolMember> allMembers,
                                           String listPointer) {
-        String poolPointer = poolAudienceRepository
-                .findFirstByPoolIdAndLastAssignedAtIsNotNullOrderByLastAssignedAtDesc(poolId)
-                .map(CounselorPoolAudience::getLastAssignedCounselorId)
-                .orElse(null);
+        String poolPointer = poolAudienceRepository.findPoolPointerCounselorId(poolId).orElse(null);
         boolean onThisList = poolPointer != null && allMembers.stream()
                 .anyMatch(m -> poolPointer.equals(m.getCounselorUserId()));
         return onThisList ? poolPointer : listPointer;

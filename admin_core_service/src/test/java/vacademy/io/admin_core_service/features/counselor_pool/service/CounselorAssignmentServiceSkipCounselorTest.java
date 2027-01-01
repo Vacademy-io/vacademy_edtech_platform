@@ -73,9 +73,7 @@ class CounselorAssignmentServiceSkipCounselorTest {
         }
         when(poolMemberRepository.findByPoolIdAndAudienceIdOrderByDisplayOrderAsc(POOL, AUD)).thenReturn(rows);
         when(poolMemberRepository.findByPoolId(POOL)).thenReturn(rows);
-        when(poolAudienceRepository.findFirstByPoolIdAndLastAssignedAtIsNotNullOrderByLastAssignedAtDesc(POOL))
-                .thenReturn(Optional.of(CounselorPoolAudience.builder().poolId(POOL)
-                        .lastAssignedCounselorId(pointer).build()));
+        when(poolAudienceRepository.findPoolPointerCounselorId(POOL)).thenReturn(Optional.ofNullable(pointer));
     }
 
     @Test

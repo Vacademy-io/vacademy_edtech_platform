@@ -45,11 +45,26 @@ public interface CounselorPoolAudienceRepository extends JpaRepository<Counselor
     Optional<CounselorPoolAudience> findByAudienceIdForUpdate(@Param("audienceId") String audienceId);
 
     /**
-     * The pool's most recent assignment across ALL its lists — the pool-wide
-     * round-robin pointer. Without it every low-volume list rotates on its own
+     * The counselor who got the pool's most recent assignment across ALL its lists — the
+     * pool-wide round-robin pointer. Without it every low-volume list rotates on its own
      * and each list's first lead lands on the same top-of-order counselor.
+     *
+     * Read as a plain value, never as an entity. Several leads can be assigned inside one
+     * request (a Meta "Sync now" pulls a whole batch), and open-in-view keeps one persistence
+     * context across their transactions. An entity read would hand back the copy cached by
+     * the first lead, and {@link #updateLastAssigned} is a bulk update that never refreshes
+     * that copy, so every later lead of the batch saw the old pointer and went to the same
+     * counselor.
      */
-    Optional<CounselorPoolAudience> findFirstByPoolIdAndLastAssignedAtIsNotNullOrderByLastAssignedAtDesc(String poolId);
+    @Query(value = "SELECT cpa.last_assigned_counselor_id FROM counselor_pool_audience cpa "
+            + "WHERE cpa.pool_id = :poolId AND cpa.last_assigned_at IS NOT NULL "
+            + "ORDER BY cpa.last_assigned_at DESC LIMIT 1", nativeQuery = true)
+    Optional<String> findPoolPointerCounselorId(@Param("poolId") String poolId);
+
+    /** This list's own round-robin pointer, read as a plain value for the same reason. */
+    @Query(value = "SELECT cpa.last_assigned_counselor_id FROM counselor_pool_audience cpa "
+            + "WHERE cpa.id = :id", nativeQuery = true)
+    Optional<String> findListPointerCounselorId(@Param("id") String id);
 
     /** Cleanly update the rotation pointer after picking a counselor. */
     @Modifying
