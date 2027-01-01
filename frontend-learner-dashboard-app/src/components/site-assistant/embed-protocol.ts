@@ -1,4 +1,5 @@
 import { normalizeAssistant, normalizeHistory } from "./api";
+import { MAX_MESSAGE_CHARS } from "./controller";
 import type { SiteAssistantPageContext, SiteAssistantSession } from "./types";
 
 /**
@@ -9,6 +10,8 @@ import type { SiteAssistantPageContext, SiteAssistantSession } from "./types";
  *   parent → iframe  init      {sid, token, expires_at, assistant, history, page}
  *   parent → iframe  page      {page}            the visitor moved (SPA nav)
  *   parent → iframe  layout    {fullscreen}      phone-width full-screen sheet
+ *   parent → iframe  open      {prompt?}         open the chat (the loader's bubble, or
+ *                                                window.VacademyAssistant.open); a prompt is sent
  *   iframe → parent  resize    {open}            launcher ↔ panel
  *   iframe → parent  navigate  {url}             a link to the parent's own site
  *   iframe → parent  expired                     token refused; loader re-issues
@@ -29,7 +32,8 @@ export const SA_NS = "vacademy-site-assistant";
 export type ParentMessage =
   | { type: "init"; session: SiteAssistantSession; page: SiteAssistantPageContext | null }
   | { type: "page"; page: SiteAssistantPageContext }
-  | { type: "layout"; fullscreen: boolean };
+  | { type: "layout"; fullscreen: boolean }
+  | { type: "open"; prompt: string };
 
 export type FrameMessage =
   | { type: "ready" }
@@ -108,6 +112,8 @@ export const parseParentMessage = (data: unknown): ParentMessage | null => {
     }
     case "layout":
       return { type: "layout", fullscreen: data.fullscreen === true };
+    case "open":
+      return { type: "open", prompt: typeof data.prompt === "string" ? data.prompt.trim().slice(0, MAX_MESSAGE_CHARS) : "" };
     default:
       return null;
   }

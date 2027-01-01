@@ -59,6 +59,9 @@ export const createEmbedRuntime = (): EmbedRuntime => {
         }
       } else if (message.type === "page") {
         page = message.page;
+      } else if (message.type === "open") {
+        rt.controller.setOpen(true);
+        if (message.prompt) void rt.controller.send(message.prompt);
       }
       rt.listeners.forEach((l) => l(message));
     },

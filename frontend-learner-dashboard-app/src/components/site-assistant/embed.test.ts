@@ -94,6 +94,9 @@ describe("embed bridge (iframe side)", () => {
   });
 
   it("parses messages defensively", () => {
+    expect(parseParentMessage({ ns: SA_NS, type: "open", prompt: "  hi  " })).toEqual({ type: "open", prompt: "hi" });
+    expect(parseParentMessage({ ns: SA_NS, type: "open", prompt: 7 })).toEqual({ type: "open", prompt: "" });
+    expect((parseParentMessage({ ns: SA_NS, type: "open", prompt: "x".repeat(5000) }) as { prompt: string }).prompt).toHaveLength(1000);
     expect(parseParentMessage({ ns: SA_NS, type: "init", sid: "s1" })).toBeNull(); // no token
     expect(parseParentMessage({ ns: SA_NS, type: "page", page: { url: "" } })).toBeNull();
     expect(isWebOrigin("https://a.example")).toBe(true);
@@ -109,6 +112,17 @@ describe("embed bridge (iframe side)", () => {
     rt.bridge = { post, parentOrigin: () => PARENT, dispose: () => {} };
     rt.onMessage(parseParentMessage(init({ sid: "s2", token: "tok2" }))!);
     expect(rt.controller.store.getState().sessionId).toBe("s2");
+  });
+
+  it("the runtime opens the chat on 'open' and sends its prompt as the visitor's message", () => {
+    const rt = createEmbedRuntime();
+    rt.onMessage(parseParentMessage(init())!);
+    const send = vi.spyOn(rt.controller, "send").mockResolvedValue();
+    rt.onMessage({ type: "open", prompt: "" });
+    expect(rt.controller.store.getState().open).toBe(true);
+    expect(send).not.toHaveBeenCalled();
+    rt.onMessage({ type: "open", prompt: "Any free class?" });
+    expect(send).toHaveBeenCalledWith("Any free class?");
   });
 });
 
