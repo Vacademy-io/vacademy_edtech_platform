@@ -486,6 +486,13 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
                 subItemId: 'payment-dashboard-sub',
             },
             {
+                // Shown only where the Payment dashboard is: see FOLLOWER_SUB_TABS (display settings).
+                subItem: sidebarT('sidebar:coursePricing'),
+                subItemLink: '/financial-management/course-pricing',
+                subItemId: 'course-pricing-sub',
+                alsoIn: ['LMS'],
+            },
+            {
                 subItem: sidebarT('sidebar:managePayments'),
                 subItemLink: '/manage-payments',
                 subItemId: 'manage-payments-sub',

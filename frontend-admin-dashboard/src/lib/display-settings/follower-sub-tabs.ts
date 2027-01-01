@@ -13,15 +13,25 @@ import type { DisplaySettingsData } from '@/types/display-settings';
 
 type Sub = NonNullable<DisplaySettingsData['sidebar'][number]['subTabs']>[number];
 
-export const FOLLOWER_SUB_TABS: { tabId: string; subId: string; leaderId: string; route: string }[] =
-    [
-        {
-            tabId: 'membership-management',
-            subId: 'fee-dues-sub',
-            leaderId: 'student-fees-sub',
-            route: '/financial-management/fee-dues',
-        },
-    ];
+export const FOLLOWER_SUB_TABS: {
+    tabId: string;
+    subId: string;
+    leaderId: string;
+    route: string;
+}[] = [
+    {
+        tabId: 'membership-management',
+        subId: 'fee-dues-sub',
+        leaderId: 'student-fees-sub',
+        route: '/financial-management/fee-dues',
+    },
+    {
+        tabId: 'membership-management',
+        subId: 'course-pricing-sub',
+        leaderId: 'payment-dashboard-sub',
+        route: '/financial-management/course-pricing',
+    },
+];
 
 export function applyFollowerSubTabs(
     merged: DisplaySettingsData,

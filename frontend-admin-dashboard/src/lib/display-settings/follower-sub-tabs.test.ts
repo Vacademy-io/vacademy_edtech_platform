@@ -55,4 +55,20 @@ describe('applyFollowerSubTabs', () => {
         const merged = applyFollowerSubTabs(settings([fees(false)]), settings([fees(false)]));
         expect(feeDues(merged)).toMatchObject({ visible: false });
     });
+
+    it('shows Pricing only where the Payment dashboard is', () => {
+        const dashboard = (visible: boolean): Sub => ({
+            id: 'payment-dashboard-sub',
+            visible,
+            order: 1,
+            route: '/payment-dashboard',
+        });
+        const pricing = (visible: boolean) =>
+            applyFollowerSubTabs(
+                settings([dashboard(visible)]),
+                settings([dashboard(visible)])
+            ).sidebar[0]!.subTabs!.find((sub) => sub.id === 'course-pricing-sub');
+        expect(pricing(true)).toMatchObject({ visible: true, order: 1.5 });
+        expect(pricing(false)).toMatchObject({ visible: false });
+    });
 });

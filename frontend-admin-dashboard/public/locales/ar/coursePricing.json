@@ -1,0 +1,41 @@
+{
+    "title": "الأسعار",
+    "description": "سعر كل دورة وطرق الانضمام إليها. افتح الدورة لتغيير سعرها.",
+    "search": "ابحث باسم الدورة",
+    "viewLabel": "عرض",
+    "views": {
+        "all": "الكل",
+        "paid": "مدفوعة",
+        "free": "لها رابط مجاني",
+        "check": "تحتاج إلى مراجعة"
+    },
+    "columns": {
+        "price": "السعر",
+        "ways": "طرق الانضمام",
+        "check": "مراجعة"
+    },
+    "openOf": "الروابط المفتوحة: {{open}} من {{total}}",
+    "checks": {
+        "DEFAULT_IS_FREE": "الرابط الافتراضي مجاني",
+        "NOBODY_CAN_JOIN": "لا يوجد رابط مفتوح"
+    },
+    "loadError": "تعذّر تحميل الأسعار",
+    "empty": {
+        "title": "لا توجد دورات بعد",
+        "description": "ستظهر هنا كل دورة تضيفها مع سعرها."
+    },
+    "noMatch": "لا توجد دورة مطابقة",
+    "clear": "عرض الكل",
+    "batches_zero": "لا دفعات",
+    "batches_one": "دفعة واحدة",
+    "batches_two": "دفعتان",
+    "batches_few": "{{count}} دفعات",
+    "batches_many": "{{count}} دفعة",
+    "batches_other": "{{count}} دفعة",
+    "links_zero": "لا روابط",
+    "links_one": "رابط واحد",
+    "links_two": "رابطان",
+    "links_few": "{{count}} روابط",
+    "links_many": "{{count}} رابطًا",
+    "links_other": "{{count}} رابط"
+}

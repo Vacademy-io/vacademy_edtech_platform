@@ -93,6 +93,7 @@
     "manageInstituteSubOrgs": "Manage Institute {{term}}",
     "managePackages": "Manage {{term}}",
     "managePayments": "Manage Payments",
+    "coursePricing": "Pricing",
     "studentFees": "Student Fees",
     "feeDues": "Fee dues",
     "meetings": "Meetings",

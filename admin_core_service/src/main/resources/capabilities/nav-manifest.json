@@ -441,10 +441,24 @@
           }
         },
         {
+          "id": "course-pricing-sub",
+          "label": "Pricing",
+          "route": "/financial-management/course-pricing",
+          "order": 1.5,
+          "admin_only": false,
+          "also_in": [
+            "LMS"
+          ],
+          "default_visible": {
+            "ADMIN": true,
+            "TEACHER": true
+          }
+        },
+        {
           "id": "manage-payments-sub",
           "label": "Manage Payments",
           "route": "/manage-payments",
-          "order": 2,
+          "order": 3,
           "admin_only": false,
           "also_in": [],
           "default_visible": {
@@ -456,7 +470,7 @@
           "id": "student-fees-sub",
           "label": "Student Fees",
           "route": "/financial-management/student-fees",
-          "order": 3,
+          "order": 4,
           "admin_only": false,
           "also_in": [],
           "default_visible": {
@@ -468,7 +482,7 @@
           "id": "fee-dues-sub",
           "label": "Fee dues",
           "route": "/financial-management/fee-dues",
-          "order": 3.5,
+          "order": 4.5,
           "admin_only": false,
           "also_in": [],
           "default_visible": {
@@ -480,7 +494,7 @@
           "id": "membership-expiry-sub",
           "label": "Manage Expiry",
           "route": "/membership-expiry",
-          "order": 5,
+          "order": 6,
           "admin_only": false,
           "also_in": [
             "CRM"
@@ -494,7 +508,7 @@
           "id": "membership-stats-sub",
           "label": "Invite Stats",
           "route": "/membership-stats",
-          "order": 6,
+          "order": 7,
           "admin_only": false,
           "also_in": [],
           "default_visible": {
@@ -773,10 +787,22 @@
           }
         },
         {
+          "id": "blog-engine",
+          "label": "Blog engine",
+          "route": "/manage-pages/blog-engine",
+          "order": 3,
+          "admin_only": false,
+          "also_in": [],
+          "default_visible": {
+            "ADMIN": false,
+            "TEACHER": true
+          }
+        },
+        {
           "id": "site-assistant",
           "label": "Site Assistant",
           "route": "/manage-pages/site-assistant",
-          "order": 3,
+          "order": 4,
           "admin_only": false,
           "also_in": [],
           "default_visible": {
@@ -2211,7 +2237,7 @@
         },
         {
           "id": "create-anytime-test",
-          "label": "Create anytime attempt Test",
+          "label": "Create Anytime Tests",
           "route": "/assessment/create-assessment/defaultId/MOCK?currentStep=0",
           "order": 4,
           "admin_only": false,

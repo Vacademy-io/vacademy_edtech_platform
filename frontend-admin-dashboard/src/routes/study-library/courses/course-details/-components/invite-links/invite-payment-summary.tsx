@@ -36,16 +36,23 @@ export const paymentTypeLabel = (t: TFunction, type: string | null): string => {
     }
 };
 
-/** "₹499" or "₹499 – ₹4,999"; empty when there is no price to show (Free, or no plans). */
-export const paymentPriceText = (summary: InvitePaymentSummary): string => {
-    const { type, min_price: min, max_price: max, currency } = summary;
-    if (type === 'FREE' || min == null) return '';
-    // Whole amounts read without decimals: ₹24,000, not ₹24,000.00.
+/** "₹499" or "₹499 – ₹4,999". Whole amounts read without decimals: ₹24,000, not ₹24,000.00. */
+export const priceRangeText = (
+    min: number,
+    max: number | null,
+    currency: string | null
+): string => {
     const whole = { minimumFractionDigits: 0, maximumFractionDigits: 0 };
     const money = (n: number) =>
         currency ? formatCurrency(n, currency, Number.isInteger(n) ? whole : undefined) : String(n);
     return max != null && max !== min ? `${money(min)} – ${money(max)}` : money(min);
 };
+
+/** The price of one payment option; empty when there is none to show (Free, or no plans). */
+export const paymentPriceText = (summary: InvitePaymentSummary): string =>
+    summary.type === 'FREE' || summary.min_price == null
+        ? ''
+        : priceRangeText(summary.min_price, summary.max_price, summary.currency);
 
 /**
  * "[One-time] Gold · ₹499" / "[Subscription] Gold · 3 plans · ₹499 – ₹4,999" /

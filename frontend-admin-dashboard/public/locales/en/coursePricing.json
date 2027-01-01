@@ -1,0 +1,33 @@
+{
+    "title": "Pricing",
+    "description": "What every course costs and how people join it. Open a course to change its price.",
+    "search": "Search by course name",
+    "viewLabel": "Show",
+    "views": {
+        "all": "All",
+        "paid": "Paid",
+        "free": "Has a free link",
+        "check": "Needs a check"
+    },
+    "columns": {
+        "price": "Price",
+        "ways": "Ways to join",
+        "check": "Check"
+    },
+    "openOf": "{{open}} of {{total}} links open",
+    "checks": {
+        "DEFAULT_IS_FREE": "Default link is free",
+        "NOBODY_CAN_JOIN": "No open link"
+    },
+    "loadError": "The prices did not load",
+    "empty": {
+        "title": "No courses yet",
+        "description": "Each course you add shows up here with its price."
+    },
+    "noMatch": "No course matches",
+    "clear": "Show all",
+    "batches_one": "{{count}} batch",
+    "batches_other": "{{count}} batches",
+    "links_one": "{{count}} link",
+    "links_other": "{{count}} links"
+}
