@@ -333,13 +333,18 @@ public interface EngagementMemberRepository extends JpaRepository<EngagementMemb
     /**
      * Held back view: why the engine is holding this member and until when (memory_json key _hold, a small
      * object with reason, detail, until and at). Written after the member row is saved, so a save of a
-     * stale copy does not remove it in the same look.
+     * stale copy does not remove it in the same look. A hold for the same reason keeps its first at, so
+     * Held since is when the hold began and not the last daily look.
      */
     @Modifying
     @Transactional
     @Query(value = """
             UPDATE engagement_member
-               SET memory_json = COALESCE(memory_json, cast('{}' as jsonb)) || jsonb_build_object('_hold', cast(:hold as jsonb))
+               SET memory_json = COALESCE(memory_json, cast('{}' as jsonb)) || jsonb_build_object('_hold',
+                   CASE WHEN memory_json -> '_hold' ->> 'reason' = cast(:hold as jsonb) ->> 'reason'
+                             AND memory_json -> '_hold' ->> 'at' IS NOT NULL
+                        THEN cast(:hold as jsonb) || jsonb_build_object('at', memory_json -> '_hold' ->> 'at')
+                        ELSE cast(:hold as jsonb) END)
              WHERE id = :id
             """, nativeQuery = true)
     int setHold(@Param("id") String id, @Param("hold") String hold);

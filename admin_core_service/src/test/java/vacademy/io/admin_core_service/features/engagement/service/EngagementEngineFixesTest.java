@@ -111,7 +111,7 @@ class EngagementEngineFixesTest {
             when(contacts.resolve(anyList())).thenReturn(List.of(Subject.builder().memberId("m1").userId("u1").email("lead@test.local").build()));
             when(registry.hydrate(any(), anyList(), anyList())).thenReturn(new DataPointRegistry.CohortBundle(List.of(), Map.of()));
             when(gate.optedOutUserIds(anyString(), anyList())).thenReturn(Set.of());
-            when(gate.preDecision(any(), any())).thenReturn(PolicyGate.Verdict.PROCEED);
+            when(gate.preDecision(any(), any(), anyInt())).thenReturn(PolicyGate.Verdict.PROCEED);
             when(gate.clampToAllowedWindow(any(), any())).thenAnswer(inv -> inv.getArgument(1));
             when(gate.scheduleSend(any(), any(), any())).thenAnswer(inv -> inv.getArgument(1));
             when(gate.scheduleSend(any(), any(), any(), any())).thenAnswer(inv -> inv.getArgument(1));

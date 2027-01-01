@@ -49,4 +49,13 @@ public record EngagementContactLimit(int perWeek, boolean engineOnly, boolean fi
         }
         return new EngagementContactLimit(Math.max(perWeek, 1), engineOnly, firstAlways);
     }
+
+    /**
+     * The floor of the cross-engine backstop cap for this engine: its own weekly limit, or 0 (no backstop) when
+     * it counts only its own messages.
+     */
+    public static int backstopFloor(String channelsJson, int defaultPerWeek) {
+        EngagementContactLimit limit = of(channelsJson, defaultPerWeek);
+        return limit.engineOnly() ? 0 : limit.perWeek();
+    }
 }

@@ -125,6 +125,11 @@ public interface EngagementActionRepository extends JpaRepository<EngagementActi
      * BEFORE the LLM call). Counts by subject (user or lead), not by member row, so three
      * engines sharing a learner share the cap.
      */
+    // Held back fix: only what reached the person counts. A TASK counts only when it reached them
+    // (an AI call placed, a message sent by hand): staff notes, follow-ups and escalations for a
+    // person never reached the lead, and counting them held 93 of 110 capped leads after fewer than
+    // 3 real contacts. An OPEN draft no longer counts either: the one-open-action gate already stops
+    // a second one being planned on top of it.
     // Counts what reached (or is about to reach) the person, never an unsent draft (F4 / S8):
     // OPEN or ACKED copilot TASKs and REPLY escalations are drafts, and an unattended inbox used
     // to block new decisions for up to 7 days. Counted: SENT; DISPATCHING (in flight); FAILED (the
@@ -142,11 +147,12 @@ public interface EngagementActionRepository extends JpaRepository<EngagementActi
             SELECT count(*) FROM engagement_action a
             JOIN engagement_member m ON m.id = a.member_id
             WHERE a.institute_id = :instituteId
-              AND a.kind IN ('TASK', 'SEND', 'REPLY')
+              AND (a.kind IN ('SEND', 'REPLY')
+                   OR (a.kind = 'TASK' AND a.action_type IN ('SCHEDULE_AI_CALL', 'CALL', 'SEND_MESSAGE', 'SHARE_LINK')))
               AND (a.status IN ('SENT', 'DISPATCHING', 'DONE')
                    OR (a.status = 'FAILED' AND a.credits_refunded_at IS NULL
-                       AND COALESCE(a.error_message, '') NOT LIKE 'Not delivered:%')
-                   OR (a.kind = 'SEND' AND a.status = 'OPEN'))
+                       AND COALESCE(a.error_message, '') NOT LIKE 'Not delivered:%'))
+              AND NOT (a.kind = 'REPLY' AND a.status = 'DONE' AND a.dispatched_at IS NULL)
               AND (a.created_at >= :since OR a.dispatched_at >= :since)
               AND ((CAST(:userId AS varchar) IS NOT NULL AND m.user_id = CAST(:userId AS varchar))
                    OR (CAST(:audienceResponseId AS varchar) IS NOT NULL

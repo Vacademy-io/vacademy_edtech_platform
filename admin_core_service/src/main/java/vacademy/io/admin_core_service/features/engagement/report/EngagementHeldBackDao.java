@@ -20,6 +20,22 @@ import java.util.Map;
 @Repository
 public class EngagementHeldBackDao {
 
+    /**
+     * Unreachable here, reached elsewhere: a lead this email-only engine cannot reach (no usable address) whom
+     * another live engine of the same institute is working. Shown as covered, not as lost.
+     */
+    public static final String COVERED = "COVERED";
+
+    /** The name of another live engine working the same person (same user), not itself unreachable. */
+    private static final String COVERED_BY = """
+            SELECT oe.name FROM engagement_member o
+              JOIN engagement_engine oe ON oe.id = o.engine_id
+             WHERE o.user_id = m.user_id AND o.id <> m.id AND o.status = 'ACTIVE'
+               AND oe.status = 'ACTIVE' AND oe.institute_id = e.institute_id
+               AND COALESCE(o.memory_json -> '_hold' ->> 'reason', '') <> 'NO_CHANNEL'
+             ORDER BY oe.name LIMIT 1
+            """;
+
     @PersistenceContext
     private EntityManager em;
 
@@ -55,12 +71,14 @@ public class EngagementHeldBackDao {
         if (engines.isEmpty()) return out;
         @SuppressWarnings("unchecked")
         List<Object[]> rows = em.createNativeQuery("""
-                SELECT m.memory_json -> '_hold' ->> 'reason', count(*)
+                SELECT CASE WHEN m.memory_json -> '_hold' ->> 'reason' = 'NO_CHANNEL' AND ({COVERED_BY}) IS NOT NULL
+                            THEN 'COVERED' ELSE m.memory_json -> '_hold' ->> 'reason' END, count(*)
                   FROM engagement_member m
+                  JOIN engagement_engine e ON e.id = m.engine_id
                  WHERE m.engine_id IN (:engines) AND m.status = 'ACTIVE'
                    AND m.memory_json -> '_hold' IS NOT NULL AND m.next_action_at > :now
                  GROUP BY 1
-                """).setParameter("engines", engines).setParameter("now", ts(now)).getResultList();
+                """.replace("{COVERED_BY}", COVERED_BY)).setParameter("engines", engines).setParameter("now", ts(now)).getResultList();
         for (Object[] r : rows) out.put(str(r[0]), ((Number) r[1]).longValue());
         return out;
     }
@@ -70,23 +88,34 @@ public class EngagementHeldBackDao {
         if (engines.isEmpty()) return List.of();
         @SuppressWarnings("unchecked")
         List<Object[]> rows = em.createNativeQuery("""
+                SELECT * FROM (
                 SELECT m.engine_id, e.name, m.audience_response_id, COALESCE(ar.user_id, m.user_id),
                        ar.parent_name, ar.parent_mobile, ar.parent_email,
-                       m.memory_json -> '_hold' ->> 'reason', m.memory_json -> '_hold' ->> 'detail',
-                       m.next_action_at, m.memory_json -> '_hold' ->> 'at'
+                       m.memory_json -> '_hold' ->> 'reason' AS reason, m.memory_json -> '_hold' ->> 'detail',
+                       m.next_action_at, m.memory_json -> '_hold' ->> 'at',
+                       CASE WHEN m.memory_json -> '_hold' ->> 'reason' = 'NO_CHANNEL'
+                            THEN ({COVERED_BY}) END AS covered_by
                   FROM engagement_member m
                   JOIN engagement_engine e ON e.id = m.engine_id
                   LEFT JOIN audience_response ar ON ar.id = m.audience_response_id
                  WHERE m.engine_id IN (:engines) AND m.status = 'ACTIVE'
                    AND m.memory_json -> '_hold' IS NOT NULL AND m.next_action_at > :now
-                   AND (CAST(:reason AS text) IS NULL OR m.memory_json -> '_hold' ->> 'reason' = CAST(:reason AS text))
-                 ORDER BY m.next_action_at
+                ) h
+                 WHERE CAST(:reason AS text) IS NULL
+                    OR (CASE WHEN h.covered_by IS NOT NULL THEN 'COVERED' ELSE h.reason END) = CAST(:reason AS text)
+                 ORDER BY h.next_action_at
                  LIMIT :limit
-                """).setParameter("engines", engines).setParameter("now", ts(now))
+                """.replace("{COVERED_BY}", COVERED_BY)).setParameter("engines", engines).setParameter("now", ts(now))
                 .setParameter("reason", reason).setParameter("limit", limit).getResultList();
         List<EngagementHeldBack.Row> out = new ArrayList<>();
         for (Object[] r : rows) {
-            out.add(new EngagementHeldBack.Row("HELD", str(r[7]), str(r[8]), str(r[0]), str(r[1]), str(r[2]), str(r[3]),
+            String coveredBy = str(r[11]);
+            String rowReason = coveredBy != null ? COVERED : str(r[7]);
+            String detail = coveredBy != null
+                    ? "This engine only sends email and has no usable address for them, but the engine \"" + coveredBy
+                      + "\" is reaching them, so nothing is lost."
+                    : str(r[8]);
+            out.add(new EngagementHeldBack.Row("HELD", rowReason, detail, str(r[0]), str(r[1]), str(r[2]), str(r[3]),
                     str(r[4]), contact(r[5], r[6]), instant(r[9]), instant(r[10])));
         }
         return out;
