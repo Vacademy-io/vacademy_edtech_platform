@@ -258,7 +258,7 @@ public class EngagementDecisionService {
             memberRepository.save(member);
             return false;
         }
-        PolicyGate.Verdict verdict = policyGate.preDecision(member, optedOut);
+        PolicyGate.Verdict verdict = policyGate.preDecision(member, optedOut, backstopLimit(engine));
         if (verdict == PolicyGate.Verdict.SKIP_OPTED_OUT) {
             member.setStatus("OPTED_OUT");
             memberRepository.save(member);
@@ -266,7 +266,8 @@ public class EngagementDecisionService {
         }
         if (verdict == PolicyGate.Verdict.SKIP_CAPPED) {
             rescheduleCapped(member, now);
-            hold(member, HOLD_ENGINE_LIMIT, "This engine already sent its most messages for this person for now.",
+            hold(member, HOLD_ENGINE_LIMIT, "The engines together already sent this person their most messages and "
+                    + "calls for this week (the highest of the safety limit and this engine's own weekly limit).",
                     now.plus(Duration.ofDays(1)), now);
             return false;
         }
@@ -1489,6 +1490,15 @@ public class EngagementDecisionService {
         return "Already got " + touches + (touches == 1 ? " message" : " messages") + " in the last " + windowDays
                 + " days " + (limit.engineOnly() ? "from this engine" : "from all systems") + " (limit "
                 + limit.perWeek() + " a week).";
+    }
+
+    /**
+     * The engine's own weekly limit, the floor of the cross-engine backstop in {@link PolicyGate}; 0 when the
+     * engine counts only its own messages, which then limit it alone.
+     */
+    int backstopLimit(EngagementEngine engine) {
+        int fallback = coordination != null && coordination.defaultMaxTouches() > 0 ? coordination.defaultMaxTouches() : 4;
+        return EngagementContactLimit.backstopFloor(engine.getChannels(), fallback);
     }
 
     /** Held back view reasons (memory_json _hold.reason). */

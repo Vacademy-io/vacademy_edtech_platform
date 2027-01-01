@@ -41,6 +41,7 @@ const REASON_ORDER = [
     'ENGINE_LIMIT',
     'SEQUENCE_DONE',
     'NO_CHANNEL',
+    'COVERED',
 ];
 
 const REASON_TONE: Record<string, string> = {
@@ -48,6 +49,7 @@ const REASON_TONE: Record<string, string> = {
     CALL_SKIPPED: 'bg-danger-50 text-danger-700',
     WAITING_ACTION: 'bg-warning-50 text-warning-700',
     NO_CHANNEL: 'bg-danger-50 text-danger-700',
+    COVERED: 'bg-success-50 text-success-700',
 };
 
 const when = (iso: string | null) => (iso ? formatDateTime(iso, { year: undefined }) : null);

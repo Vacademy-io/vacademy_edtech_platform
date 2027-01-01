@@ -434,7 +434,7 @@ class EngagementInboxNoiseTest {
             when(registry.hydrate(any(), anyList(), anyList())).thenReturn(new DataPointRegistry.CohortBundle(
                     List.of(profileProvider), Map.of("profile", Map.of("m1", profile))));
             when(gate.optedOutUserIds(anyString(), anyList())).thenReturn(Set.of());
-            when(gate.preDecision(any(), any())).thenReturn(PolicyGate.Verdict.PROCEED);
+            when(gate.preDecision(any(), any(), anyInt())).thenReturn(PolicyGate.Verdict.PROCEED);
             when(gate.scheduleSend(any(), any(), any())).thenAnswer(inv -> inv.getArgument(1));
             when(gate.scheduleSend(any(), any(), any(), any())).thenAnswer(inv -> inv.getArgument(1));
             when(contacts.resolve(anyList())).thenReturn(List.of(

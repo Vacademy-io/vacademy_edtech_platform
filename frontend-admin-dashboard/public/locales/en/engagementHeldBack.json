@@ -30,7 +30,7 @@
             "label": "Weekly limit reached"
         },
         "ENGINE_LIMIT": {
-            "label": "Engine's own limit"
+            "label": "Safety limit (all engines)"
         },
         "OTHER_ENGINE": {
             "label": "Another engine is reaching them"
@@ -46,6 +46,9 @@
         },
         "NO_CHANNEL": {
             "label": "No way to reach them"
+        },
+        "COVERED": {
+            "label": "Covered by another engine"
         },
         "CALL_WAITING": {
             "label": "AI call waiting"

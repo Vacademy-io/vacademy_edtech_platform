@@ -195,13 +195,24 @@ public class PolicyGate {
 
     /** Per-member pre-LLM gate. Consent is checked at cohort level; this adds the cap. */
     public Verdict preDecision(EngagementMember member, Set<String> optedOut) {
+        return preDecision(member, optedOut, actionsPerWindow);
+    }
+
+    /**
+     * The same, with the engine's own weekly limit as a floor: the cross-engine cap is a backstop and
+     * never holds a person before the engine's own setting would (a limit of 5 a week used to stop at the
+     * hidden 3). {@code engineLimit} 0 or less skips the backstop: an engine set to count only its own
+     * messages (a test or demo engine) is limited by that setting alone.
+     */
+    public Verdict preDecision(EngagementMember member, Set<String> optedOut, int engineLimit) {
         if (member.getUserId() != null && optedOut.contains(member.getUserId())) {
             return Verdict.SKIP_OPTED_OUT;
         }
+        if (engineLimit <= 0) return Verdict.PROCEED;
         long recent = actionRepository.countRecentActionsForSubject(
                 member.getInstituteId(), member.getUserId(), member.getAudienceResponseId(),
                 Instant.now().minus(Duration.ofDays(capWindowDays)));
-        if (recent >= actionsPerWindow) {
+        if (recent >= Math.max(actionsPerWindow, engineLimit)) {
             return Verdict.SKIP_CAPPED;
         }
         return Verdict.PROCEED;
