@@ -52,6 +52,46 @@ public interface RatingRepository extends JpaRepository<Rating, String> {
         Pageable pageable
     );
 
+    /**
+     * The same ratings as {@link #getAllRatingsWithFilter}, newest first, so a page of them is
+     * stable. Used by the Catalogue API reviews route.
+     */
+    @Query(
+        value = "SELECT DISTINCT r.* FROM rating r " +
+            "LEFT JOIN package_session ps ON ps.id = r.source_id " +
+            "AND (:packageSessionStatuses IS NULL OR ps.status IN (:packageSessionStatuses)) " +
+            "WHERE ( " +
+            "    ((:ratingStatuses IS NULL OR r.status IN (:ratingStatuses)) " +
+            "     AND (:sourceTypes IS NULL OR r.source_type IN (:sourceTypes)) " +
+            "     AND (:packageSessionStatuses IS NULL OR ps.id IS NOT NULL) " +
+            "     AND ps.package_id = :sourceId " +
+            "    ) " +
+            "  OR " +
+            "    (r.source_id = :sourceId AND (:ratingStatuses IS NULL OR r.status IN (:ratingStatuses))) " +
+            ") " +
+            "ORDER BY r.created_at DESC NULLS LAST, r.id",
+        countQuery = "SELECT COUNT(DISTINCT r.id) FROM rating r " +
+            "LEFT JOIN package_session ps ON ps.id = r.source_id " +
+            "AND (:packageSessionStatuses IS NULL OR ps.status IN (:packageSessionStatuses)) " +
+            "WHERE ( " +
+            "    ((:ratingStatuses IS NULL OR r.status IN (:ratingStatuses)) " +
+            "     AND (:sourceTypes IS NULL OR r.source_type IN (:sourceTypes)) " +
+            "     AND (:packageSessionStatuses IS NULL OR ps.id IS NOT NULL) " +
+            "     AND ps.package_id = :sourceId " +
+            "    ) " +
+            "  OR " +
+            "    (r.source_id = :sourceId AND (:ratingStatuses IS NULL OR r.status IN (:ratingStatuses))) " +
+            ")",
+        nativeQuery = true
+    )
+    Page<Rating> findRatingsWithFilterNewestFirst(
+        @Param("ratingStatuses") List<String> ratingStatuses,
+        @Param("packageSessionStatuses") List<String> packageSessionStatuses,
+        @Param("sourceTypes") List<String> sourceTypes,
+        @Param("sourceId") String sourceId,
+        Pageable pageable
+    );
+
 
 
 
