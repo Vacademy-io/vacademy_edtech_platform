@@ -24,6 +24,7 @@ import vacademy.io.admin_core_service.features.notification_service.service.Noti
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
@@ -69,6 +70,8 @@ class CounselorAssignmentServicePoolRotationTest {
                 .lastAssignedCounselorId(listPointer).build();
         when(poolAudienceRepository.findByAudienceId(audienceId)).thenReturn(Optional.of(link));
         when(poolAudienceRepository.findByAudienceIdForUpdate(audienceId)).thenReturn(Optional.of(link));
+        when(poolAudienceRepository.findListPointerCounselorId("link-" + audienceId))
+                .thenReturn(Optional.ofNullable(listPointer));
         List<CounselorPoolMember> members = new ArrayList<>();
         for (int i = 0; i < counselors.length; i++) {
             members.add(CounselorPoolMember.builder().poolId(POOL).audienceId(audienceId)
@@ -96,10 +99,7 @@ class CounselorAssignmentServicePoolRotationTest {
     }
 
     private void poolPointer(String counselor) {
-        Optional<CounselorPoolAudience> latest = counselor == null ? Optional.empty()
-                : Optional.of(CounselorPoolAudience.builder().poolId(POOL).lastAssignedCounselorId(counselor).build());
-        when(poolAudienceRepository.findFirstByPoolIdAndLastAssignedAtIsNotNullOrderByLastAssignedAtDesc(POOL))
-                .thenReturn(latest);
+        when(poolAudienceRepository.findPoolPointerCounselorId(POOL)).thenReturn(Optional.ofNullable(counselor));
     }
 
     @Test
@@ -210,5 +210,51 @@ class CounselorAssignmentServicePoolRotationTest {
         poolPointer(null);
 
         assertEquals(Optional.of("counselor-a"), service.assignCounselorOnIntake("aud-1"));
+    }
+
+    /**
+     * A Meta "Sync now" assigns a whole batch of leads in one request. The list row cached by
+     * the first lead keeps the pointer it had before the batch (list() never changes it); the
+     * rotation must follow the table, which moves with every assignment.
+     */
+    private void tableTracksPointer(String audienceId, String start) {
+        AtomicReference<String> table = new AtomicReference<>(start);
+        doAnswer(inv -> {
+            table.set(inv.getArgument(1));
+            return null;
+        }).when(poolAudienceRepository).updateLastAssigned(eq("link-" + audienceId), anyString(), any());
+        when(poolAudienceRepository.findPoolPointerCounselorId(POOL))
+                .thenAnswer(inv -> Optional.ofNullable(table.get()));
+        when(poolAudienceRepository.findListPointerCounselorId("link-" + audienceId))
+                .thenAnswer(inv -> Optional.ofNullable(table.get()));
+    }
+
+    private List<String> assignBatch(String audienceId, int leads) {
+        List<String> picks = new ArrayList<>();
+        for (int i = 0; i < leads; i++) {
+            picks.add(service.assignCounselorOnIntake(audienceId).orElseThrow());
+        }
+        return picks;
+    }
+
+    @Test
+    @DisplayName("a batch of leads in one request keeps rotating, though the cached list row holds the old pointer")
+    void batchInOneRequestKeepsRotating() {
+        list("aud-1", "counselor-a", "counselor-a", "counselor-b", "counselor-c");
+        tableTracksPointer("aud-1", "counselor-a");
+
+        assertEquals(List.of("counselor-b", "counselor-c", "counselor-a", "counselor-b"),
+                assignBatch("aud-1", 4));
+    }
+
+    @Test
+    @DisplayName("setting ON: a batch of leads in one request keeps rotating in the pool's order")
+    void unifiedOnBatchInOneRequestKeepsRotating() {
+        p.setUnifiedRotationOrder(true);
+        list("aud-1", "counselor-a", "counselor-a", "counselor-b", "counselor-c");
+        tableTracksPointer("aud-1", "counselor-a");
+
+        assertEquals(List.of("counselor-b", "counselor-c", "counselor-a", "counselor-b"),
+                assignBatch("aud-1", 4));
     }
 }
