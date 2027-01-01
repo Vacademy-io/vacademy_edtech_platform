@@ -346,13 +346,17 @@ public class PlivoCallbackController {
      * ({@code next_node_id} → another DIAL to try the next person, or a Voicemail to take a
      * message), so a missed redirect doesn't just drop the caller. No fallback configured →
      * a short "we'll call you back" message. Auth: unguessable {@code ?corr=} + optional token.
+     *
+     * <p>Also the action of the no-IVR inbound {@code <Dial>} (no {@code nodeId}): it marks the
+     * call answered or missed, then hangs up with no message, as that path always did. The
+     * talk time comes from that Dial's callbackUrl hangup, not from here.
      */
     @RequestMapping(value = "/dial-next",
             method = { RequestMethod.POST, RequestMethod.GET },
             produces = MediaType.APPLICATION_XML_VALUE)
     public ResponseEntity<String> dialNext(
             @RequestParam("corr") String corr,
-            @RequestParam("nodeId") String nodeId,
+            @RequestParam(value = "nodeId", required = false) String nodeId,
             @RequestParam(value = "token", required = false) String token,
             @RequestParam(value = "hop", required = false) String hopRaw,
             HttpServletRequest req) {
@@ -413,6 +417,8 @@ public class PlivoCallbackController {
             } catch (Exception e) {
                 log.warn("plivo dial-next: could not record dial miss for corr={}: {}", corr, e.getMessage());
             }
+            // No-IVR inbound leg: it never played a message after the ring, keep it that way.
+            if (nodeId == null || nodeId.isBlank()) return xml(HANGUP_XML);
             return xml("<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response>"
                     + "<Speak>Sorry, no one is available right now. Our team will call you back shortly.</Speak>"
                     + "<Hangup/></Response>");
