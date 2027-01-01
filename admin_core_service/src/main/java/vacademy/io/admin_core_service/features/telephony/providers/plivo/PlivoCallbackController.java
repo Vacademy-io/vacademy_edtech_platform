@@ -150,8 +150,11 @@ public class PlivoCallbackController {
         // No IVR authored — route straight to a counsellor / voicemail leg. Pass the
         // status base so this leg records too: institutes with a Plivo DID and no IVR
         // menu take THIS path for every inbound call, not the IvrRenderer one.
+        // The Dial's callbackUrl hangup brings the talk time (and so the bill); its action,
+        // /dial-next with no nodeId, labels the call answered or missed. Before, this Dial
+        // had neither, so these rows never got a duration.
         Object body = inboundResponseRenderer.render(routed.getDecision(), to,
-                buildStatusUrl(ProviderType.PLIVO, token, corr));
+                buildStatusUrl(ProviderType.PLIVO, token, corr), buildDialNextUrl(token, corr));
         return xml(body == null ? HANGUP_XML : body.toString());
     }
 
@@ -548,6 +551,18 @@ public class PlivoCallbackController {
                 + "<Number>" + esc(PlivoNumbers.dial(leadNumber)) + "</Number>"
                 + "</Dial>"
                 + "</Response>";
+    }
+
+    /** Dial action for the no-IVR inbound leg: {@code /plivo/dial-next} without a nodeId. */
+    private String buildDialNextUrl(String token, String corr) {
+        String base = (webhookBase == null || webhookBase.isBlank())
+                ? "https://api.vacademy.io" : webhookBase;
+        StringBuilder url = new StringBuilder(base)
+                .append("/admin-core-service/v1/telephony/plivo/dial-next?corr=").append(corr);
+        if (token != null && !token.isBlank()) {
+            url.append("&token=").append(token);
+        }
+        return url.toString();
     }
 
     private String buildStatusUrl(String providerType, String token, String corr) {
