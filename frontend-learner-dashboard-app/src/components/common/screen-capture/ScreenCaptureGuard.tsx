@@ -10,6 +10,7 @@ import {
   captureProtectionFromRaw,
   currentCaptureSurface,
   isCaptureBlocked,
+  isLessonPath,
   pickCaptureProtection,
   type ScreenCaptureProtectionData,
 } from "@/lib/screen-capture-protection";
@@ -75,14 +76,16 @@ function useCaptureBlocked(pathname: string, surface: ReturnType<typeof currentC
     retry: 1,
   });
 
+  const inLesson = isLessonPath(pathname);
+
   return useMemo<boolean | null>(() => {
     if (!identity) return null;
     if (!identity.instituteId) return false;
     const data = fresh?.setting != null ? captureProtectionFromRaw(fresh.setting) : identity.cached;
     // Not loaded yet, or the request failed with nothing cached: leave the native block as it is.
     if (!data && (isLoading || isError)) return null;
-    return isCaptureBlocked(data, identity.roles, surface);
-  }, [identity, fresh, isLoading, isError, surface]);
+    return isCaptureBlocked(data, identity.roles, surface, inLesson);
+  }, [identity, fresh, isLoading, isError, surface, inLesson]);
 }
 
 /** Apple keyboards take screenshots with Cmd+Shift+3/4/5; everyone else with Win / Alt / PrintScreen. */

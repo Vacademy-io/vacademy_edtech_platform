@@ -7,7 +7,8 @@ import { isAndroid, isNative } from '@/native/platform';
  * Screenshot / screen-recording block, per role (Settings → Content Protection).
  * Stored under SCREEN_CAPTURE_PROTECTION_SETTING as
  *   { version: 1, roles: { LEARNER: { enabled, mobile, desktop, web }, ... } }
- * No entry (or enabled !== true) = captures allowed: the default is OFF.
+ * Learners with no saved entry get LEARNER_DEFAULT_RULE (on in the apps, while a lesson is open).
+ * Every other role with no entry: captures allowed.
  * The learner app reads the same blob (frontend-learner-dashboard-app/src/lib/screen-capture-protection.ts).
  */
 export const SCREEN_CAPTURE_PROTECTION_SETTING_KEY = 'SCREEN_CAPTURE_PROTECTION_SETTING';
@@ -21,7 +22,18 @@ export interface CaptureRoleRule {
     mobile?: boolean;
     desktop?: boolean;
     web?: boolean;
+    /** true = only while a lesson is open; otherwise the whole app. */
+    lessonsOnly?: boolean;
 }
+
+/** Keep in step with the learner app's src/lib/screen-capture-protection.ts. */
+export const LEARNER_DEFAULT_RULE: CaptureRoleRule = {
+    enabled: true,
+    mobile: true,
+    desktop: true,
+    web: false,
+    lessonsOnly: true,
+};
 
 export interface ScreenCaptureProtectionData {
     version?: number;

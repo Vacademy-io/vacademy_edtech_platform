@@ -29,5 +29,9 @@
     "toasts": {
         "saveSuccess": "Screenshot & recording protection saved",
         "saveFailed": "Failed to save screenshot & recording protection"
+    },
+    "lessonsOnly": {
+        "label": "Only while a lesson is open",
+        "hint": "Learners can still take screenshots of timetables, receipts and certificates."
     }
 }

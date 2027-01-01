@@ -7,7 +7,8 @@ import { effectiveRoleKey, normalizeRoleKey } from "@/constants/slide-download-p
  *
  * Stored under SCREEN_CAPTURE_PROTECTION_SETTING as
  *   { version: 1, roles: { LEARNER: { enabled, mobile, desktop, web }, ... } }
- * No entry (or enabled !== true) = captures allowed: the default is OFF.
+ * Learners with no saved entry get LEARNER_DEFAULT_RULE: blocked in the apps while a lesson is open,
+ * so timetables, receipts and certificates can still be captured. Every other role: allowed.
  *
  * What "blocked" means per surface:
  *  - mobile  (Android / iOS app, phones and tablets): PrivacyScreen → FLAG_SECURE on Android, the
@@ -26,6 +27,23 @@ export interface CaptureRoleRule {
   mobile?: boolean;
   desktop?: boolean;
   web?: boolean;
+  /** true = only while a lesson is open; otherwise the whole app. */
+  lessonsOnly?: boolean;
+}
+
+/** Keep in step with the admin dashboard's src/lib/screen-capture-protection.ts. */
+export const LEARNER_DEFAULT_RULE: CaptureRoleRule = {
+  enabled: true,
+  mobile: true,
+  desktop: true,
+  // The browser's version hides the page whenever it loses focus: too much to switch on for everyone.
+  web: false,
+  lessonsOnly: true,
+};
+
+/** The page where slides are read and played. */
+export function isLessonPath(pathname: string): boolean {
+  return /\/chapters\/slides(\/|$)/.test(pathname);
 }
 
 export interface ScreenCaptureProtectionData {
@@ -64,9 +82,9 @@ export function captureProtectionFromRaw(raw: string | null | undefined): Screen
   }
 }
 
-function ruleBlocks(rule: CaptureRoleRule | undefined, surface: CaptureSurface): boolean {
+function ruleBlocks(rule: CaptureRoleRule | undefined, surface: CaptureSurface, inLesson: boolean): boolean {
   // A platform left unset counts as covered once the role's switch is on.
-  return !!rule && rule.enabled === true && rule[surface] !== false;
+  return !!rule && rule.enabled === true && rule[surface] !== false && (inLesson || rule.lessonsOnly !== true);
 }
 
 /**
@@ -77,14 +95,17 @@ function ruleBlocks(rule: CaptureRoleRule | undefined, surface: CaptureSurface):
 export function isCaptureBlocked(
   data: ScreenCaptureProtectionData | null,
   roleNames: string[],
-  surface: CaptureSurface
+  surface: CaptureSurface,
+  inLesson: boolean
 ): boolean {
-  const roles = data?.roles;
-  if (!roles || typeof roles !== "object") return false;
+  const roles = data?.roles && typeof data.roles === "object" ? data.roles : {};
   const canonical = roleNames.map(normalizeRoleKey).filter(Boolean);
   const effective = effectiveRoleKey(canonical);
-  if (effective) return ruleBlocks(roles[effective], surface);
-  return canonical.some((r) => ruleBlocks(roles[r], surface));
+  if (effective) {
+    const rule = roles[effective] ?? (effective === "LEARNER" ? LEARNER_DEFAULT_RULE : undefined);
+    return ruleBlocks(rule, surface, inLesson);
+  }
+  return canonical.some((r) => ruleBlocks(roles[r], surface, inLesson));
 }
 
 interface ElectronScreenCapture {

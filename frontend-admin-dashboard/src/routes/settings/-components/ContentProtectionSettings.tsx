@@ -18,6 +18,7 @@ import SlideDownloadCard from './RoleDisplay/SlideDownloadCard';
 import SlideContentProtectionCard from './RoleDisplay/SlideContentProtectionCard';
 import ScreenCaptureProtectionCard from './RoleDisplay/ScreenCaptureProtectionCard';
 import OfflineAccessSettings from './OfflineAccessSettings';
+import ProtectMyContentCard from './ProtectMyContentCard';
 
 /**
  * Dedicated "Content Protection" settings tab. Consolidates the per-role
@@ -106,6 +107,8 @@ export default function ContentProtectionSettings({
             }
         >
             <div className="space-y-6">
+                {/* Learners only, whatever role is picked above. */}
+                <ProtectMyContentCard />
                 {/* keyed on role so the cards fully reset when the role changes */}
                 <SlideDownloadCard
                     key={`dl-${selected.key}`}

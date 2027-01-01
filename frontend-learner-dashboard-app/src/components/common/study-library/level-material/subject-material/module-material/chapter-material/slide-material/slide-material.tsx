@@ -57,6 +57,8 @@ import { LessonNextContext } from "./lesson-next-context";
 import { LessonScreenContext } from "./lesson-screen-context";
 import { Slide, AIVideoData } from "@/hooks/study-library/use-slides";
 import { SlideProtectionGuard } from "./SlideProtectionGuard";
+import { SlideWatermark } from "./SlideWatermark";
+import { watermarkStyleFor } from "@/lib/slide-watermark";
 import { AIVideoPlayer } from "@/components/ai-video-player";
 import { getStudentDisplaySettings } from "@/services/student-display-settings";
 import { ConcentrationSettings } from "@/types/student-display-settings";
@@ -1705,6 +1707,10 @@ export const SlideMaterial = ({
   return (
     <div className="flex h-full w-full flex-col bg-white" ref={selectionRef} data-lesson-root>
       <SlideProtectionGuard />
+      <SlideWatermark
+        areaRef={contentAreaRef}
+        style={watermarkStyleFor(activeItem?.source_type, activeItem?.document_slide?.type)}
+      />
       {/* Compact Header */}
       {isFun ? (
         funBars && <FunViewerTopBar

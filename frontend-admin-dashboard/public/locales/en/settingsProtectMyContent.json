@@ -1,0 +1,24 @@
+{
+    "card": {
+        "title": "Protect my content",
+        "description": "One switch for learners. The cards below let you fine-tune it."
+    },
+    "toggle": {
+        "label": "Protect lessons for learners"
+    },
+    "parts": {
+        "watermark": "The learner's name and the last 4 digits of their phone show faintly over videos, PDFs and presentations",
+        "capture": "Screenshots and recordings come out black in the mobile and desktop apps"
+    },
+    "state": {
+        "on": "On",
+        "off": "Off"
+    },
+    "limits": "A web browser cannot block screen recording, and nothing stops a second phone filming the screen. The name on the lesson tells you who it came from.",
+    "loadFailed": "These settings could not be loaded. Refresh the page to try again.",
+    "toasts": {
+        "on": "Lessons are protected",
+        "off": "Lesson protection is off",
+        "failed": "Could not save. Please try again."
+    }
+}

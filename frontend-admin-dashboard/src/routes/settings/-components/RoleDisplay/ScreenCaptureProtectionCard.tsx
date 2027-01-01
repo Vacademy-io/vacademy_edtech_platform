@@ -10,6 +10,7 @@ import { GET_INSITITUTE_SETTINGS } from '@/constants/urls';
 import { getInstituteId } from '@/constants/helper';
 import {
     CAPTURE_SURFACES,
+    LEARNER_DEFAULT_RULE,
     SCREEN_CAPTURE_PROTECTION_QUERY_KEY,
     SCREEN_CAPTURE_PROTECTION_SETTING_KEY,
     type CaptureRoleRule,
@@ -48,13 +49,20 @@ const saveData = async (data: ScreenCaptureProtectionData): Promise<void> => {
     );
 };
 
-// Off by default; once switched on, every platform is covered until the admin unticks one.
-const toRule = (stored: CaptureRoleRule | undefined): Required<CaptureRoleRule> => ({
-    enabled: stored?.enabled === true,
-    mobile: stored?.mobile !== false,
-    desktop: stored?.desktop !== false,
-    web: stored?.web !== false,
-});
+// Off by default for staff, on inside lessons for learners; once switched on, every platform is covered until the admin unticks one.
+const toRule = (
+    saved: CaptureRoleRule | undefined,
+    roleKey?: string
+): Required<CaptureRoleRule> => {
+    const stored = saved ?? (roleKey === 'LEARNER' ? LEARNER_DEFAULT_RULE : undefined);
+    return {
+        enabled: stored?.enabled === true,
+        mobile: stored?.mobile !== false,
+        desktop: stored?.desktop !== false,
+        web: stored?.web !== false,
+        lessonsOnly: stored?.lessonsOnly === true,
+    };
+};
 
 interface ScreenCaptureProtectionCardProps {
     /** Canonical stored role key (ADMIN / TEACHER / LEARNER or a custom role name, uppercased). */
@@ -85,7 +93,7 @@ export default function ScreenCaptureProtectionCard({
 
     useEffect(() => {
         if (data) {
-            setRule(toRule(data.roles?.[roleKey]));
+            setRule(toRule(data.roles?.[roleKey], roleKey));
             setDirty(false);
         }
     }, [data, roleKey]);
@@ -161,6 +169,27 @@ export default function ScreenCaptureProtectionCard({
                                 />
                             </div>
                         ))}
+                        {roleKey === 'LEARNER' && (
+                            <div className="flex items-start justify-between gap-3">
+                                <Label
+                                    htmlFor={`screen-capture-${roleKey}-lessons`}
+                                    className="flex cursor-pointer flex-col gap-1"
+                                >
+                                    <span className="text-sm font-medium text-neutral-800">
+                                        {t('lessonsOnly.label')}
+                                    </span>
+                                    <span className="text-xs font-normal text-neutral-500">
+                                        {t('lessonsOnly.hint')}
+                                    </span>
+                                </Label>
+                                <Switch
+                                    aria-label={t('lessonsOnly.label')}
+                                    id={`screen-capture-${roleKey}-lessons`}
+                                    checked={rule.lessonsOnly}
+                                    onCheckedChange={(v) => update({ lessonsOnly: v })}
+                                />
+                            </div>
+                        )}
                         {noPlatform && (
                             <p className="text-xs text-warning-600">{t('platforms.noneWarning')}</p>
                         )}
