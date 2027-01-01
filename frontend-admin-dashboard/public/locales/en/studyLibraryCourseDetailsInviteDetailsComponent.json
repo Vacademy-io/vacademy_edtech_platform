@@ -68,7 +68,7 @@
             "oneTime": "One-time",
             "subscription": "Subscription",
             "donation": "Donation",
-            "feeStructure": "Fee structure",
+            "feeStructure": "Instalments",
             "unknown": "Unknown"
         }
     },
@@ -89,5 +89,21 @@
         "chooseNew": "Choose a new plan",
         "chooseHint": "Pick from your institute's payment plans, or create a new one.",
         "change": "Change"
+    },
+    "price": {
+        "label": "Price",
+        "none": "No price set",
+        "loadError": "Price did not load",
+        "title": "Ways to join and what each costs",
+        "defaultIsFree": "The default link is free, but this course also has paid links.",
+        "noLinks": "No invite links yet, so nobody can join by link.",
+        "noPlan": "No payment plan",
+        "change": "Change",
+        "changeFor": "Change the payment plan of “{{name}}”",
+        "ended": "Ended",
+        "notOpen": "Not open yet",
+        "partial": "Showing the newest {{shown}} of {{total}} links.",
+        "more_one": "+{{count}} more",
+        "more_other": "+{{count}} more"
     }
 }

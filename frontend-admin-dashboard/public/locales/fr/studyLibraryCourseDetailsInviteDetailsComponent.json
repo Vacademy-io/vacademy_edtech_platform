@@ -68,7 +68,7 @@
             "oneTime": "Paiement unique",
             "subscription": "Abonnement",
             "donation": "Don",
-            "feeStructure": "Structure de frais",
+            "feeStructure": "Paiement échelonné",
             "unknown": "Inconnu"
         }
     },
@@ -89,5 +89,22 @@
         "chooseNew": "Choisir une nouvelle formule",
         "chooseHint": "Choisissez parmi les formules de paiement de votre établissement, ou créez-en une.",
         "change": "Changer"
+    },
+    "price": {
+        "label": "Prix",
+        "none": "Aucun prix défini",
+        "loadError": "Prix non chargé",
+        "title": "Façons de s’inscrire et prix de chacune",
+        "defaultIsFree": "Le lien par défaut est gratuit, mais ce cours a aussi des liens payants.",
+        "noLinks": "Aucun lien d’invitation pour l’instant : personne ne peut s’inscrire par lien.",
+        "noPlan": "Aucune formule de paiement",
+        "change": "Changer",
+        "changeFor": "Changer la formule de paiement de « {{name}} »",
+        "ended": "Terminé",
+        "notOpen": "Pas encore ouvert",
+        "partial": "Les {{shown}} liens les plus récents sur {{total}} sont affichés.",
+        "more_one": "+{{count}} autre",
+        "more_many": "+{{count}} autres",
+        "more_other": "+{{count}} autres"
     }
 }

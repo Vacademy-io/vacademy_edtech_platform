@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { formatCurrency } from '@/lib/formatters';
@@ -17,6 +18,35 @@ export const findPaymentSummary = (
 ): InvitePaymentSummary | null =>
     invite.payment_summaries?.find((s) => s.package_session_id === packageSessionId) ?? null;
 
+/** Free, One-time, Subscription, Donation or Instalments, in the reader's language. */
+export const paymentTypeLabel = (t: TFunction, type: string | null): string => {
+    switch (type) {
+        case 'FREE':
+            return t('payment.type.free');
+        case 'ONE_TIME':
+            return t('payment.type.oneTime');
+        case 'SUBSCRIPTION':
+            return t('payment.type.subscription');
+        case 'DONATION':
+            return t('payment.type.donation');
+        case 'CPO':
+            return t('payment.type.feeStructure');
+        default:
+            return type || t('payment.type.unknown');
+    }
+};
+
+/** "₹499" or "₹499 – ₹4,999"; empty when there is no price to show (Free, or no plans). */
+export const paymentPriceText = (summary: InvitePaymentSummary): string => {
+    const { type, min_price: min, max_price: max, currency } = summary;
+    if (type === 'FREE' || min == null) return '';
+    // Whole amounts read without decimals: ₹24,000, not ₹24,000.00.
+    const whole = { minimumFractionDigits: 0, maximumFractionDigits: 0 };
+    const money = (n: number) =>
+        currency ? formatCurrency(n, currency, Number.isInteger(n) ? whole : undefined) : String(n);
+    return max != null && max !== min ? `${money(min)} – ${money(max)}` : money(min);
+};
+
 /**
  * "[One-time] Gold · ₹499" / "[Subscription] Gold · 3 plans · ₹499 – ₹4,999" /
  * "[Free] Free plan", plus "needs approval" when the option gates enrolment.
@@ -32,35 +62,14 @@ export const InvitePaymentSummaryLine = ({
 }) => {
     const { t } = useTranslation('studyLibraryCourseDetailsInviteDetailsComponent');
 
-    const typeLabel = (() => {
-        switch (summary.type) {
-            case 'FREE':
-                return t('payment.type.free');
-            case 'ONE_TIME':
-                return t('payment.type.oneTime');
-            case 'SUBSCRIPTION':
-                return t('payment.type.subscription');
-            case 'DONATION':
-                return t('payment.type.donation');
-            case 'CPO':
-                return t('payment.type.feeStructure');
-            default:
-                return summary.type || t('payment.type.unknown');
-        }
-    })();
+    const typeLabel = paymentTypeLabel(t, summary.type);
 
     const parts: string[] = [];
     if (summary.payment_option_name) parts.push(summary.payment_option_name);
     if (summary.type !== 'FREE' && summary.min_price != null) {
         if (summary.plan_count > 1)
             parts.push(t('payment.planCount', { count: summary.plan_count }));
-        const money = (n: number) =>
-            summary.currency ? formatCurrency(n, summary.currency) : String(n);
-        parts.push(
-            summary.max_price != null && summary.max_price !== summary.min_price
-                ? `${money(summary.min_price)} – ${money(summary.max_price)}`
-                : money(summary.min_price)
-        );
+        parts.push(paymentPriceText(summary));
     }
 
     return (

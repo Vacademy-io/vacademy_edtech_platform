@@ -71,7 +71,7 @@
             "oneTime": "Pago único",
             "subscription": "Suscripción",
             "donation": "Donación",
-            "feeStructure": "Estructura de tarifas",
+            "feeStructure": "Pago a plazos",
             "unknown": "Desconocido"
         }
     },
@@ -92,5 +92,22 @@
         "chooseNew": "Elegir un plan nuevo",
         "chooseHint": "Elige entre los planes de pago de tu instituto o crea uno nuevo.",
         "change": "Cambiar"
+    },
+    "price": {
+        "label": "Precio",
+        "none": "Sin precio",
+        "loadError": "No se cargó el precio",
+        "title": "Formas de inscribirse y cuánto cuesta cada una",
+        "defaultIsFree": "El enlace predeterminado es gratis, pero este curso también tiene enlaces de pago.",
+        "noLinks": "Aún no hay enlaces de invitación, así que nadie puede inscribirse por enlace.",
+        "noPlan": "Sin plan de pago",
+        "change": "Cambiar",
+        "changeFor": "Cambiar el plan de pago de “{{name}}”",
+        "ended": "Finalizado",
+        "notOpen": "Aún no abierto",
+        "partial": "Se muestran los {{shown}} enlaces más recientes de {{total}}.",
+        "more_one": "+{{count}} más",
+        "more_many": "+{{count}} más",
+        "more_other": "+{{count}} más"
     }
 }
