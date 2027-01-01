@@ -1447,6 +1447,122 @@
         }
       }
     },
+    "/courses/{id}/reviews": {
+      "get": {
+        "operationId": "getCourseReviews",
+        "tags": [
+          "Courses"
+        ],
+        "summary": "Get a course's reviews",
+        "description": "The approved learner reviews of one course, newest first, with the star summary. These are the reviews the hosted store shows on the course page: an admin approves each one in the course's Ratings & Reviews, so pending and declined reviews never appear. A reviewer is shown by full name only. `text` is null for a star-only rating.\n\nScope: `catalog:read`. Cacheable for 60 s.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "7c12a9ec-22c3-4c55-ada1-2a93e107816f"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Page number, from 1.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "description": "Reviews per page.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The reviews.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewList"
+                },
+                "example": {
+                  "course_id": "7c12a9ec-22c3-4c55-ada1-2a93e107816f",
+                  "summary": {
+                    "average_rating": 4.5,
+                    "review_count": 2,
+                    "star_percents": {
+                      "5": 50.0,
+                      "4": 50.0,
+                      "3": 0.0,
+                      "2": 0.0,
+                      "1": 0.0
+                    }
+                  },
+                  "data": [
+                    {
+                      "id": "5b0e1f2a-9c3d-4e5f-8a6b-7c8d9e0f1a2b",
+                      "rating": 5.0,
+                      "text": "Clear, practical and easy to follow.",
+                      "reviewer_name": "Asha Verma",
+                      "created_at": "2026-12-20T09:15:00Z"
+                    },
+                    {
+                      "id": "6c1f2a3b-0d4e-4f6a-9b7c-8d9e0f1a2b3c",
+                      "rating": 4.0,
+                      "text": null,
+                      "reviewer_name": "Rahul Mehta",
+                      "created_at": "2026-12-11T14:02:00Z"
+                    }
+                  ],
+                  "page": 1,
+                  "page_size": 20,
+                  "total": 2,
+                  "has_more": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/AuthUnavailable"
+          }
+        }
+      }
+    },
     "/streams": {
       "get": {
         "operationId": "listStreams",
@@ -4524,6 +4640,111 @@
           "custom_filters",
           "popular_searches"
         ]
+      },
+      "Review": {
+        "type": "object",
+        "required": [
+          "id",
+          "rating",
+          "text",
+          "reviewer_name",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "rating": {
+            "type": "number",
+            "description": "Stars, 1 to 5."
+          },
+          "text": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What the learner wrote; null for a star-only rating."
+          },
+          "reviewer_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The learner's full name; null when none is stored."
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "ReviewSummary": {
+        "type": "object",
+        "required": [
+          "average_rating",
+          "review_count",
+          "star_percents"
+        ],
+        "properties": {
+          "average_rating": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Average stars; null when the course has no reviews."
+          },
+          "review_count": {
+            "type": "integer"
+          },
+          "star_percents": {
+            "type": "object",
+            "description": "Share of reviews per star, 0 to 100, keyed \"5\" to \"1\".",
+            "additionalProperties": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "ReviewList": {
+        "type": "object",
+        "required": [
+          "course_id",
+          "summary",
+          "data",
+          "page",
+          "page_size",
+          "total",
+          "has_more"
+        ],
+        "properties": {
+          "course_id": {
+            "type": "string"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ReviewSummary"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Review"
+            }
+          },
+          "page": {
+            "type": "integer"
+          },
+          "page_size": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        }
       }
     }
   }

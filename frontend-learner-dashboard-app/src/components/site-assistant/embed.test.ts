@@ -94,6 +94,9 @@ describe("embed bridge (iframe side)", () => {
   });
 
   it("parses messages defensively", () => {
+    expect(parseParentMessage({ ns: SA_NS, type: "open", prompt: "  hi  " })).toEqual({ type: "open", prompt: "hi" });
+    expect(parseParentMessage({ ns: SA_NS, type: "open", prompt: 7 })).toEqual({ type: "open", prompt: "" });
+    expect((parseParentMessage({ ns: SA_NS, type: "open", prompt: "x".repeat(5000) }) as { prompt: string }).prompt).toHaveLength(1000);
     expect(parseParentMessage({ ns: SA_NS, type: "init", sid: "s1" })).toBeNull(); // no token
     expect(parseParentMessage({ ns: SA_NS, type: "page", page: { url: "" } })).toBeNull();
     expect(isWebOrigin("https://a.example")).toBe(true);
@@ -109,6 +112,17 @@ describe("embed bridge (iframe side)", () => {
     rt.bridge = { post, parentOrigin: () => PARENT, dispose: () => {} };
     rt.onMessage(parseParentMessage(init({ sid: "s2", token: "tok2" }))!);
     expect(rt.controller.store.getState().sessionId).toBe("s2");
+  });
+
+  it("the runtime opens the chat on 'open' and sends its prompt as the visitor's message", () => {
+    const rt = createEmbedRuntime();
+    rt.onMessage(parseParentMessage(init())!);
+    const send = vi.spyOn(rt.controller, "send").mockResolvedValue();
+    rt.onMessage({ type: "open", prompt: "" });
+    expect(rt.controller.store.getState().open).toBe(true);
+    expect(send).not.toHaveBeenCalled();
+    rt.onMessage({ type: "open", prompt: "Any free class?" });
+    expect(send).toHaveBeenCalledWith("Any free class?");
   });
 });
 
@@ -173,7 +187,7 @@ describe("public/site-assistant.js (loader)", () => {
   };
 
   it("stays small", () => {
-    expect(new TextEncoder().encode(LOADER).length).toBeLessThan(9500); // was 7000 before the avatar preload + bubble face + first-visit look
+    expect(new TextEncoder().encode(LOADER).length).toBeLessThan(13000); // 9500 before the bubble's halo / dot / hover label, first-visit reveal + VacademyAssistant.open
   });
 
   it("draws only a launcher on page load: no session (and no conversation row) per page view", async () => {
@@ -227,6 +241,34 @@ describe("public/site-assistant.js (loader)", () => {
       expect(launcherButton()!.getAttribute("aria-label")).toBe("Chat with Ask BV");
     });
 
+    it("stays hidden until the look dresses it, so a first visit never shows a generic bubble", async () => {
+      firstVisit();
+      lookReply(null);
+      new Function(LOADER)();
+      expect(launcherButton()!.style.opacity).toBe("0");
+      expect(launcherButton()!.style.visibility).toBe("hidden"); // not clickable or focusable while hidden
+      await flush();
+      const btn = launcherButton()!;
+      expect(btn.style.opacity).toBe("");
+      expect(btn.style.visibility).toBe("");
+      expect(btn.querySelector(".vsa-t")!.textContent).toBe("Ask BV");
+    });
+
+    it("a failed look shows the default bubble at once", async () => {
+      firstVisit();
+      fetchMock.mockImplementationOnce(async () => new Response("{}", { status: 500 }));
+      new Function(LOADER)();
+      await flush();
+      expect(launcherButton()!.style.opacity).toBe("");
+    });
+
+    it("a page after a failed look (no request) is never hidden", async () => {
+      new Function(LOADER)(); // beforeEach saved a recent, empty look
+      await flush();
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(launcherButton()!.style.opacity).toBe("");
+    });
+
     it("never keeps an http avatar", async () => {
       firstVisit();
       lookReply("http://cdn.example/av.png");
@@ -267,7 +309,8 @@ describe("public/site-assistant.js (loader)", () => {
     const btn = launcherButton()!;
     expect(btn.getAttribute("aria-label")).toBe("Chat with Ask BV");
     expect(btn.style.right).toBe("24px");
-    expect(btn.style.background).toContain("rgb(170, 51, 0)");
+    expect(btn.style.getPropertyValue("--vsa-c")).toBe("#aa3300"); // design-lint-ignore: an institute's saved accent colour (data)
+    expect(btn.style.getPropertyValue("--vsa-r")).toBe("rgba(170,51,0,0.3)");
     btn.click();
     await flush();
     loaderFrame();
@@ -325,22 +368,77 @@ describe("public/site-assistant.js (loader)", () => {
     expect(toFrame).toHaveBeenCalledWith(expect.objectContaining({ ns: SA_NS, type: "init", sid: "s1", token: "secret-token" }), FRAME_ORIGIN);
   });
 
-  it("sizes the frame on resize and tells it the layout", async () => {
+  it("shows the frame only while the chat is open; the page's bubble is the launcher while it is closed", async () => {
     const { frame, toFrame, fromFrame } = await boot();
-    expect(launcherButton()).not.toBeNull(); // until the frame can show itself
-    fromFrame({ ns: SA_NS, type: "resize", open: false });
-    expect(launcherButton()).toBeNull();
-    expect(frame.style.display).toBe("block");
-    expect(frame.style.width).toBe("80px");
-    expect(frame.style.left).toBe("12px");
+    const btn = launcherButton()!;
+    expect(frame.style.display).toBe("none"); // until the frame can show itself
     Object.defineProperty(window, "innerWidth", { value: 1280, configurable: true });
     fromFrame({ ns: SA_NS, type: "resize", open: true });
+    expect(frame.style.display).toBe("block");
+    expect(btn.style.display).toBe("none");
     expect(frame.style.width).toBe("400px");
+    expect(frame.style.left).toBe("12px");
     expect(toFrame).toHaveBeenLastCalledWith({ ns: SA_NS, type: "layout", fullscreen: false }, FRAME_ORIGIN);
     Object.defineProperty(window, "innerWidth", { value: 375, configurable: true });
     fromFrame({ ns: SA_NS, type: "resize", open: true });
     expect(frame.style.width).toBe("100%");
     expect(toFrame).toHaveBeenLastCalledWith({ ns: SA_NS, type: "layout", fullscreen: true }, FRAME_ORIGIN);
+    expect(document.documentElement.style.overflow).toBe("hidden");
+
+    fromFrame({ ns: SA_NS, type: "resize", open: false }); // closed
+    expect(frame.style.display).toBe("none");
+    expect(btn.style.display).toBe("");
+    expect(document.activeElement).toBe(btn);
+    expect(document.documentElement.style.overflow).toBe("");
+
+    fromFrame({ ns: SA_NS, type: "ready" });
+    toFrame.mockClear();
+    btn.click(); // reopens the same chat: no new session
+    expect(toFrame).toHaveBeenCalledWith({ ns: SA_NS, type: "open", prompt: "" }, FRAME_ORIGIN);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("draws the bubble with a halo, a dot and the assistant's name as its hover label", async () => {
+    localStorage.setItem("vsa:session:brahm", JSON.stringify({ id: "s0", at: Date.now(), name: "Ask BV" }));
+    new Function(LOADER)();
+    await flush();
+    const btn = launcherButton()!;
+    expect(btn.querySelector(".vsa-h")).not.toBeNull();
+    expect(btn.querySelector(".vsa-d")).not.toBeNull();
+    const label = btn.querySelector(".vsa-t")!;
+    expect(label.textContent).toBe("Ask BV");
+    expect(label.getAttribute("aria-hidden")).toBe("true"); // the name is already the button's label
+    expect(btn.getAttribute("data-side")).toBe("left");
+    expect(document.querySelectorAll("#vsa-css")).toHaveLength(1);
+    expect(document.getElementById("vsa-css")!.textContent).toContain("prefers-reduced-motion");
+  });
+
+  it("window.VacademyAssistant.open({ prompt }) opens the chat from the page's own button and sends the prompt", async () => {
+    new Function(LOADER)();
+    await flush();
+    (window as unknown as { VacademyAssistant: { open: (o?: { prompt?: string }) => void } }).VacademyAssistant.open({
+      prompt: "  Tell me about the weekend course  ",
+    });
+    await flush();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const frame = document.querySelector("iframe") as HTMLIFrameElement;
+    const toFrame = vi.fn();
+    Object.defineProperty(frame.contentWindow!, "postMessage", { value: toFrame, configurable: true });
+    window.dispatchEvent(new MessageEvent("message", { data: { ns: SA_NS, type: "ready" }, origin: FRAME_ORIGIN, source: frame.contentWindow }));
+    expect(toFrame.mock.calls.map((c) => c[0].type)).toEqual(["init", "open"]);
+    expect(toFrame).toHaveBeenLastCalledWith({ ns: SA_NS, type: "open", prompt: "Tell me about the weekend course" }, FRAME_ORIGIN);
+  });
+
+  it('data-launcher="none" draws no bubble; the page opens the chat itself', async () => {
+    document.head.querySelector("script")!.setAttribute("data-launcher", "none");
+    new Function(LOADER)();
+    await flush();
+    expect(launcherButton()).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+    (window as unknown as { VacademyAssistant: { open: () => void } }).VacademyAssistant.open();
+    await flush();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(loaderFrame()!.getAttribute("src")).toContain("&open=1");
   });
 
   it("navigates this page only to http(s) URLs on its own origin", async () => {

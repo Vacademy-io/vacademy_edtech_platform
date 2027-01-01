@@ -86,6 +86,9 @@ describe("SiteAssistantWidget (hosted)", () => {
     const launcher = host.querySelector("button") as HTMLButtonElement;
     expect(launcher.getAttribute("aria-label")).toBe("Chat with Ask BV");
     expect(launcher.className).toContain("bottom-32");
+    expect(launcher.querySelector(".site-assistant-halo")).not.toBeNull(); // the breathing ring behind the face
+    const label = [...launcher.querySelectorAll('[aria-hidden="true"]')].find((el) => el.textContent === "Ask BV");
+    expect(label).toBeTruthy(); // the name shows on hover / focus; the button's own label already says it
     expect(getSession).not.toHaveBeenCalled(); // no session until the visitor opens the chat
 
     await act(async () => launcher.click());
