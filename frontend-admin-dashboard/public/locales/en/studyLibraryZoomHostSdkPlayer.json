@@ -10,5 +10,9 @@
     "startFailed": "Failed to start the Zoom meeting.",
     "refreshOrRetry": "Please refresh the page or try again.",
     "preparingMeeting": "Preparing meeting…",
-    "startingAsHost": "Starting meeting as host…"
+    "startingAsHost": "Starting meeting as host…",
+    "ownLink": {
+        "message": "This class uses a Zoom link. Open Zoom to start it.",
+        "open": "Open Zoom"
+    }
 }

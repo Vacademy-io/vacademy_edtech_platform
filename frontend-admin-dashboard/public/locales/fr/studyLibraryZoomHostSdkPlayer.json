@@ -10,5 +10,9 @@
     "startFailed": "Échec du démarrage de la réunion Zoom.",
     "refreshOrRetry": "Veuillez actualiser la page ou réessayer.",
     "preparingMeeting": "Préparation de la réunion…",
-    "startingAsHost": "Démarrage de la réunion en tant qu'hôte…"
+    "startingAsHost": "Démarrage de la réunion en tant qu'hôte…",
+    "ownLink": {
+        "message": "Ce cours utilise un lien Zoom. Ouvrez Zoom pour le démarrer.",
+        "open": "Ouvrir Zoom"
+    }
 }

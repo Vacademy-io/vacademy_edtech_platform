@@ -32,11 +32,28 @@ export interface SessionDetailsResponse {
     scheduleStartTime: string;
     scheduleLastEntryTime: string;
     customMeetingLink: string;
+    /** Set only when Vacademy created the meeting itself; empty for a link somebody pasted in. */
+    providerMeetingId?: string | null;
     customWaitingRoomMediaId: string | null;
     // add playback control flags
     allowRewind?: boolean | string | null;
     allowPlayPause?: boolean | string | null;
 }
+
+/** The link somebody pasted in for this class, or null when Vacademy created the meeting (or there is none). */
+export const pastedClassLink = (
+    details:
+        | Pick<
+              SessionDetailsResponse,
+              'providerMeetingId' | 'customMeetingLink' | 'defaultMeetLink'
+          >
+        | null
+        | undefined
+): string | null => {
+    if (!details || details.providerMeetingId) return null;
+    const link = (details.customMeetingLink || details.defaultMeetLink || '').trim();
+    return /^https?:\/\//i.test(link) ? link : null;
+};
 
 export const fetchSessionDetails = async (scheduleId: string): Promise<SessionDetailsResponse> => {
     try {

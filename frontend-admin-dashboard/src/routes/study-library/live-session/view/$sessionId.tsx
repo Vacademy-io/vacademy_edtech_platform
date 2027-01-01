@@ -412,7 +412,15 @@ function ViewLiveSession() {
                 return () => startBbb(session.id);
             }
             if (norm === 'zoom' || norm === 'zoom_meeting') {
-                return () => startZoom(sessionId, session.id);
+                const slot = sessionData?.schedule?.added_schedules?.find(
+                    (s) => s.id === session.id
+                );
+                return () =>
+                    startZoom(
+                        sessionId,
+                        session.id,
+                        slot?.link || sessionData?.schedule?.default_meet_link
+                    );
             }
             if (norm === 'google meet' || norm === 'google_meet' || norm === 'googlemeet') {
                 return () => startMeet(session.id);

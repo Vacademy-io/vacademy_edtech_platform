@@ -11,7 +11,13 @@ import { renderHook } from '@testing-library/react';
 
 const navigate = vi.fn();
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }));
-vi.mock('@/lib/auth/axiosInstance', () => ({ default: { get: vi.fn(), post: vi.fn() } }));
+// Called both as axios.get(url, config) and as axios({ url, params }); both go through `get`.
+vi.mock('@/lib/auth/axiosInstance', () => {
+    const get = vi.fn();
+    const call = (config: { url: string; params?: unknown }) =>
+        get(config.url, { params: config.params });
+    return { default: Object.assign(call, { get, post: vi.fn() }) };
+});
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), info: vi.fn(), success: vi.fn() } }));
 // The app's in-app class (VacademyMeet). False by default = web / builds without the plugin.
 const { openInAppMeeting } = vi.hoisted(() => ({ openInAppMeeting: vi.fn() }));
@@ -161,6 +167,106 @@ describe('useHostJoin — provider routing', () => {
         });
         expect(get).not.toHaveBeenCalled();
         expect(openSpy).not.toHaveBeenCalled();
+    });
+
+    describe('a class with a Zoom link', () => {
+        const link = 'https://us02web.zoom.us/j/123?pwd=abc';
+        const zoom = { ...base, linkType: 'zoom', meetingLink: link };
+
+        it('opens the pasted link in the tab opened on click, and hosts nothing here', async () => {
+            const tab = fakeTab();
+            openSpy.mockReturnValueOnce(tab);
+            get.mockResolvedValue({ data: { providerMeetingId: null, customMeetingLink: link } });
+
+            const action = resolver()(zoom);
+            expect(action?.kind).toBe('host');
+            await action?.run();
+
+            expect(openSpy).toHaveBeenCalledTimes(1);
+            expect(openSpy).toHaveBeenCalledWith('', '_blank');
+            expect(tab.opener).toBeNull();
+            expect(tab.location.href).toBe(link);
+            expect(navigate).not.toHaveBeenCalled();
+        });
+
+        it("prefers this date's own link over the one on the card", async () => {
+            const tab = fakeTab();
+            openSpy.mockReturnValueOnce(tab);
+            get.mockResolvedValue({ data: { customMeetingLink: 'https://zoom.us/j/999' } });
+
+            await resolver()(zoom)?.run();
+
+            expect(tab.location.href).toBe('https://zoom.us/j/999');
+        });
+
+        it('still hosts in the app when Vacademy created the meeting', async () => {
+            const tab = fakeTab();
+            openSpy.mockReturnValueOnce(tab);
+            get.mockResolvedValue({ data: { providerMeetingId: '987', customMeetingLink: link } });
+
+            await resolver()(zoom)?.run();
+
+            expect(tab.close).toHaveBeenCalled();
+            expect(tab.location.href).toBe('');
+            expect(navigate).toHaveBeenCalledTimes(1);
+        });
+
+        it('keeps the in-app page for a meeting that is still being set up', async () => {
+            const tab = fakeTab();
+            openSpy.mockReturnValueOnce(tab);
+            get.mockResolvedValue({ data: { providerMeetingId: null, customMeetingLink: null } });
+
+            await resolver()(zoom)?.run();
+
+            expect(tab.location.href).toBe('');
+            expect(navigate).toHaveBeenCalledTimes(1);
+        });
+
+        it('does not take the class material link for the Zoom link', async () => {
+            await resolver()({
+                ...base,
+                linkType: 'zoom',
+                defaultClassLink: 'https://example.com/notes',
+            })?.run();
+
+            expect(openSpy).not.toHaveBeenCalled();
+            expect(navigate).toHaveBeenCalledTimes(1);
+        });
+
+        it('opens the link it already has when the details cannot be read', async () => {
+            const tab = fakeTab();
+            openSpy.mockReturnValueOnce(tab);
+            get.mockRejectedValue(new Error('boom'));
+
+            await resolver()(zoom)?.run();
+
+            expect(tab.location.href).toBe(link);
+            expect(toast.error).not.toHaveBeenCalled();
+        });
+
+        it('offers the link from a fresh click when pop-ups are blocked', async () => {
+            const blocked = vi.fn();
+            window.addEventListener(CLASS_POPUP_BLOCKED_EVENT, blocked);
+            openSpy.mockReturnValue(null);
+            get.mockResolvedValue({ data: { customMeetingLink: link } });
+
+            await resolver()(zoom)?.run();
+
+            expect(blocked).toHaveBeenCalledTimes(1);
+            window.removeEventListener(CLASS_POPUP_BLOCKED_EVENT, blocked);
+            openSpy.mockReset();
+        });
+
+        it('opens the link outside the app in the native build', async () => {
+            isNativeMock.mockReturnValue(true);
+            get.mockResolvedValue({ data: { customMeetingLink: link } });
+
+            await resolver()(zoom)?.run();
+
+            expect(openSpy).toHaveBeenCalledTimes(1);
+            expect(openSpy).toHaveBeenCalledWith(link, '_blank', 'noopener,noreferrer');
+            expect(navigate).not.toHaveBeenCalled();
+        });
     });
 
     it('opens Meet at once in the tab opened on click when already a co-host', async () => {

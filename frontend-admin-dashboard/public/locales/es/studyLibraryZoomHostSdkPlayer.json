@@ -10,5 +10,9 @@
     "startFailed": "Error al iniciar la reunión de Zoom.",
     "refreshOrRetry": "Actualiza la página o inténtalo de nuevo.",
     "preparingMeeting": "Preparando la reunión…",
-    "startingAsHost": "Iniciando la reunión como anfitrión…"
+    "startingAsHost": "Iniciando la reunión como anfitrión…",
+    "ownLink": {
+        "message": "Esta clase usa un enlace de Zoom. Abre Zoom para iniciarla.",
+        "open": "Abrir Zoom"
+    }
 }

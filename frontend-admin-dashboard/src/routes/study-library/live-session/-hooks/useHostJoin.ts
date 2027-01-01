@@ -29,6 +29,7 @@ import { announceClassPopupBlocked } from '@/components/live-class-popup/class-p
 import { getLearnerPortalUrl } from '@/lib/learner-portal-url';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { StreamingPlatform } from '../-constants/enums';
+import { fetchSessionDetails, pastedClassLink } from './useSessionDetails';
 import { getAiClassAssistTicket } from '../-services/ai-class';
 import { isAiClassLinkType, refusalSentence } from '../-utils/ai-class';
 
@@ -232,14 +233,51 @@ export function useHostJoin() {
      * with role=1 and a ZAK minted per request. Deliberately NOT the stored
      * start url — that ZAK expires in ~2h, so on a recurring session it is dead
      * long before the class runs.
+     *
+     * That route only works for a meeting Vacademy created. When the class carries a link
+     * somebody pasted in (the teacher's own Zoom), there is no meeting to host here: the
+     * teacher's Zoom opens instead. The link alone does not tell the two apart (a meeting we
+     * created stores its join link in the same field), so the class's details decide.
      */
     const startZoom = useCallback(
-        (sessionId: string, scheduleId: string) => {
-            navigate({
-                to: '/study-library/live-session/host/$scheduleId',
-                params: { scheduleId },
-                search: { sessionId },
-            });
+        async (
+            sessionId: string,
+            scheduleId: string,
+            classLink?: string | null
+        ): Promise<void> => {
+            const hostInApp = () =>
+                void navigate({
+                    to: '/study-library/live-session/host/$scheduleId',
+                    params: { scheduleId },
+                    search: { sessionId },
+                });
+            if (!isHttpUrl(classLink)) {
+                hostInApp();
+                return;
+            }
+            // Opened inside the click, so the browser does not block it after the request.
+            const pendingTab = openPendingTab(
+                tPopupRef.current('opening', { defaultValue: 'Opening the class…' })
+            );
+            let url = classLink.trim();
+            try {
+                const details = await fetchSessionDetails(scheduleId);
+                const pasted = pastedClassLink(details);
+                if (!pasted) {
+                    pendingTab?.close();
+                    hostInApp();
+                    return;
+                }
+                url = pasted;
+            } catch {
+                // The link we already have still gets the teacher into the class.
+            }
+            if (pendingTab && !pendingTab.closed) {
+                pendingTab.location.href = url;
+                watchHostedClassTab(scheduleId, pendingTab);
+            } else if (!openHostTab(url, scheduleId) && !isNative()) {
+                announceClassPopupBlocked(url);
+            }
         },
         [navigate]
     );
@@ -328,7 +366,10 @@ export function useHostJoin() {
             if (scheduleId) {
                 if (isBbb(linkType)) return { kind: 'host', run: () => startBbb(scheduleId) };
                 if (isZoom(linkType))
-                    return { kind: 'host', run: () => startZoom(sessionId, scheduleId) };
+                    return {
+                        kind: 'host',
+                        run: () => startZoom(sessionId, scheduleId, meetingLink),
+                    };
                 if (isMeet(linkType)) return { kind: 'host', run: () => startMeet(scheduleId) };
                 if (isZoho(linkType))
                     return { kind: 'host', run: () => startZoho(scheduleId, externalLink) };

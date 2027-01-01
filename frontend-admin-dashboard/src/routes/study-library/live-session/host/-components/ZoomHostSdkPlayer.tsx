@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { ZOOM_SDK_SIGNATURE_ENDPOINT } from '@/constants/urls';
+import { MyButton } from '@/components/design-system/button';
+import { pastedClassLink, useSessionDetails } from '../../-hooks/useSessionDetails';
 
 /**
  * Hosts a Zoom meeting using the Web Meeting SDK **Client View** (the full-page
@@ -179,6 +181,11 @@ export default function ZoomHostSdkPlayer({
         retry: 1,
     });
 
+    // No meeting to host here can also mean the class runs on a Zoom link somebody pasted in
+    // (this page opened from the phone page or a bookmark): then offer that link.
+    const { data: classDetails } = useSessionDetails(error ? scheduleId : null);
+    const ownZoomLink = error ? pastedClassLink(classDetails) : null;
+
     // Surface the signature-fetch error (409 = meeting still being provisioned on Zoom)
     // as a clear message rather than a blank spinner / generic failure.
     useEffect(() => {
@@ -309,6 +316,22 @@ export default function ZoomHostSdkPlayer({
 
     // Client View renders full-screen into #zmmtg-root (outside this tree). We only
     // render the pre-join loading / error overlay; once joined, Zoom's UI covers it.
+    if (ownZoomLink) {
+        return (
+            <div className="flex h-full w-full flex-col items-center justify-center gap-4 p-8 text-center">
+                <p className="max-w-md text-body text-white">{t('ownLink.message')}</p>
+                <MyButton
+                    type="button"
+                    buttonType="primary"
+                    scale="medium"
+                    onClick={() => window.open(ownZoomLink, '_blank', 'noopener,noreferrer')}
+                >
+                    {t('ownLink.open')}
+                </MyButton>
+            </div>
+        );
+    }
+
     if (error || phase === 'error') {
         return (
             <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-8 text-center">
