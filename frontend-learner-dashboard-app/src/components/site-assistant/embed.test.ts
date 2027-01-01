@@ -450,6 +450,22 @@ describe("public/site-assistant.js (loader)", () => {
     expect(toFrame).toHaveBeenLastCalledWith({ ns: SA_NS, type: "open", prompt: "Tell me about the weekend course" }, FRAME_ORIGIN);
   });
 
+  it("a prompt whose start failed is not sent later by a plain click", async () => {
+    new Function(LOADER)();
+    await flush();
+    fetchMock.mockImplementationOnce(async () => new Response("{}", { status: 503 }));
+    (window as unknown as { VacademyAssistant: { open: (o?: { prompt?: string }) => void } }).VacademyAssistant.open({ prompt: "Fees?" });
+    await flush();
+    expect(document.querySelector("iframe")).toBeNull();
+    launcherButton()!.click(); // the visitor tries again, without a prompt
+    await flush();
+    const frame = document.querySelector("iframe") as HTMLIFrameElement;
+    const toFrame = vi.fn();
+    Object.defineProperty(frame.contentWindow!, "postMessage", { value: toFrame, configurable: true });
+    window.dispatchEvent(new MessageEvent("message", { data: { ns: SA_NS, type: "ready" }, origin: FRAME_ORIGIN, source: frame.contentWindow }));
+    expect(toFrame).toHaveBeenLastCalledWith({ ns: SA_NS, type: "open", prompt: "" }, FRAME_ORIGIN);
+  });
+
   it('data-launcher="none" draws no bubble; the page opens the chat itself', async () => {
     document.head.querySelector("script")!.setAttribute("data-launcher", "none");
     new Function(LOADER)();

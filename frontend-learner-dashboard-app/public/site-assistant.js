@@ -221,7 +221,7 @@ function launcher() {
 function start() {
   if (busy || frame) return;
   busy = true;
-  create(true).then(mount, function (e) { busy = false; fail(e); });
+  create(true).then(mount, function (e) { busy = false; pending = null; fail(e); }); // a failed start drops its prompt
 }
 // Open the chat (bubble click or the page's own button); a prompt is sent as the visitor's message.
 function chat(prompt) {
