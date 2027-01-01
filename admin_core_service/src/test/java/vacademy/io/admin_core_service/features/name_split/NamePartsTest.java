@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class NamePartsTest {
@@ -31,6 +32,28 @@ class NamePartsTest {
         assertFalse(NameParts.isPlaceholder("Na'vi"));
         assertEquals("Kremena", NameParts.composeOnce("Kremena", "N/A"));
         assertEquals("", new NameParts("Kremena", "N/A").last());
+    }
+
+    @Test
+    void readsASurnameFirstNameWrittenWithAComma() {
+        NameParts p = NameParts.surnameFirst(" Smith ,  Mary Anne ");
+        assertEquals("Mary Anne", p.first());
+        assertEquals("Smith", p.last());
+        assertEquals("Smith Mary Anne", NameParts.printed(" Smith ,  Mary Anne "));
+    }
+
+    @Test
+    void anyOtherNameIsNotSurnameFirst() {
+        assertNull(NameParts.surnameFirst("Mary Anne Smith"));
+        assertNull(NameParts.surnameFirst("Smith, Mary, Anne"));
+        assertNull(NameParts.surnameFirst("Smith,"));
+        assertNull(NameParts.surnameFirst(", Mary"));
+        assertNull(NameParts.surnameFirst("N/A, Mary"));
+        assertNull(NameParts.surnameFirst(null));
+        // Printed unchanged apart from the trim.
+        assertEquals("Mary Anne Smith", NameParts.printed(" Mary Anne Smith "));
+        assertEquals("Smith, Mary, Anne", NameParts.printed("Smith, Mary, Anne"));
+        assertEquals("", NameParts.printed(null));
     }
 
     @Test

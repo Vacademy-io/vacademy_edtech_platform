@@ -36,13 +36,14 @@ class CertificateVerificationFullDetailsTest {
             + "{{LAST_NAME}}|{{EMAIL}}|{{COURSE_NAME}}</p>";
 
     private InstituteRepository institutes;
+    private AuthService authService;
     private CertificateVerificationService service;
 
     @BeforeEach
     void setUp() {
         IssuedCertificateRepository certificates = mock(IssuedCertificateRepository.class);
         institutes = mock(InstituteRepository.class);
-        AuthService authService = mock(AuthService.class);
+        authService = mock(AuthService.class);
         when(authService.getUsersFromAuthServiceByUserIds(any())).thenReturn(List.of(UserDTO.builder()
                 .id("user-1")
                 .fullName("Alex Quinn Sample")
@@ -146,6 +147,38 @@ class CertificateVerificationFullDetailsTest {
         String html = service.renderVerificationDocument(NUMBER, TOKEN).orElseThrow();
 
         assertEquals("<p>A··· Q···· S·····|||||Sample Course</p>", html);
+    }
+
+    private void learnerNamed(String fullName) {
+        when(authService.getUsersFromAuthServiceByUserIds(any())).thenReturn(List.of(UserDTO.builder()
+                .id("user-1")
+                .fullName(fullName)
+                .username("2025/04/001")
+                .email("alex.sample@example.com")
+                .build()));
+    }
+
+    /**
+     * A name saved surname first with a comma reads in that order without the comma,
+     * and still gives the right First and Last Name.
+     */
+    @Test
+    void surnameFirstNameKeepsItsOrderAndItsParts() {
+        learnerNamed("Sample, Alex Quinn");
+        settings(documentConfig(true));
+
+        String html = service.renderVerificationDocument(NUMBER, TOKEN).orElseThrow();
+
+        assertEquals("<p>Sample Alex Quinn|2025/04/001|Alex Quinn|Sample|alex.sample@example.com|Sample Course</p>",
+                html);
+    }
+
+    @Test
+    void surnameFirstNameIsMaskedWithoutTheComma() {
+        learnerNamed("Sample, Alex Quinn");
+        settings("\"verificationMode\":\"PAGE\"");
+
+        assertEquals("S····· A··· Q····", service.verify(NUMBER, TOKEN).orElseThrow().getLearnerName());
     }
 
     @Test
