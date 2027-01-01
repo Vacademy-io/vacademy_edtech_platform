@@ -90,6 +90,18 @@ class LessonVideoStreamServiceTest {
     }
 
     @Test
+    void forEveryoneMeansUploadedVideosAndRecordingsOnlyForListedInstitutes() {
+        LessonVideoStream ready = new LessonVideoStream();
+        ready.setStatus(LessonVideoStream.READY);
+        when(repo.findById("f1")).thenReturn(Optional.of(ready));
+        LessonVideoStreamService all = new LessonVideoStreamService(repo, packager, signer, s3, "main", "*," + DEMO, 1000, "secret");
+        assertTrue(all.passFor(video, List.of("any"), () -> "").isPresent());
+        video.setKey("BBB_RECORDING/m/u.mp4");
+        assertTrue(all.passFor(video, List.of("any"), () -> "").isEmpty());
+        assertTrue(all.passFor(video, List.of(DEMO), () -> "").isPresent());
+    }
+
+    @Test
     void formatsThatNeedConvertingStayFiles() throws Exception {
         when(packager.canPackage(any(), any())).thenReturn(false);
         LessonVideoStream s = new LessonVideoStream();

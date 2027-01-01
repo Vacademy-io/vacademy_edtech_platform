@@ -15,6 +15,7 @@ import vacademy.io.common.core.internal_api_wrapper.InternalClientUtils;
 import vacademy.io.media_service.entity.FileMetadata;
 import vacademy.io.media_service.entity.PrivateMediaAccess;
 import vacademy.io.media_service.repository.PrivateMediaAccessRepository;
+import vacademy.io.media_service.service.LessonFileService;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -40,7 +41,11 @@ import java.util.stream.Collectors;
  *   <li>staff of an institute the file belongs to (the learner's institute, the class's, or the
  *       course's that shows it);</li>
  *   <li>for class recordings, any member of the class's or the course's institute;</li>
- *   <li>Inbox attachments: staff of the institute whose folder it is.</li>
+ *   <li>Inbox attachments: staff of the institute whose folder it is;</li>
+ *   <li>lesson files ({@link LessonFileService#PREFIX}): members of any institute that uploaded the
+ *       file or has a course that uses it, and anyone enrolled in or teaching such a course (a
+ *       partner's student may hold no role in the course's own institute). A file nobody is
+ *       recorded as owning stays open to signed-in callers.</li>
  * </ul>
  * Who a file belongs to comes from admin-core and is cached; when that lookup fails, the link is
  * allowed (and logged), so an admin-core hiccup never stops a class recording from playing.
@@ -73,6 +78,11 @@ public class PersonFileCheck {
         Optional<Owners> ownersOf(String fileId);
     }
 
+    /** Whether a person is enrolled in, or teaches, a course that uses the file; empty when unknown. */
+    interface CourseMemberSource {
+        Optional<Boolean> isMember(String fileId, String userId);
+    }
+
     private static final Set<String> RECORDING_SOURCES =
             Set.of("GOOGLE_MEET_RECORDING", "ZOOM_RECORDING", "BBB_RECORDING");
     private static final Set<String> STAFF_FOLDER_SOURCES = Set.of("WHATSAPP_INBOX");
@@ -81,6 +91,7 @@ public class PersonFileCheck {
     private final Set<String> sources;
     private final PrivateMediaAccessRepository accessRepository;
     private OwnerSource ownerSource;
+    private CourseMemberSource courseMemberSource;
 
     @Autowired(required = false)
     private InternalClientUtils internalClientUtils;
@@ -110,6 +121,11 @@ public class PersonFileCheck {
                 .collect(Collectors.toUnmodifiableSet());
         this.accessRepository = accessRepository;
         this.ownerSource = this::fetchOwners;
+        this.courseMemberSource = this::fetchCourseMember;
+    }
+
+    void setCourseMemberSource(CourseMemberSource courseMemberSource) {
+        this.courseMemberSource = courseMemberSource;
     }
 
     void setOwnerSource(OwnerSource ownerSource) {
@@ -118,8 +134,12 @@ public class PersonFileCheck {
 
     /** True when the file is one this check covers. */
     public boolean covers(FileMetadata file) {
-        return mode != Mode.OFF && file != null && file.getSource() != null
-                && sources.contains(file.getSource().trim().toUpperCase(Locale.ROOT));
+        return mode != Mode.OFF && file != null && (isLessonFile(file) || file.getSource() != null
+                && sources.contains(file.getSource().trim().toUpperCase(Locale.ROOT)));
+    }
+
+    private static boolean isLessonFile(FileMetadata file) {
+        return file.getKey() != null && file.getKey().startsWith(LessonFileService.PREFIX);
     }
 
     /**
@@ -148,6 +168,9 @@ public class PersonFileCheck {
         }
         if (caller.superAdmin()) {
             return null;
+        }
+        if (isLessonFile(file)) {
+            return lessonRefusal(file, caller);
         }
         String source = file.getSource().trim().toUpperCase(Locale.ROOT);
         if (STAFF_FOLDER_SOURCES.contains(source)) {
@@ -192,6 +215,36 @@ public class PersonFileCheck {
         return referenced ? "not_owner" : "not_referenced";
     }
 
+    private String lessonRefusal(FileMetadata file, PrivateMediaAccessPolicy.Caller caller) {
+        String key = file.getKey().trim();
+        String uploadedFor = PrivateMediaKey.instituteOf(key);
+        if (uploadedFor != null && caller.hasRoleIn(uploadedFor)) {
+            return null;
+        }
+        boolean ownerKnown = uploadedFor != null;
+        for (PrivateMediaAccess g : accessRepository.findByObjectKeyIn(List.of(key))) {
+            if (g.getOwnerUserId() != null && g.getOwnerUserId().trim().equalsIgnoreCase(caller.userId().trim())) {
+                return null;
+            }
+            if (g.getInstituteId() != null && !g.getInstituteId().isBlank()) {
+                ownerKnown = true;
+                if (caller.hasRoleIn(g.getInstituteId().trim())) {
+                    return null;
+                }
+            }
+        }
+        Optional<Owners> found = file.getId() == null ? Optional.empty() : ownersCached(file.getId());
+        if (found.isEmpty()) {
+            return "lookup_failed";
+        }
+        Set<String> courses = found.get().courseInstituteIds();
+        if (courses.stream().anyMatch(caller::hasRoleIn) || (courses.isEmpty() && !ownerKnown)) {
+            return null;
+        }
+        Optional<Boolean> member = courseMemberSource.isMember(file.getId(), caller.userId());
+        return member.isEmpty() ? "lookup_failed" : member.get() ? null : "other_institute";
+    }
+
     private Optional<Owners> ownersCached(String fileId) {
         Owners cached = owners.getIfPresent(fileId);
         if (cached != null) {
@@ -218,6 +271,25 @@ public class PersonFileCheck {
                     new TypeReference<Map<String, Set<String>>>() {})));
         } catch (Exception e) {
             log.warn("Could not look up who file {} belongs to: {}", safe(fileId), e.getClass().getSimpleName());
+            return Optional.empty();
+        }
+    }
+
+    private Optional<Boolean> fetchCourseMember(String fileId, String userId) {
+        if (internalClientUtils == null || adminCoreBaseUrl == null || adminCoreBaseUrl.isBlank()) {
+            return Optional.empty();
+        }
+        try {
+            String route = "/admin-core-service/internal/media-file-owner/v1/course-member?fileId="
+                    + URLEncoder.encode(fileId, StandardCharsets.UTF_8)
+                    + "&userId=" + URLEncoder.encode(userId, StandardCharsets.UTF_8);
+            ResponseEntity<String> response = internalClientUtils.makeHmacRequestWithEncodedRoute(
+                    clientName, HttpMethod.GET.name(), adminCoreBaseUrl, route, null);
+            String body = response == null ? null : response.getBody();
+            return "true".equals(body) || "false".equals(body)
+                    ? Optional.of(Boolean.valueOf(body)) : Optional.empty();
+        } catch (Exception e) {
+            log.warn("Could not look up who takes the course of file {}: {}", safe(fileId), e.getClass().getSimpleName());
             return Optional.empty();
         }
     }

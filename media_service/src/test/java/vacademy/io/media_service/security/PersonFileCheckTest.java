@@ -98,4 +98,41 @@ class PersonFileCheckTest {
         assertFalse(check.covers(file("COURSES", INST)));
         assertTrue(check.covers(file("ZOOM_RECORDING", "x")));
     }
+
+    private static FileMetadata lesson(String oldKey) {
+        FileMetadata f = new FileMetadata("a.pdf", "application/pdf", "PRIVATE_UPLOAD/LESSON/" + oldKey, null, null);
+        f.setId("33333333-3333-3333-3333-333333333333");
+        return f;
+    }
+
+    @Test
+    void lessonFileIsForPeopleOfItsInstitutesAndCourses() {
+        check.setCourseMemberSource((f, u) -> Optional.of("partner-student".equals(u)));
+        owners = PersonFileCheck.Owners.of(Map.of("courseInstituteIds", Set.of(OTHER)));
+        FileMetadata f = lesson(INST + "/PDF_DOCUMENTS/a.pdf");
+
+        assertTrue(check.covers(f));
+        assertNull(check.refusal(f, caller("learner", INST, "STUDENT")));
+        assertNull(check.refusal(f, caller("learner", OTHER, "STUDENT")));
+        assertNull(check.refusal(f, caller("partner-student", "99999999-9999-9999-9999-999999999999", "STUDENT")));
+        assertEquals("other_institute",
+                check.refusal(f, caller("stranger", "99999999-9999-9999-9999-999999999999", "STUDENT")));
+        assertEquals("not_signed_in", check.refusal(f, null));
+    }
+
+    @Test
+    void lessonFileNobodyIsRecordedForStaysOpenAndAFailedLookupIsNotRefused() {
+        check.setCourseMemberSource((f, u) -> Optional.empty());
+        assertNull(check.refusal(lesson("PDF_DOCUMENTS/STUDENTS/a.pdf"), caller("x", OTHER, "STUDENT")));
+        assertEquals("lookup_failed", check.refusal(lesson(INST + "/ADMIN/a.mp4"), caller("x", OTHER, "STUDENT")));
+        lookupWorks = false;
+        setUpAgain();
+        assertEquals("lookup_failed", check.refusal(lesson("PDF_DOCUMENTS/STUDENTS/a.pdf"), caller("x", OTHER, "STUDENT")));
+    }
+
+    /** A fresh check, so nothing looked up before is remembered. */
+    private void setUpAgain() {
+        check = new PersonFileCheck("log", "ASSIGNMENT", repo);
+        check.setOwnerSource(id -> lookupWorks ? Optional.of(owners) : Optional.empty());
+    }
 }

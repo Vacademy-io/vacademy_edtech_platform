@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import vacademy.io.media_service.entity.FileMetadata;
 import vacademy.io.media_service.service.CloudFrontSignerService;
+import vacademy.io.media_service.service.LessonFileService;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -41,7 +42,9 @@ import java.util.stream.Stream;
  * <p>A video is prepared the first time it is watched; until that is done, and for formats that would
  * need converting, the viewer gets the ordinary expiring link. The original file is never changed.
  *
- * <p>{@code lesson-video.encrypt.institutes}: institute ids, {@code *} for all, empty for off.
+ * <p>{@code lesson-video.encrypt.institutes}: institute ids, {@code *} for all, empty for off. With
+ * {@code *}, uploaded lesson videos only: class recordings are terabytes, already have expiring
+ * links, and a second copy of each would double their storage. A listed institute gets both.
  */
 @Slf4j
 @Service
@@ -119,7 +122,8 @@ public class LessonVideoStreamService {
     }
 
     private boolean canOffer(FileMetadata file, Collection<String> viewerInstitutes) {
-        boolean on = institutes.contains("*") || viewerInstitutes.stream()
+        boolean uploaded = file.getKey() != null && file.getKey().startsWith(LessonFileService.PREFIX);
+        boolean on = (institutes.contains("*") && uploaded) || viewerInstitutes.stream()
                 .anyMatch(i -> i != null && institutes.contains(i.toLowerCase()));
         return on && tokens != null && file.getId() != null && StringUtils.hasText(file.getKey())
                 && signer.canSign(file.getKey().trim())

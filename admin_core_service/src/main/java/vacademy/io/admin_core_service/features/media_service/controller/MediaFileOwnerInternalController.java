@@ -25,4 +25,10 @@ public class MediaFileOwnerInternalController {
     public ResponseEntity<Map<String, Set<String>>> owner(@RequestParam("fileId") String fileId) {
         return ResponseEntity.ok(lookup.lookup(fileId));
     }
+
+    @GetMapping("/course-member")
+    public ResponseEntity<Boolean> courseMember(@RequestParam("fileId") String fileId,
+                                                @RequestParam("userId") String userId) {
+        return ResponseEntity.ok(lookup.isCourseMember(fileId, userId));
+    }
 }

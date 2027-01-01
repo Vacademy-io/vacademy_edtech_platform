@@ -53,24 +53,32 @@ public class LessonFileService {
     private final FileMetadataRepository files;
     private final PrivateMediaAccessRepository accessRows;
     private final CdnUrlService cdnUrlService;
+    private final CloudFrontSignerService signer;
     private final String bucket;
     private final String publicBucket;
 
     @Autowired
     public LessonFileService(AmazonS3 s3Client, FileMetadataRepository files,
                              PrivateMediaAccessRepository accessRows, CdnUrlService cdnUrlService,
-                             @Value("${aws.bucket.name}") String bucket,
+                             CloudFrontSignerService signer, @Value("${aws.bucket.name}") String bucket,
                              @Value("${aws.s3.public-bucket}") String publicBucket) {
         this.s3Client = s3Client;
         this.files = files;
         this.accessRows = accessRows;
         this.cdnUrlService = cdnUrlService;
+        this.signer = signer;
         this.bucket = bucket;
         this.publicBucket = publicBucket;
     }
 
-    /** Moves each file behind signed links. One bad file never stops the others. */
+    /**
+     * Moves each file behind signed links. One bad file never stops the others. Does nothing, and
+     * answers nothing, on a server that cannot sign links (no CDN): a moved file could not be opened.
+     */
     public Map<String, String> protect(Collection<String> fileIds) {
+        if (!signer.canSign(PREFIX + "x")) {
+            return Map.of();
+        }
         return each(fileIds, this::protectOne);
     }
 

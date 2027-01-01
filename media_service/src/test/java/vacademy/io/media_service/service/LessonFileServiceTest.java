@@ -29,11 +29,13 @@ class LessonFileServiceTest {
     private final FileMetadataRepository files = mock(FileMetadataRepository.class);
     private final PrivateMediaAccessRepository rows = mock(PrivateMediaAccessRepository.class);
     private final CdnUrlService cdn = mock(CdnUrlService.class);
+    private final CloudFrontSignerService signer = mock(CloudFrontSignerService.class);
     private LessonFileService service;
 
     @BeforeEach
     void setUp() {
-        service = new LessonFileService(s3, files, rows, cdn, "main", "public");
+        service = new LessonFileService(s3, files, rows, cdn, signer, "main", "public");
+        when(signer.canSign(anyString())).thenReturn(true);
         when(s3.doesObjectExist("main", KEY)).thenReturn(true);
         when(s3.getObjectMetadata(anyString(), anyString())).thenAnswer(i -> size(10));
         when(rows.findByObjectKeyIn(any())).thenReturn(List.of());
@@ -62,6 +64,15 @@ class LessonFileServiceTest {
         assertEquals("main", copy.getValue().getDestinationBucketName());
         verify(s3, never()).deleteObject(anyString(), anyString());
         assertEquals("already", service.protect(List.of("f1")).get("f1"));
+    }
+
+    @Test
+    void movesNothingOnAServerThatCannotSignLinks() {
+        FileMetadata f = file(KEY, "application/pdf");
+        when(signer.canSign(anyString())).thenReturn(false);
+        assertTrue(service.protect(List.of("f1")).isEmpty());
+        assertEquals(KEY, f.getKey());
+        verifyNoInteractions(s3);
     }
 
     @Test
