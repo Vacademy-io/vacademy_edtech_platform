@@ -133,6 +133,12 @@ public class PushNotificationController {
         }
 
         try {
+            // Signed in on this device now, so it is no longer anyone else's. A caller without a sign-in
+            // never takes a device over.
+            if (user != null) {
+                fcmTokenRepository.deactivateTokenOfOtherUsers(request.getToken(), request.getUserId());
+            }
+
             // Check if this user/device is already registered. A row turned off at logout is turned
             // on again: the (user, device) pair is unique, so a second insert would fail.
             Optional<FcmToken> existingToken = knownDevice(request);

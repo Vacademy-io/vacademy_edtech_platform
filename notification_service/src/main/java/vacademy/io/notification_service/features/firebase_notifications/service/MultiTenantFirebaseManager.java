@@ -45,16 +45,23 @@ public class MultiTenantFirebaseManager {
 
     private final InstituteAnnouncementSettingsRepository settingsRepository;
     private final java.util.function.LongSupplier clock;
+    private final SharedFirebaseKeys sharedKeys;
 
     @org.springframework.beans.factory.annotation.Autowired
-    public MultiTenantFirebaseManager(InstituteAnnouncementSettingsRepository settingsRepository) {
-        this(settingsRepository, System::currentTimeMillis);
+    public MultiTenantFirebaseManager(InstituteAnnouncementSettingsRepository settingsRepository, SharedFirebaseKeys sharedKeys) {
+        this(settingsRepository, System::currentTimeMillis, sharedKeys);
     }
 
     /** Visible for tests: a controllable clock for the cache expiry logic. */
     public MultiTenantFirebaseManager(InstituteAnnouncementSettingsRepository settingsRepository, java.util.function.LongSupplier clock) {
+        this(settingsRepository, clock, SharedFirebaseKeys.none());
+    }
+
+    public MultiTenantFirebaseManager(InstituteAnnouncementSettingsRepository settingsRepository, java.util.function.LongSupplier clock,
+                                      SharedFirebaseKeys sharedKeys) {
         this.settingsRepository = settingsRepository;
         this.clock = clock;
+        this.sharedKeys = sharedKeys;
     }
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -66,7 +73,7 @@ public class MultiTenantFirebaseManager {
      * the last good app and retries in 30 s rather than switching the institute's push off. The map is bounded
      * (expired entries pruned) because callers can pass arbitrary institute ids.
      */
-    private record CachedApp(FirebaseApp app, long expiresAt) { }
+    private record CachedApp(FirebaseApp app, long expiresAt, boolean shared) { }
     private static final long INSTITUTE_APP_TTL_MS = 5 * 60 * 1000L;
     private static final long NO_KEY_TTL_MS = 60 * 1000L;
     private static final long FAILED_LOOKUP_RETRY_MS = 30 * 1000L;
@@ -88,12 +95,20 @@ public class MultiTenantFirebaseManager {
             CachedApp cached = instituteIdToApp.get(instituteId);
             if (cached == null || now >= cached.expiresAt()) {
                 FirebaseApp previous = cached == null ? null : cached.app();
+                boolean previousShared = cached != null && cached.shared();
                 try {
                     FirebaseApp app = resolveAppForInstitute(instituteId);
-                    cached = new CachedApp(app, now + (app != null ? INSTITUTE_APP_TTL_MS : NO_KEY_TTL_MS));
+                    long ttl = app != null ? INSTITUTE_APP_TTL_MS : NO_KEY_TTL_MS;
+                    boolean shared = false;
+                    if (app == null && sharedKeys.appliesTo(instituteId)) {
+                        // Short expiry kept: a key the institute saves for itself takes over within a minute.
+                        app = sharedApps().stream().findFirst().orElse(null);
+                        shared = app != null;
+                    }
+                    cached = new CachedApp(app, now + ttl, shared);
                 } catch (Exception e) {
                     log.warn("Firebase lookup failed for institute {} (keeping previous app): {}", instituteId, e.getMessage());
-                    cached = new CachedApp(previous, now + FAILED_LOOKUP_RETRY_MS);
+                    cached = new CachedApp(previous, now + FAILED_LOOKUP_RETRY_MS, previousShared);
                 }
                 if (instituteIdToApp.size() >= INSTITUTE_CACHE_MAX) {
                     final long cutoff = now;
@@ -112,6 +127,29 @@ public class MultiTenantFirebaseManager {
             log.warn("Failed to get FirebaseMessaging for institute {}: {}", instituteId, e.getMessage());
             return Optional.empty();
         }
+    }
+
+    /** Whether this institute's pushes go out on Vacademy's shared keys rather than its own. */
+    public boolean usesSharedKey(String instituteId) {
+        if (getMessagingForInstitute(instituteId).isEmpty()) {
+            return false;
+        }
+        CachedApp cached = instituteIdToApp.get(instituteId);
+        return cached != null && cached.shared();
+    }
+
+    /** One app per shared key, in the configured order; an unusable key is logged and skipped. */
+    private List<FirebaseApp> sharedApps() {
+        List<FirebaseApp> apps = new ArrayList<>();
+        int n = 0;
+        for (String json : sharedKeys.keys()) {
+            n++;
+            FirebaseApp app = appForServiceAccount(json, "shared key " + n);
+            if (app != null) {
+                apps.add(app);
+            }
+        }
+        return apps;
     }
 
     /**
@@ -145,6 +183,7 @@ public class MultiTenantFirebaseManager {
             }
             Map<String, FirebaseApp> distinct = new LinkedHashMap<>();
             try {
+                sharedApps().forEach(app -> distinct.putIfAbsent(app.getName(), app));
                 for (InstituteAnnouncementSettings row : settingsRepository.findAll()) {
                     // One malformed row must not switch off fallback for every institute.
                     try {
@@ -226,7 +265,8 @@ public class MultiTenantFirebaseManager {
         try {
             node = objectMapper.readTree(json);
         } catch (Exception e) {
-            log.warn("Failed to parse Firebase JSON for {}: {}", source, e.getMessage());
+            // Not e.getMessage(): Jackson quotes the text it failed on, which here is the key.
+            log.warn("Failed to parse Firebase JSON for {}: {}", source, e.getClass().getSimpleName());
             return null;
         }
         if (!node.has("client_email") || !node.has("private_key")) {

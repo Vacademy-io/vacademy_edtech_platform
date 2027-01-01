@@ -10,8 +10,10 @@ import vacademy.io.notification_service.features.firebase_notifications.reposito
 import vacademy.io.notification_service.features.firebase_notifications.entity.FcmToken;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Service
@@ -45,7 +47,9 @@ public class PushNotificationService {
         List<FcmToken> userTokens;
         if (instituteId != null && !instituteId.isBlank()) {
             userTokens = fcmTokenRepository.findByUserIdAndInstituteIdAndIsActiveTrue(userId, instituteId);
-            if (userTokens.isEmpty()) {
+            // The any-institute fallback is for institutes with their own key only. Our shared projects hold many
+            // institutes' branded apps, so there it would show this institute's message in another one's app.
+            if (userTokens.isEmpty() && !multiTenantFirebaseManager.usesSharedKey(instituteId)) {
                 userTokens = fcmTokenRepository.findByUserIdAndIsActiveTrue(userId);
             }
         } else {
@@ -57,7 +61,12 @@ public class PushNotificationService {
             return;
         }
 
+        // A device gets a new device_id after each logout, so one token can sit on several rows: send once.
+        Set<String> sent = new HashSet<>();
         for (FcmToken fcmToken : userTokens) {
+            if (!sent.add(fcmToken.getToken())) {
+                continue;
+            }
             // Cross-project retry only for devices registered under this institute. The any-institute fallback
             // above can return a token of another institute's app; retrying it on that app's project would
             // show this institute's message inside another institute's branded app.
@@ -120,7 +129,7 @@ public class PushNotificationService {
             // ErrorCode (no UNREGISTERED value), so the old String comparison was always false and
             // dead tokens were never cleaned up.
             MessagingErrorCode code = e.getMessagingErrorCode();
-            if (code == MessagingErrorCode.UNREGISTERED || code == MessagingErrorCode.INVALID_ARGUMENT) {
+            if (code == MessagingErrorCode.UNREGISTERED || (code == MessagingErrorCode.INVALID_ARGUMENT && isAboutToken(e))) {
                 fcmTokenRepository.deactivateTokenByToken(fcmToken);
                 logger.info("Deactivated invalid FCM token: {}", maskToken(fcmToken));
             }
@@ -139,6 +148,11 @@ public class PushNotificationService {
      */
     static boolean isOtherProjectsToken(FirebaseMessagingException e) {
         return e.getMessagingErrorCode() == MessagingErrorCode.SENDER_ID_MISMATCH;
+    }
+
+    /** INVALID_ARGUMENT also covers a bad message (too long, reserved data key), which says nothing about the device. */
+    private static boolean isAboutToken(FirebaseMessagingException e) {
+        return e.getMessage() != null && e.getMessage().toLowerCase(java.util.Locale.ROOT).contains("registration token");
     }
 
     /**

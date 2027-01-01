@@ -103,4 +103,18 @@ class PushRegisterModeTest {
         c.pushDeactivateMode = "enforce";
         assertEquals(HttpStatus.UNAUTHORIZED, c.deactivateToken(null, "fcm-token").getStatusCode());
     }
+
+    @Test
+    void signingInTakesTheDeviceFromItsPreviousUser() {
+        CustomUserDetails user = mock(CustomUserDetails.class);
+        when(user.getUserId()).thenReturn("u-1");
+        controller("guard").registerToken(user, request("u-1"));
+        verify(tokens).deactivateTokenOfOtherUsers("fcm-token", "u-1");
+    }
+
+    @Test
+    void aCallerWithoutASignInNeverTakesADevice() {
+        controller("log").registerToken(null, request("u-1"));
+        verify(tokens, never()).deactivateTokenOfOtherUsers(any(), any());
+    }
 }

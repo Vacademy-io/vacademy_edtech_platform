@@ -33,6 +33,12 @@ public interface FcmTokenRepository extends JpaRepository<FcmToken, String> {
     @Query("UPDATE FcmToken f SET f.isActive = false WHERE f.token = :token AND f.userId = :userId")
     int deactivateTokenOfUser(@Param("token") String token, @Param("userId") String userId);
 
+    /** The device now belongs to {@code userId}: stop sending other people's messages to it. */
+    @Modifying
+    @Transactional
+    @Query("UPDATE FcmToken f SET f.isActive = false WHERE f.token = :token AND f.userId <> :userId AND f.isActive = true")
+    int deactivateTokenOfOtherUsers(@Param("token") String token, @Param("userId") String userId);
+
     @Modifying
     @Transactional
     @Query("UPDATE FcmToken f SET f.isActive = false WHERE f.userId = :userId AND f.deviceId = :deviceId")

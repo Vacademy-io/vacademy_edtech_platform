@@ -86,6 +86,8 @@ public class UnifiedSendService implements SendChannelRouter {
     }
 
     private static final int SYNC_THRESHOLD = 100;
+    /** Push goes out device by device, so the caller only waits for a handful of people. */
+    private static final int PUSH_SYNC_THRESHOLD = 10;
     /** Most learner ids one request may carry; a larger send comes in parts under one sourceId. */
     static final int MAX_LEARNERS_PER_REQUEST = 10_000;
 
@@ -131,11 +133,16 @@ public class UnifiedSendService implements SendChannelRouter {
         }
 
         // Learners given by id are always a queued batch: their rows are read while it sends.
-        if (recipientCount <= SYNC_THRESHOLD && !forceAsync && !hasLearners(request)) {
+        if (recipientCount <= syncThreshold(request.getChannel()) && !forceAsync && !hasLearners(request)) {
             return routeSync(request);
         }
 
         return queueForAsync(request);
+    }
+
+    static int syncThreshold(String channel) {
+        return "PUSH".equalsIgnoreCase(channel) || "SYSTEM_ALERT".equalsIgnoreCase(channel)
+                ? PUSH_SYNC_THRESHOLD : SYNC_THRESHOLD;
     }
 
     @Override
