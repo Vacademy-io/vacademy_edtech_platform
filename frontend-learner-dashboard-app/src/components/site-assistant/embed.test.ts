@@ -450,6 +450,18 @@ describe("public/site-assistant.js (loader)", () => {
     expect(toFrame).toHaveBeenLastCalledWith({ ns: SA_NS, type: "open", prompt: "Tell me about the weekend course" }, FRAME_ORIGIN);
   });
 
+  it("dresses the bubble from the session, so the chat never closes back to a generic bubble", async () => {
+    new Function(LOADER)(); // beforeEach: a recent failed look, so the bubble starts generic
+    await flush();
+    expect(launcherButton()!.getAttribute("aria-label")).toBe("Chat with us");
+    const { fromFrame } = await boot();
+    fromFrame({ ns: SA_NS, type: "resize", open: true });
+    fromFrame({ ns: SA_NS, type: "resize", open: false });
+    const btn = launcherButton()!;
+    expect(btn.getAttribute("aria-label")).toBe("Chat with Ask BV");
+    expect(btn.querySelector(".vsa-t")!.textContent).toBe("Ask BV");
+  });
+
   it("a prompt whose start failed is not sent later by a plain click", async () => {
     new Function(LOADER)();
     await flush();

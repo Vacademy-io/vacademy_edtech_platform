@@ -61,6 +61,7 @@ function create(resume) {
     var a = s.assistant || {}, av = httpsUrl(a.avatar_url);
     warmAvatar(av); // downloads while the iframe boots, so the header avatar is already cached
     set(ls, SKEY, JSON.stringify({ id: s.session_id, at: Date.now(), name: a.name, color: a.accent_color, pos: a.position, av: av }));
+    if (btn) dress({ name: a.name, color: a.accent_color, pos: a.position, av: av }); // the bubble the chat closes back to
   });
 }
 function httpsUrl(u) { return typeof u === "string" && /^https:\/\//i.test(u) && u.length < 2e3 ? u : ""; }
