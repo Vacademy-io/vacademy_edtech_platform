@@ -1152,7 +1152,10 @@ public class InstituteSettingService {
         } catch (Exception ignored) {
             // fall through with learner = null
         }
-        String learnerName = learner != null ? learner.getFullName() : "";
+        // "Smith, Mary Anne" prints as "Smith Mary Anne", the same as the QR scan page.
+        String learnerName = learner != null
+                ? vacademy.io.admin_core_service.features.name_split.NameParts.printed(learner.getFullName())
+                : "";
         String learnerEmail = learner != null ? learner.getEmail() : "";
         String learnerMobile = learner != null ? learner.getMobileNumber() : "";
         String enrollmentNumber =

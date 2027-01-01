@@ -56,6 +56,40 @@ public record NameParts(String first, String last) {
     }
 
     /**
+     * A full name written surname first with one comma: "Smith, Mary Anne" gives first
+     * "Mary Anne" and last "Smith". Lets a name that is read surname first keep a correct
+     * First / Last Name. Null for every other name: no comma, more than one, or a blank or
+     * placeholder side.
+     */
+    public static NameParts surnameFirst(String fullName) {
+        if (!StringUtils.hasText(fullName)) {
+            return null;
+        }
+        int comma = fullName.indexOf(',');
+        if (comma < 0 || comma != fullName.lastIndexOf(',')) {
+            return null;
+        }
+        String last = fullName.substring(0, comma);
+        String first = fullName.substring(comma + 1);
+        if (isPlaceholder(last) || !StringUtils.hasText(first)) {
+            return null;
+        }
+        return new NameParts(first, last);
+    }
+
+    /**
+     * The name as it is printed: "Smith, Mary Anne" keeps its order and drops the comma
+     * ("Smith Mary Anne"); any other name comes back trimmed and otherwise unchanged.
+     */
+    public static String printed(String fullName) {
+        if (fullName == null) {
+            return "";
+        }
+        NameParts surnameFirst = surnameFirst(fullName);
+        return surnameFirst == null ? fullName.trim() : surnameFirst.last() + " " + surnameFirst.first();
+    }
+
+    /**
      * Splits a full name at its first space: "Mary Anne Smith" becomes "Mary" / "Anne Smith".
      * Used only when no stored last name is available.
      */

@@ -291,6 +291,8 @@ public class CertificateVerificationService {
                 || Boolean.TRUE.equals(readFlag(certificateConfig, "verificationShowFullName"));
         UserDTO learner = resolveLearner(certificate.getUserId());
         String fullName = learner != null && learner.getFullName() != null ? learner.getFullName().trim() : "";
+        // Shown as the certificate prints it: "Smith, Mary Anne" reads "Smith Mary Anne".
+        String printedName = vacademy.io.admin_core_service.features.name_split.NameParts.printed(fullName);
 
         CertificateVerificationDto.CertificateVerificationDtoBuilder builder = CertificateVerificationDto.builder()
                 .valid(true)
@@ -310,16 +312,20 @@ public class CertificateVerificationService {
                 .courseName(certificate.getCourseName())
                 .issuedAt(certificate.getIssuedAt())
                 .completionPercentage(certificate.getCompletionPercentage())
-                .learnerName(showFullName ? fullName : maskName(fullName))
+                .learnerName(showFullName ? printedName : maskName(printedName))
                 .verificationMode(resolveVerificationMode(certificateConfig))
                 .documentType(resolveDocumentType(certificateConfig))
                 .documentUrl(resolveDocumentUrl(certificateConfig, certificate));
         if (fullDetails && learner != null) {
-            // With "Separate first and last name" on, the learner's own First / Last Name;
-            // otherwise the first and last word of the full name, as before.
+            // A name saved surname first with a comma ("Smith, Mary Anne") says which part is
+            // which, so it wins. Otherwise, with "Separate first and last name" on, the
+            // learner's own First / Last Name; else the first and last word, as before.
             String instituteId = institute != null ? institute.getId() : null;
-            vacademy.io.admin_core_service.features.name_split.NameParts split =
-                    personNameService != null && personNameService.isSplitEnabled(instituteId)
+            vacademy.io.admin_core_service.features.name_split.NameParts surnameFirst =
+                    vacademy.io.admin_core_service.features.name_split.NameParts.surnameFirst(fullName);
+            vacademy.io.admin_core_service.features.name_split.NameParts split = surnameFirst != null
+                    ? surnameFirst
+                    : personNameService != null && personNameService.isSplitEnabled(instituteId)
                             ? personNameService.resolve(learner.getId(), instituteId, fullName)
                             : new vacademy.io.admin_core_service.features.name_split.NameParts(
                                     firstName(fullName), lastName(fullName));
