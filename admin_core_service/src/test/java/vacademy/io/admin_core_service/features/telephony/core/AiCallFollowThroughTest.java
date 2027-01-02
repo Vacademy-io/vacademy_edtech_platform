@@ -229,7 +229,7 @@ class AiCallFollowThroughTest {
         assertTrue(fu.getValue().getContent().contains("No AI call is scheduled"));
         verify(timeline).logJourneyEvent(eq("AUDIENCE_RESPONSE"), eq("resp1"), eq(LeadJourneyActionType.CALLBACK_REQUESTED),
                 any(), any(), any(), contains("no time"), any(), any(), eq("user1"));
-        verify(poc).alert(eq("inst1"), eq("user1"), startsWith("Callback needs a time"), any(), eq("AI_CALLBACK"), eq("res1"));
+        verify(poc).alertAiCallback(eq("inst1"), eq("user1"), startsWith("Callback needs a time"), any(), eq("AI_CALLBACK"), eq("res1"));
     }
 
     private AiCallResult callbackWithNoTime() {
@@ -250,6 +250,7 @@ class AiCallFollowThroughTest {
         assertEquals("agent1", req.getValue().getCampaignId());
         assertEquals(true, req.getValue().getMetadata().get(AiCallQueueService.META_NO_TIME_CALLBACK));
         verify(poc, never()).alert(any(), any(), any(), any(), any(), any());
+        verify(poc, never()).alertAiCallback(any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -269,7 +270,7 @@ class AiCallFollowThroughTest {
         when(queue.hadNoTimeCallback(eq("inst1"), eq("resp1"), eq("user1"), any())).thenReturn(true);
         ft.afterCall(r, "resp1", "user1", "inst1");
         verify(queue, never()).enqueueAt(any(), any(), any(), any());
-        verify(poc).alert(eq("inst1"), eq("user1"), startsWith("Callback needs a time"), any(), eq("AI_CALLBACK"), eq("res1"));
+        verify(poc).alertAiCallback(eq("inst1"), eq("user1"), startsWith("Callback needs a time"), any(), eq("AI_CALLBACK"), eq("res1"));
     }
 
     @Test

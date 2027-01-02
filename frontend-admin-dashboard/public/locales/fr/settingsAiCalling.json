@@ -349,5 +349,13 @@
         "turnedOff": "Appels désactivés",
         "changeFailed": "Le réglage des appels n'a pas pu être modifié",
         "numberHint": "Avec les appels activés, les gens voient un bouton d'appel dans votre conversation WhatsApp."
+    },
+    "callbackAlerts": {
+        "title": "Alertes de rappel",
+        "description": "Alertes par e-mail et cloche lorsqu'un prospect demande à l'IA de le rappeler sans préciser d'heure, ou lorsque le rappel n'aboutit pas. Si les deux sont désactivées, personne n'est averti ; le suivi reste sur le prospect. Les modifications sont enregistrées aussitôt.",
+        "admins": "Avertir tous les administrateurs",
+        "counsellor": "Avertir le conseiller du prospect",
+        "loadFailed": "Impossible de charger les réglages d'alerte.",
+        "retry": "Réessayer"
     }
 }
