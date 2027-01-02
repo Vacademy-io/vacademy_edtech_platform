@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { load as loadCashfree } from '@cashfreepayments/cashfree-js';
 import { getCashfreeReturnUrl } from '@/services/cashfree-payment';
 
@@ -30,10 +31,19 @@ export const openCashfreeCheckout = async (
     const params = new URLSearchParams();
     if (order.orderId) params.set('orderId', order.orderId);
     params.set('instituteId', order.instituteId);
+    const resultUrl = `${getCashfreeReturnUrl()}?${params.toString()}`;
+    // In the mobile app the full-page checkout breaks: the app WebView sends any
+    // page on another site to the phone's browser, so Cashfree's pages leave the
+    // app half way. There Cashfree opens as a popup inside the app instead.
+    const inApp = Capacitor.isNativePlatform();
     const checkoutResult = await cashfree.checkout({
         paymentSessionId: session.paymentSessionId,
-        returnUrl: `${getCashfreeReturnUrl()}?${params.toString()}`,
+        returnUrl: resultUrl,
+        ...(inApp ? { redirectTarget: '_modal' as const } : {}),
     });
     if (checkoutResult?.error) return { ok: false, message: checkoutResult.error.message || null };
+    // The popup closes when the payment ends, whatever its result, and nothing
+    // redirects: /payment-result checks the order and shows the outcome.
+    if (inApp && checkoutResult?.paymentDetails) window.location.href = resultUrl;
     return { ok: true };
 };

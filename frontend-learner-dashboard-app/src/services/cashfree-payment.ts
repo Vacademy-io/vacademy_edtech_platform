@@ -59,7 +59,7 @@ export const initiateCashfreePayment = async (
     },
   };
 
-  const response = await axios.post<CashfreePaymentResponse>(
+  const response = await axios.post(
     `${USER_PLAN_PAYMENT_URL}?instituteId=${instituteId}&userPlanId=${userPlanId}`,
     payload,
     {
@@ -71,7 +71,36 @@ export const initiateCashfreePayment = async (
     }
   );
 
-  return response.data;
+  // The backend answers in snake_case (order_id, response_data); callers read
+  // orderId / responseData, so accept both.
+  const data = response.data ?? {};
+  return {
+    orderId: data.orderId ?? data.order_id,
+    message: data.message,
+    responseData: data.responseData ?? data.response_data,
+  };
+};
+
+/**
+ * Cashfree refuses to create an order without a usable customer phone. Mirrors
+ * the backend's check (CashfreePaymentManager.sanitizePhone): a 10-digit number,
+ * 0 + 10 digits, 91 + 10 digits, or + and 8 to 15 digits.
+ * Returns "missing" / "invalid", or null when the phone will be accepted.
+ */
+export const cashfreePhoneProblem = (
+  rawPhone: string | null | undefined
+): "missing" | "invalid" | null => {
+  const trimmed = (rawPhone ?? "").trim();
+  if (!trimmed) return "missing";
+  const hadPlus = trimmed.startsWith("+");
+  let digits = trimmed.replace(/[^0-9]/g, "");
+  if (!hadPlus && digits.length === 11 && digits.startsWith("0")) {
+    digits = digits.substring(1);
+  }
+  if (digits.length === 12 && digits.startsWith("91")) return null;
+  if (digits.length === 10) return hadPlus ? "invalid" : null;
+  if (hadPlus && digits.length >= 8 && digits.length <= 15) return null;
+  return "invalid";
 };
 
 /**
