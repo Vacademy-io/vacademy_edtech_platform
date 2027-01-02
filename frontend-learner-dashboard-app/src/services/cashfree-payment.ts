@@ -59,7 +59,7 @@ export const initiateCashfreePayment = async (
     },
   };
 
-  const response = await axios.post<CashfreePaymentResponse>(
+  const response = await axios.post(
     `${USER_PLAN_PAYMENT_URL}?instituteId=${instituteId}&userPlanId=${userPlanId}`,
     payload,
     {
@@ -71,7 +71,14 @@ export const initiateCashfreePayment = async (
     }
   );
 
-  return response.data;
+  // The backend answers in snake_case (order_id, response_data); callers read
+  // orderId / responseData, so accept both.
+  const data = response.data ?? {};
+  return {
+    orderId: data.orderId ?? data.order_id,
+    message: data.message,
+    responseData: data.responseData ?? data.response_data,
+  };
 };
 
 /**

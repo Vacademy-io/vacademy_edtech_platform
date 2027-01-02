@@ -12,15 +12,14 @@
  *  - EASEBUZZ — hosted-page full-page redirect, like PhonePe. Enroll returns the
  *               hosted redirectUrl; Easebuzz returns the learner (through the
  *               backend) to `/payment-result?orderId=..&vendor=EASEBUZZ`.
- *  - CASHFREE — enroll creates a UserPlan (payment pending); a second
- *               user-plan-payment call yields a paymentSessionId that the Cashfree
- *               Web Checkout SDK opens (redirects to `/payment-result`).
+ *  - CASHFREE — enroll creates a UserPlan (payment pending) and the Cashfree
+ *               order; its paymentSessionId opens the Cashfree checkout, which
+ *               ends on `/payment-result`.
  *
  * STRIPE and RAZORPAY stay inline in the dialogs (Elements / hosted modal).
  * The learner here is already authenticated, so — unlike the enroll-by-invite
  * flow — no account creation / auto-login credentials are involved.
  */
-import { load as loadCashfree } from "@cashfreepayments/cashfree-js";
 import {
   handlePaymentForEnrollment,
   extractUserPlanId,
@@ -37,6 +36,7 @@ import {
   getCashfreeReturnUrl,
   cashfreePhoneProblem,
 } from "@/services/cashfree-payment";
+import { openCashfreeCheckout } from "@/routes/product-pages/$productPageCode/-utils/cashfree-checkout";
 import { getPhonePeReturnUrl } from "@/services/phonepe-payment";
 import { extractEasebuzzRedirectUrl } from "@/services/easebuzz-payment";
 
@@ -165,8 +165,8 @@ export const CASHFREE_PHONE_INVALID_MESSAGE =
   "The phone number in your profile is not valid. Please update it with a correct phone number, then you can make the payment.";
 
 /**
- * Cashfree: create the enrollment (→ UserPlan), fetch a paymentSessionId, then
- * open the Cashfree Web Checkout SDK (which redirects to `/payment-result`).
+ * Cashfree: create the enrollment (→ UserPlan + Cashfree order), then open the
+ * Cashfree checkout with the order's session (ends on `/payment-result`).
  * Does not return on success.
  */
 export const runCashfreeCheckout = async (
@@ -193,43 +193,42 @@ export const runCashfreeCheckout = async (
     );
   }
 
-  const returnUrl = getCashfreeReturnUrl();
-  const cfResponse = await initiateCashfreePayment(p.instituteId, userPlanId, {
-    amount: p.amount,
-    currency: p.currency || "INR",
-    email: p.email,
-    returnUrl,
-    token: p.token,
-  });
-
-  const paymentSessionId =
-    cfResponse?.responseData?.paymentSessionId ??
-    cfResponse?.responseData?.payment_session_id;
+  // The enroll call already made the Cashfree order; use its session. Only ask
+  // for a new one (user-plan-payment) when the enroll answer carries none.
+  const enrollData = result?.payment_response?.response_data;
+  let paymentSessionId: string | undefined =
+    enrollData?.paymentSessionId ?? enrollData?.payment_session_id;
+  let environment: string | undefined = enrollData?.environment;
+  let orderId: string = extractOrderId(result);
+  if (!paymentSessionId) {
+    const cfResponse = await initiateCashfreePayment(p.instituteId, userPlanId, {
+      amount: p.amount,
+      currency: p.currency || "INR",
+      email: p.email,
+      returnUrl: getCashfreeReturnUrl(),
+      token: p.token,
+    });
+    paymentSessionId =
+      cfResponse?.responseData?.paymentSessionId ??
+      cfResponse?.responseData?.payment_session_id;
+    environment = cfResponse?.responseData?.environment;
+    orderId = cfResponse?.orderId || orderId;
+  }
   if (!paymentSessionId) {
     throw new Error(
       "Failed to initialize payment. Please try again or contact support."
     );
   }
 
-  // Sandbox by default until real prod keys are in place (mirrors enroll-by-invite).
-  const isSandbox = import.meta.env.VITE_CASHFREE_SANDBOX !== "false";
-  const cashfree = await loadCashfree({
-    mode: isSandbox ? "sandbox" : "production",
-  });
-  if (!cashfree) {
-    throw new Error("Failed to load Cashfree payment gateway.");
+  // The SDK runs in the environment the session was made in (a sandbox SDK
+  // rejects a production session).
+  const opened = await openCashfreeCheckout(
+    { paymentSessionId, environment },
+    { orderId, instituteId: p.instituteId }
+  );
+  if (!opened.ok) {
+    throw new Error(opened.message || "Failed to load Cashfree payment gateway.");
   }
-
-  const checkoutResult = await cashfree.checkout({
-    paymentSessionId,
-    returnUrl: `${returnUrl}?orderId=${cfResponse.orderId}&instituteId=${p.instituteId}`,
-  });
-  if (checkoutResult?.error) {
-    throw new Error(
-      checkoutResult.error.message || "Payment initialization failed."
-    );
-  }
-  // On success Cashfree redirects to returnUrl — nothing more to do here.
 };
 
 export interface EwayCheckoutResult {
