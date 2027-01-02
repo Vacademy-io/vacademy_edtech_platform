@@ -13,8 +13,8 @@
  *               hosted redirectUrl; Easebuzz returns the learner (through the
  *               backend) to `/payment-result?orderId=..&vendor=EASEBUZZ`.
  *  - CASHFREE — enroll creates a UserPlan (payment pending) and the Cashfree
- *               order; its paymentSessionId opens the Cashfree checkout, which
- *               ends on `/payment-result`.
+ *               order; its paymentSessionId opens the Cashfree checkout (a popup
+ *               in the mobile app), which ends on `/payment-result`.
  *
  * STRIPE and RAZORPAY stay inline in the dialogs (Elements / hosted modal).
  * The learner here is already authenticated, so — unlike the enroll-by-invite
