@@ -83,9 +83,25 @@ export function withNativeOAuthCallback(url: string, scheme: string): string {
  * redirect to the learner host cannot reach the app (no Universal Links for the
  * white-label apps), so the host hands it to `<app id>://` instead; the session
  * catches it and the app's `appUrlOpen` handler finishes the sign-in.
- * Android / older iOS binaries: Capacitor Browser + App Links, as before.
+ * Android: Capacitor Browser, with the same `<app id>://` hand-off. App Links
+ * only reach the app when the host's assetlinks.json lists it, so without the
+ * hand-off an unlisted app stays in Chrome on the learner site after sign-in.
+ * Older iOS binaries: Capacitor Browser + App Links, as before.
  */
 export async function openOAuthInSystemBrowser(url: string): Promise<void> {
+  if (Capacitor.getPlatform() === "android") {
+    const { appId } = await getPlatformFlavorInfo();
+    let target = url;
+    if (appId) {
+      try {
+        target = withNativeOAuthCallback(url, appId);
+      } catch {
+        // Unreadable state: open it unchanged, App Links may still catch it.
+      }
+    }
+    await Browser.open({ url: target, presentationStyle: "popover" });
+    return;
+  }
   if (Capacitor.getPlatform() === "ios") {
     const { appId } = await getPlatformFlavorInfo();
     if (appId) {

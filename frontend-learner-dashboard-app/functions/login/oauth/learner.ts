@@ -1,8 +1,8 @@
-// Hands a finished OAuth sign-in back to the native iOS app.
+// Hands a finished OAuth sign-in back to the native iOS or Android app.
 //
 // The iOS app runs Google / GitHub sign-in in an ASWebAuthenticationSession
-// (MainViewController.swift) and adds `native_cb=<its app id>` to the OAuth
-// return URL. auth-service then redirects here with the tokens appended. This
+// (MainViewController.swift), the Android app in a Capacitor Browser tab; both
+// add `native_cb=<its app id>` to the OAuth return URL. auth-service then redirects here with the tokens appended. This
 // answers that request with a redirect to `<app id>://login/oauth/learner?…`,
 // which the session is waiting for: it closes and passes the URL to the app's
 // `appUrlOpen` handler, so the SPA is never loaded inside the sheet.
