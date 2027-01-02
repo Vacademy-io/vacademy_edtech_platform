@@ -214,3 +214,38 @@ export const savePlanningNudge = async (
         planningNudge: normalizePlanningNudge(nudge),
     });
 };
+
+// ── AI callback alerts (ENGAGEMENT_SETTING.data.aiCallbackAlerts) ────────────
+// Mirrors AiCallbackAlertSettings on the server: missing roles = everyone, [] = nobody.
+
+export interface AiCallbackAlerts {
+    /** Every admin of the institute is emailed. */
+    admins: boolean;
+    /** The counsellor assigned to the lead is emailed. */
+    counsellor: boolean;
+}
+
+export const normalizeAiCallbackAlerts = (raw: unknown): AiCallbackAlerts => {
+    const roles = asObject(raw)?.roles;
+    if (!Array.isArray(roles)) return { admins: true, counsellor: true };
+    const names = roles
+        .filter((r): r is string => typeof r === 'string')
+        .map((r) => r.trim().toUpperCase());
+    return { admins: names.includes('ADMIN'), counsellor: names.includes('COUNSELLOR') };
+};
+
+/**
+ * Saves who is told about AI callbacks. Reads the blob again first, because the save endpoint
+ * replaces all of it; every other key, and the people muted one by one, are kept.
+ */
+export const saveAiCallbackAlerts = async (alerts: AiCallbackAlerts): Promise<void> => {
+    const { settings, extra } = await getEngagementSettings();
+    const roles = [
+        ...(alerts.admins ? ['ADMIN'] : []),
+        ...(alerts.counsellor ? ['COUNSELLOR'] : []),
+    ];
+    await saveEngagementSettings(settings, {
+        ...extra,
+        aiCallbackAlerts: { ...asObject(extra.aiCallbackAlerts), roles },
+    });
+};

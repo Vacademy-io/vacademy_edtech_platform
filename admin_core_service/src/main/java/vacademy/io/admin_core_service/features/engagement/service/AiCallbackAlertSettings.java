@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Who is emailed when an AI callback did not connect: ENGAGEMENT_SETTING.data.aiCallbackAlerts.
+ * Who is emailed when an AI callback did not connect or needs a time: ENGAGEMENT_SETTING.data.aiCallbackAlerts.
  *
  * <p>Everyone is told unless the institute says otherwise, so an institute that never opens this
  * setting behaves as before. Two ways to narrow it:

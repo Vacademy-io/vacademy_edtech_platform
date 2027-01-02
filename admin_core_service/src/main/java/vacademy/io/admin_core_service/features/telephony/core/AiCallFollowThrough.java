@@ -366,7 +366,7 @@ public class AiCallFollowThrough {
                     who + " asked to be called back" + (said == null ? "" : ": \"" + said + "\"")
                             + ". No time could be read, so no AI call is scheduled; a follow-up is due "
                             + WHEN.format(dueAt.atZone(zone)) + ".", r, said, null, followupId);
-            pointsOfContact.alert(instituteId, userId, "Callback needs a time: " + who,
+            pointsOfContact.alertAiCallback(instituteId, userId, "Callback needs a time: " + who,
                     "<p>" + EngagementPointsOfContact.esc(who) + " (" + EngagementPointsOfContact.esc(phone)
                             + ") asked the AI agent to call back but did not say when. Please call them or set a time.</p>",
                     "AI_CALLBACK", r.getId());

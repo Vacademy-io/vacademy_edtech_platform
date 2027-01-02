@@ -349,5 +349,13 @@
         "turnedOff": "Llamadas desactivadas",
         "changeFailed": "No se pudo cambiar el estado de las llamadas",
         "numberHint": "Con las llamadas activadas, la gente ve un botón de llamada en tu chat de WhatsApp."
+    },
+    "callbackAlerts": {
+        "title": "Alertas de devolución de llamada",
+        "description": "Alertas por correo y campana cuando un lead pide a la IA que le devuelva la llamada sin indicar hora, o cuando esa llamada no conecta. Con ambas desactivadas no se avisa a nadie; el seguimiento permanece en el lead. Los cambios se guardan al instante.",
+        "admins": "Avisar a todos los administradores",
+        "counsellor": "Avisar al asesor del lead",
+        "loadFailed": "No se pudieron cargar los ajustes de alertas.",
+        "retry": "Reintentar"
     }
 }

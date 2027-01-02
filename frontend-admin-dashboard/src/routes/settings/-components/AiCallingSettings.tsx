@@ -35,6 +35,7 @@ import { fetchAiVoiceCarrier } from '@/routes/settings/telephony/-services/ai-vo
 import { AiAgentsCard, type AiAgent } from './AiAgentsCard';
 import { fetchAgents } from '@/routes/calling/ai-agents/-services/ai-agents';
 import { AiCallingApiCard } from './AiCallingApiCard';
+import { AiCallbackAlertsCard } from './AiCallbackAlertsCard';
 import { WhatsAppCallsCard, type WhatsAppCallsSettings } from './WhatsAppCallsCard';
 import { ZohoCrmCard } from './ZohoCrmCard';
 import { noAutofillProps } from '@/lib/no-autofill';
@@ -962,6 +963,9 @@ export default function AiCallingSettings() {
                     )}
 
                     {hasVacademyAi && <ZohoCrmCard />}
+
+                    {/* ── Who is emailed when a lead's callback needs a person ── */}
+                    <AiCallbackAlertsCard />
                 </TabsContent>
 
                 {settings.enabled && (

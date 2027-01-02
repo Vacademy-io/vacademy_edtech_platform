@@ -88,7 +88,7 @@ public class EngagementPointsOfContact {
     }
 
     /**
-     * The "AI callback did not connect" alert. Same people as {@link #alert}, minus whoever the
+     * The AI callback alerts ("did not connect", "needs a time"). Same people as {@link #alert}, minus whoever the
      * institute has left out: a whole role (admins or the lead's counsellor) or named individuals
      * (see {@link AiCallbackAlertSettings}). Someone left out gets neither the email nor the bell.
      */

@@ -349,5 +349,13 @@
         "turnedOff": "Calling is off",
         "changeFailed": "Calling could not be changed",
         "numberHint": "With calling on, people see a call button in your WhatsApp chat."
+    },
+    "callbackAlerts": {
+        "title": "Callback alerts",
+        "description": "Email and bell alerts when a lead asks the AI to call back but gives no time, or the callback does not connect. With both off nobody is alerted; the follow-up stays on the lead. Changes save at once.",
+        "admins": "Alert all admins",
+        "counsellor": "Alert the lead's counsellor",
+        "loadFailed": "Could not load the alert settings.",
+        "retry": "Try again"
     }
 }
