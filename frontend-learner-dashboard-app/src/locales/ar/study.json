@@ -189,6 +189,7 @@
             "notStarted": "لم يبدأ",
             "previous": "السابق",
             "previousSessions": "السابق: {{sessions}}",
+            "openClass": "فتح الحصة",
             "settingUp": "جارٍ الإعداد…",
             "today": "اليوم"
         },
@@ -442,6 +443,7 @@
         "toast": {
             "classEnded": "انتهى وقت {{liveClass}}",
             "classNotStartedYet": "لم تبدأ الحصة بعد. يرجى انتظار فتح غرفة الانتظار.",
+            "linkBlocked": "منع متصفحك فتح الحصة. اضغط على الزر لفتحها.",
             "markAttendanceFailed": "فشل تسجيل الحضور",
             "paymentRequired": "يتطلب الانضمام إلى {{session}} إتمام الدفع أولاً.",
             "statusUndetermined": "تعذّر تحديد حالة {{session}}. يرجى المحاولة مرة أخرى."

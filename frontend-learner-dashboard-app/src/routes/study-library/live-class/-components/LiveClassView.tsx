@@ -1,3 +1,4 @@
+import { isPastedZoomLink, openClassLink } from "@/lib/live-class/class-link";
 import { CORP_TAB, CORP_TABS_LIST } from "@/components/design-system/corporate/recipes";
 import { DFLT_TAB, DFLT_TABS_LIST } from "@/components/design-system/default-look/recipes";
 import { cn } from "@/lib/utils";
@@ -364,11 +365,12 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
     // if Zoom has actually ended it). Match link_type case-insensitively —
     // backend may send "ZOOM", "zoom" or "ZOOM_MEETING".
     const lt = (session.link_type ?? "").toLowerCase();
-    const isZoomReady = lt === "zoom" || lt === "zoom_meeting";
+    const isPastedZoom = isPastedZoomLink(session);
+    const isZoomReady = (lt === "zoom" || lt === "zoom_meeting") && !isPastedZoom;
 
     // PRE_JOINING: during the waiting-room window the learner joins the live
     // class directly instead of entering the waiting-room screen.
-    const isPreJoining = session.waiting_room_type === "PRE_JOINING";
+    const isPreJoining = session.waiting_room_type === "PRE_JOINING" || isPastedZoom;
 
     // If session has ended, show error — except for Zoom-ready sessions; the
     // SDK / backend will surface a real "meeting ended" if Zoom has ended it.
@@ -424,7 +426,7 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
           });
         } else {
           const joinLink = (session as any).custom_meeting_link || (session as any).customMeetingLink || session.meeting_link;
-          window.open(joinLink, "_blank", "noopener,noreferrer");
+          await openClassLink(joinLink);
         }
       };
 
@@ -563,11 +565,12 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
     // provision at join time, so they're never gated this way.
     const lt = (session.link_type ?? "").toLowerCase();
     const isZoom = lt === "zoom" || lt === "zoom_meeting";
-    const canJoinEarlyZoom = isZoom;
-    const zoomSettingUp = isZoom && !session.provider_meeting_id;
+    const isPastedZoom = isPastedZoomLink(session);
+    const canJoinEarlyZoom = isZoom && !isPastedZoom;
+    const zoomSettingUp = canJoinEarlyZoom && !session.provider_meeting_id;
     // PRE_JOINING: during the waiting-room window, offer "Join Live Class"
     // (direct join) instead of "Join Waiting Room".
-    const isPreJoining = session.waiting_room_type === "PRE_JOINING";
+    const isPreJoining = session.waiting_room_type === "PRE_JOINING" || isPastedZoom;
     const inPersonOnly = isInPersonOnly(session);
     // An AI class has no link; its doors open ten minutes before the start.
     const isAiClass = isAiClassSession(session.link_type);

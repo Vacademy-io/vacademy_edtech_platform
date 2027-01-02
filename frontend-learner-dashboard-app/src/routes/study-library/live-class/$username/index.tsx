@@ -1,3 +1,4 @@
+import { isPastedZoomLink, openClassLink } from "@/lib/live-class/class-link";
 import { useState, useEffect, useCallback } from "react";
 import { AuthPageBranding } from "@/components/common/institute-branding";
 import { useDomainRouting } from "@/hooks/use-domain-routing";
@@ -131,7 +132,8 @@ function RouteComponent() {
 
       // PRE_JOINING sessions join the live class directly during the
       // waiting-room window instead of entering the waiting-room screen.
-      const isPreJoining = session.waiting_room_type === "PRE_JOINING";
+      const isPreJoining =
+        session.waiting_room_type === "PRE_JOINING" || isPastedZoomLink(session);
       if (isInWaitingRoom && !isPreJoining) {
         // Navigate to waiting room (waiting room will handle attendance marking)
         console.log("Navigating to waiting room for:", session.title);
@@ -168,7 +170,7 @@ function RouteComponent() {
               search: { sessionId: session.schedule_id },
             });
           } else {
-            window.open(session.meeting_link, "_blank", "noopener,noreferrer");
+            await openClassLink(session.meeting_link);
             navigate({ to: "/study-library/live-class" });
           }
         } catch (error) {
@@ -192,7 +194,7 @@ function RouteComponent() {
               search: { sessionId: session.schedule_id },
             });
           } else {
-            window.open(session.meeting_link, "_blank", "noopener,noreferrer");
+            await openClassLink(session.meeting_link);
             navigate({ to: "/study-library/live-class" });
           }
         }

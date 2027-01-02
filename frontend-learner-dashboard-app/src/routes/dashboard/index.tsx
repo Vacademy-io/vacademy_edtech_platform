@@ -1,3 +1,4 @@
+import { isPastedZoomLink, openClassLink } from "@/lib/live-class/class-link";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { openInBrowser } from "@/lib/open-in-browser";
@@ -1155,7 +1156,8 @@ function DashboardComponent() {
     const isInMainSession = now >= convertedSessionDate;
     // PRE_JOINING sessions join the live class directly during the
     // waiting-room window instead of entering the waiting-room screen.
-    const isPreJoining = session.waiting_room_type === "PRE_JOINING";
+    const isPreJoining =
+      session.waiting_room_type === "PRE_JOINING" || isPastedZoomLink(session);
 
     if (isInWaitingRoom && !isPreJoining) {
       track("Live Session Waiting Room Entered", {
@@ -1204,7 +1206,7 @@ function DashboardComponent() {
             },
           });
         } else {
-          await openInBrowser(session.meeting_link);
+          await openClassLink(session.meeting_link, openInBrowser);
         }
       } catch (error) {
         console.error("Failed to mark attendance:", error);
@@ -1227,7 +1229,7 @@ function DashboardComponent() {
             },
           });
         } else {
-          await openInBrowser(session.meeting_link);
+          await openClassLink(session.meeting_link, openInBrowser);
         }
       }
     }

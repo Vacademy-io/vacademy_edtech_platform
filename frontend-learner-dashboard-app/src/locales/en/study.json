@@ -181,6 +181,7 @@
             "notStarted": "Not Started",
             "previous": "Previous",
             "previousSessions": "Previous {{sessions}}",
+            "openClass": "Open class",
             "settingUp": "Setting up…",
             "today": "Today"
         },
@@ -418,6 +419,7 @@
         "toast": {
             "classEnded": "This {{liveClass}} has ended",
             "classNotStartedYet": "Class has not started yet. Please wait for the waiting room to open.",
+            "linkBlocked": "Your browser stopped the class from opening. Press the button to open it.",
             "markAttendanceFailed": "Failed to mark attendance",
             "paymentRequired": "This {{session}} requires payment. Complete your payment to join.",
             "statusUndetermined": "Unable to determine {{session}} status. Please try again."

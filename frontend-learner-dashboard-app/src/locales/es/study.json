@@ -183,6 +183,7 @@
             "notStarted": "Sin comenzar",
             "previous": "Anterior",
             "previousSessions": "{{sessions}} anteriores",
+            "openClass": "Abrir la clase",
             "settingUp": "Preparando…",
             "today": "Hoy"
         },
@@ -424,6 +425,7 @@
         "toast": {
             "classEnded": "Esta {{liveClass}} ha finalizado",
             "classNotStartedYet": "La clase aún no ha comenzado. Espere a que se abra la sala de espera.",
+            "linkBlocked": "Tu navegador impidió que se abriera la clase. Pulsa el botón para abrirla.",
             "markAttendanceFailed": "No se pudo registrar la asistencia",
             "paymentRequired": "Esta {{session}} requiere pago. Complete su pago para unirse.",
             "statusUndetermined": "No se pudo determinar el estado de {{session}}. Inténtelo de nuevo."

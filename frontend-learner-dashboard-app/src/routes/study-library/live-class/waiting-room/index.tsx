@@ -1,3 +1,4 @@
+import { openClassLink } from "@/lib/live-class/class-link";
 import { LayoutContainer } from "@/components/common/layout-container/layout-container";
 import { Helmet } from "react-helmet";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
@@ -170,8 +171,8 @@ function WaitingRoomComponent() {
           });
         } else {
           const joinLink = sessionDetails.customMeetingLink || sessionDetails.defaultMeetLink;
-          window.open(joinLink, "_blank", "noopener,noreferrer");
           hasJoinedRef.current = true;
+          await openClassLink(joinLink);
         }
       };
 

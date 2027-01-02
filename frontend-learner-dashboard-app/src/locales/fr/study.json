@@ -183,6 +183,7 @@
             "notStarted": "Pas commencé",
             "previous": "Précédent",
             "previousSessions": "{{sessions}} précédentes",
+            "openClass": "Ouvrir le cours",
             "settingUp": "Configuration en cours…",
             "today": "Aujourd'hui"
         },
@@ -424,6 +425,7 @@
         "toast": {
             "classEnded": "Ce {{liveClass}} est terminé",
             "classNotStartedYet": "Le cours n'a pas encore commencé. Veuillez attendre l'ouverture de la salle d'attente.",
+            "linkBlocked": "Votre navigateur a empêché l'ouverture du cours. Appuyez sur le bouton pour l'ouvrir.",
             "markAttendanceFailed": "Échec de l'enregistrement de la présence",
             "paymentRequired": "Cette {{session}} nécessite un paiement. Effectuez votre paiement pour rejoindre.",
             "statusUndetermined": "Impossible de déterminer le statut de la {{session}}. Veuillez réessayer."

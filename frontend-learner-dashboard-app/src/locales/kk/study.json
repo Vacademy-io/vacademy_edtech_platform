@@ -181,6 +181,7 @@
             "notStarted": "Басталмаған",
             "previous": "Алдыңғы",
             "previousSessions": "Алдыңғы {{sessions}}",
+            "openClass": "Сабақты ашу",
             "settingUp": "Бапталуда…",
             "today": "Бүгін"
         },
@@ -418,6 +419,7 @@
         "toast": {
             "classEnded": "Бұл {{liveClass}} аяқталды",
             "classNotStartedYet": "Сабақ әлі басталған жоқ. Күту бөлмесінің ашылуын күтіңіз.",
+            "linkBlocked": "Браузер сабақтың ашылуын тоқтатты. Ашу үшін түймені басыңыз.",
             "markAttendanceFailed": "Қатысуды белгілеу мүмкін болмады",
             "paymentRequired": "Бұл {{session}} төлемді қажет етеді. Қосылу үшін төлемді аяқтаңыз.",
             "statusUndetermined": "{{session}} күйін анықтау мүмкін болмады. Қайталап көріңіз."

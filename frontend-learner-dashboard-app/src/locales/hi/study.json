@@ -181,6 +181,7 @@
             "notStarted": "शुरू नहीं हुआ",
             "previous": "पिछला",
             "previousSessions": "पिछला: {{sessions}}",
+            "openClass": "क्लास खोलें",
             "settingUp": "सेट हो रहा है…",
             "today": "आज"
         },
@@ -418,6 +419,7 @@
         "toast": {
             "classEnded": "यह {{liveClass}} समाप्त हो चुकी है",
             "classNotStartedYet": "क्लास अभी शुरू नहीं हुई है। कृपया प्रतीक्षा कक्ष खुलने का इंतज़ार करें।",
+            "linkBlocked": "आपके ब्राउज़र ने क्लास को खुलने से रोक दिया। इसे खोलने के लिए बटन दबाएँ।",
             "markAttendanceFailed": "उपस्थिति दर्ज करने में विफल",
             "paymentRequired": "इस {{session}} के लिए भुगतान आवश्यक है। शामिल होने के लिए भुगतान पूरा करें।",
             "statusUndetermined": "{{session}} की स्थिति निर्धारित नहीं हो सकी। कृपया पुनः प्रयास करें।"
