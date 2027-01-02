@@ -35,6 +35,7 @@ import {
 import {
   initiateCashfreePayment,
   getCashfreeReturnUrl,
+  cashfreePhoneProblem,
 } from "@/services/cashfree-payment";
 import { getPhonePeReturnUrl } from "@/services/phonepe-payment";
 import { extractEasebuzzRedirectUrl } from "@/services/easebuzz-payment";
@@ -158,6 +159,11 @@ export const runEasebuzzCheckout = async (
   window.location.href = redirectUrl;
 };
 
+export const CASHFREE_PHONE_MISSING_MESSAGE =
+  "Your phone number is not added to your profile. Please add your phone number first, then you can make the payment.";
+export const CASHFREE_PHONE_INVALID_MESSAGE =
+  "The phone number in your profile is not valid. Please update it with a correct phone number, then you can make the payment.";
+
 /**
  * Cashfree: create the enrollment (→ UserPlan), fetch a paymentSessionId, then
  * open the Cashfree Web Checkout SDK (which redirects to `/payment-result`).
@@ -166,6 +172,14 @@ export const runEasebuzzCheckout = async (
 export const runCashfreeCheckout = async (
   p: VendorCheckoutParams
 ): Promise<void> => {
+  // Cashfree refuses an order without a usable phone, and the enrollment is then
+  // rolled back, so say so up front instead of failing with Cashfree's message.
+  const phoneProblem = cashfreePhoneProblem(
+    p.userData?.mobile_number || p.contact
+  );
+  if (phoneProblem === "missing") throw new Error(CASHFREE_PHONE_MISSING_MESSAGE);
+  if (phoneProblem === "invalid") throw new Error(CASHFREE_PHONE_INVALID_MESSAGE);
+
   const result = await handlePaymentForEnrollment({
     ...commonEnrollArgs(p),
     vendor: "CASHFREE",

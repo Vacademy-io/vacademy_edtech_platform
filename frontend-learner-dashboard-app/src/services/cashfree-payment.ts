@@ -75,6 +75,28 @@ export const initiateCashfreePayment = async (
 };
 
 /**
+ * Cashfree refuses to create an order without a usable customer phone. Mirrors
+ * the backend's check (CashfreePaymentManager.sanitizePhone): a 10-digit number,
+ * 0 + 10 digits, 91 + 10 digits, or + and 8 to 15 digits.
+ * Returns "missing" / "invalid", or null when the phone will be accepted.
+ */
+export const cashfreePhoneProblem = (
+  rawPhone: string | null | undefined
+): "missing" | "invalid" | null => {
+  const trimmed = (rawPhone ?? "").trim();
+  if (!trimmed) return "missing";
+  const hadPlus = trimmed.startsWith("+");
+  let digits = trimmed.replace(/[^0-9]/g, "");
+  if (!hadPlus && digits.length === 11 && digits.startsWith("0")) {
+    digits = digits.substring(1);
+  }
+  if (digits.length === 12 && digits.startsWith("91")) return null;
+  if (digits.length === 10) return hadPlus ? "invalid" : null;
+  if (hadPlus && digits.length >= 8 && digits.length <= 15) return null;
+  return "invalid";
+};
+
+/**
  * Build the learner payment result URL for Cashfree return_url.
  * Uses current window origin so the user returns to the same app instance
  * (staging, localhost, or production) they started from.
