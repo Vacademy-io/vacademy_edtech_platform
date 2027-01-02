@@ -1,14 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 
+const mocks = vi.hoisted(() => ({ platform: "web" }));
 vi.mock("@capacitor/core", () => ({
-  Capacitor: { getPlatform: () => "web" },
+  Capacitor: { getPlatform: () => mocks.platform },
   registerPlugin: () => ({}),
 }));
 vi.mock("@capacitor/browser", () => ({ Browser: { open: vi.fn(), close: vi.fn() } }));
 vi.mock("@/utils/platform-flavor", () => ({ getPlatformFlavorInfo: vi.fn() }));
 
+import { Browser } from "@capacitor/browser";
+import { getPlatformFlavorInfo } from "@/utils/platform-flavor";
 import { nativeOAuthHandoff } from "./native-oauth-handoff";
-import { withNativeOAuthCallback } from "./nativeOAuth";
+import { openOAuthInSystemBrowser, withNativeOAuthCallback } from "./nativeOAuth";
 
 const RETURN = "https://student.elevateeducation.in/login/oauth/learner";
 
@@ -44,5 +47,25 @@ describe("withNativeOAuthCallback", () => {
 
   it("leaves a URL without state untouched", () => {
     expect(withNativeOAuthCallback("https://backend.example/x", "io.elevateeducation.app")).toBe("https://backend.example/x");
+  });
+});
+
+describe("openOAuthInSystemBrowser on Android", () => {
+  it("asks the learner host to hand the sign-in to the app's own scheme", async () => {
+    mocks.platform = "android";
+    vi.mocked(getPlatformFlavorInfo).mockResolvedValue({ appId: "io.elevateeducation.app" } as never);
+    const state = { from: RETURN, account_type: "login", user_type: "learner" };
+    const url = `https://backend.example/auth-service/oauth2/authorization/google?state=${encodeURIComponent(btoa(JSON.stringify(state)))}`;
+    await openOAuthInSystemBrowser(url);
+    const opened = new URL(vi.mocked(Browser.open).mock.calls.at(-1)![0].url);
+    expect(JSON.parse(atob(opened.searchParams.get("state")!)).from).toBe(`${RETURN}?native_cb=io.elevateeducation.app`);
+  });
+
+  it("opens the URL unchanged when the state cannot be read", async () => {
+    mocks.platform = "android";
+    vi.mocked(getPlatformFlavorInfo).mockResolvedValue({ appId: "io.elevateeducation.app" } as never);
+    const url = "https://backend.example/auth-service/oauth2/authorization/google?state=not-base64";
+    await openOAuthInSystemBrowser(url);
+    expect(vi.mocked(Browser.open).mock.calls.at(-1)![0].url).toBe(url);
   });
 });

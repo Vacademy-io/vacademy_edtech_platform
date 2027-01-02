@@ -2,7 +2,7 @@ import { flavorConfig } from "../../../flavor.config";
 
 /**
  * Query param on the OAuth return URL naming the native app to hand the result
- * to. Set by openOAuthInSystemBrowser on iOS; read by
+ * to. Set by openOAuthInSystemBrowser on iOS and Android; read by
  * functions/login/oauth/learner.ts. Pure (no browser APIs) so the Pages
  * Function can import it.
  */
