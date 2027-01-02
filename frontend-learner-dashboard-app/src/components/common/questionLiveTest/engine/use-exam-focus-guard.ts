@@ -63,6 +63,40 @@ const filePickerOpen = () => {
   return el instanceof HTMLInputElement && el.type === "file";
 };
 
+/** The Keyboard Lock API (Chrome, Edge). Not in the TypeScript DOM types. */
+type KeyboardLockApi = {
+  lock?: (keyCodes?: string[]) => Promise<void>;
+  unlock?: () => void;
+};
+
+/**
+ * Hands Esc to the page instead of the browser while the page is in
+ * fullscreen: a short press reaches the test, and only a held Esc leaves
+ * fullscreen (the browser says so on screen). Returns the release.
+ *
+ * Does nothing where the API is missing (Firefox, Safari) or refuses (a page
+ * inside a frame): there one Esc press still leaves fullscreen.
+ */
+export function lockEscapeKey(): () => void {
+  const keyboard = (navigator as Navigator & { keyboard?: KeyboardLockApi })
+    .keyboard;
+  if (typeof keyboard?.lock !== "function" || typeof keyboard.unlock !== "function") {
+    return () => undefined;
+  }
+  let released = false;
+  keyboard.lock(["Escape"]).then(
+    // Released while the lock was still being set up.
+    () => {
+      if (released) keyboard.unlock?.();
+    },
+    () => undefined,
+  );
+  return () => {
+    released = true;
+    keyboard.unlock?.();
+  };
+}
+
 /**
  * The proctored exam's "did the learner leave" signal. Counts one violation
  * per departure, where a departure is any of:
@@ -188,6 +222,15 @@ export function useExamFocusGuard({
       );
     };
   }, [enabled]);
+
+  // One Esc press leaves fullscreen, and leaving fullscreen counts as leaving
+  // the test. A spreadsheet answer takes Esc to cancel a cell edit, as Excel
+  // does, so learners lost strikes while typing. While this test requires
+  // fullscreen and has it, Esc goes to the page.
+  useEffect(() => {
+    if (!requireFullscreen || !isFullscreen) return;
+    return lockEscapeKey();
+  }, [requireFullscreen, isFullscreen]);
 
   /**
    * Must run from a click. If the browser refuses fullscreen (a policy, an
