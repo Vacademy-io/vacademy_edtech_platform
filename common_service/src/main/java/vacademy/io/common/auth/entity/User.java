@@ -44,6 +44,8 @@ public class User {
     // Load the roles of up to 100 users in one query when several users are read together
     // (bulk user-details lookups read thousands), instead of one query per user.
     @BatchSize(size = 100)
+    // Lazy: printing a user must not query, nor fail once the user is detached.
+    @ToString.Exclude
     private Set<UserRole> roles;
     @Column(name = "address_line")
     private String addressLine;

@@ -309,7 +309,7 @@ public class SlowQueryLogger {
                 str = arg.getClass().getComponentType().getSimpleName()
                         + "[](length=" + java.lang.reflect.Array.getLength(arg) + ")";
             } else {
-                str = Arrays.toString((Object[]) arg);
+                str = textOf(Arrays.asList((Object[]) arg));
             }
         } else if (arg instanceof java.util.Collection) {
             java.util.Collection<?> col = (java.util.Collection<?>) arg;
@@ -320,12 +320,24 @@ public class SlowQueryLogger {
             // a secret could be printed (and sent to Sentry). Never print map contents.
             str = "Map(size=" + ((java.util.Map<?, ?>) arg).size() + ")";
         } else {
-            str = arg.toString();
+            str = textOf(arg);
         }
 
         // Truncate long values
         str = str.length() > 50 ? str.substring(0, 47) + "..." : str;
         return cutAt(PASSWORD_IN_WORDS, cutAt(WRITTEN_FIELD, cutAt(SENSITIVE_FIELD, str)));
+    }
+
+    /**
+     * An argument's own text, or its class name when it cannot print itself: a detached entity
+     * throws on its lazy fields, and logging a call must never fail the call.
+     */
+    private static String textOf(Object arg) {
+        try {
+            return String.valueOf(arg);
+        } catch (RuntimeException e) {
+            return arg.getClass().getSimpleName();
+        }
     }
 
     /**
