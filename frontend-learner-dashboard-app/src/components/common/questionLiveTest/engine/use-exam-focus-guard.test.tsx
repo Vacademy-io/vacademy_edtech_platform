@@ -8,8 +8,13 @@ vi.mock("@capacitor/core", () => ({
 }));
 vi.mock("react-device-detect", () => ({ isIOS: false, isMobileSafari: false }));
 
-const { useExamFocusGuard, BLUR_SETTLE_MS, START_GRACE_MS, SAME_DEPARTURE_MS } =
-  await import("./use-exam-focus-guard");
+const {
+  useExamFocusGuard,
+  lockEscapeKey,
+  BLUR_SETTLE_MS,
+  START_GRACE_MS,
+  SAME_DEPARTURE_MS,
+} = await import("./use-exam-focus-guard");
 const { EXAM_FOCUS_LOST_EVENT } = await import("@/types/proctoring");
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -26,10 +31,12 @@ function Probe({ enabled }: { enabled: boolean }) {
 }
 
 let unmount: () => void = () => undefined;
+let setEnabled: (enabled: boolean) => void = () => undefined;
 const mount = (enabled = true) => {
   const root = createRoot(document.createElement("div"));
   act(() => root.render(<Probe enabled={enabled} />));
   unmount = () => act(() => root.unmount());
+  setEnabled = (next) => act(() => root.render(<Probe enabled={next} />));
 };
 
 const pastGrace = () => act(() => vi.advanceTimersByTime(START_GRACE_MS + 1));
@@ -237,5 +244,96 @@ describe("useExamFocusGuard", () => {
     act(() => vi.advanceTimersByTime(BLUR_SETTLE_MS));
     expect(onViolation).not.toHaveBeenCalled();
     expect(guard.needsFullscreen).toBe(false);
+  });
+});
+
+describe("Esc while the proctored test is in fullscreen", () => {
+  const lock = vi.fn((_keys?: string[]) => Promise.resolve());
+  const unlock = vi.fn();
+  const setKeyboard = (value: unknown) =>
+    Object.defineProperty(navigator, "keyboard", { configurable: true, value });
+
+  beforeEach(() => {
+    lock.mockReset();
+    lock.mockImplementation(() => Promise.resolve());
+    unlock.mockReset();
+    setKeyboard({ lock, unlock });
+  });
+
+  afterEach(() => {
+    delete (navigator as { keyboard?: unknown }).keyboard;
+  });
+
+  it("goes to the page while in fullscreen, and back to the browser when fullscreen is left", () => {
+    mount();
+    expect(lock).toHaveBeenCalledTimes(1);
+    expect(lock).toHaveBeenCalledWith(["Escape"]);
+    expect(unlock).not.toHaveBeenCalled();
+
+    pastGrace();
+    setFullscreen(false); // held Esc, or any other way out
+    expect(unlock).toHaveBeenCalledTimes(1);
+    expect(onViolation).toHaveBeenCalledWith("fullscreen_exit");
+
+    setFullscreen(true);
+    expect(lock).toHaveBeenCalledTimes(2);
+  });
+
+  it("goes back to the browser when the guard turns off (paper in) or the test closes", () => {
+    mount();
+    setEnabled(false);
+    expect(unlock).toHaveBeenCalledTimes(1);
+    setEnabled(true);
+    expect(lock).toHaveBeenCalledTimes(2);
+    unmount();
+    expect(unlock).toHaveBeenCalledTimes(2);
+  });
+
+  it("is not taken when the test does not require fullscreen", () => {
+    mount(false);
+    expect(lock).not.toHaveBeenCalled();
+    unmount();
+
+    fsElement = null; // required, but not in fullscreen yet
+    mount();
+    expect(lock).not.toHaveBeenCalled();
+  });
+
+  it("is not taken where fullscreen cannot be required", () => {
+    Object.defineProperty(document, "fullscreenEnabled", { configurable: true, get: () => false });
+    mount();
+    expect(lock).not.toHaveBeenCalled();
+  });
+
+  it("changes nothing where the browser has no keyboard lock (Firefox, Safari)", () => {
+    setKeyboard(undefined);
+    mount();
+    pastGrace();
+    setFullscreen(false);
+    expect(onViolation).toHaveBeenCalledWith("fullscreen_exit");
+    expect(guard.needsFullscreen).toBe(true);
+  });
+
+  it("ignores a lock the browser refuses", async () => {
+    lock.mockImplementation(() => Promise.reject(new DOMException("frame", "InvalidStateError")));
+    mount();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(lock).toHaveBeenCalledTimes(1);
+    expect(guard.needsFullscreen).toBe(false);
+  });
+
+  it("releases a lock that is set up only after it was let go", async () => {
+    let finish: () => void = () => undefined;
+    lock.mockImplementation(() => new Promise<void>((resolve) => (finish = resolve)));
+    const release = lockEscapeKey();
+    release();
+    expect(unlock).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      finish();
+      await Promise.resolve();
+    });
+    expect(unlock).toHaveBeenCalledTimes(2);
   });
 });
