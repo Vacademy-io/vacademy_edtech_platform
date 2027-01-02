@@ -1,14 +1,11 @@
-import { TokenKey } from '@/constants/auth/tokens';
 import { GET_BATCH_LIST } from '@/constants/urls';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { batchesWithStudents } from '@/routes/manage-institute/batches/-types/manage-batches-types';
 import { useQuery } from '@tanstack/react-query';
 
 export const fetchBatches = async ({ sessionId }: { sessionId: string }) => {
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const tokenData = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = tokenData && Object.keys(tokenData.authorities)[0];
+    const INSTITUTE_ID = getCurrentInstituteId();
     const response = await authenticatedAxiosInstance.get(GET_BATCH_LIST, {
         params: {
             sessionId: sessionId,

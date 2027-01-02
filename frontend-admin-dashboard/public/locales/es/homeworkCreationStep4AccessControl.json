@@ -1,0 +1,40 @@
+{
+    "page": {
+        "title": "Control de acceso",
+        "updateButton": "Actualizar",
+        "saveButton": "Guardar",
+        "publishButton": "Publicar"
+    },
+    "sections": {
+        "creationAccess": "Acceso para crear evaluaciones",
+        "liveAssessmentNotification": "Notificación de evaluación activa",
+        "submissionAndReportAccess": "Acceso a entregas e informes de la evaluación",
+        "evaluationProcess": "Proceso de calificación"
+    },
+    "toast": {
+        "updateSuccess": "¡Su evaluación se actualizó correctamente!",
+        "saveSuccess": "¡Su evaluación se guardó correctamente!",
+        "updateAndPublishSuccess": "¡Su evaluación se actualizó y publicó correctamente!",
+        "publishSuccess": "¡Su evaluación se publicó correctamente!",
+        "cancelInvitationSuccess": "¡La invitación para este usuario se canceló correctamente!"
+    },
+    "errors": {
+        "saveFailed": "No se pudo guardar el control de acceso.",
+        "publishFailed": "No se pudo publicar la evaluación."
+    },
+    "addUserDialog": {
+        "addButton": "Agregar",
+        "title": "Agregar usuario",
+        "roleTypeFilterLabel": "Tipo de rol",
+        "selectAllLabel": "Seleccionar todo",
+        "doneButton": "Listo"
+    },
+    "cancelInvitationDialog": {
+        "trigger": "Cancelar invitación",
+        "title": "Cancelar invitación",
+        "attention": "Atención",
+        "confirmMessagePrefix": "¿Está seguro de que desea cancelar la invitación de",
+        "confirmMessageSuffix": "?",
+        "confirmButton": "Sí"
+    }
+}

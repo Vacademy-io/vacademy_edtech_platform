@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { MOCK_FEE_TYPES } from './FeeTypesTab';
+import { StatusPill } from '@/components/design-system/status-chips';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const MOCK_PLANS = {
     'Tuition Fee': [
@@ -35,7 +37,7 @@ export default function InstallmentPlansTab() {
                     <select
                         value={selectedType}
                         onChange={(e) => setSelectedType(e.target.value)}
-                        className="rounded-md border-gray-300 py-1.5 px-3 w-64 text-sm focus:ring-blue-600 focus:border-blue-600 outline-none font-medium"
+                        className="rounded-md border-gray-300 py-1.5 px-3 w-64 text-sm focus:ring-primary-300 focus:border-primary-300 outline-none font-medium"
                     >
                         {MOCK_FEE_TYPES.map(f => (
                             <option key={f.id} value={f.name}>{f.name}</option>
@@ -44,7 +46,7 @@ export default function InstallmentPlansTab() {
                 </div>
                 <button
                     onClick={() => setAddPlanOpen(true)}
-                    className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-700 transition"
+                    className="flex items-center gap-2 bg-primary-500 text-primary-foreground px-4 py-2 rounded-md text-sm font-medium hover:bg-primary-solid-hover transition"
                 >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4"></path></svg>
                     Add Installment Plan
@@ -52,49 +54,53 @@ export default function InstallmentPlansTab() {
             </div>
 
             {/* Plans Table */}
-            <div className="border border-gray-200 rounded-lg overflow-hidden">
-                <table className="w-full text-left border-collapse bg-white">
-                    <thead className="bg-gray-50 border-b border-gray-200">
-                        <tr>
-                            <th className="px-6 py-3 text-xs font-semibold text-gray-600 uppercase">Plan Name</th>
-                            <th className="px-6 py-3 text-xs font-semibold text-gray-600 uppercase">Installments</th>
-                            <th className="px-6 py-3 text-xs font-semibold text-gray-600 uppercase">Split</th>
-                            <th className="px-6 py-3 text-xs font-semibold text-gray-600 uppercase text-center">Default</th>
-                            <th className="px-6 py-3 text-xs font-semibold text-gray-600 uppercase text-right">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-200 text-sm">
+            <div className="overflow-hidden rounded-xl border border-neutral-200">
+                <Table>
+                    <TableHeader className="bg-neutral-50">
+                        <TableRow>
+                            <TableHead>Plan Name</TableHead>
+                            <TableHead>Installments</TableHead>
+                            <TableHead>Split</TableHead>
+                            <TableHead className="text-center">Default</TableHead>
+                            <TableHead className="text-end">Actions</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
                         {currentPlans.length > 0 ? currentPlans.map((plan) => (
-                            <tr key={plan.id} className="hover:bg-gray-50 transition-colors">
-                                <td className="px-6 py-4 font-medium text-gray-900">{plan.name}</td>
-                                <td className="px-6 py-4 text-gray-600">{plan.installments} payment{plan.installments > 1 ? 's' : ''}</td>
-                                <td className="px-6 py-4 text-gray-600">{plan.split}</td>
-                                <td className="px-6 py-4 text-center">
-                                    {plan.isDefault ? <span className="text-yellow-500 text-lg" title="Default Plan">⭐</span> : ''}
-                                </td>
-                                <td className="px-6 py-4 text-right space-x-3">
-                                    <button className="text-blue-600 hover:text-blue-800 font-medium">Edit</button>
+                            <TableRow key={plan.id}>
+                                <TableCell className="font-medium text-neutral-900">{plan.name}</TableCell>
+                                <TableCell className="text-neutral-600">{plan.installments} payment{plan.installments > 1 ? 's' : ''}</TableCell>
+                                <TableCell className="text-neutral-600">{plan.split}</TableCell>
+                                <TableCell className="text-center">
+                                    {plan.isDefault && (
+                                        <StatusPill dot={false} className="mx-auto">
+                                            Default
+                                        </StatusPill>
+                                    )}
+                                </TableCell>
+                                <TableCell className="space-x-3 text-end rtl:space-x-reverse">
+                                    <button className="text-primary-600 hover:text-primary-700 font-medium">Edit</button>
                                     <button className="text-red-500 hover:text-red-700 font-medium">Delete</button>
-                                </td>
-                            </tr>
+                                </TableCell>
+                            </TableRow>
                         )) : (
-                            <tr>
-                                <td colSpan={5} className="text-center py-8 text-gray-500">
+                            <TableRow>
+                                <TableCell colSpan={5} className="text-center py-8 text-neutral-600">
                                     No installment plans configured for this fee type.
-                                </td>
-                            </tr>
+                                </TableCell>
+                            </TableRow>
                         )}
-                    </tbody>
-                </table>
+                    </TableBody>
+                </Table>
             </div>
 
             {/* Add Installment Plan Modal Simulation */}
             {isAddPlanOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm animate-in fade-in duration-200">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/50 animate-in fade-in duration-200">
                     <div className="bg-white rounded-xl shadow-xl w-full max-w-lg overflow-hidden flex flex-col mx-4">
 
                         <div className="flex items-center justify-between border-b px-6 py-4 bg-gray-50/50">
-                            <h3 className="text-lg font-bold text-gray-800">
+                            <h3 className="text-title text-neutral-900">
                                 Add Installment Plan - {selectedType}
                             </h3>
                             <button onClick={() => setAddPlanOpen(false)} className="text-gray-400 hover:text-gray-600 p-1">
@@ -104,19 +110,19 @@ export default function InstallmentPlansTab() {
 
                         <div className="p-6 space-y-5">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Plan Name <span className="text-red-500">*</span></label>
-                                <input type="text" placeholder="E.g., Quarterly, Half-yearly, Custom" className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:ring-blue-600 focus:border-blue-600 outline-none" />
+                                <label className="block mb-1 text-body font-medium text-neutral-800">Plan Name<span className="ms-0.5 text-danger-600">*</span></label>
+                                <input type="text" placeholder="E.g., Quarterly, Half-yearly, Custom" className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:ring-primary-300 focus:border-primary-300 outline-none" />
                             </div>
 
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Number of Installments <span className="text-red-500">*</span></label>
-                                <input
+                                <label className="block mb-1 text-body font-medium text-neutral-800">Number of Installments<span className="ms-0.5 text-danger-600">*</span></label>
+                                <input aria-label="Number of Installments"
                                     type="number"
                                     min="1"
                                     max="12"
                                     value={installments}
                                     onChange={(e) => setInstallments(Number(e.target.value))}
-                                    className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:ring-blue-600 focus:border-blue-600 outline-none"
+                                    className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:ring-primary-300 focus:border-primary-300 outline-none"
                                 />
                             </div>
 
@@ -129,7 +135,7 @@ export default function InstallmentPlansTab() {
                                             name="splitType"
                                             checked={splitType === 'Equal'}
                                             onChange={() => setSplitType('Equal')}
-                                            className="text-blue-600 focus:ring-blue-600"
+                                            className="text-primary-600 focus:ring-primary-300"
                                         />
                                         <span className="text-sm font-medium text-gray-700">Equal Split</span>
                                     </label>
@@ -139,7 +145,7 @@ export default function InstallmentPlansTab() {
                                             name="splitType"
                                             checked={splitType === 'Custom'}
                                             onChange={() => setSplitType('Custom')}
-                                            className="text-blue-600 focus:ring-blue-600"
+                                            className="text-primary-600 focus:ring-primary-300"
                                         />
                                         <span className="text-sm font-medium text-gray-700">Custom Split (%)</span>
                                     </label>
@@ -167,7 +173,7 @@ export default function InstallmentPlansTab() {
                             <div className="flex justify-between items-center pt-2">
                                 <span className="text-sm font-semibold text-gray-700">Set as Default Plan:</span>
                                 <label className="flex items-center gap-2 cursor-pointer border p-2 rounded-md hover:bg-gray-50">
-                                    <input type="checkbox" className="w-5 h-5 rounded border-gray-300 text-blue-600 focus:ring-blue-600" defaultChecked />
+                                    <input type="checkbox" className="w-5 h-5 rounded border-gray-300 text-primary-600 focus:ring-primary-300" defaultChecked />
                                     <span className="text-sm font-medium text-gray-700">Yes</span>
                                 </label>
                             </div>
@@ -175,7 +181,7 @@ export default function InstallmentPlansTab() {
 
                         <div className="border-t border-gray-200 px-6 py-4 bg-gray-50 flex justify-end gap-3">
                             <button onClick={() => setAddPlanOpen(false)} className="px-4 py-2 border border-gray-300 bg-white rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50">Cancel</button>
-                            <button onClick={() => setAddPlanOpen(false)} className="px-4 py-2 bg-blue-600 rounded-md text-sm font-medium text-white hover:bg-blue-700 shadow-sm">Save Plan</button>
+                            <button onClick={() => setAddPlanOpen(false)} className="px-4 py-2 bg-primary-500 rounded-md text-sm font-medium text-primary-foreground hover:bg-primary-solid-hover shadow-sm">Save Plan</button>
                         </div>
                     </div>
                 </div>

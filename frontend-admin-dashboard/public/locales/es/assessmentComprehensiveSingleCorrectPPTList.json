@@ -1,0 +1,29 @@
+{
+    "header": {
+        "questionsSettings": "Configuración de preguntas",
+        "questionTypeLabel": "Tipo de pregunta",
+        "marksLabel": "Puntos",
+        "negativeMarkingLabel": "Puntuación negativa"
+    },
+    "timeLimit": {
+        "title": "Límite de tiempo",
+        "hrs": "h",
+        "min": "min"
+    },
+    "comprehensionText": "Texto de comprensión",
+    "question": {
+        "label": "Pregunta"
+    },
+    "answer": {
+        "label": "Respuesta:"
+    },
+    "explanation": {
+        "label": "Explicación:"
+    },
+    "optionLabels": {
+        "a": "(a.)",
+        "b": "(b.)",
+        "c": "(c.)",
+        "d": "(d.)"
+    }
+}

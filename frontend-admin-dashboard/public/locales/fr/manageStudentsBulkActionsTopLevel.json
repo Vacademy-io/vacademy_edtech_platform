@@ -1,0 +1,12 @@
+{
+    "selectedCount_one": "sélectionné",
+    "selectedCount_many": "sélectionnés",
+    "selectedCount_other": "sélectionnés",
+    "reset": "Réinitialiser",
+    "bulkActions": "Actions groupées",
+    "selectAllMatching": "Tout sélectionner ({{count, number}})",
+    "selecting": "Sélection en cours…",
+    "selectingProgress": "Sélection de {{loaded}} sur {{total}}…",
+    "allSelected": "Tous sélectionnés ({{count, number}})",
+    "selectAllError": "Impossible de tout sélectionner — réessayez."
+}

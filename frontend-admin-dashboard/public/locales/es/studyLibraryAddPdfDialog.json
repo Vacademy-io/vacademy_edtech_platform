@@ -1,0 +1,19 @@
+{
+    "dropzoneHint": "Suelta tu PDF aquí o haz clic para explorar",
+    "dropzoneFormats": "Admite archivos PDF de hasta 10 MB",
+    "invalidFileType": "Sube solo archivos PDF",
+    "reorderFailed": "Diapositiva creada, pero no se pudo reordenar",
+    "pdfSelectedWithPages_one": "PDF seleccionado: se detectó {{count}} página.",
+    "pdfSelectedWithPages_many": "PDF seleccionado: se detectaron {{count}} páginas.",
+    "pdfSelectedWithPages_other": "PDF seleccionado: se detectaron {{count}} páginas.",
+    "pdfSelected": "PDF seleccionado correctamente",
+    "selectFileFirst": "Selecciona un archivo primero",
+    "pdfUploaded": "¡PDF subido correctamente!",
+    "uploadFailed": "Falló la subida. Inténtalo de nuevo.",
+    "pageCount_one": "{{count}} página",
+    "pageCount_many": "{{count}} páginas",
+    "pageCount_other": "{{count}} páginas",
+    "uploadingPdf": "Subiendo PDF...",
+    "uploadingEllipsis": "Subiendo...",
+    "uploadPdf": "Subir PDF"
+}

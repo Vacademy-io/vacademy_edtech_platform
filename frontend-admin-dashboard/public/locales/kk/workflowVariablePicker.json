@@ -1,0 +1,12 @@
+{
+    "switchToVisualPicker": "Визуалды таңдағышқа ауысу",
+    "switchToRawSpelInput": "SpEL мәтінін тікелей енгізуге ауысу",
+    "advancedPlaceholder": "#ctx['variable']",
+    "visualPlaceholder": "Айнымалыны таңдау үшін басыңыз...",
+    "searchPlaceholder": "Айнымалыларды іздеу...",
+    "spelBadge": "SpEL",
+    "noVariablesAvailable": "Қолжетімді айнымалылар жоқ",
+    "noVariablesHint": "Шығыс деректерін осында көру үшін бұл түйінді алдыңғы түйіндерге (мысалы, Trigger немесе Query) қосыңыз.",
+    "switchToAdvancedHint": "Немесе SpEL өрнегін қолмен теру үшін кеңейтілген режимге ауысыңыз",
+    "fromGroup": "Көзі: {{group}}"
+}

@@ -1,0 +1,26 @@
+{
+    "tabs": {
+        "instituteWide": {
+            "label": "Todo el instituto",
+            "description": "Cualquier {{learner}} que se matricule en este instituto puede aplicar este cupón."
+        },
+        "specificBatches": {
+            "label": "{{batch}} específico",
+            "description": "Solo los {{learner}} que se matriculen en el {{batch}} seleccionado pueden aplicar este cupón."
+        },
+        "specificInvites": {
+            "label": "{{invite}} específico",
+            "description": "Solo los {{learner}} que se matriculen mediante los enlaces de invitación indicados pueden aplicar este cupón."
+        }
+    },
+    "sessions": {
+        "pickLabel": "Elige uno o más {{sessions}}"
+    },
+    "invites": {
+        "pasteLabel": "Pega los ID de {{invite}}",
+        "placeholder": "ID de invitación separados por comas o saltos de línea",
+        "captured_one": "{{count}} ID capturado",
+        "captured_many": "{{count}} ID capturados",
+        "captured_other": "{{count}} ID capturados"
+    }
+}

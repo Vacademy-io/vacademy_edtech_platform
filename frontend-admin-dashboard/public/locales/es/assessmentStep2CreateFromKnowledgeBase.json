@@ -1,0 +1,75 @@
+{
+    "defaultSectionName": "Sección {{number}}",
+    "trigger": {
+        "title": "Crear desde la base de conocimiento",
+        "subtitle": "Preguntas de sus propios libros y apuntes"
+    },
+    "dialog": {
+        "headingChooseKb": "Elija una base de conocimiento",
+        "headingKbSection": "{{kbName}} — {{sectionName}}"
+    },
+    "kbStep": {
+        "intro": "Las preguntas se redactarán únicamente con el material de la base de conocimiento que elija, y cada una mostrará la página de la que proviene.",
+        "emptyTitle": "Aún no hay bases de conocimiento",
+        "emptyDescription": "Primero agregue sus libros o apuntes en Base de conocimiento y luego vuelva aquí.",
+        "sourcesCount_one": "{{count}} fuente",
+        "sourcesCount_many": "{{count}} fuentes",
+        "sourcesCount_other": "{{count}} fuentes"
+    },
+    "setup": {
+        "numberOfQuestions": "Número de preguntas",
+        "questionType": "Tipo de pregunta",
+        "difficulty": "Dificultad",
+        "noTopicsWarning": "Esta base de conocimiento aún no tiene temas. Las preguntas se tomarán de todo su material.",
+        "questionTypeOptions": {
+            "mcqs": "Opción múltiple (una respuesta)",
+            "mcqm": "Opción múltiple (varias respuestas)",
+            "trueFalse": "Verdadero / falso",
+            "oneWord": "Una palabra",
+            "longAnswer": "Respuesta larga",
+            "numeric": "Numérica",
+            "passage": "Texto / comprensión lectora",
+            "assertionReason": "Afirmación–Razón"
+        },
+        "difficultyOptions": {
+            "easy": "Fácil",
+            "medium": "Media",
+            "hard": "Difícil"
+        },
+        "validation": {
+            "minCount": "Al menos 1 pregunta",
+            "maxCount": "Como máximo 60 a la vez"
+        }
+    },
+    "generating": {
+        "writingFrom": "Redactando preguntas desde {{kbName}}",
+        "hint": "Las preguntas se redactan de a pocas, por lo que una sección más grande tarda más. Esta ejecución se conserva en el historial de la base de conocimiento aunque cierre esto."
+    },
+    "review": {
+        "partialDelivery": "Se pudieron redactar {{delivered}} de {{planned}} preguntas con los temas elegidos. Agregue más material o amplíe la selección para el resto."
+    },
+    "insert": {
+        "paperTitle": "{{kbName}} — {{sectionName}}",
+        "successToast_one": "Se agregó {{count}} pregunta a {{sectionName}}",
+        "successToast_many": "Se agregaron {{count}} preguntas a {{sectionName}}",
+        "successToast_other": "Se agregaron {{count}} preguntas a {{sectionName}}"
+    },
+    "footer": {
+        "cancel": "Cancelar",
+        "back": "Atrás",
+        "generateQuestions": "Generar preguntas",
+        "changeSelection": "Cambiar selección",
+        "adding": "Agregando…",
+        "addQuestions_one": "Agregar {{count}} pregunta a esta sección",
+        "addQuestions_many": "Agregar {{count}} preguntas a esta sección",
+        "addQuestions_other": "Agregar {{count}} preguntas a esta sección"
+    },
+    "errors": {
+        "loadTopics": "No se pudieron leer los temas de esta base de conocimiento",
+        "startGenerating": "No se pudo iniciar la generación",
+        "generationFailed": "Falló la generación",
+        "regenerateQuestion": "No se pudo reescribir esa pregunta",
+        "paperNotSaved": "No se guardó el cuestionario",
+        "insertQuestions": "No se pudieron agregar estas preguntas a la sección"
+    }
+}

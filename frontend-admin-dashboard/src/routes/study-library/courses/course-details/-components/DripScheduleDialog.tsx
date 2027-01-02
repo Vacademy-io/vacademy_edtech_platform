@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
 import {
@@ -28,6 +29,7 @@ import {
     previewDripSchedule,
     type DripScheduleItem,
 } from '@/utils/drip-conditions';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 export interface DripScheduleDialogProps {
     open: boolean;
@@ -42,8 +44,6 @@ export interface DripScheduleDialogProps {
     /** Institute-wide starting point for the form (Settings → Course). */
     defaults?: DripScheduleDefaults;
     dripEnabled?: boolean;
-    /** Whether saved rules are actually applied to learners yet. */
-    enforcing?: boolean;
 }
 
 /**
@@ -62,8 +62,8 @@ export function DripScheduleDialog({
     onSave,
     defaults = DEFAULT_DRIP_SCHEDULE,
     dripEnabled = true,
-    enforcing = false,
 }: DripScheduleDialogProps) {
+    const { t } = useTranslation('studyLibraryDripScheduleDialog');
     const availableLevels = useMemo(
         () =>
             (['subject', 'module', 'chapter', 'slide'] as DripConditionContentLevel[]).filter(
@@ -136,7 +136,10 @@ export function DripScheduleDialog({
         // course — too far-reaching to do on a single stray click.
         if (
             !window.confirm(
-                `Remove ${existingCount} unlock rule${existingCount === 1 ? '' : 's'} from this course? Every ${getLevelDisplayName(level).toLowerCase()} opens for all learners immediately.`
+                t('clearConfirm', {
+                    count: existingCount,
+                    level: getLevelDisplayName(level).toLowerCase(),
+                })
             )
         ) {
             return;
@@ -157,46 +160,33 @@ export function DripScheduleDialog({
     };
 
     return (
-        <MyDialog open={open} onOpenChange={onClose} heading="Schedule day-wise unlock">
+        <MyDialog open={open} onOpenChange={onClose} heading={t('heading')}>
             <div className="space-y-4">
                 {!dripEnabled && (
                     <Alert className="border-amber-200 bg-amber-50">
                         <Info className="size-4 text-amber-600" />
                         <AlertDescription className="text-sm text-amber-900">
-                            Drip conditions are switched off for this institute. The schedule will
-                            save but nothing locks until you enable them in Settings → Course →
-                            Drip Conditions.
-                        </AlertDescription>
-                    </Alert>
-                )}
-
-                {dripEnabled && !enforcing && (
-                    <Alert className="border-neutral-200 bg-neutral-50">
-                        <Info className="size-4 text-neutral-500" />
-                        <AlertDescription className="text-sm">
-                            Preview mode: the schedule saves, but nothing locks for learners until
-                            &ldquo;Apply unlock rules to learners&rdquo; is switched on in
-                            Settings → Course → Drip Conditions.
+                            {t('alerts.dripDisabled')}
                         </AlertDescription>
                     </Alert>
                 )}
 
                 {availableLevels.length === 0 ? (
-                    <div className="rounded-lg border-2 border-dashed p-8 text-center text-sm text-muted-foreground">
-                        This course has no content to schedule yet.
+                    <div className="text-center px-4 py-8 text-body text-neutral-600">
+                        {t('emptyState')}
                     </div>
                 ) : (
                     <>
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div className="space-y-1">
-                                <Label>Release one</Label>
+                                <Label>{t('form.releaseOne')}</Label>
                                 <Select
                                     value={level}
                                     onValueChange={(v) =>
                                         setLevel(v as DripConditionContentLevel)
                                     }
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger aria-label={t('form.releaseOne')}>
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -210,8 +200,8 @@ export function DripScheduleDialog({
                                 </Select>
                             </div>
                             <div className="space-y-1">
-                                <Label>Every … days</Label>
-                                <Input
+                                <Label>{t('form.everyDays')}</Label>
+                                <Input aria-label={t('form.everyDays')}
                                     type="number"
                                     min={1}
                                     value={intervalDays}
@@ -223,8 +213,8 @@ export function DripScheduleDialog({
                                 />
                             </div>
                             <div className="space-y-1">
-                                <Label>First one opens on day</Label>
-                                <Input
+                                <Label>{t('form.firstOneOpensOnDay')}</Label>
+                                <Input aria-label={t('form.firstOneOpensOnDay')}
                                     type="number"
                                     min={1}
                                     value={startDay}
@@ -234,90 +224,91 @@ export function DripScheduleDialog({
                                 />
                             </div>
                             <div className="space-y-1">
-                                <Label>Counted from</Label>
+                                <Label>{t('form.countedFrom')}</Label>
                                 <Select
                                     value={anchor}
                                     onValueChange={(v) =>
                                         setAnchor(v as DripScheduleDefaults['anchor'])
                                     }
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger aria-label={t('form.countedFrom')}>
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="enrollment">
-                                            Each learner&apos;s enrollment date
+                                            {t('form.anchorEnrollment')}
                                         </SelectItem>
                                         <SelectItem value="session_start">
-                                            The batch start date
+                                            {t('form.anchorSessionStart')}
                                         </SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
                             <div className="space-y-1">
-                                <Label>Opens at</Label>
-                                <Input
+                                <Label>{t('form.opensAt')}</Label>
+                                <Input aria-label={t('form.opensAt')}
                                     type="time"
                                     value={unlockTime}
                                     onChange={(e) => setUnlockTime(e.target.value || '00:00')}
                                 />
                             </div>
                             <div className="space-y-1">
-                                <Label>Until then</Label>
+                                <Label>{t('form.untilThen')}</Label>
                                 <Select
                                     value={behavior}
                                     onValueChange={(v) => setBehavior(v as DripConditionBehavior)}
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger aria-label={t('form.untilThen')}>
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="lock">Show locked</SelectItem>
-                                        <SelectItem value="hide">Hide completely</SelectItem>
+                                        <SelectItem value="lock">{t('form.showLocked')}</SelectItem>
+                                        <SelectItem value="hide">{t('form.hideCompletely')}</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
                         </div>
 
-                        <Alert className="border-blue-200 bg-blue-50">
-                            <Info className="size-4 text-blue-600" />
-                            <AlertDescription className="text-sm text-blue-900">
-                                {preview.length} {getLevelDisplayName(level).toLowerCase()}
-                                {preview.length === 1 ? '' : 's'} released over {lastDay} day
-                                {lastDay === 1 ? '' : 's'}, per learner.
+                        <Alert className="border-neutral-200 bg-neutral-50">
+                            <Info className="size-4 text-neutral-500" />
+                            <AlertDescription className="text-sm text-neutral-700">
+                                {t('preview.summary', {
+                                    count: lastDay,
+                                    items: `${preview.length} ${getLevelDisplayName(level).toLowerCase()}${preview.length === 1 ? '' : 's'}`,
+                                })}
                                 {existingCount > 0 && (
                                     <span className="block text-xs">
-                                        {existingCount} existing rule
-                                        {existingCount === 1 ? '' : 's'} at this level will be
-                                        replaced.
+                                        {t('preview.existingRules', { count: existingCount })}
                                     </span>
                                 )}
                             </AlertDescription>
                         </Alert>
 
-                        <div className="max-h-64 overflow-y-auto rounded-lg border">
-                            <table className="w-full text-sm">
-                                <thead className="sticky top-0 bg-neutral-50 text-left">
-                                    <tr>
-                                        <th className="w-24 px-3 py-2 font-medium">Day</th>
-                                        <th className="px-3 py-2 font-medium">
+                        <div className="max-h-64 overflow-y-auto rounded-xl border border-neutral-200">
+                            <Table bare>
+                                <TableHeader className="bg-neutral-50 shadow-baseline sticky top-0">
+                                    <TableRow>
+                                        <TableHead className="w-24">{t('table.day')}</TableHead>
+                                        <TableHead>
                                             {getLevelDisplayName(level)}
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody>
+                                        </TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
                                     {preview.map((entry) => (
-                                        <tr key={entry.id} className="border-t">
-                                            <td className="px-3 py-1.5">
-                                                <Badge variant="outline">Day {entry.day}</Badge>
-                                            </td>
-                                            <td className="px-3 py-1.5 text-neutral-700">
+                                        <TableRow key={entry.id}>
+                                            <TableCell>
+                                                <Badge variant="outline">
+                                                    {t('table.dayLabel', { day: entry.day })}
+                                                </Badge>
+                                            </TableCell>
+                                            <TableCell>
                                                 {entry.name}
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                        </TableRow>
                                     ))}
-                                </tbody>
-                            </table>
+                                </TableBody>
+                            </Table>
                         </div>
 
                         <div className="flex items-center justify-between border-t pt-4">
@@ -327,7 +318,7 @@ export function DripScheduleDialog({
                                 onClick={handleClear}
                                 disabled={saving || existingCount === 0}
                             >
-                                Clear schedule
+                                {t('actions.clearSchedule')}
                             </MyButton>
                             <div className="flex gap-2">
                                 <MyButton
@@ -335,13 +326,13 @@ export function DripScheduleDialog({
                                     onClick={onClose}
                                     disabled={saving}
                                 >
-                                    Cancel
+                                    {t('actions.cancel')}
                                 </MyButton>
                                 <MyButton
                                     onClick={handleApply}
                                     disabled={saving || preview.length === 0}
                                 >
-                                    {saving ? 'Saving…' : 'Apply schedule'}
+                                    {saving ? t('actions.saving') : t('actions.applySchedule')}
                                 </MyButton>
                             </div>
                         </div>

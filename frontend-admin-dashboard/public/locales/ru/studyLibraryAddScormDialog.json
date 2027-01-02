@@ -1,0 +1,48 @@
+{
+    "validation": {
+        "titleRequired": "Укажите название",
+        "scormFileRequired": "Требуется zip-файл SCORM"
+    },
+    "dropzone": {
+        "title": "Импортируйте пакет SCORM",
+        "hint": "Перетащите или нажмите, чтобы загрузить",
+        "formats": "Поддерживаются SCORM 1.2 и SCORM 2004 (.zip)",
+        "selected": "Выбрано: {{fileName}}"
+    },
+    "errors": {
+        "imsManifestHintPrefix": "Убедитесь, что",
+        "imsManifestHintSuffix": "находится в корне zip-архива, а не во вложенной папке — заново упакуйте само содержимое пакета, а не папку с ним, и повторите попытку."
+    },
+    "fields": {
+        "title": "Название",
+        "titlePlaceholder": "Введите название слайда SCORM",
+        "description": "Описание (необязательно)",
+        "descriptionPlaceholder": "Введите описание этого модуля SCORM..."
+    },
+    "details": {
+        "title": "Сведения о пакете",
+        "versionLabel": "Версия:",
+        "versionValue": "SCORM {{version}}",
+        "launchFileLabel": "Файл запуска:"
+    },
+    "toasts": {
+        "uploadFailed": "Не удалось загрузить пакет SCORM",
+        "selectZipFile": "Выберите файл .zip",
+        "fileTooLarge": "Пакет SCORM слишком большой ({{size}}). Максимально допустимый размер — {{max}}.",
+        "uploading": "Загрузка пакета SCORM...",
+        "uploadSuccessDetected": "Успешно загружено! Обнаружен пакет SCORM {{version}}.",
+        "uploadParseSuccess": "Пакет SCORM успешно загружен и обработан!",
+        "dropZipFile": "Перетащите файл .zip",
+        "reorderFailed": "Слайд создан, но изменить порядок не удалось",
+        "waitForUpload": "Дождитесь окончания загрузки пакета SCORM",
+        "createSuccess": "Слайд SCORM успешно создан!",
+        "createFailed": "Не удалось создать слайд SCORM",
+        "compatibilityFixed": "Мы скорректировали этот пакет, чтобы прогресс учащихся отслеживался правильно.",
+        "noCompletionStatus": "Этот пакет никогда не сообщает о завершении, поэтому прогресс учащихся останется 0%. Попросите автора повторно экспортировать его с отслеживанием завершения SCORM.",
+        "completionOnly": "Этот пакет сообщает только о завершении, поэтому учащиеся будут видеть 0%, пока не закончат его."
+    },
+    "actions": {
+        "creatingSlide": "Создание слайда...",
+        "createSlide": "Создать слайд SCORM"
+    }
+}

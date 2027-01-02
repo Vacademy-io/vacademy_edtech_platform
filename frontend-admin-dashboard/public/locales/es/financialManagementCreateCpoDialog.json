@@ -1,0 +1,93 @@
+{
+    "dialog": {
+        "eyebrow": "Crear plan",
+        "title": "Nuevo plan de tarifas"
+    },
+    "summary": {
+        "feeTypes": "Tipos de tarifa",
+        "totalAmount": "Monto total",
+        "paymentDates": "Fechas de pago"
+    },
+    "classSelect": {
+        "label": "Seleccionar clase",
+        "placeholder": "Seleccionar clases...",
+        "searchPlaceholder": "Buscar clases...",
+        "noClasses": "No hay clases disponibles",
+        "noMatch": "Ninguna clase coincide con su búsqueda",
+        "selectedBadge_one": "{{count}} clase seleccionada",
+        "selectedBadge_many": "{{count}} de clases seleccionadas",
+        "selectedBadge_other": "{{count}} clases seleccionadas",
+        "selectedSummary_one": "{{count}} clase seleccionada",
+        "selectedSummary_many": "{{count}} de clases seleccionadas",
+        "selectedSummary_other": "{{count}} clases seleccionadas"
+    },
+    "packageName": {
+        "label": "Nombre del paquete",
+        "placeholder": "p. ej., Plan de tarifas Elite 2026"
+    },
+    "status": {
+        "label": "Estado",
+        "active": "Activo",
+        "draft": "Borrador"
+    },
+    "approval": {
+        "label": "Inscribir estudiantes tras la aprobación",
+        "description": "Si está activado, los estudiantes que se inscriban mediante este plan esperan la aprobación del administrador antes de obtener acceso al curso."
+    },
+    "feeType": {
+        "remove": "Quitar",
+        "defaultName": "Tipo de tarifa {{index}}",
+        "installmentCount_one": "{{count}} cuota",
+        "installmentCount_many": "{{count}} de cuotas",
+        "installmentCount_other": "{{count}} cuotas",
+        "nameLabel": "Nombre de la tarifa",
+        "namePlaceholder": "p. ej., Matrícula",
+        "descriptionLabel": "Descripción",
+        "descriptionPlaceholder": "Descripción breve",
+        "totalAmountLabel": "Monto total (₹)",
+        "amountPlaceholder": "p. ej., 50000",
+        "hasInstallments": "Con cuotas",
+        "refundable": "Reembolsable",
+        "latePenalty": "Penalización por demora",
+        "penaltyPlaceholder": "%",
+        "paymentFrequency": "Frecuencia de pago",
+        "presetMultiplier": "({{count}}x)",
+        "installmentCountPlaceholder": "Número de cuotas",
+        "columnIndex": "#",
+        "columnAmount": "Monto (₹)",
+        "columnStartDate": "Fecha de inicio",
+        "columnEndDate": "Fecha de fin",
+        "columnDueDate": "Fecha de vencimiento",
+        "remainingToAllocate": "Quedan ₹{{amount}} por asignar",
+        "exceedsTotal": "Supera el total en ₹{{amount}}",
+        "total": "Total",
+        "optional": "Opcional (solo para quienes lo toman)"
+    },
+    "presets": {
+        "installment": {
+            "annual": "Anual",
+            "halfYearly": "Semestral",
+            "quarterly": "Trimestral",
+            "monthly": "Mensual",
+            "custom": "Personalizado"
+        },
+        "feeType": {
+            "tuitionLabel": "Matrícula",
+            "tuitionDescription": "Cargos regulares de matrícula del año académico",
+            "examLabel": "Tarifa de exámenes",
+            "examDescription": "Cargos de exámenes y evaluaciones",
+            "libraryLabel": "Tarifa de biblioteca",
+            "libraryDescription": "Cargos de acceso a la biblioteca y recursos",
+            "transportLabel": "Tarifa de transporte",
+            "transportDescription": "Cargos de transporte escolar",
+            "hostelLabel": "Tarifa de residencia",
+            "hostelDescription": "Cargos de alojamiento en residencia",
+            "labLabel": "Tarifa de laboratorio",
+            "labDescription": "Cargos de uso de laboratorio y materiales"
+        }
+    },
+    "addFeeType": "Agregar tipo de tarifa",
+    "cancel": "Cancelar",
+    "saving": "Guardando...",
+    "savePackage": "Guardar paquete"
+}

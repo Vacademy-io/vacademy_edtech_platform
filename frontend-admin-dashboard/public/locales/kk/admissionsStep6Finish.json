@@ -1,0 +1,12 @@
+{
+    "readyToSubmitHeading": "Жіберуге дайын",
+    "reachedEndPrefix": "Сіз мына форманың соңына жеттіңіз:",
+    "admissionFormLabel": "Қабылдау формасы",
+    "reachedEndSuffix": ". Соңғы жіберу алдында барлық деректерді тексеріңіз.",
+    "admissionSummaryHeading": "Қабылдау қорытындысы",
+    "studentNameLabel": "Оқушының аты-жөні:",
+    "classLabel": "Сынып:",
+    "clickPrefix": "Бұл жазбаны аяқтау үшін төмендегі",
+    "submitAdmissionLabel": "Қабылдауды жіберу",
+    "clickSuffix": "түймесін басыңыз."
+}

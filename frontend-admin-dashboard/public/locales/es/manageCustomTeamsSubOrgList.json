@@ -1,0 +1,47 @@
+{
+    "filters": {
+        "noPlanOption": "Sin plan",
+        "searchAriaLabel": "Buscar",
+        "searchPlaceholder": "Buscar por nombre, correo o teléfono",
+        "clearSearchAriaLabel": "Borrar búsqueda",
+        "search": "Buscar",
+        "status": "Estado",
+        "statusSearchPlaceholder": "Buscar estado…",
+        "city": "Ciudad",
+        "citySearchPlaceholder": "Buscar ciudad…",
+        "state": "Estado",
+        "stateSearchPlaceholder": "Buscar estado…",
+        "pincodeAriaLabel": "Código postal",
+        "pincodePlaceholder": "Código postal",
+        "clearAll": "Borrar todo"
+    },
+    "actions": {
+        "export": "Exportar",
+        "create": "Crear {{term}}"
+    },
+    "toasts": {
+        "inviteLinkCopied": "Enlace de invitación copiado",
+        "nothingToExport": "No hay nada que exportar.",
+        "exported_one": "Se exportó {{count}} {{term}}.",
+        "exported_many": "Se exportaron {{count}} {{term}}.",
+        "exported_other": "Se exportaron {{count}} {{term}}."
+    },
+    "summary": {
+        "filteredCount": "{{filtered}} de {{total}} {{term}}"
+    },
+    "error": {
+        "title": "No se pudieron cargar {{term}}",
+        "forbidden": "Su rol no tiene acceso a estos datos. Pida a un administrador del instituto que revise la configuración de pantalla para su rol.",
+        "generic": "Algo salió mal al obtener la lista. Vuelva a intentarlo en unos momentos."
+    },
+    "empty": {
+        "filtered": "Ningún elemento de {{term}} coincide con sus filtros.",
+        "none": "No se encontraron {{term}}."
+    },
+    "table": {
+        "sortBy": "Ordenar por {{label}}"
+    },
+    "planCounts": {
+        "all": "Todos"
+    }
+}

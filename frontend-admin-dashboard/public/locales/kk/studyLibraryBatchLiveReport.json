@@ -1,0 +1,104 @@
+{
+    "duration": {
+        "none": "—",
+        "minutes_one": "{{count}} мин",
+        "minutes_other": "{{count}} мин",
+        "hours_one": "{{count}} сағ",
+        "hours_other": "{{count}} сағ",
+        "hoursMinutes": "{{h}} сағ {{m}} мин"
+    },
+    "engagement": {
+        "talkTime_one": "{{count}} мин сөйлеу",
+        "talkTime_other": "{{count}} мин сөйлеу",
+        "chats_one": "{{count}} чат хабары",
+        "chats_other": "{{count}} чат хабары",
+        "polls_one": "{{count}} сауалнама",
+        "polls_other": "{{count}} сауалнама",
+        "raiseHand_one": "{{count}} қол көтеру",
+        "raiseHand_other": "{{count}} қол көтеру",
+        "emojis_one": "{{count}} эмодзи",
+        "emojis_other": "{{count}} эмодзи",
+        "none": "өзара әрекет жоқ"
+    },
+    "table": {
+        "date": "Күні",
+        "class": "Сабақ",
+        "present": "Қатысты",
+        "absent": "Қатыспады",
+        "attendance": "Қатысу",
+        "avgDuration": "Орташа ұзақтық",
+        "engagement": "Белсенділік",
+        "rank": "Орын",
+        "name": "Аты",
+        "classesAttended": "Қатысқан сабақтар"
+    },
+    "export": {
+        "generatedOn": "Жасалған күні: {{date}}",
+        "exportSuccess": "Тікелей сабақ есебі экспортталды",
+        "exportFailed": "PDF экспорттау сәтсіз аяқталды",
+        "csvExportSuccess": "CSV экспортталды",
+        "csvExportFailed": "CSV экспорттау сәтсіз аяқталды"
+    },
+    "errors": {
+        "loadFailed": "Есепті жүктеу кезінде қате орын алды. Қайталап көріңіз.",
+        "batchLoadFailed": "{{name}} үшін есепті жүктеу мүмкін болмады."
+    },
+    "emptyState": {
+        "title": "Тікелей сабақтар табылмады",
+        "description": "Таңдалған кезеңде бұл топ үшін тікелей сабақтар өткізілмеген."
+    },
+    "actions": {
+        "attendanceTracker": "Қатысуды бақылау",
+        "exporting": "Экспортталуда…",
+        "exportPdf": "PDF экспорттау",
+        "exportCsv": "CSV экспорттау"
+    },
+    "metrics": {
+        "avgAttendance": "Орташа қатысу",
+        "learnersCount_one": "{{count}} білім алушы",
+        "learnersCount_other": "{{count}} білім алушы",
+        "classesHeld": "Өткізілген сабақтар",
+        "avgDurationPerClass": "Орташа ұзақтық / сабақ",
+        "presentLearners": "қатысқан білім алушылар",
+        "avgEngagement": "Орташа белсенділік",
+        "participationPoints": "қатысу ұпайлары",
+        "engagementInfo": "Белсенділік ұпайлары — сабақ ішіндегі қатысудың салмақталған жиынтығы (сөйлеу уақыты ең көп есептеледі, одан кейін сауалнамалар, чаттар және қол көтерулер), кезеңдегі барлық сабақтар бойынша қосылады. Жоғары болса, белсенділік те жоғары; жоғарғы шегі жоқ. Тек провайдермен синхрондалатын (Zoom/BBB) сабақтар үшін қолжетімді."
+    },
+    "sections": {
+        "attendanceTrendTitle": "Қатысу динамикасы",
+        "attendanceTrendSubtitle": "Таңдалған кезеңдегі әр сабақ бойынша қатысу деңгейі",
+        "classBreakdownTitle": "Сабақтар бойынша талдау",
+        "classBreakdownSubtitle": "Өткізілген әрбір сабақ бойынша қатысу, ұзақтық және белсенділік",
+        "leaderboardTitle": "Көшбасшылар тақтасы",
+        "leaderboardSubtitle": "Алдымен қатысу, содан кейін белсенділік бойынша реттелген. Өзара әрекет қорытындылары таңдалған кезеңдегі барлық сабақтар бойынша қосылған."
+    },
+    "multiBatchTitle": "{{term}} есебі · {{count}} таңдалды",
+    "comparison": {
+        "title": "{{term}} салыстыруы",
+        "subtitle": "Таңдалған әрбір топ бойынша қатысу, ұзақтық және белсенділік қатар көрсетілген",
+        "learners": "Білім алушылар"
+    },
+    "csv": {
+        "fileStem": "live-class-report",
+        "summaryTitle": "Қорытынды",
+        "startDate": "Басталу күні",
+        "endDate": "Аяқталу күні",
+        "avgAttendancePct": "Орташа қатысу (%)",
+        "avgDurationMin": "Орташа ұзақтық (мин)",
+        "avgEngagementIndex": "Орташа белсенділік (ұпай)",
+        "classesTitle": "Сабақтар бойынша талдау",
+        "unmarked": "Белгіленбеген",
+        "invited": "Шақырылған",
+        "attendancePct": "Қатысу (%)",
+        "leaderboardTitle": "Көшбасшылар тақтасы",
+        "attended": "Қатысқан сабақтар",
+        "totalClasses": "Барлық сабақ",
+        "engagementIndex": "Белсенділік (ұпай)",
+        "engagementScore": "Белсенділік бағасы (0-100)",
+        "talkTimeMin": "Сөйлеу уақыты (мин)",
+        "chats": "Чат хабарлары",
+        "polls": "Сауалнама дауыстары",
+        "raiseHands": "Қол көтерулер",
+        "emojis": "Эмодзилер"
+    }
+}

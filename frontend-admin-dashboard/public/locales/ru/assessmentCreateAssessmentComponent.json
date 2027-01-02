@@ -1,0 +1,41 @@
+{
+    "sidebar": {
+        "stepLabel": "Шаг {{number}}",
+        "done": "· Готово"
+    },
+    "steps": {
+        "basicInfo": {
+            "label": "Основные сведения",
+            "description": "Название, расписание и настройки"
+        },
+        "addQuestions": {
+            "label": "Добавление вопросов",
+            "description": "Загрузите или создайте вопросы"
+        },
+        "addParticipants": {
+            "label": "Добавление участников",
+            "description": "Выберите, кто может проходить"
+        },
+        "accessControl": {
+            "label": "Управление доступом",
+            "description": "Права на управление"
+        }
+    },
+    "examTypeLabel": {
+        "exam": "Экзамен",
+        "mock": "Пробное тестирование",
+        "practice": "Тренировочное тестирование",
+        "survey": "Опрос",
+        "manualUploadExam": "Экзамен с ручной загрузкой"
+    },
+    "header": {
+        "stepOf": "Шаг {{current}} из {{total}}",
+        "completed": "Завершено: {{count}} / {{total}}"
+    },
+    "helmet": {
+        "titleSurvey": "Создать опрос",
+        "titleAssessment": "Создать тестирование",
+        "descriptionSurvey": "На этой странице администратор создаёт опрос для учащихся.",
+        "descriptionAssessment": "На этой странице администратор создаёт тестирование для учащихся."
+    }
+}

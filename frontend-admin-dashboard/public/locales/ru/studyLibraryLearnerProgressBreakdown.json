@@ -1,0 +1,15 @@
+{
+    "emptyTitle": "Материалов курса пока нет",
+    "emptyHint": "Для этой группы ещё не создано ни одного элемента «{{term}}».",
+    "subjectProgressHeading": "Прогресс: {{term}}",
+    "moduleCount_one": "{{term}}: {{count}}",
+    "moduleCount_few": "{{term}}: {{count}}",
+    "moduleCount_many": "{{term}}: {{count}}",
+    "moduleCount_other": "{{term}}: {{count}}",
+    "moduleChapterBreakdownHeading": "Разбивка: {{term}} и главы",
+    "selectSubjectPlaceholder": "Выберите: {{term}}",
+    "noModulesForSubject": "Нет элементов «{{moduleTerm}}» ({{subjectTerm}}).",
+    "moduleLabel": "{{term}}: {{name}}",
+    "noChaptersInModule": "В элементе «{{term}}» нет глав.",
+    "done": "Готово"
+}

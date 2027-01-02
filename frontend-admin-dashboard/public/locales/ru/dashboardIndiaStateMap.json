@@ -1,0 +1,16 @@
+{
+    "legend": {
+        "title": "Распределение по Индии",
+        "hoverPrompt": "Наведите на штат"
+    },
+    "actions": {
+        "enlargeMap": "Увеличить карту"
+    },
+    "map": {
+        "ariaLabel": "{{subOrgPlural}} по штатам Индии",
+        "tooltip": "{{name}}: {{count}}"
+    },
+    "dialog": {
+        "heading": "{{subOrgPlural}} по штатам"
+    }
+}

@@ -1,0 +1,17 @@
+{
+    "validation": {
+        "startDateRequired": "Укажите дату начала",
+        "endDateRequired": "Укажите дату окончания",
+        "learnerRequired": "Укажите учащегося",
+        "dateRangeWithinMonth": "Период не должен превышать один месяц.",
+        "batchRequired": "Выберите хотя бы одну группу"
+    },
+    "selectPlaceholder": "Выберите: {{term}}",
+    "searchPlaceholder": "Поиск: {{term}}...",
+    "loading": "Загрузка…",
+    "generateReport": "Сформировать отчёт",
+    "fixFollowing": "Исправьте следующее:",
+    "learnerNotInBatches": "Этот учащийся не зачислен ни в одну из выбранных групп.",
+    "learnerHint": "Доступно: {{count}}",
+    "pickBatchFirst": "Сначала выберите: {{batch}}."
+}

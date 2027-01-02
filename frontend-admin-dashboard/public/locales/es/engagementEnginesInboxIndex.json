@@ -1,0 +1,235 @@
+{
+    "helmetTitle": "Bandeja de tareas de interacción",
+    "heading": "Bandeja de tareas",
+    "subheading": "Todos los mensajes redactados por los motores, ordenados por prioridad. Revisa, edita y envía.",
+    "allEngines": "Todos los motores",
+    "filters": {
+        "needsAction": "Requiere acción",
+        "approvals": "Aprobaciones",
+        "sent": "Enviados",
+        "failed": "Fallidos",
+        "waited": "En espera",
+        "handled": "Gestionados",
+        "dryRun": "Prueba simulada"
+    },
+    "errors": {
+        "loadFailed": "No se pudieron cargar las tareas.",
+        "badFilters": "No se pueden aplicar estos filtros. Bórralos para ver todo de nuevo."
+    },
+    "noDraft": "(sin borrador)",
+    "kind": {
+        "reply": "Respuesta",
+        "autoSend": "Envío automático",
+        "task": "Tarea",
+        "waited": "En espera"
+    },
+    "actions": {
+        "reviewAndSend": "Revisar y enviar",
+        "acknowledge": "Me encargo yo",
+        "handledElsewhere": "Marcar como hecho",
+        "dismiss": "Omitir",
+        "reopen": "Reabrir",
+        "cancel": "Cancelar",
+        "restore": "Devolver a la bandeja"
+    },
+    "bulk": {
+        "selectPage": "Seleccionar todo en esta página",
+        "selectRow": "Seleccionar {{name}}",
+        "notApprovable": "Solo se pueden seleccionar las acciones pendientes de aprobación y los mensajes listos para enviar. Un mensaje de WhatsApp sin plantilla aprobada se abre por separado.",
+        "selected": "Seleccionados: {{count}}",
+        "selectAll": "Seleccionar las {{count}} aprobaciones",
+        "selectingAll": "Seleccionando…",
+        "selectFailed": "No se pudo seleccionar todo. Inténtalo de nuevo.",
+        "clear": "Borrar",
+        "approve": "Aprobar ({{count}})",
+        "approving": "Aprobando {{done}} de {{total}}…",
+        "confirmTitle": "¿Aprobar las acciones seleccionadas ({{count}})?",
+        "confirmText": "Se ejecutan de inmediato. Las llamadas de IA pasan a la cola de llamadas, llegan a los leads en horario de llamadas y consumen créditos de IA. Las notas, los seguimientos y los cambios de estado se guardan al instante.",
+        "approvedToast": "Aprobadas: {{count}}",
+        "failedToast": "No realizadas: {{count}}. Permanecen en la bandeja con el motivo. La primera: {{reason}}",
+        "unknownReason": "La acción falló.",
+        "selectAllPages": "Seleccionar todo en todas las páginas",
+        "send": "Enviar ({{count}})",
+        "approveAndSend": "Aprobar y enviar ({{count}})",
+        "working": "Procesando {{done}} de {{total}}…",
+        "confirmTitleSend": "¿Enviar los mensajes seleccionados ({{count}})?",
+        "confirmTitleMixed": "¿Aprobar y enviar las tareas seleccionadas ({{count}})?",
+        "confirmTextSend": "Cada mensaje se envía de inmediato, tal como fue redactado, por su propio canal (WhatsApp, correo, en la app). Para editar uno antes, ábrelo por separado.",
+        "sentToast": "Enviados: {{count}}",
+        "sendNotConfirmed": "No se confirmó el envío del mensaje."
+    },
+    "sendDialog": {
+        "heading": "Revisar y enviar",
+        "fixedTemplateNotice": "Esta es una plantilla fija de WhatsApp aprobada por Meta. El texto no se puede editar, solo sus variables. Esto es exactamente lo que se enviará:",
+        "variables": "Variables",
+        "editableNotice": "Edítalo antes de enviar si quieres: se enviará tu versión.",
+        "sending": "Enviando…",
+        "sendNow": "Enviar ahora",
+        "attachments": "También se envía con esta respuesta",
+        "attachmentRemoved": "Ya no está en los recursos del motor: no se enviará"
+    },
+    "needsTemplate": "WhatsApp solo puede enviar una plantilla aprobada y esta tarea no tiene ninguna. Gestiónala de otra manera u omítela.",
+    "toolbar": {
+        "search": "Buscar personas, mensajes o motores",
+        "allEngines": "Todos los motores",
+        "allChannels": "Todos los canales",
+        "allKinds": "Todos los tipos",
+        "kindTask": "Solo tareas",
+        "kindReply": "Solo respuestas",
+        "kindSend": "Solo envíos automáticos",
+        "sortPriority": "Prioridad primero",
+        "sortOldest": "Más antiguos primero",
+        "sortNewest": "Más recientes primero",
+        "pageNote": "Los filtros abarcan todas las páginas. La búsqueda y la ordenación solo consideran las tareas de esta página.",
+        "selectedEngine": "Motor seleccionado",
+        "day": "Día",
+        "anyDay": "Cualquier día",
+        "clearDay": "Borrar el filtro de día",
+        "dateRange": "Rango de fechas",
+        "from": "Desde",
+        "to": "Hasta",
+        "pickDay": "Elige un día",
+        "doneRange": "Listo"
+    },
+    "filteredEmpty": "Ninguna tarea de esta página coincide con tu búsqueda.",
+    "age": {
+        "minutes": "{{count}} min",
+        "hours": "{{count}} h",
+        "days": "{{count}} d"
+    },
+    "detail": {
+        "why": "Por qué la IA eligió esto",
+        "draft": "Borrador",
+        "sentMessage": "Mensaje enviado",
+        "callBrief": "Resumen de la llamada",
+        "template": "Plantilla {{name}}",
+        "simulated": "Borrador de prueba simulada: no se envió nada",
+        "timing": "Momento",
+        "created": "Redactado",
+        "scheduledFor": "Programado para",
+        "expiresAt": "Caduca",
+        "dispatchedAt": "Despachado",
+        "completedAt": "Completado",
+        "outcome": "Resultado",
+        "openEngine": "Abrir motor",
+        "draftedAgo": "Redactado hace {{age}}",
+        "variableN": "Valor {{n}}",
+        "fromEngine": "De {{engine}}",
+        "whyWaited": "Por qué esperó el motor",
+        "noReason": "El motor no registró un motivo.",
+        "decidedAgo": "Decidido hace {{age}}",
+        "decided": "Decidido"
+    },
+    "footnote": "Un envío cuya entrega no se puede confirmar pasa a Fallidos. Los borradores de prueba simulada permanecen en su propio apartado y nunca se envían.",
+    "retry": "Intentar de nuevo",
+    "priorityLevel": {
+        "high": "Alta",
+        "medium": "Media",
+        "low": "Baja"
+    },
+    "priorityChip": "Prioridad {{level}}",
+    "empty": {
+        "goToEngines": "Ir a los motores",
+        "approvals": {
+            "title": "Nada que aprobar",
+            "text": "Las llamadas de IA y otras acciones que los motores quieren ejecutar esperan aquí tu aprobación."
+        },
+        "needsAction": {
+            "title": "Todo al día",
+            "text": "Los mensajes nuevos aparecen aquí cuando un motor activo contacta a alguien."
+        },
+        "sent": {
+            "title": "Aún no se ha enviado nada",
+            "text": "Los mensajes que envíes tú o los motores aparecen aquí."
+        },
+        "failed": {
+            "title": "No hay mensajes fallidos",
+            "text": "Los mensajes que no se pudieron entregar aparecen aquí."
+        },
+        "waited": {
+            "title": "No hay decisiones en espera",
+            "text": "Cuando un motor decide no contactar a alguien por ahora, su motivo aparece aquí para que puedas ajustar su comportamiento."
+        },
+        "handled": {
+            "title": "Aún no hay nada gestionado",
+            "text": "Las tareas que marcas como hechas u omites aparecen aquí. Puedes devolverlas a la bandeja."
+        },
+        "dryRun": {
+            "title": "No hay borradores de prueba simulada",
+            "text": "Inicia una prueba simulada en un motor para ver lo que enviaría, sin enviar nada."
+        },
+        "filtered": {
+            "title": "Nada coincide con estos filtros",
+            "text": "Prueba con otro día o periodo, canal o motor, o borra los filtros para verlo todo."
+        }
+    },
+    "chips": {
+        "period": "Periodo: {{value}}",
+        "outcome": "Resultado: {{value}}",
+        "template": "Plantilla: {{name}}",
+        "removePeriod": "Quitar el rango de fechas",
+        "removeOutcome": "Quitar el filtro de resultado",
+        "removeTemplate": "Quitar el filtro de plantilla",
+        "clear": "Borrar filtros"
+    },
+    "outcomeFilter": {
+        "delivered": "Entregado",
+        "not_delivered": "No entregado",
+        "opened": "Abierto",
+        "clicked": "Clic realizado",
+        "bounced": "Rebotado",
+        "complained": "Marcado como spam",
+        "read": "Leído",
+        "replied": "Respondido",
+        "failed": "Error al enviar",
+        "connected": "Llamada conectada",
+        "no_answer": "Llamada sin respuesta",
+        "busy": "Línea ocupada",
+        "call_failed": "Llamada fallida"
+    },
+    "outcome": {
+        "heading": "Entrega y respuesta",
+        "yes": "Sí",
+        "no": "No",
+        "notTrackedText": "No hay señal de entrega disponible para este mensaje. Los mensajes en la app y algunos proveedores de correo y WhatsApp no la informan.",
+        "badge": {
+            "sent": "Enviado",
+            "delivered": "Entregado",
+            "opened": "Abierto",
+            "clicked": "Clic realizado",
+            "bounced": "Rebotado",
+            "spam": "Spam",
+            "read": "Leído",
+            "failed": "Fallido",
+            "replied": "Respondido",
+            "connected": "Conectada",
+            "noAnswer": "Sin respuesta",
+            "busy": "Ocupado",
+            "callFailed": "Llamada fallida",
+            "callQueued": "Llamada en cola",
+            "notConnected": "No conectada",
+            "notDialled": "No marcada",
+            "notTracked": "Sin seguimiento"
+        },
+        "delivery": {
+            "SENT": "Enviado",
+            "DELIVERED": "Entregado",
+            "READ": "Leído",
+            "FAILED": "Fallido"
+        },
+        "fact": {
+            "delivered": "Entregado",
+            "opened": "Abierto",
+            "clicked": "Hizo clic en un enlace",
+            "bounced": "Rebotado",
+            "spam": "Marcado como spam",
+            "delivery": "Entrega",
+            "callStatus": "Resultado de la llamada",
+            "callLength": "Duración de la llamada",
+            "dialStatus": "Estado de marcación",
+            "errorCode": "Código de error",
+            "category": "Categoría del mensaje",
+            "repliedAt": "Respondido"
+        }
+    }
+}

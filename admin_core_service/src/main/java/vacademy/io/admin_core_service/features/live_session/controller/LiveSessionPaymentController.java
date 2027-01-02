@@ -24,12 +24,23 @@ public class LiveSessionPaymentController {
     @Autowired
     private LiveSessionPaymentService liveSessionPaymentService;
 
+    @Autowired
+    private vacademy.io.admin_core_service.features.invoice.service.InvoiceLinkSigner invoiceLinkSigner;
+
+    /** The app puts this id on the payment page's address, which takes only a signed one. */
+    private LiveSessionRegistrationPaymentResponseDTO payable(LiveSessionRegistrationPaymentResponseDTO info) {
+        if (info != null) {
+            info.setInvoiceId(invoiceLinkSigner.forApp(info.getInvoiceId()));
+        }
+        return info;
+    }
+
     /** Has this learner paid for the session (and is payment required at all)? */
     @GetMapping("/status")
     public ResponseEntity<LiveSessionRegistrationPaymentResponseDTO> getPaymentStatus(
             @RequestAttribute("user") CustomUserDetails user,
             @RequestParam("sessionId") String sessionId) {
-        return ResponseEntity.ok(liveSessionPaymentService.getPaymentStatusForUser(sessionId, user.getUserId()));
+        return ResponseEntity.ok(payable(liveSessionPaymentService.getPaymentStatusForUser(sessionId, user.getUserId())));
     }
 
     /** Registers this learner for the paid session and raises/reuses the fee invoice. */
@@ -37,6 +48,6 @@ public class LiveSessionPaymentController {
     public ResponseEntity<LiveSessionRegistrationPaymentResponseDTO> registerAndPay(
             @RequestAttribute("user") CustomUserDetails user,
             @RequestParam("sessionId") String sessionId) {
-        return ResponseEntity.ok(liveSessionPaymentService.registerAndInitiateForUser(sessionId, user.getUserId()));
+        return ResponseEntity.ok(payable(liveSessionPaymentService.registerAndInitiateForUser(sessionId, user.getUserId())));
     }
 }

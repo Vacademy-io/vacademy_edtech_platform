@@ -1,0 +1,160 @@
+{
+    "ads": {
+        "navTitle": "Rendimiento de anuncios",
+        "title": "Todas las cuentas publicitarias",
+        "subtitle": "El gasto de tus anuncios de Meta y Google junto a las consultas y admisiones que generaron.",
+        "mixedCurrency": "Tus cuentas publicitarias facturan en más de una moneda, por lo que los totales de gasto pueden mezclar monedas (mostrado en {{currency}}).",
+        "sync": {
+            "now": "Sincronizar ahora",
+            "syncing": "Sincronizando…",
+            "lastSynced": "Última sincronización: {{time}}",
+            "never": "Aún sin sincronizar"
+        },
+        "states": {
+            "errorTitle": "Algo salió mal",
+            "retry": "Intentar de nuevo",
+            "accountsError": "No pudimos cargar tus cuentas publicitarias.",
+            "reportError": "No pudimos cargar el rendimiento de los anuncios para este período."
+        },
+        "accounts": {
+            "chipAria": "{{name}} — opciones de la cuenta",
+            "reconnectBadge": "Reconectar",
+            "syncErrorBadge": "Error de sincronización",
+            "firstSync": "Obteniendo datos…",
+            "lastSynced": "Última sincronización: {{time}}",
+            "neverSynced": "Aún sin sincronizar",
+            "reconnect": "Reconectar",
+            "syncThis": "Sincronizar esta cuenta",
+            "disconnect": "Desconectar",
+            "disconnectTitle": "¿Desconectar {{name}}?",
+            "disconnectBody": "Dejaremos de obtener el gasto de esta cuenta. El gasto ya obtenido se conserva en tu historial y puedes volver a conectarla en cualquier momento.",
+            "keep": "Mantener conectada"
+        },
+        "range": {
+            "7d": "Últimos 7 días",
+            "30d": "Últimos 30 días",
+            "season": "Temporada",
+            "custom": "Personalizado",
+            "from": "Desde",
+            "to": "Hasta"
+        },
+        "kpi": {
+            "spend": "Gasto total",
+            "spendCaption_one": "En {{count}} cuenta publicitaria",
+            "spendCaption_many": "En {{count}} cuentas publicitarias",
+            "spendCaption_other": "En {{count}} cuentas publicitarias",
+            "enquiries": "Consultas",
+            "enquiriesCaption": "Recibidas en el CRM de admisiones",
+            "costPerEnquiry": "Costo por consulta",
+            "costPerEnquiryCaption": "Combinado",
+            "admissions": "Admisiones",
+            "admissionsCaption": "Costo por admisión {{amount}}",
+            "admissionsCaptionEmpty": "Aún no hay admisiones desde anuncios"
+        },
+        "chart": {
+            "title": {
+                "enquiries": "Consultas por día",
+                "spend": "Gasto por día",
+                "admissions": "Admisiones por día"
+            },
+            "titleWeekly": {
+                "enquiries": "Consultas por semana",
+                "spend": "Gasto por semana",
+                "admissions": "Admisiones por semana"
+            },
+            "metric": {
+                "enquiries": "Consultas",
+                "spend": "Gasto",
+                "admissions": "Admisiones"
+            },
+            "total": "Total",
+            "weekOf": "Semana del {{day}}",
+            "emptyTitle": "Nada que mostrar en este período",
+            "emptyHint": "Prueba con un período más largo o verifica que tus campañas estuvieran activas.",
+            "syncingTitle": "Obteniendo los datos de tus anuncios",
+            "syncingHint": "La primera sincronización de una cuenta nueva puede tardar unos minutos. Esta página se actualiza sola."
+        },
+        "suggestion": {
+            "title": "Sugerencia del agente",
+            "sentence": "{{best}} tiene el menor costo por admisión ({{bestCost}}). Considera mover {{amount}} de {{worst}} a este canal esta semana.",
+            "best": "Más bajo",
+            "worst": "Más alto",
+            "perAdmission": "{{amount}} / admisión",
+            "noAdmissions": "Aún no hay admisiones",
+            "trackedNote": "Cada consulta se rastrea hasta la admisión en el CRM.",
+            "openManager": {
+                "META": "Abrir Meta Ads Manager",
+                "GOOGLE": "Abrir Google Ads",
+                "YOUTUBE": "Abrir Google Ads"
+            },
+            "adviceOnly": "Solo un consejo: nunca modificamos tus presupuestos.",
+            "empty": "Aún no hay suficientes admisiones para comparar canales."
+        },
+        "table": {
+            "title": "Rendimiento por plataforma",
+            "subtitleHint": "Haz clic en una fila para ver sus campañas.",
+            "account": "Cuenta publicitaria",
+            "spend": "Gasto",
+            "clicks": "Clics",
+            "enquiries": "Consultas",
+            "costPerEnquiry": "Costo / consulta",
+            "admissions": "Admisiones",
+            "empty": "No hay gasto ni consultas de anuncios en este período.",
+            "subtitle": {
+                "META": "Formularios de clientes potenciales de Facebook + Instagram",
+                "GOOGLE": "Búsqueda, Performance Max y Display",
+                "YOUTUBE": "In-stream · campañas de video"
+            },
+            "otherCampaign": "Otras / sin asignar",
+            "otherCampaignHint": "Consultas que no pudimos vincular a una campaña",
+            "noCampaigns": "No hay actividad de campañas en este período.",
+            "showAll_one": "Mostrar {{count}} campaña",
+            "showAll_many": "Mostrar las {{count}} campañas",
+            "showAll_other": "Mostrar las {{count}} campañas",
+            "showFewer": "Mostrar menos",
+            "expandAria": "Mostrar campañas de {{platform}}",
+            "collapseAria": "Ocultar campañas de {{platform}}",
+            "notFromAds": "No provienen de anuncios: {{enquiries}} consultas, {{admissions}} admisiones"
+        },
+        "channel": {
+            "META": "Meta",
+            "SEARCH": "Búsqueda",
+            "PERFORMANCE_MAX": "Performance Max",
+            "DISPLAY": "Display",
+            "VIDEO": "Video",
+            "DEMAND_GEN": "Demand Gen",
+            "DISCOVERY": "Discovery",
+            "SHOPPING": "Shopping",
+            "MULTI_CHANNEL": "App",
+            "SMART": "Smart",
+            "LOCAL": "Local",
+            "LOCAL_SERVICES": "Local Services",
+            "HOTEL": "Hotel",
+            "TRAVEL": "Viajes"
+        },
+        "empty": {
+            "title": "Conecta tus cuentas publicitarias",
+            "body": "Ve lo que gastas en anuncios de Meta y Google junto a las consultas y admisiones que trae cada uno, y dónde rinde más tu próxima rupia. Solo leemos el gasto; nunca modificamos tus campañas.",
+            "meta": {
+                "hint": "Anuncios de Facebook e Instagram",
+                "point1": "Gasto diario, clics y clientes potenciales de formularios por campaña",
+                "point2": "Consultas de formularios vinculadas a su campaña"
+            },
+            "google": {
+                "hint": "Búsqueda, Performance Max, Display y YouTube",
+                "point1": "Gasto diario y clics por campaña y canal",
+                "point2": "Campañas de video de YouTube mostradas como plataforma propia"
+            },
+            "connect": "Conectar {{platform}}",
+            "opening": "Abriendo el inicio de sesión…",
+            "youtubeNote": "YouTube Ads está incluido en Google Ads."
+        },
+        "reconnect": {
+            "title_one": "{{platform}}: {{count}} cuenta necesita reconectarse",
+            "title_many": "{{platform}}: {{count}} cuentas necesitan reconectarse",
+            "title_other": "{{platform}}: {{count}} cuentas necesitan reconectarse",
+            "hint": "El gasto deja de actualizarse hasta que inicies sesión de nuevo. Tu historial se conserva.",
+            "button": "Reconectar"
+        }
+    }
+}

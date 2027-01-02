@@ -1,0 +1,22 @@
+{
+    "errors": {
+        "unknownPyodideError": "Pyodide жүктелу кезінде белгісіз қате пайда болды.",
+        "pyodideTimedOut": "Pyodide жүктелу уақыты бітті. Бұл интернет байланысының баяулығынан немесе CDN ақауларынан болуы мүмкін. Бетті жаңартып, қайталап көріңіз.",
+        "pyodideDownloadFailed": "Pyodide жүктеп алу сәтсіз аяқталды. Интернет байланысын тексеріп, қайталап көріңіз.",
+        "pyodideError": "Pyodide қатесі: {{message}}",
+        "loadingError": "Жүктеу қатесі: {{message}}",
+        "pyodideLoadingErrorBlock": "Pyodide жүктеу қатесі:\n{{errorMessage}}\n\nМынаны орындап көріңіз:\n1. Бетті жаңартыңыз\n2. Интернет байланысын тексеріңіз\n3. Біраздан кейін қайталап көріңіз",
+        "noCodeToExecute": "Орындайтын код жоқ. Алдымен код жазыңыз.",
+        "judge0Error": "Judge0 қатесі: {{message}}\n\nЕскерту: ce.judge0.com сұраныс санын шектейді; 429 қатесі шықса, күтіп, қайталаңыз.",
+        "genericError": "Қате: {{message}}"
+    },
+    "output": {
+        "codeExecutedNoOutput": "Код сәтті орындалды (шығыс жоқ)",
+        "noOutputParen": "(шығыс жоқ)",
+        "interactiveInputNotSupported": "\nЕскерту: интерактивті енгізуге (input()) бұл ортада қолдау көрсетілмейді.",
+        "errorLabel": "ҚАТЕ: {{message}}"
+    },
+    "simulation": {
+        "pythonWelcome": "Сәлем, {{name}}! Бағдарламалауға қош келдіңіз!\nСандардың қосындысы: 15\n\nЕскерту: бұл Python симуляциясы. Python кодын шынайы орындау үшін Python интерпретаторы қажет."
+    }
+}

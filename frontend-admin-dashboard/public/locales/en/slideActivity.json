@@ -1,0 +1,243 @@
+{
+    "status": {
+        "unsaved": "Unsaved changes. Use Save Draft or Publish above.",
+        "live": "Live for learners.",
+        "unsync": "Saved changes are not live yet. Publish to share them.",
+        "draft": "Draft. Learners can't see this until you publish."
+    },
+    "tabs": {
+        "setup": "Setup",
+        "results": "Results",
+        "scores": "Scores"
+    },
+    "flashcards": {
+        "title": "Flashcards",
+        "hint": "Learners flip each card, then mark it Got it or Still learning. Cards they are still learning come back until they know them all.",
+        "empty": "Add at least one card with a front and a back before you publish."
+    },
+    "poll": {
+        "title": "Poll",
+        "question": "Question",
+        "questionPlaceholder": "What would you like to ask the class?",
+        "options": "Choices",
+        "optionLabel": "Choice {{n}}",
+        "optionPlaceholder": "Choice {{n}}",
+        "removeOption": "Remove choice {{n}}",
+        "addOption": "Add a choice",
+        "optionsHint": "2 to 8 choices. There is no right answer; learners see how the class voted.",
+        "results": "Learners see the results",
+        "resultsOption": {
+            "AFTER_VOTE": "After they vote",
+            "ALWAYS": "Always, even before voting",
+            "TEACHER_ONLY": "Never (only you see them)"
+        },
+        "allowChange": "Learners can change their vote",
+        "errors": {
+            "question": "Write the question.",
+            "options": "Fill in at least 2 choices.",
+            "duplicate": "Two choices say the same thing."
+        }
+    },
+    "game": {
+        "title": "Game",
+        "page": "Game page (HTML)",
+        "upload": "Upload .html",
+        "pagePlaceholder": "Paste a complete HTML page here, or upload a file.",
+        "protocol": "To save a score, the page posts:",
+        "noScore": "This page never reports a result, so no score will be saved. Learners can still mark it complete.",
+        "tooBig": "That file is over 2 MB. Use a smaller page.",
+        "maxScore": "Top score",
+        "maxScoreHint": "Scores above this are capped. Leave empty if the page reports its own maximum.",
+        "instructions": "Instructions for learners",
+        "instructionsPlaceholder": "For example: Match each word to its meaning before the timer runs out.",
+        "preview": "Preview"
+    },
+    "results": {
+        "loading": "Loading…",
+        "error": "Results could not load.",
+        "publishFirst": "Publish the poll to collect votes.",
+        "batch": "Batch",
+        "allBatches": "All batches",
+        "votes_one": "{{count}} vote",
+        "votes_other": "{{count}} votes",
+        "optionCount": "{{count}} · {{pct}}%",
+        "players_one": "{{count}} learner played",
+        "players_other": "{{count}} learners played",
+        "learner": "Learner",
+        "scoreOf": "{{score}} / {{max}}",
+        "attempts_one": "{{count}} try",
+        "attempts_other": "{{count}} tries"
+    },
+    "engagement": {
+        "button": "Count as engagement",
+        "buttonOn": "Engagement · {{points}} pts",
+        "title": "Count as engagement",
+        "body": "Learners earn points the first time they finish this slide. There is no deadline: it stays in the course to come back to.",
+        "points": "Points",
+        "pointsRange": "Points must be between 1 and {{max}}",
+        "hintHtml": "Learners finish it with \"Mark as complete\" (or when your page reports that it is done).",
+        "hintGame": "Finishing a round completes it. The game score is shown to you but does not change the points.",
+        "hintPoll": "Voting completes it.",
+        "hintFlashcards": "Going through the deck once completes it.",
+        "hintQuestion": "Submitting an answer completes it.",
+        "earned_one": "{{count}} learner has earned these points",
+        "earned_other": "{{count}} learners have earned these points",
+        "gamificationOff": "Points are switched off for your institute, so nobody earns them yet. Turn on Settings → Badges & Rewards.",
+        "toastOn": "Learners now earn {{points}} points for finishing this slide",
+        "toastOff": "This slide no longer earns points",
+        "toastFailed": "Could not save. Please try again.",
+        "hintSimulation": "Finishing every part once completes it. A preview does not count."
+    },
+    "sim": {
+        "title": "What learners did",
+        "loading": "Loading…",
+        "error": "The record could not load.",
+        "retry": "Try again",
+        "empty": "No one has played this simulation yet.",
+        "emptyHint": "Each step a learner takes appears here as soon as they play.",
+        "learners": "Learners: {{n}}",
+        "attempts": "Attempts: {{n}}",
+        "finished": "Finished: {{n}}",
+        "show": "View record",
+        "hide": "Hide",
+        "refresh": "Refresh",
+        "tabs": {
+            "attempts": "Attempts",
+            "class": "What the class did"
+        },
+        "learner": "Learner",
+        "wholeSimulation": "Simulation",
+        "steps": "Steps: {{n}}",
+        "time": "Time: {{time}}",
+        "flagged": "Flagged: {{n}}",
+        "status": {
+            "IN_PROGRESS": "Not finished",
+            "FINISHED": "Finished"
+        },
+        "showMore": "Show more",
+        "newestOnly": "Showing the newest {{shown}} of {{total}} attempts.",
+        "classHint": "Each row is one thing learners did, with how many learners did it at least once.",
+        "ofLearners": "{{n}} of {{total}} learners",
+        "noSteps": "No steps recorded yet.",
+        "noEvents": "Nothing was recorded in this attempt.",
+        "attemptHeading": "{{name}} · {{part}}",
+        "moment": "At that moment: {{state}}",
+        "path": {
+            "caption": "Path seen from above: start ○, end ●. It spans about {{across}} m. Height from {{low}} to {{high}} m: a thicker line means higher.",
+            "captionLevel": "Path seen from above: start ○, end ●. It spans about {{across}} m. Height about {{height}} m.",
+            "label": "Drawing of the path the learner steered, seen from above"
+        },
+        "selfReported": "Recorded by the simulation page in the learner's browser.",
+        "block": {
+            "look": "Looked",
+            "say": "Said",
+            "decide": "Decided",
+            "point": "Pointed",
+            "amount": "Amount",
+            "step": "Step",
+            "control": "Control",
+            "system": "Simulation",
+            "other": "Other"
+        },
+        "mark": {
+            "good": "Good",
+            "unsafe": "Unsafe",
+            "late": "Late",
+            "missed": "Missed",
+            "info": "Note"
+        },
+        "tag": {
+            "preview": "Preview",
+            "assessment": "Assessment",
+            "notCounted": "Not counted"
+        },
+        "countedHint": "This attempt counts towards the learner’s limit.",
+        "notCountedHint": "This attempt does not count. The learner has it back.",
+        "doNotCount": "Do not count this attempt",
+        "countAgain": "Count it again",
+        "countFailed": "Could not save. Please try again."
+    },
+    "simulation": {
+        "title": "Simulation",
+        "problems": {
+            "package": "Upload the simulation page before you publish.",
+            "noSteps": "This page does not report steps. No attempt can be recorded, and learners cannot complete the slide."
+        },
+        "package": {
+            "heading": "Simulation page",
+            "empty": "No page uploaded yet.",
+            "hint": "One .html file with everything inside it, up to 20 MB.",
+            "choose": "Choose a page",
+            "replace": "Replace page",
+            "uploading": "Uploading…",
+            "uploadFailed": "The page could not be uploaded. Please try again.",
+            "leftDuringUpload": "The page finished uploading after you left the slide, so it was not attached. Open the slide and choose the file again.",
+            "notHtml": "Choose an .html file.",
+            "tooBig": "That file is over 20 MB. Use a smaller page.",
+            "slow": "This page is over 5 MB. It opens slowly on phones.",
+            "version": "Version {{version}}",
+            "size": "{{n}} MB",
+            "minutes": "Minutes: {{n}}",
+            "parts": "Parts: {{n}}",
+            "noParts": "The page lists no parts, so the whole simulation counts as one.",
+            "reports": "Reports steps",
+            "silent": "Does not report steps",
+            "description": {
+                "none": "The page has no description block, so its name comes from the file name.",
+                "bad": "The page’s description block could not be read, so its name comes from the file name."
+            },
+            "skipped": "Parts left out: {{n}}. Each needs its own id, and a page can list up to 50.",
+            "noCharset": "The page does not name its text encoding, so some letters may show wrongly. Ask its author to add <meta charset=\"utf-8\"> at the top."
+        },
+        "use": {
+            "heading": "How learners use it",
+            "mode": {
+                "PRACTICE": "Practice",
+                "ASSESSMENT": "Assessment"
+            },
+            "modeHint": {
+                "PRACTICE": "Learners can play as often as they like.",
+                "ASSESSMENT": "Each start is recorded as an attempt. You can limit the attempts."
+            },
+            "attemptsPerPart": "Attempts for each learner, per part",
+            "attemptsWhole": "Attempts for each learner, for the whole simulation",
+            "noLimit": "No limit",
+            "browserNote": "A simulation runs in the learner’s browser. The limit counts attempts recorded through Vacademy; it is not a secure exam.",
+            "startNote": "Starting counts as an attempt even when the learner leaves early. You can give one back in Results."
+        },
+        "review": {
+            "heading": "Expert sign-off",
+            "hint": "Name the expert who checked this simulation. Without a sign-off, learners see that no expert has reviewed it yet.",
+            "name": "Expert’s name",
+            "role": "Role",
+            "rolePlaceholder": "For example: Consultant, intensive care",
+            "date": "Date of the review",
+            "show": "Show the name to learners",
+            "record": "Record sign-off for version {{version}}",
+            "recordHint": "This also saves your other changes as a draft. Learners see the sign-off after you publish.",
+            "saving": "Saving…",
+            "saved": "Sign-off recorded.",
+            "failed": "The sign-off could not be recorded. Please try again.",
+            "recorded": "Sign-off recorded for version {{version}}. Recorded by {{by}}, {{when}}.",
+            "staff": "a staff member",
+            "stale": "The page changed after version {{version}} was signed off. It needs a new sign-off.",
+            "none": "No sign-off recorded."
+        },
+        "preview": {
+            "open": "Preview",
+            "title": "Simulation preview",
+            "note": "Preview. Nothing you do here is recorded.",
+            "steps": "Steps reported: {{n}}",
+            "close": "Close",
+            "loading": "Opening the simulation…",
+            "failed": "This simulation could not be opened."
+        },
+        "guide": {
+            "heading": "How a page reports steps",
+            "hint": "Give this text to a developer or an AI tool to build a page.",
+            "copy": "Copy",
+            "copied": "Copied.",
+            "copyFailed": "Could not copy. Select the text and copy it yourself."
+        }
+    }
+}

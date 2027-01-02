@@ -10,6 +10,16 @@ import {
     useBulkContentUploadingStore,
 } from '../use-bulk-content-uploading-store';
 import type { CsvRowResult } from '../csv-manifest';
+import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
+import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 
 const RowStatus = ({ row }: { row: CsvRowResult }) => {
     if (row.status === 'valid') {
@@ -94,27 +104,33 @@ export const CsvPreview = ({ onConfirm }: { onConfirm: () => void }) => {
                 </div>
             ))}
 
-            <div className="max-h-96 overflow-y-auto rounded-lg border border-neutral-200 bg-white">
-                <table className="w-full text-left">
-                    <thead className="sticky top-0 bg-neutral-50 text-caption text-neutral-500">
-                        <tr>
-                            <th className="px-4 py-2 font-medium">Row</th>
-                            <th className="px-4 py-2 font-medium">File / link</th>
-                            <th className="px-4 py-2 font-medium">Course → chapter</th>
-                            <th className="px-4 py-2 font-medium">Order</th>
-                            <th className="px-4 py-2 font-medium">Status</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-neutral-100">
+            <div className="max-h-96 overflow-y-auto rounded-xl border border-neutral-200">
+                <Table bare>
+                    <TableHeader className="sticky top-0 bg-neutral-50 shadow-baseline">
+                        <TableRow>
+                            <TableHead>Row</TableHead>
+                            <TableHead>File / link</TableHead>
+                            <TableHead>
+                                {getTerminology(ContentTerms.Course, SystemTerms.Course)} →{' '}
+                                {getTerminology(
+                                    ContentTerms.Chapters,
+                                    SystemTerms.Chapters
+                                ).toLocaleLowerCase()}
+                            </TableHead>
+                            <TableHead>Order</TableHead>
+                            <TableHead>Status</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
                         {csvRows.map((row) => (
-                            <tr
+                            <TableRow
                                 key={row.rowNumber}
-                                className={cn(row.status === 'error' && 'bg-danger-50/40')}
+                                className={cn(row.status === 'error' && 'bg-danger-50')}
                             >
-                                <td className="px-4 py-2 align-top text-caption text-neutral-400">
+                                <TableCell className="align-top text-caption text-neutral-500">
                                     {row.rowNumber}
-                                </td>
-                                <td className="max-w-xs px-4 py-2 align-top">
+                                </TableCell>
+                                <TableCell className="max-w-xs align-top">
                                     <span className="flex items-center gap-1 truncate text-subtitle text-neutral-700">
                                         {row.url && !row.fileName && (
                                             <LinkSimple className="size-3.5 shrink-0 text-neutral-400" />
@@ -122,25 +138,25 @@ export const CsvPreview = ({ onConfirm }: { onConfirm: () => void }) => {
                                         {row.fileName || row.url || '—'}
                                     </span>
                                     {row.title && (
-                                        <span className="text-caption text-neutral-400">
+                                        <span className="text-caption text-neutral-500">
                                             {row.title}
                                         </span>
                                     )}
-                                </td>
-                                <td className="px-4 py-2 align-top text-caption text-neutral-600">
+                                </TableCell>
+                                <TableCell className="align-top text-caption text-neutral-600">
                                     {row.courseName ?? '—'}
                                     {row.chapterName ? ` → ${row.chapterName}` : ''}
-                                </td>
-                                <td className="px-4 py-2 align-top text-caption text-neutral-500">
+                                </TableCell>
+                                <TableCell className="align-top text-caption text-neutral-600">
                                     {row.status === 'valid' ? row.placement ?? 'bottom' : '—'}
-                                </td>
-                                <td className="px-4 py-2 align-top">
+                                </TableCell>
+                                <TableCell className="align-top">
                                     <RowStatus row={row} />
-                                </td>
-                            </tr>
+                                </TableCell>
+                            </TableRow>
                         ))}
-                    </tbody>
-                </table>
+                    </TableBody>
+                </Table>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2">

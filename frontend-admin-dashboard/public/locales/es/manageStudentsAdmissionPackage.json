@@ -1,0 +1,134 @@
+{
+    "package": "Paquete",
+    "toggle": {
+        "label": "Inscribir como paquete",
+        "hint": "Cobrar estos cursos en conjunto: un descuento sobre el total, un calendario de cuotas, un pago en la admisión y un recibo de admisión."
+    },
+    "total": "Total del paquete",
+    "discount": {
+        "heading": "Descuento del paquete",
+        "type": "Tipo",
+        "none": "Sin descuento",
+        "flat": "₹ fijos de descuento",
+        "percentage": "% del total",
+        "value": "Valor",
+        "reason": "Motivo",
+        "reasonPlaceholder": "p. ej. Oferta de admisión",
+        "splitLabel": "Dividir el descuento entre las cuotas",
+        "split": {
+            "EVEN": "En partes iguales",
+            "FIRST": "Primera cuota",
+            "LAST": "Última cuota",
+            "CUSTOM": "Personalizado"
+        },
+        "byFee": "La parte del descuento de cada curso es proporcional a su tarifa."
+    },
+    "summary": "{{total}} − {{off}} de descuento = {{net}} por el paquete",
+    "schedule": {
+        "heading": "Cuotas del paquete",
+        "hint": "Cada cuota se divide entre los cursos en proporción a sus tarifas; cada curso recibe sus propias cuotas correspondientes."
+    },
+    "payment": {
+        "heading": "Pago en la admisión",
+        "skip": "No registrar un pago ahora",
+        "offline": "Registrar un pago fuera de línea",
+        "amount": "Monto",
+        "amountHint": "Primera cuota {{first}} · total del paquete {{net}}",
+        "receiptHint": "Un solo recibo de admisión enumera todos los cursos del paquete."
+    },
+    "errors": {
+        "blocked": "Algunos cursos no pueden formar parte de un paquete (vea más arriba).",
+        "loading": "Cargando las tarifas de los cursos…",
+        "paymentAmount": "Ingrese el monto pagado en la admisión.",
+        "paymentTooMuch": "El pago es mayor que el total del paquete ({{net}})."
+    },
+    "preview": {
+        "heading": "Paquete de admisión",
+        "course": "Curso",
+        "fee": "Tarifa",
+        "discount": "Descuento",
+        "toPay": "A pagar",
+        "paidNow": "Pagado ahora",
+        "total": "Paquete",
+        "installments": "Cuotas: {{list}}",
+        "receipt": "Un solo recibo de admisión enumerará todos estos cursos."
+    },
+    "side": {
+        "heading_one": "Paquete de admisión · {{count}} curso",
+        "heading_many": "Paquete de admisión · {{count}} cursos",
+        "heading_other": "Paquete de admisión · {{count}} cursos",
+        "net": "Neto {{amount}}",
+        "paid": "Pagado {{amount}}",
+        "outstanding": "Pendiente {{amount}}",
+        "nextDue": "Próxima cuota {{amount}} con vencimiento {{date}}",
+        "left": "Restan {{amount}}",
+        "discountReason": "Descuento: {{reason}}",
+        "installments": "Cuotas del paquete",
+        "recordPayment": "+ Registrar pago del paquete",
+        "courses": {
+            "course": "Curso",
+            "fee": "Tarifa",
+            "discount": "Descuento",
+            "paid": "Pagado",
+            "left": "Restante",
+            "total": "Paquete"
+        },
+        "status": {
+            "PAID": "Pagada",
+            "PARTIAL_PAID": "Pago parcial",
+            "OVERDUE": "Vencida",
+            "DUE": "Pendiente",
+            "STOPPED": "Detenida"
+        },
+        "pay": {
+            "heading": "Pago del paquete",
+            "note": "Salda las cuotas del paquete empezando por la más antigua; un pago parcial se reparte entre los cursos según lo que cada uno adeuda.",
+            "amount": "Monto",
+            "date": "Fecha",
+            "next": "Próxima cuota {{amount}}",
+            "all": "Todos los vencimientos {{amount}}",
+            "tooMuch": "Es más de lo que aún se adeuda del paquete ({{amount}}).",
+            "split": "Se destina a",
+            "previewError": "No se pudo calcular el reparto.",
+            "receipt": "Un solo recibo para el paquete",
+            "cancel": "Cancelar",
+            "saving": "Guardando…",
+            "submit": "Registrar {{amount}}",
+            "amountError": "Ingrese un monto positivo",
+            "success": "Se registraron {{amount}} en el paquete",
+            "error": "No se pudo registrar el pago"
+        },
+        "item": {
+            "pay": "Pagar esta cuota",
+            "move": "Cambiar fecha",
+            "split": "Dividir",
+            "payHeading": "Pagar la cuota del {{date}}",
+            "coversEarlier_one": "Incluye {{count}} cuota anterior aún abierta: los pagos saldan primero las más antiguas. Se reparte entre los cursos según lo que cada uno adeuda.",
+            "coversEarlier_many": "Incluye {{count}} cuotas anteriores aún abiertas: los pagos saldan primero las más antiguas. Se reparte entre los cursos según lo que cada uno adeuda.",
+            "coversEarlier_other": "Incluye {{count}} cuotas anteriores aún abiertas: los pagos saldan primero las más antiguas. Se reparte entre los cursos según lo que cada uno adeuda.",
+            "amount": "Editar monto",
+            "stop": "Detener vencimientos"
+        },
+        "change": {
+            "moveHeading": "Cambiar la fecha de vencimiento",
+            "moveHint": "Mueve esta cuota en todos los cursos del paquete.",
+            "splitHeading": "Mover parte de los {{amount}} impagos a una fecha posterior",
+            "splitHint": "Se reparte entre los cursos según lo que cada uno adeuda de esta cuota. El total del paquete no cambia.",
+            "amount": "Monto a mover",
+            "dueDate": "Nueva fecha de vencimiento",
+            "newDueDate": "Vence el",
+            "save": "Guardar",
+            "amountError": "Ingrese un monto de hasta {{amount}}",
+            "dateError": "Elija una fecha distinta",
+            "moveSuccess": "Cuota movida en todos los cursos",
+            "splitSuccess": "Se movieron {{amount}} a la nueva fecha",
+            "error": "No se pudo cambiar la cuota",
+            "newAmountError": "Ingrese un monto de al menos {{amount}} (ya pagado)",
+            "amountSuccess": "Cuota establecida en {{amount}} en todos los cursos",
+            "amountHeading": "Cambiar el monto",
+            "amountHint": "Cambia esta cuota en todos los ccursos: cada uno conserva lo que ha pagado ({{paid}}) y el resto se reparte según lo que cada uno adeuda. El total del paquete cambia por la diferencia.",
+            "newAmount": "Nuevo monto"
+        },
+        "stoppedFact": "Vencimientos detenidos: {{amount}} · {{reason}}"
+    }
+}

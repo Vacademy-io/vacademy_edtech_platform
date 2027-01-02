@@ -1,0 +1,20 @@
+{
+    "untitledSlide": "Sin título",
+    "previousChapterTitle": "Anterior: {{name}}",
+    "noPreviousChapter": "No hay {{term}} anterior",
+    "nextChapterTitle": "Siguiente: {{name}}",
+    "noNextChapter": "No hay {{term}} siguiente",
+    "selectChapter": "Seleccionar {{term}}",
+    "searchAllPlaceholder": "Buscar en todos los {{term}}...",
+    "loading": "Cargando…",
+    "couldNotLoadSubject": "No se pudo cargar este {{term}}",
+    "retry": "Reintentar",
+    "noChaptersFound": "No se encontró ningún {{term}}",
+    "showSlidesTitle": "Mostrar {{term}}",
+    "unsavedCount_one": "{{count}} sin guardar",
+    "unsavedCount_many": "{{count}} sin guardar",
+    "unsavedCount_other": "{{count}} sin guardar",
+    "unsavedChangesTitle": "Cambios sin guardar",
+    "couldNotLoadRetry": "No se pudo cargar: reintentar",
+    "noSlidesYet": "Aún no hay {{term}}"
+}

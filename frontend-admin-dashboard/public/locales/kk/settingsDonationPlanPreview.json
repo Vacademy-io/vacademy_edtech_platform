@@ -1,0 +1,10 @@
+{
+    "title": "Тегін білім беруді қолдаңыз",
+    "chooseAmount": "Қайырымдылық сомасын таңдаңыз",
+    "customAmount": {
+        "label": "{{currency}} {{symbol}} Басқа",
+        "placeholder": "Өз сомаңызды енгізіңіз",
+        "minimumAmount": "Ең аз сома: {{symbol}}{{amount}}"
+    },
+    "continueButton": "Жалғастыру"
+}

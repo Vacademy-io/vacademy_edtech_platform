@@ -1,27 +1,23 @@
 import { createLazyFileRoute, useNavigate } from '@tanstack/react-router';
 import { Helmet } from 'react-helmet';
-import { useEffect, useState } from 'react';
-import {
-    Books,
-    BookOpen,
-    FileText,
-    Plus,
-    Sparkle,
-    Spinner,
-    WarningCircle,
-} from '@phosphor-icons/react';
+import { useEffect, useMemo, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
+import { BookOpen, FileText, Plus, Spinner, WarningCircle } from '@phosphor-icons/react';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { MyButton } from '@/components/design-system/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { StatusChip } from '@/components/design-system/status-chips';
-import { LANGUAGE_LABEL, PURPOSE_OPTIONS } from './-constants';
+import { StatusChip, StatusPill } from '@/components/design-system/status-chips';
+import { buildLanguageLabel, buildPurposeOptions } from './-constants';
 import { useKnowledgeBases } from './-hooks';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CreateKbDialog } from './-components/CreateKbDialog';
 import { LibraryBrowser } from './-components/library/LibraryBrowser';
+import { ownOnly } from './-components/curriculum/curriculum';
 import type { KnowledgeBase } from './-types';
+import { EmptyState as EmptyStateBase } from '@/components/design-system/empty-state';
+import { PageHeader } from '@/components/design-system/page-header';
 
 export const Route = createLazyFileRoute('/knowledge-base/')({
     component: KnowledgeBaseListPage,
@@ -31,10 +27,16 @@ const formatCount = (n: number) => new Intl.NumberFormat('en-IN').format(n);
 
 function KbCard({ kb }: { kb: KnowledgeBase }) {
     const navigate = useNavigate();
+    const { t: tConstants } = useTranslation('knowledgeBaseConstants');
+    const { t } = useTranslation('knowledgeBaseIndex');
+    const purposeOptions = useMemo(() => buildPurposeOptions(tConstants), [tConstants]);
+    const languageLabel = useMemo(() => buildLanguageLabel(tConstants), [tConstants]);
     const open = () => navigate({ to: '/knowledge-base/$kbId', params: { kbId: kb.id } });
     const purposeLabel =
-        PURPOSE_OPTIONS.find((p) => p.value === kb.purpose)?.label ??
-        (kb.purpose === 'institute_info' ? 'Institute info' : 'General reference');
+        purposeOptions.find((p) => p.value === kb.purpose)?.label ??
+        (kb.purpose === 'institute_info'
+            ? t('purpose.instituteInfo')
+            : t('purpose.generalReference'));
     const pages = kb.stats?.pages ?? 0;
     const figures = kb.stats?.figures ?? 0;
 
@@ -53,18 +55,13 @@ function KbCard({ kb }: { kb: KnowledgeBase }) {
         >
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <p className="truncate text-subtitle font-semibold text-neutral-700">
-                        {kb.name}
-                    </p>
-                    <p className="mt-0.5 text-caption text-neutral-400">{purposeLabel}</p>
+                    <p className="truncate text-body font-semibold text-neutral-900">{kb.name}</p>
+                    <p className="text-caption text-neutral-600">{purposeLabel}</p>
                 </div>
                 {kb.owner_type === 'PLATFORM' && (
-                    <StatusChip
-                        status="INFO"
-                        text="Shared library"
-                        textSize="text-caption"
-                        showIcon={false}
-                    />
+                    <StatusPill dot={false} className="shrink-0 whitespace-nowrap">
+                        {t('kbCard.sharedLibrary')}
+                    </StatusPill>
                 )}
             </div>
 
@@ -75,17 +72,24 @@ function KbCard({ kb }: { kb: KnowledgeBase }) {
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-neutral-500">
                 <span className="flex items-center gap-1">
                     <FileText className="size-4 text-neutral-400" />
-                    {formatCount(kb.source_count)} {kb.source_count === 1 ? 'source' : 'sources'}
+                    {t('kbCard.sources', {
+                        count: kb.source_count,
+                        formatted: formatCount(kb.source_count),
+                    })}
                 </span>
                 {pages > 0 && (
                     <span className="flex items-center gap-1">
                         <BookOpen className="size-4 text-neutral-400" />
-                        {formatCount(pages)} pages
+                        {t('kbCard.pages', { count: pages, formatted: formatCount(pages) })}
                     </span>
                 )}
-                {figures > 0 && <span>{formatCount(figures)} diagrams &amp; tables</span>}
+                {figures > 0 && (
+                    <span>
+                        {t('kbCard.figures', { count: figures, formatted: formatCount(figures) })}
+                    </span>
+                )}
                 {kb.language_hint && (
-                    <span>{LANGUAGE_LABEL[kb.language_hint] ?? kb.language_hint}</span>
+                    <span>{languageLabel[kb.language_hint] ?? kb.language_hint}</span>
                 )}
             </div>
 
@@ -93,15 +97,19 @@ function KbCard({ kb }: { kb: KnowledgeBase }) {
                 {kb.processing_count > 0 ? (
                     <span className="flex items-center gap-1.5 text-caption text-primary-500">
                         <Spinner className="size-4 animate-spin" />
-                        Reading {kb.processing_count}{' '}
-                        {kb.processing_count === 1 ? 'source' : 'sources'}…
+                        {t('kbCard.reading', {
+                            count: kb.processing_count,
+                            formatted: formatCount(kb.processing_count),
+                        })}
                     </span>
                 ) : kb.source_count === 0 ? (
-                    <span className="text-caption text-neutral-400">Nothing added yet</span>
+                    <span className="text-caption text-neutral-500">
+                        {t('kbCard.nothingAdded')}
+                    </span>
                 ) : (
                     <StatusChip
                         status="SUCCESS"
-                        text="Ready to use"
+                        text={t('kbCard.readyToUse')}
                         textSize="text-caption"
                         showIcon={false}
                     />
@@ -109,7 +117,10 @@ function KbCard({ kb }: { kb: KnowledgeBase }) {
                 {kb.review_pages > 0 && (
                     <span className="flex items-center gap-1 text-caption text-warning-600">
                         <WarningCircle className="size-4" />
-                        {formatCount(kb.review_pages)} pages need a look
+                        {t('kbCard.reviewPages', {
+                            count: kb.review_pages,
+                            formatted: formatCount(kb.review_pages),
+                        })}
                     </span>
                 )}
             </div>
@@ -118,128 +129,110 @@ function KbCard({ kb }: { kb: KnowledgeBase }) {
 }
 
 function EmptyState({ onCreate }: { onCreate: () => void }) {
-    return (
-        <Card className="flex flex-col items-center gap-5 px-6 py-12 text-center">
-            <div className="rounded-lg bg-primary-50 p-3">
-                <Books className="size-8 text-primary-500" />
-            </div>
-            <div className="max-w-xl">
-                <p className="text-title font-semibold text-neutral-700">
-                    Teach the AI what your institute teaches
-                </p>
-                <p className="mt-2 text-body text-neutral-500">
-                    Upload your textbooks, notes and past papers once. The AI reads them — including
-                    the diagrams, tables and formulas — and can then answer questions from them, and
-                    build courses and question papers grounded in your own material instead of
-                    generic internet content.
-                </p>
-            </div>
+    const { t } = useTranslation('knowledgeBaseIndex');
+    const examples = [
+        {
+            key: 'science',
+            title: t('emptyState.examples.science.title'),
+            body: t('emptyState.examples.science.body'),
+        },
+        {
+            key: 'jee',
+            title: t('emptyState.examples.jee.title'),
+            body: t('emptyState.examples.jee.body'),
+        },
+        {
+            key: 'instituteInfo',
+            title: t('emptyState.examples.instituteInfo.title'),
+            body: t('emptyState.examples.instituteInfo.body'),
+        },
+    ];
 
-            <div className="grid w-full max-w-2xl gap-3 text-left sm:grid-cols-3">
-                {[
-                    {
-                        title: 'Class 9 Science',
-                        body: 'Two NCERT books and your teachers’ notes.',
-                    },
-                    {
-                        title: 'JEE previous years',
-                        body: 'Ten years of question papers with solutions.',
-                    },
-                    {
-                        title: 'Institute info',
-                        body: 'Fee policy, timings, exam rules and FAQs.',
-                    },
-                ].map((example) => (
-                    <div
-                        key={example.title}
-                        className="rounded-md border border-neutral-200 bg-neutral-50 p-3"
-                    >
-                        <p className="text-caption font-semibold text-neutral-600">
+    return (
+        <EmptyStateBase
+            title={t('emptyState.heading')}
+            description={t('emptyState.description')}
+            action={
+                <MyButton buttonType="secondary" scale="medium" onClick={onCreate}>
+                    <Plus className="size-4" />
+                    {t('emptyState.createFirst')}
+                </MyButton>
+            }
+        >
+            <dl className="mt-6 grid w-full max-w-3xl gap-px overflow-hidden rounded-xl border border-neutral-200 bg-neutral-200 text-start sm:grid-cols-3">
+                {examples.map((example) => (
+                    <div key={example.key} className="flex flex-col gap-1 bg-card p-4">
+                        <dt className="text-body font-semibold text-neutral-900">
                             {example.title}
-                        </p>
-                        <p className="mt-1 text-caption text-neutral-500">{example.body}</p>
+                        </dt>
+                        <dd className="text-caption text-neutral-600">{example.body}</dd>
                     </div>
                 ))}
-            </div>
-
-            <MyButton buttonType="primary" scale="large" onClick={onCreate}>
-                <Plus className="mr-1 size-4" />
-                Create your first knowledge base
-            </MyButton>
-        </Card>
+            </dl>
+        </EmptyStateBase>
     );
 }
 
 function KnowledgeBaseListPage() {
+    const { t } = useTranslation('knowledgeBaseIndex');
     const { setNavHeading } = useNavHeadingStore();
     const navigate = useNavigate();
     const [createOpen, setCreateOpen] = useState(false);
     // Their own bases stay the landing view: the library is an offer, not an
     // interruption to what they came here to do.
     const [tab, setTab] = useState<'mine' | 'library'>('mine');
-    const { data: bases, isLoading, isError, refetch } = useKnowledgeBases();
+    const { data: allBases, isLoading, isError, refetch } = useKnowledgeBases();
+    const bases = useMemo(() => ownOnly(allBases), [allBases]);
 
     useEffect(() => {
-        setNavHeading('Knowledge Base');
-    }, [setNavHeading]);
+        setNavHeading(t('navHeading'));
+    }, [setNavHeading, t]);
 
     return (
         <LayoutContainer>
             <Helmet>
-                <title>Knowledge Base</title>
-                <meta
-                    name="description"
-                    content="Upload your institute's books, notes and past papers so the AI can teach, test and answer from your own material."
-                />
+                <title>{t('meta.title')}</title>
+                <meta name="description" content={t('meta.description')} />
             </Helmet>
 
-            <Tabs value={tab} onValueChange={(v) => setTab(v as 'mine' | 'library')}>
-                <TabsList className="mb-5 inline-flex h-auto justify-start gap-4 rounded-none border-b !bg-transparent p-0">
-                    <TabsTrigger
-                        value="mine"
-                        className={`rounded-none px-6 py-2 !shadow-none ${
-                            tab === 'mine' ? 'border-b-2 border-primary-500 text-primary-500' : ''
-                        }`}
-                    >
-                        My knowledge bases
-                    </TabsTrigger>
-                    <TabsTrigger
-                        value="library"
-                        className={`flex gap-1.5 rounded-none px-6 py-2 !shadow-none ${
-                            tab === 'library'
-                                ? 'border-b-2 border-primary-500 text-primary-500'
-                                : ''
-                        }`}
-                    >
-                        <Books className="size-4" />
-                        Library
-                    </TabsTrigger>
-                </TabsList>
-            </Tabs>
-
-            {tab === 'library' && <LibraryBrowser />}
-
-            <div className={tab === 'mine' ? 'flex flex-col gap-5' : 'hidden'}>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                        <p className="text-title font-semibold text-neutral-700">Knowledge bases</p>
-                        <p className="mt-1 max-w-2xl text-body text-neutral-500">
-                            Your own books, notes and papers, read and indexed so the AI can work
-                            from them.
-                        </p>
-                    </div>
-                    {(bases?.length ?? 0) > 0 && (
+            <PageHeader
+                title={t('navHeading')}
+                description={t('mine.description')}
+                actions={
+                    tab === 'mine' &&
+                    (bases?.length ?? 0) > 0 && (
                         <MyButton
                             buttonType="primary"
                             scale="medium"
                             onClick={() => setCreateOpen(true)}
                         >
-                            <Plus className="mr-1 size-4" />
-                            New knowledge base
+                            <Plus className="size-4" />
+                            {t('mine.newButton')}
                         </MyButton>
-                    )}
-                </div>
+                    )
+                }
+            />
+            <Tabs
+                value={tab}
+                onValueChange={(v) => setTab(v as 'mine' | 'library')}
+                className="mt-4"
+            >
+                <TabsList variant="line" className="mb-5">
+                    <TabsTrigger value="mine">{t('tabs.mine')}</TabsTrigger>
+                    <TabsTrigger value="library">{t('tabs.library')}</TabsTrigger>
+                </TabsList>
+            </Tabs>
 
+            {tab === 'library' && (
+                <LibraryBrowser
+                    onAddOwn={() => {
+                        setTab('mine');
+                        setCreateOpen(true);
+                    }}
+                />
+            )}
+
+            <div className={tab === 'mine' ? 'flex flex-col gap-5' : 'hidden'}>
                 {isLoading && (
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         {[0, 1, 2].map((i) => (
@@ -249,15 +242,19 @@ function KnowledgeBaseListPage() {
                 )}
 
                 {isError && (
-                    <Card className="flex flex-col items-center gap-3 p-8 text-center">
-                        <WarningCircle className="size-7 text-danger-500" />
-                        <p className="text-body text-neutral-600">
-                            Could not load your knowledge bases.
-                        </p>
-                        <MyButton buttonType="secondary" scale="medium" onClick={() => refetch()}>
-                            Try again
-                        </MyButton>
-                    </Card>
+                    <EmptyStateBase
+                        tone="danger"
+                        title={t('mine.loadError')}
+                        action={
+                            <MyButton
+                                buttonType="secondary"
+                                scale="medium"
+                                onClick={() => refetch()}
+                            >
+                                {t('mine.tryAgain')}
+                            </MyButton>
+                        }
+                    />
                 )}
 
                 {!isLoading && !isError && (bases?.length ?? 0) === 0 && (
@@ -271,14 +268,13 @@ function KnowledgeBaseListPage() {
                 )}
 
                 {!isLoading && !isError && (bases?.length ?? 0) > 0 && (
-                    <Card className="flex items-start gap-3 border-primary-100 bg-primary-50 p-4">
-                        <Sparkle className="mt-0.5 size-5 shrink-0 text-primary-500" />
-                        <p className="text-caption text-neutral-600">
-                            Open a knowledge base and use <strong>Ask this knowledge base</strong>{' '}
-                            to check what it has actually understood before you build courses or
-                            question papers from it.
-                        </p>
-                    </Card>
+                    <p className="max-w-prose text-body text-neutral-600">
+                        <Trans i18nKey="knowledgeBaseIndex:mine.tip">
+                            <strong className="font-medium text-neutral-900">
+                                Ask this knowledge base
+                            </strong>
+                        </Trans>
+                    </p>
                 )}
             </div>
 

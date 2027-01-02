@@ -40,6 +40,16 @@ export function getInstituteId(): string | undefined {
     return getCurrentInstituteId();
 }
 
+/**
+ * The `clientId` header naming the current institute, for requests made with plain `fetch`:
+ * the shared axios client adds it itself, and the server decides the caller's roles for
+ * the institute this header names.
+ */
+export function clientIdHeader(): Record<string, string> {
+    const instituteId = getInstituteId();
+    return instituteId ? { clientId: instituteId } : {};
+}
+
 export function getDateFromUTCString(utcString: string): string {
     const date = new Date(utcString);
     // Format: YYYY-MM-DD

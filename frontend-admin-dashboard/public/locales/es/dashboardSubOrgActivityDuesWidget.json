@@ -1,0 +1,13 @@
+{
+    "heading": "Mi plan y cuotas",
+    "planPayment": {
+        "label": "Pago del plan",
+        "of": "de {{amount}}",
+        "percentPaid": "{{percent}}% pagado"
+    },
+    "dues": {
+        "outstanding": "Pendiente",
+        "pendingInstallments": "Cuotas pendientes",
+        "nextDue": "Próximo vencimiento"
+    }
+}

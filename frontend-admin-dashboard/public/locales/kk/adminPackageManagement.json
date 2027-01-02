@@ -1,0 +1,40 @@
+{
+    "title": "{{package}} басқару",
+    "badge_one": "{{count}} {{packages}}",
+    "badge_other": "{{count}} {{packages}}",
+    "subtitle": "Сататын әрбір {{batch}} — баға, ұсыныстар, шақырулар, мазмұн және оқытушылар бір кестеде.",
+    "actions": {
+        "offers": "Ұсыныс бағасын қолдану",
+        "bulkCreate": "Жаппай жасау"
+    },
+    "empty": {
+        "title": "{{packages}} табылмады",
+        "text": "Ағымдағы сүзгілерге сәйкес {{packages}} жоқ. Іздеу шарттарын өзгертіп көріңіз.",
+        "clear": "Сүзгілерді тазалау"
+    },
+    "loading": "{{packages}} жүктелуде…",
+    "showing": "{{total}} {{packages}} ішінен {{from}} – {{to}} көрсетілуде",
+    "table": {
+        "status": "Күйі",
+        "readTime": "Оқу уақыты",
+        "startDate": "Басталу күні",
+        "group": "Топ",
+        "depth": "Тереңдігі",
+        "tags": "Тегтер",
+        "published": "Жарияланған",
+        "yes": "Иә",
+        "no": "Жоқ",
+        "hours": "{{hours}} сағ {{minutes}} мин",
+        "minutes": "{{minutes}} мин"
+    },
+    "filters": {
+        "search": "Іздеу: {{packages}}",
+        "apply": "Қолдану",
+        "count": "{{batches}}: {{count, number}}",
+        "sort": "Сұрыптау: {{by}}",
+        "name": "Атауы: {{term}}",
+        "created": "Құрылған күні",
+        "smallest": "Алдымен кішісі",
+        "largest": "Алдымен үлкені"
+    }
+}

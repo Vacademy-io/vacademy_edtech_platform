@@ -1,0 +1,28 @@
+{
+    "dialog": {
+        "heading_one": "Сұрақтарды таңдау (барлығы {{count}})",
+        "heading_other": "Сұрақтарды таңдау (барлығы {{count}})"
+    },
+    "footer": {
+        "selectedCount_one": "{{count}} таңдалды",
+        "selectedCount_other": "{{count}} таңдалды"
+    },
+    "actions": {
+        "cancel": "Болдырмау",
+        "addQuestions_one": "{{count}} сұрақ қосу",
+        "addQuestions_other": "{{count}} сұрақ қосу"
+    },
+    "search": {
+        "placeholder": "Сұрақтарды іздеу..."
+    },
+    "tags": {
+        "filterLabel": "Тег бойынша сүзу:"
+    },
+    "list": {
+        "selectAll_one": "Барлығын таңдау ({{count}})",
+        "selectAll_other": "Барлығын таңдау ({{count}})",
+        "matchingCount_one": "{{count}} сәйкес",
+        "matchingCount_other": "{{count}} сәйкес",
+        "emptyState": "Іздеуіңізге сәйкес сұрақ жоқ."
+    }
+}

@@ -1,0 +1,38 @@
+{
+    "tooltips": {
+        "draftAssessmentTooltip": "Жоба бағалауларды жарияланғанға дейін тапсыру мүмкін емес"
+    },
+    "labels": {
+        "ends": "Аяқталуы: {{date}}",
+        "durationMinutes_one": "{{count}} мин",
+        "durationMinutes_other": "{{count}} мин"
+    },
+    "fallbackAssessmentName": "{{number}}-бағалау",
+    "assessmentSlideTitle": "Бағалау: {{name}}",
+    "assessmentFallbackBaseName": "Бағалау",
+    "errors": {
+        "linkFailed": "Бағалауды байланыстыру сәтсіз аяқталды"
+    },
+    "toasts": {
+        "linkedAsSlide": "Бағалау слайд ретінде байланыстырылды"
+    },
+    "search": {
+        "placeholder": "Бағалауларды атауы бойынша іздеу..."
+    },
+    "states": {
+        "loading": "Бағалаулар жүктелуде...",
+        "loadFailed": "Бағалауларды жүктеу сәтсіз аяқталды. Қайталап көріңіз.",
+        "noSearchMatches": "Іздеуіңізге сәйкес бағалаулар табылмады.",
+        "noAssessmentsAvailable": "Бұл институт үшін қолжетімді бағалаулар жоқ."
+    },
+    "pagination": {
+        "pageOf": "{{totalPages}} беттің {{page}}-беті",
+        "prev": "Алдыңғы",
+        "next": "Келесі"
+    },
+    "actions": {
+        "cancel": "Бас тарту",
+        "linking": "Байланыстырылуда...",
+        "linkAsSlide": "Слайд ретінде байланыстыру"
+    }
+}

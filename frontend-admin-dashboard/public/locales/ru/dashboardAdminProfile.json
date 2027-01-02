@@ -1,0 +1,42 @@
+{
+    "trigger": {
+        "editProfile": "Изменить профиль"
+    },
+    "dialog": {
+        "title": "Изменить профиль"
+    },
+    "logoAlt": "логотип",
+    "menu": {
+        "uploadNew": "Загрузить новое",
+        "removeImage": "Удалить изображение"
+    },
+    "fields": {
+        "name": {
+            "label": "Имя в профиле",
+            "placeholder": "Полное имя (имя и фамилия)"
+        },
+        "email": {
+            "label": "Email",
+            "placeholder": "you@email.com"
+        },
+        "phone": {
+            "label": "Номер телефона",
+            "placeholder": "123 456 7890"
+        }
+    },
+    "roles": {
+        "label": "Тип роли",
+        "empty": "Роли не назначены",
+        "managedNote": "Ролями управляет администратор вашего учебного заведения, здесь их изменить нельзя."
+    },
+    "sections": {
+        "contactInformation": "Контактная информация"
+    },
+    "actions": {
+        "saveChanges": "Сохранить изменения",
+        "cancel": "Отмена"
+    },
+    "toast": {
+        "updateSuccess": "Ваши данные успешно обновлены!"
+    }
+}

@@ -1,0 +1,44 @@
+{
+  "home": {
+    "yourCourse": "Your {{course}}",
+    "chooseCourse": "{{course}}. Show all your {{courses}}",
+    "allCourses": "All {{courses}}",
+    "openCourse": "Open {{course}}",
+    "percentDone": "{{percent}}% done",
+    "quickLinks": "Quick links",
+    "tileWithCount": "{{label}}, {{count}}",
+    "more": "More",
+    "viewSchedule": "View schedule"
+  },
+  "pages": {
+    "tests": "Tests",
+    "reports": "Reports",
+    "attendance": "Attendance",
+    "chat": "Messages",
+    "mentors": "Mentors",
+    "dailyTasks": "Daily tasks",
+    "syllabus": "Syllabus",
+    "fees": "Fees",
+    "surveys": "Surveys",
+    "referral": "Referral"
+  },
+  "course": {
+    "back": "Go back",
+    "search": "Search {{slides}}",
+    "onlyUnfinished": "Only unfinished",
+    "studyMaterial": "Study material",
+    "materialCode": "SM",
+    "notes_one": "{{count}} note",
+    "notes_other": "{{count}} notes",
+    "countOf": "{{count}} {{slides}}",
+    "done": "{{count}} done",
+    "continue": "Continue",
+    "finished": "Finished",
+    "started": "Started",
+    "locked": "Locked",
+    "noSlides": "No {{slides}} here yet",
+    "noMatch": "Nothing matches",
+    "loadFailed": "This list could not be loaded.",
+    "retry": "Try again"
+  }
+}

@@ -1,0 +1,13 @@
+{
+    "heading": "Жаңа лид қосу",
+    "description": "Кампания түрін және осы лид тиесілі {{audienceTerm}} таңдаңыз. Одан кейін оның формасы ашылады.",
+    "selectPlaceholder": "{{term}} таңдаңыз",
+    "pickTypeFirst": "Алдымен {{term}} таңдаңыз",
+    "searchPlaceholder": "Іздеу…",
+    "noResults": "Ештеңе табылмады.",
+    "loading": "Жүктелуде…",
+    "noCampaignType": "Кампания түрі жоқ",
+    "emptyState": "Лид қосуға болатын белсенді {{audienceTerm}} жоқ.",
+    "cancel": "Бас тарту",
+    "continue": "Жалғастыру"
+}

@@ -1,0 +1,109 @@
+{
+    "teach": {
+        "button": "Teach",
+        "buttonWithBatch": "Teach {{batch}}"
+    },
+    "picker": {
+        "heading": "Which batch are you teaching?",
+        "help": "Notes and progress are saved separately for each batch.",
+        "empty": "This lecture is not in any batch you can teach.",
+        "start": "Start teaching",
+        "cancel": "Cancel"
+    },
+    "player": {
+        "starting": "Getting your class ready…",
+        "startFailed": "Couldn't start the class. Check your connection and try again.",
+        "noAccess": "You don't have access to teach this batch.",
+        "retry": "Try again",
+        "close": "Close",
+        "batch": "Batch: {{batch}}",
+        "resuming": "Resuming from slide {{number}}",
+        "slideCounter": "{{current}} / {{total}}",
+        "endClass": "End class",
+        "resumingPage": "Resuming from page {{number}}"
+    },
+    "tools": {
+        "pointer": "Pointer (tap or swipe to change slide)",
+        "pen": "Pen",
+        "highlighter": "Highlighter",
+        "eraser": "Eraser",
+        "undo": "Undo",
+        "clear": "Clear this slide",
+        "pointerPage": "Pointer (tap or swipe to change page)",
+        "clearPage": "Clear this page",
+        "openOnBoard": "Open on a class board"
+    },
+    "colors": {
+        "black": "Black",
+        "red": "Red",
+        "blue": "Blue",
+        "green": "Green",
+        "yellow": "Yellow",
+        "white": "White"
+    },
+    "status": {
+        "saved": "Saved",
+        "saving": "Saving…",
+        "offline": "Not saved yet. Retrying…"
+    },
+    "end": {
+        "heading": "Class ended",
+        "covered": "Slides covered in this class: {{from}} to {{to}} of {{total}}",
+        "coveredOne": "Slide covered in this class: {{number}} of {{total}}",
+        "share": "Share class notes with students of this batch",
+        "shareHelp": "Students will see what you wrote on the slides and how far the class got.",
+        "shareFailed": "Couldn't update sharing. Try again.",
+        "allSaved": "All notes are saved.",
+        "saving": "Saving your notes…",
+        "unsaved": "Some notes are not saved yet.",
+        "keepTeaching": "Keep teaching",
+        "done": "Done",
+        "closeAnyway": "Close without saving",
+        "coveredPages": "Pages covered in this class: {{from}} to {{to}} of {{total}}",
+        "coveredPage": "Page covered in this class: {{number}} of {{total}}",
+        "shareHelpPage": "Students will see what you wrote on the pages and how far the class got."
+    },
+    "log": {
+        "button": "Class log",
+        "heading": "Class log",
+        "loading": "Loading the class log…",
+        "empty": "No class has been taught in this batch yet.",
+        "error": "Couldn't load the class log.",
+        "untitled": "Untitled lecture",
+        "covered": "Covered {{covered}} of {{total}} slides",
+        "coveredNoTotal": "Covered {{covered}} slides",
+        "lastTaught": "Last taught {{date}}",
+        "shared": "Shared with students",
+        "notShared": "Not shared",
+        "sittingSlides": "Slides {{from}} to {{to}}",
+        "sittingSlide": "Slide {{number}}",
+        "unknownTeacher": "Teacher",
+        "coveredPages": "Covered {{covered}} of {{total}} pages",
+        "coveredPagesNoTotal": "Covered {{covered}} pages",
+        "sittingPages": "Pages {{from}} to {{to}}",
+        "sittingPage": "Page {{number}}"
+    },
+    "pdf": {
+        "loadFailed": "Couldn't load the PDF.",
+        "noPages": "This PDF has no pages.",
+        "pageFailed": "Couldn't show this page.",
+        "pageAlt": "Page {{number}}",
+        "loadingPage": "Loading page…"
+    },
+    "continue": {
+        "heading": "Continue teaching",
+        "resume": "Resume",
+        "start": "Start",
+        "open": "Open",
+        "taughtRecently": "Taught recently",
+        "finished": "Finished",
+        "slideOf": "Slide {{current}} of {{total}}",
+        "pageOf": "Page {{current}} of {{total}}",
+        "slide": "Slide {{current}}",
+        "page": "Page {{current}}",
+        "nextFor": "Next for {{batch}}: {{title}}",
+        "after": "After {{title}}",
+        "showMore": "Show {{count}} more",
+        "showLess": "Show less"
+    }
+}

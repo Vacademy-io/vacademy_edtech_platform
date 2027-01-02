@@ -1,0 +1,17 @@
+{
+    "android": "Android",
+    "appNameSuffix": "приложение {{platformName}}",
+    "back": "Назад",
+    "getTheAdminApp": "Получить приложение для администратора",
+    "installAppDescription": "Установите приложение Vacademy Admin на телефон. Выберите платформу, чтобы получить ссылку для загрузки в WhatsApp.",
+    "invalidMobileNumber": "Введите корректный номер телефона (для номеров не из Индии укажите код страны).",
+    "ios": "iOS",
+    "linkSendFailedToast": "Не удалось отправить ссылку. Повторите попытку.",
+    "linkSentToast": "Ссылка отправлена — проверьте WhatsApp на этом номере.",
+    "mobileNumberLabel": "Номер телефона",
+    "mobileNumberPlaceholder": "напр., 9876543210",
+    "sendLink": "Отправить ссылку",
+    "sendOverWhatsappNote": "Мы отправим ссылку на приложение на ваш номер через WhatsApp.",
+    "sendTheAppLink": "Отправить ссылку на приложение",
+    "sending": "Отправка…"
+}

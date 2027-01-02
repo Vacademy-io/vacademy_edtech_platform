@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router';
+import { formatDate } from '@/lib/formatters';
 import { QuestionEntityData, QuestionPaperEntityData } from '@/types/community/filters/types';
-import { useNavigate } from '@tanstack/react-router';
-import RandomImage from './RandomImage';
 
 interface DataCardProps {
     data: QuestionEntityData | QuestionPaperEntityData;
@@ -8,31 +8,15 @@ interface DataCardProps {
 }
 
 export function DataCard({ title, data }: DataCardProps) {
-    const navigate = useNavigate();
-
-    const navigateToDisplayQuestionPaper = () => {
-        console.log('here');
-        console.log('data : ', data);
-        if ('id' in data) {
-            navigate({
-                to: `/community/question-paper`,
-                search: { id: data.id },
-            });
-        }
-    };
+    const added = 'createdOn' in data ? data.createdOn : data.createdAt;
     return (
-        <div
-            className="flex cursor-pointer flex-col gap-4 rounded-lg border p-4 shadow-md"
-            onClick={navigateToDisplayQuestionPaper}
+        <Link
+            to="/community/question-paper"
+            search={{ id: data.id }}
+            className="flex min-h-28 flex-col justify-between gap-4 rounded-xl border border-neutral-200 bg-card p-4 transition-colors hover:border-neutral-300 hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-            <div className="h-[214px] w-full rounded-md border">
-                <RandomImage />
-            </div>
-            <div className="flex flex-col gap-8">
-                <div className="text-title font-bold">{title}</div>
-                {/* <div className="text-subtitle"></div>
-                <div></div> */}
-            </div>
-        </div>
+            <span className="line-clamp-3 text-body font-semibold text-neutral-900">{title}</span>
+            {added && <span className="text-caption text-neutral-500">{formatDate(added)}</span>}
+        </Link>
     );
 }

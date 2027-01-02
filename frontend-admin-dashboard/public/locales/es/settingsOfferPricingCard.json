@@ -1,0 +1,19 @@
+{
+    "title": "Precio de oferta",
+    "toggle": {
+        "enabled": "Activado",
+        "disabled": "Desactivado"
+    },
+    "alert": {
+        "description": "Permite a los administradores fijar un precio de oferta inferior al PVP en cada {{coursesTerm}} individual. Al activarlo, aparece la acción \"Aplicar precio de oferta\" en la página de gestión de {{courseTerm}}."
+    },
+    "rounding": {
+        "label": "Redondeo del precio de oferta",
+        "description": "Redondea el precio con descuento a una unidad entera (₹1, $1, etc.). Se aplica al precio guardado cuando se aplica una oferta, sin importar la moneda.",
+        "options": {
+            "none": "Desactivado (mantener los decimales calculados)",
+            "ceil": "Redondear hacia arriba (p. ej. 479.20 → 480)",
+            "floor": "Redondear hacia abajo (p. ej. 479.80 → 479)"
+        }
+    }
+}

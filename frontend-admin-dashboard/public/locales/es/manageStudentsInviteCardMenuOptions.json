@@ -1,0 +1,16 @@
+{
+    "menu": {
+        "edit": "Editar",
+        "delete": "Eliminar"
+    },
+    "toast": {
+        "deleteSuccess": "¡Invitación eliminada!",
+        "deleteError": "¡No se pudo eliminar el enlace de invitación!"
+    },
+    "deleteDialog": {
+        "heading": "Cuadro de eliminación",
+        "confirmText": "¿Seguro que quieres eliminar la invitación {{name}}?",
+        "cancel": "Cancelar",
+        "confirm": "Sí, estoy seguro"
+    }
+}

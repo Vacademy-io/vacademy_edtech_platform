@@ -1,0 +1,62 @@
+{
+    "filter": {
+        "all": "Все тесты",
+        "attempted": "Проходили",
+        "notStarted": "Не начаты",
+        "needsAttention": "Требуют внимания"
+    },
+    "sort": {
+        "courseOrder": "Порядок в курсе",
+        "lowestAvgScore": "Низший средний балл",
+        "highestAvgScore": "Высший средний балл",
+        "lowestParticipation": "Наименьшее участие",
+        "mostRecentActivity": "Последняя активность"
+    },
+    "header": {
+        "quiz": "Тест",
+        "questions": "Вопросы",
+        "attempted": "Проходили",
+        "avgScore": "Средний балл",
+        "passed": "Сдали",
+        "lastActivity": "Последняя активность"
+    },
+    "untitledQuiz": "Тест без названия",
+    "marks_one": "{{count}} балл",
+    "marks_few": "{{count}} балла",
+    "marks_many": "{{count}} баллов",
+    "marks_other": "{{count}} балла",
+    "noAttemptsYet": "Попыток пока нет",
+    "passLabel": "проходной {{percent}}%",
+    "noPassMark": "Нет проходного балла",
+    "error": {
+        "title": "Не удалось загрузить результаты тестов",
+        "subtitle": "Запрос не выполнен. Проверьте подключение и повторите попытку."
+    },
+    "retry": "Повторить",
+    "stat": {
+        "quizzes": "Тесты",
+        "quizzesHintNotStarted_one": "ещё не начато: {{count}}",
+        "quizzesHintNotStarted_few": "ещё не начато: {{count}}",
+        "quizzesHintNotStarted_many": "ещё не начато: {{count}}",
+        "quizzesHintNotStarted_other": "ещё не начато: {{count}}",
+        "quizzesHintAllAttempts": "Во всех есть попытки",
+        "learnersStarted": "Учащиеся начали",
+        "learnersStartedHint": "Пройден хотя бы один тест",
+        "avgScore": "Средний балл",
+        "avgScoreHint": "По всем попыткам",
+        "needsAttention": "Требуют внимания",
+        "needsAttentionHint": "Тесты со средним результатом ниже 50%"
+    },
+    "search": {
+        "placeholder": "Поиск тестов или глав"
+    },
+    "filterGroupAriaLabel": "Фильтр тестов",
+    "refreshAriaLabel": "Обновить результаты тестов",
+    "empty": {
+        "noneTitle": "В этом курсе пока нет тестов",
+        "filteredTitle": "Нет тестов, соответствующих фильтрам",
+        "noneSubtitle": "Добавьте слайд теста в главу, и его результаты появятся здесь, как только учащиеся начнут его проходить.",
+        "filteredSubtitle": "Попробуйте другой запрос или сбросьте фильтры."
+    },
+    "clearFilters": "Сбросить фильтры"
+}

@@ -1,0 +1,44 @@
+{
+    "loadingAccounts": "Zoom аккаунттары жүктелуде…",
+    "notSetUpMessage": "Бұл институт үшін Zoom интеграциясы бапталмаған. <strong>Settings → Live Session → Zoom Integration</strong> бөлімінде Zoom аккаунтын қосыңыз немесе төмендегі «Тікелей сабақ сілтемесі» өрісіне кездесу сілтемесін қойыңыз.",
+    "zoomMeetingSettings": "Zoom кездесуінің баптаулары",
+    "zoomAccount": "Zoom аккаунты",
+    "defaultSuffix": "(әдепкі)",
+    "section": {
+        "entrySecurity": "Кіру және қауіпсіздік",
+        "audioVideoDefaults": "Аудио / бейне әдепкі баптаулары",
+        "inMeetingFeatures": "Кездесу ішіндегі мүмкіндіктер"
+    },
+    "field": {
+        "enableWaitingRoom": "Күту бөлмесін қосу",
+        "allowJoinBeforeHost": "Ұйымдастырушыға дейін қосылуға рұқсат ету",
+        "requireZoomLogin": "Қосылу үшін Zoom-ға кіруді талап ету",
+        "registrationApproval": "Тіркелуді мақұлдау",
+        "alternativeHosts": "Балама ұйымдастырушылар (үтірмен бөлінген email)",
+        "alternativeHostsPlaceholder": "мысалы: cohost1@inst.edu, cohost2@inst.edu",
+        "muteOnEntry": "Кіргенде қатысушылардың микрофонын өшіру",
+        "startHostVideoOn": "Ұйымдастырушы бейнесін қосулы күйде бастау",
+        "startParticipantVideoOn": "Қатысушы бейнесін қосулы күйде бастау",
+        "audio": "Аудио",
+        "enableBreakoutRooms": "Шағын топ бөлмелерін қосу",
+        "startInFocusMode": "Фокус режимінде бастау",
+        "allowMultipleDevices": "Бірнеше құрылғыдан қосылуға рұқсат ету",
+        "addIdentityWatermark": "Жеке басты анықтайтын су белгісін қосу",
+        "automaticRecording": "Автоматты жазу"
+    },
+    "approval": {
+        "noneRequired": "Тіркелу қажет емес",
+        "automatic": "Автоматты түрде мақұлдау",
+        "manual": "Қолмен мақұлдау"
+    },
+    "audio": {
+        "computerAndTelephony": "Компьютер + телефония",
+        "computerOnly": "Тек компьютер аудиосы",
+        "telephonyOnly": "Тек телефония"
+    },
+    "recording": {
+        "cloud": "Zoom бұлтына жазу",
+        "local": "Жергілікті жазу (ұйымдастырушы құрылғысы)",
+        "none": "Жазбау"
+    }
+}

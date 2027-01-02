@@ -1,3 +1,4 @@
+import { StatusPill, type StatusTone } from '@/components/design-system/status-chips';
 import { cn } from '@/lib/utils';
 
 /**
@@ -20,33 +21,31 @@ export function TatStatusBadge({
     size = 'sm',
     className,
 }: TatStatusBadgeProps) {
-    let label: string | null = null;
-    let style = '';
+    if (tatOverdue) return <Badge tone="danger" label="TAT overdue" {...{ size, className }} />;
+    if (followUpOverdue)
+        return <Badge tone="danger" label="Follow-up overdue" {...{ size, className }} />;
+    if (tatDueSoon) return <Badge tone="warning" label="Due soon" {...{ size, className }} />;
+    return null;
+}
 
-    if (tatOverdue) {
-        label = 'TAT overdue';
-        style = 'bg-red-100 text-red-700';
-    } else if (followUpOverdue) {
-        label = 'Follow-up overdue';
-        style = 'bg-orange-100 text-orange-700';
-    } else if (tatDueSoon) {
-        label = 'Due soon';
-        style = 'bg-amber-100 text-amber-700';
-    }
-
-    if (!label) return null;
-
-    const isSmall = size === 'sm';
+function Badge({
+    tone,
+    label,
+    size,
+    className,
+}: {
+    tone: StatusTone;
+    label: string;
+    size: 'sm' | 'md';
+    className?: string;
+}) {
     return (
-        <span
-            className={cn(
-                'inline-flex items-center gap-1 rounded-full font-medium',
-                style,
-                isSmall ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm',
-                className
-            )}
+        <StatusPill
+            tone={tone}
+            dot={false}
+            className={cn('whitespace-nowrap', size === 'md' && 'px-3 py-1 text-body', className)}
         >
             {label}
-        </span>
+        </StatusPill>
     );
 }

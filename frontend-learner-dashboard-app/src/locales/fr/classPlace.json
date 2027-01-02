@@ -1,0 +1,8 @@
+{
+    "inPerson": "En présentiel",
+    "inPersonOrOnline": "En présentiel ou en ligne",
+    "floor": "Étage {{floor}}",
+    "map": "Plan",
+    "substitute": "{{name}} (remplaçant)",
+    "now": "En cours"
+}

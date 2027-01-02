@@ -21,7 +21,8 @@ import java.time.Duration;
  *     "sourceQuality": 25, "profileCompleteness": 30,
  *     "recency": 25, "engagement": 20        // must sum to 100
  *   },
- *   "recencyDecayDays": 30
+ *   "recencyDecayDays": 30,
+ *   "autoScoring": true                     // false = score is the campaign's initial score only
  * }
  * </pre>
  *
@@ -40,13 +41,20 @@ import java.time.Duration;
 @RequiredArgsConstructor
 public class LeadScoringSettingService {
 
-    /** Effective weights + recency decay window for one institute. */
+    /**
+     * Effective weights + recency decay window for one institute.
+     *
+     * @param autoScoring false when the institute switched automatic scoring OFF
+     *                    ({@code LEAD_SETTING.data.autoScoring = false}): a lead's score is then
+     *                    only its campaign's initial score (0 when none is set), and the four
+     *                    factors are ignored. Absent = true, the behaviour before the switch existed.
+     */
     public record ScoringConfig(int sourceWeight, int completenessWeight,
                                 int recencyWeight, int engagementWeight,
-                                int decayDays) {
+                                int decayDays, boolean autoScoring) {
     }
 
-    public static final ScoringConfig DEFAULTS = new ScoringConfig(25, 30, 25, 20, 30);
+    public static final ScoringConfig DEFAULTS = new ScoringConfig(25, 30, 25, 20, 30, true);
 
     private static final int MIN_DECAY_DAYS = 1;
     private static final int MAX_DECAY_DAYS = 365;
@@ -101,7 +109,10 @@ public class LeadScoringSettingService {
                 decayDays = DEFAULTS.decayDays();
             }
 
-            return new ScoringConfig(source, completeness, recency, engagement, decayDays);
+            // Only an explicit false turns scoring off, so older blobs keep scoring.
+            boolean autoScoring = !(data.path("autoScoring").isBoolean() && !data.path("autoScoring").asBoolean());
+
+            return new ScoringConfig(source, completeness, recency, engagement, decayDays, autoScoring);
         } catch (Exception e) {
             log.warn("Failed to read lead scoring config for institute {} — using defaults: {}",
                     instituteId, e.getMessage());

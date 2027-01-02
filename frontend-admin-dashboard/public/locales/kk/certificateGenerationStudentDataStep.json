@@ -1,0 +1,14 @@
+{
+    "columns": {
+        "userId": "Пайдаланушы ID",
+        "enrollmentId": "Тіркелу ID",
+        "nameHeader": "{{term}} аты",
+        "email": "Электрондық пошта",
+        "institute": "Институт",
+        "phoneNumber": "Телефон нөмірі"
+    },
+    "downloadTemplate": "Үлгіні жүктеу",
+    "headerSelected": "Таңдалған {{term}} ({{count}})",
+    "reviewSubtitle": "{{term}} деректерін қарап шығып, динамикалық ақпаратты CSV арқылы жүктеңіз",
+    "nextPdfAnnotation": "Келесі: PDF аннотациясы"
+}

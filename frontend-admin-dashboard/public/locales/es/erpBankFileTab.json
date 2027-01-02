@@ -1,0 +1,68 @@
+{
+    "formats": {
+        "csv": {
+            "label": "CSV",
+            "note": "Archivo genérico separado por comas: para una hoja de cálculo o cualquier portal que acepte una carga personalizada."
+        },
+        "xlsx": {
+            "label": "Excel (XLSX)",
+            "note": "Las mismas columnas que el CSV en un libro con formato: lo más fácil para revisar a simple vista antes de cargar."
+        },
+        "hdfc": {
+            "label": "HDFC NEFT",
+            "note": "Plantilla de texto NEFT de primera versión. Verifique un archivo en el portal de HDFC antes de una carga real."
+        },
+        "icici": {
+            "label": "ICICI NEFT",
+            "note": "Plantilla de texto NEFT de primera versión. Verifique un archivo en el portal de ICICI antes de una carga real."
+        },
+        "sbi": {
+            "label": "SBI NEFT",
+            "note": "Plantilla de texto NEFT de primera versión. Verifique un archivo en el portal de SBI antes de una carga real."
+        }
+    },
+    "toast": {
+        "readyWithExcluded": "Archivo bancario listo: {{records}} pagados, {{excluded}} excluidos.",
+        "ready_one": "Archivo bancario listo con {{count}} registro.",
+        "ready_many": "Archivo bancario listo con {{count}} registros.",
+        "ready_other": "Archivo bancario listo con {{count}} registros."
+    },
+    "columns": {
+        "employee": "Empleado",
+        "whyExcluded": "Por qué fueron excluidos",
+        "file": "Archivo",
+        "records": "Registros",
+        "total": "Total",
+        "generated": "Generado"
+    },
+    "preparing": "Preparando…",
+    "download": "Descargar",
+    "downloadFile": "Descargar archivo",
+    "noBankFileYet": "Aún no hay archivo bancario para esta ejecución",
+    "bankFileInfo": "El archivo bancario enumera el número de cuenta, el IFSC y el pago neto de cada empleado en esta ejecución: es lo que se carga en el banco para mover el dinero realmente. Contiene datos de cuenta en texto plano, por lo que solo los administradores de RR. HH. pueden generarlo o descargarlo.",
+    "chooseFormat": "Elija un formato",
+    "chooseFormatHint": "Elija el que acepte el portal de su banco. Las cifras son idénticas en todos los formatos; solo cambia el diseño.",
+    "generating": "Generando…",
+    "generateBankFile": "Generar archivo bancario",
+    "heldEmployeesNote": "Los empleados retenidos nunca se incluyen: su pago está en suspenso por diseño.",
+    "adminOnlyNote": "Generar y descargar archivos bancarios está limitado a los administradores de RR. HH. Puede ver abajo qué archivos se produjeron.",
+    "bankFileFallback": "Archivo bancario",
+    "justNow": "justo ahora",
+    "employeesPaid": "Empleados pagados",
+    "totalAmount": "Monto total",
+    "excluded": "Excluidos",
+    "excludedCount_one": "{{count}} empleado excluido: corrija sus datos bancarios y vuelva a generar",
+    "excludedCount_many": "{{count}} empleados excluidos: corrija sus datos bancarios y vuelva a generar",
+    "excludedCount_other": "{{count}} empleados excluidos: corrija sus datos bancarios y vuelva a generar",
+    "excludedHint": "No están en este archivo, por lo que cargarlo tal cual paga a todos los demás y deja a estos sin pago. Agregue los datos de cuenta faltantes en ERP → Personas y luego genere el archivo de nuevo.",
+    "noneExcluded": "Todos en esta ejecución están en el archivo: nadie fue excluido por falta de datos bancarios.",
+    "filesGeneratedTitle": "Archivos generados para esta ejecución",
+    "filesGeneratedHint": "Cada archivo bancario creado para {{scope}} se conserva, de modo que luego pueda demostrar exactamente qué se cargó. La lista de excluidos solo se muestra para el archivo recién generado: vuelva a generarlo para verla de nuevo.",
+    "scopeMonth": "este mes",
+    "scopeRun": "esta ejecución",
+    "errors": {
+        "loadHistory": "No se pudieron cargar los archivos bancarios generados para esta ejecución."
+    },
+    "noBankFileGenerated": "Aún no se ha generado un archivo bancario",
+    "noBankFileGeneratedDescription": "Cuando genere uno, aparecerá aquí con su cantidad de registros y total, y se podrá descargar de nuevo."
+}

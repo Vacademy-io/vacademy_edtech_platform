@@ -1,0 +1,8 @@
+{
+    "dialog": {
+        "heading": "Удалить участников",
+        "confirmMessagePrefix": "Вы уверены, что хотите удалить участников для",
+        "confirmMessageSuffix": "?",
+        "done": "Готово"
+    }
+}

@@ -76,7 +76,7 @@ function FollowupCard({
             <div className="mb-3 flex items-center gap-2">
                 {icon}
                 <div>
-                    <h3 className="text-h4 font-medium text-neutral-900">{title}</h3>
+                    <h3 className="text-title text-neutral-900">{title}</h3>
                     <p className="text-caption text-neutral-500">{subtitle}</p>
                 </div>
             </div>

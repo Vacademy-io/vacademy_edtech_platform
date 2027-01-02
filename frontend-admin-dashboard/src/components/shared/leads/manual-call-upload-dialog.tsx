@@ -125,7 +125,7 @@ export function ManualCallUploadDialog({ userId, responseId, onUploaded }: Props
                             value={direction}
                             onValueChange={(v) => setDirection(v as 'OUTBOUND' | 'INBOUND')}
                         >
-                            <SelectTrigger>
+                            <SelectTrigger aria-label="Direction">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>

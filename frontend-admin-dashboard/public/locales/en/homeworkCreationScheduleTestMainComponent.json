@@ -1,0 +1,21 @@
+{
+    "meta": {
+        "title": "Schedule Tests",
+        "description": "This page shows the list of all the schedules tests and also an assessment can be scheduled here."
+    },
+    "navHeading": "Homework Creation List",
+    "tabs": {
+        "liveEmpty": "No homework is live right now",
+        "upcomingEmpty": "No upcoming homework",
+        "previousEmpty": "No finished homework yet",
+        "draftEmpty": "No drafts"
+    },
+    "filters": {
+        "mode": "Mode",
+        "type": "Type",
+        "evaluation": "Evaluation"
+    },
+    "noCourseDialog": {
+        "type": "Creating assessment"
+    }
+}

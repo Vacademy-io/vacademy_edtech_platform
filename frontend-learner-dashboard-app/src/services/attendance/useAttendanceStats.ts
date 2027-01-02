@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { fetchAttendanceReport, ScheduleItem } from "./getAttendanceReport";
 import { useGetBatchesQuery } from "../get-batches";
-import { format, parseISO, subDays, subMonths, isPast, isToday } from "date-fns";
+import { format, parseISO, subDays, isPast, isToday } from "date-fns";
 
 export type AttendancePeriod = "7d" | "30d" | "90d";
 
 export interface AttendanceStats {
+  /** Classes attended out of classes held, as a whole percentage (see computeAttendanceStats). */
   attendancePercentage: number;
   currentStreak: number;
   totalClassDays: number;
@@ -13,6 +14,15 @@ export interface AttendanceStats {
   absentDays: number;
   unmarkedDays: number;
   totalSessions: number;
+  /**
+   * yyyy-MM-dd of the EARLIEST class day actually counted, or null when none.
+   *
+   * The window the learner picks is only an upper bound: the backend also floors
+   * results at their enrolment date, and a studio may simply have no older
+   * sessions. When that happens "30 Days" and "3 Months" return the identical
+   * set and the card looks frozen — surfacing the real span explains why.
+   */
+  firstClassDay: string | null;
 }
 
 /**
@@ -43,6 +53,7 @@ export function computeAttendanceStats(
       absentDays: 0,
       unmarkedDays: 0,
       totalSessions: schedules?.length ?? 0,
+      firstClassDay: null,
     };
   }
 
@@ -95,8 +106,24 @@ export function computeAttendanceStats(
   const presentDays = dayStatuses.filter((d) => d.status === "PRESENT").length;
   const absentDays = dayStatuses.filter((d) => d.status === "ABSENT").length;
   const unmarkedDays = dayStatuses.filter((d) => d.status === "UNMARKED").length;
+  // The percentage is counted per class, not per day: with several classes a day, a day
+  // marked present for one attended class out of four would overstate it. With one class a
+  // day the two are the same number. A class counts once it is over (today's classes wait
+  // until they are marked present), the same rule as "classes this month" on the home page.
+  let heldClasses = 0;
+  let attendedClasses = 0;
+  for (const s of schedules) {
+    const present = s.attendanceStatus === "PRESENT";
+    if (!present) {
+      if (!s.meetingDate || notStartedYet(s, now)) continue;
+      const day = parseISO(s.meetingDate);
+      if (isToday(day) || !isPast(day)) continue;
+    }
+    heldClasses++;
+    if (present) attendedClasses++;
+  }
   const attendancePercentage =
-    totalClassDays > 0 ? Math.round((presentDays / totalClassDays) * 100) : 0;
+    heldClasses > 0 ? Math.round((attendedClasses / heldClasses) * 100) : 0;
 
   // Streak: sort descending, walk from most recent, count consecutive PRESENT
   const sorted = [...dayStatuses].sort(
@@ -119,19 +146,30 @@ export function computeAttendanceStats(
     absentDays,
     unmarkedDays,
     totalSessions: schedules.length,
+    // dayStatuses is built from a Map keyed by date, so sort rather than assume order.
+    firstClassDay:
+      dayStatuses.length > 0
+        ? dayStatuses.map((d) => d.date).sort()[0]!
+        : null,
   };
 }
 
+/**
+ * Calendar days each period covers, INCLUDING today.
+ *
+ * The backend filters `meeting_date BETWEEN startDate AND endDate` — both ends
+ * inclusive — so subtracting the full period length made every window one day
+ * too long: "7 Days" spanned 8 calendar days and could report 8 class days out
+ * of a 7-day period. Subtract length-1 so the label matches what is counted.
+ */
+const PERIOD_DAYS: Record<AttendancePeriod, number> = {
+  "7d": 7,
+  "30d": 30,
+  "90d": 90,
+};
+
 function getPeriodStartDate(period: AttendancePeriod): Date {
-  const now = new Date();
-  switch (period) {
-    case "7d":
-      return subDays(now, 7);
-    case "30d":
-      return subDays(now, 30);
-    case "90d":
-      return subMonths(now, 3);
-  }
+  return subDays(new Date(), PERIOD_DAYS[period] - 1);
 }
 
 export const useAttendanceStats = (options?: {

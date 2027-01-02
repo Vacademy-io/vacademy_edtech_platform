@@ -1,0 +1,30 @@
+{
+    "heading": "Proyecto de Scratch",
+    "tabs": {
+        "preview": "Vista previa",
+        "settings": "Configuración"
+    },
+    "form": {
+        "label": "ID del proyecto de Scratch",
+        "placeholder": "Introduce el ID del proyecto de Scratch (p. ej., 123456789)",
+        "hint": "Puedes encontrar el ID del proyecto en la URL del proyecto de Scratch: scratch.mit.edu/projects/[PROJECT_ID]"
+    },
+    "infoPanel": {
+        "title": "Cómo obtener el ID de tu proyecto de Scratch:",
+        "step1": "Abre tu proyecto de Scratch en scratch.mit.edu",
+        "step2": "Fíjate en la URL de la barra de direcciones del navegador",
+        "step3": "Copia los números después de \"/projects/\": ese es el ID de tu proyecto",
+        "step4": "Pega el ID en el campo de arriba"
+    },
+    "status": {
+        "ready": "Proyecto listo:",
+        "readyDetail": "ID de proyecto de Scratch {{id}}: cambia a la pestaña Vista previa para ver el proyecto"
+    },
+    "preview": {
+        "iframeTitle": "Proyecto de Scratch {{id}}",
+        "empty": {
+            "title": "No hay ningún proyecto de Scratch configurado",
+            "subtitle": "Cambia a la pestaña Configuración para introducir el ID de tu proyecto de Scratch"
+        }
+    }
+}

@@ -1,38 +1,34 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useQueries, useQuery } from '@tanstack/react-query';
-import { CaretRight, MagnifyingGlass, Warning, X } from '@phosphor-icons/react';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { CaretRight, FileCsv } from '@phosphor-icons/react';
+import { toast } from 'sonner';
 import type { ColumnDef } from '@tanstack/react-table';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 
 import { MyTable } from '@/components/design-system/table';
 import { MyPagination } from '@/components/design-system/pagination';
-import { MyInput } from '@/components/design-system/input';
 import { MyButton } from '@/components/design-system/button';
 import { StatusChip, type StatusType } from '@/components/design-system/status-chips';
-import { SearchableSelect } from '@/components/design-system/searchable-select';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, RoleTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
-import { cn, convertCapitalToTitleCase } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 
 import { fetchStudents } from '@/routes/manage-students/students-list/-services/getStudentTable';
 import { fetchStudentSubjectsProgress } from '@/routes/manage-students/students-list/-services/getStudentSubjects';
 import calculateLearningPercentage from '@/routes/manage-students/students-list/-utils/calculateLearningPercentage';
 import type { StudentSubjectsDetailsTypes } from '@/routes/manage-students/students-list/-types/student-subjects-details-types';
-import {
-    ProfileMiniBar,
-    ProfileStat,
-} from '@/routes/manage-students/students-list/-components/students-list/student-side-view/profile-ui';
+import { ProfileMiniBar } from '@/routes/manage-students/students-list/-components/students-list/student-side-view/profile-ui';
 
 import { LearnerProgressBreakdown } from './learnerProgressBreakdown';
+import BatchMultiSelect, { useBatchLookup } from '../batchMultiSelect';
+import { buildReportCsv, csvFileName, downloadCsv, num } from '../../-utils/reportCsv';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SearchField } from '@/components/design-system/search-field';
 
 /**
  * Course Details → Reports → {Learner} Progress.
@@ -50,6 +46,12 @@ import { LearnerProgressBreakdown } from './learnerProgressBreakdown';
  */
 
 const PAGE_SIZE = 10;
+/** CSV export walks the whole list in pages this big… */
+const EXPORT_PAGE_SIZE = 100;
+/** …up to this many learners, so one click can't fan out thousands of requests. */
+const EXPORT_MAX_LEARNERS = 2000;
+/** Per-learner progress requests in flight at once during the export. */
+const EXPORT_CONCURRENCY = 6;
 
 /** Course % for one learner — the same nested rollup the side-view gauge uses. */
 const courseCompletion = (subjects: StudentSubjectsDetailsTypes | null | undefined) =>
@@ -65,12 +67,12 @@ const initials = (name: string) =>
         .join('') || '?';
 
 /** Completion → chip. Same bands the side-view hero uses for its ring tone. */
-const completionStatus = (value: number): { status: StatusType; label: string } => {
-    if (value >= 100) return { status: 'SUCCESS', label: 'Completed' };
-    if (value >= 75) return { status: 'SUCCESS', label: 'On track' };
-    if (value >= 40) return { status: 'INFO', label: 'In progress' };
-    if (value > 0) return { status: 'WARNING', label: 'Behind' };
-    return { status: 'DANGER', label: 'Not started' };
+const completionStatus = (t: TFunction, value: number): { status: StatusType; label: string } => {
+    if (value >= 100) return { status: 'SUCCESS', label: t('status.completed') };
+    if (value >= 75) return { status: 'SUCCESS', label: t('status.onTrack') };
+    if (value >= 40) return { status: 'INFO', label: t('status.inProgress') };
+    if (value > 0) return { status: 'WARNING', label: t('status.behind') };
+    return { status: 'DANGER', label: t('status.notStarted') };
 };
 
 /**
@@ -110,7 +112,7 @@ const ProgressMeter = ({ value }: { value: number }) => {
             <span
                 className={cn(
                     'w-10 shrink-0 text-right text-body font-semibold tabular-nums',
-                    rounded > 0 ? 'text-neutral-800' : 'text-neutral-400'
+                    rounded > 0 ? 'text-neutral-800' : 'text-neutral-500'
                 )}
             >
                 {rounded}%
@@ -141,9 +143,30 @@ interface LearnerProgressRow {
     email: string;
     username: string | null;
     enrollment_number?: string;
+    /** Batch this enrolment row belongs to (one row per learner per batch). */
+    package_session_id: string;
+    batchLabel: string;
     subjects: StudentSubjectsDetailsTypes | null;
     isProgressLoading: boolean;
     coursePercentage: number;
+}
+
+/** Run `fn` over `items` with at most `limit` promises in flight. */
+async function mapWithConcurrency<T, R>(
+    items: T[],
+    limit: number,
+    fn: (item: T) => Promise<R>
+): Promise<R[]> {
+    const out: R[] = new Array(items.length);
+    let next = 0;
+    const worker = async () => {
+        while (next < items.length) {
+            const index = next++;
+            out[index] = await fn(items[index] as T);
+        }
+    };
+    await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+    return out;
 }
 
 interface LearnerProgressReportsProps {
@@ -161,19 +184,15 @@ export default function LearnerProgressReports({
     packageSessionId,
     courseId,
 }: LearnerProgressReportsProps = {}) {
+    const { t } = useTranslation('studyLibraryLearnerProgressReports');
     const learnerTerm = getTerminology(RoleTerms.Learner, SystemTerms.Learner);
     const courseTerm = getTerminology(ContentTerms.Course, SystemTerms.Course);
-    const sessionTerm = getTerminology(ContentTerms.Session, SystemTerms.Session);
-    const levelTerm = getTerminology(ContentTerms.Level, SystemTerms.Level);
+    const batchTerm = getTerminology(ContentTerms.Batch, SystemTerms.Batch);
 
     const instituteId = getCurrentInstituteId();
-    const {
-        instituteDetails,
-        getCourseFromPackage,
-        getSessionFromPackage,
-        getLevelsFromPackage2,
-        getPackageSessionId,
-    } = useInstituteDetailsStore();
+    const { instituteDetails, getCourseFromPackage } = useInstituteDetailsStore();
+    const batchLookup = useBatchLookup();
+    const queryClient = useQueryClient();
 
     // Batch is fixed by the parent (Course Details) → no picker.
     const isBatchFixed = Boolean(packageSessionId);
@@ -181,59 +200,43 @@ export default function LearnerProgressReports({
     const [page, setPage] = useState(0);
     const [searchInput, setSearchInput] = useState('');
     const [search, setSearch] = useState('');
+    /** "userId|packageSessionId" — a learner in two selected batches has two rows. */
     const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
-
-    // ── Course / session / level picker (standalone mode only) ────────────────
-    const [selectedCourse, setSelectedCourse] = useState<string>(courseId ?? '');
-    const [selectedSession, setSelectedSession] = useState<string>('');
-    const [selectedLevel, setSelectedLevel] = useState<string>('');
-
-    const courseList = useMemo(
-        () => (isBatchFixed ? [] : getCourseFromPackage()),
-        // getCourseFromPackage reads the institute store; re-derive when it loads.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-        [isBatchFixed, instituteDetails]
-    );
-    const sessionList = useMemo(
-        () => (selectedCourse ? getSessionFromPackage({ courseId: selectedCourse }) : []),
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-        [selectedCourse, instituteDetails]
-    );
-    const levelList = useMemo(
-        () =>
-            selectedCourse && selectedSession
-                ? getLevelsFromPackage2({
-                      courseId: selectedCourse,
-                      sessionId: selectedSession,
-                  })
-                : [],
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-        [selectedCourse, selectedSession, instituteDetails]
+    const [exportProgress, setExportProgress] = useState<{ done: number; total: number } | null>(
+        null
     );
 
-    // Cascade: a new course invalidates the session, a new session the level.
-    // Auto-pick when a list has exactly one option so choosing a course is
-    // usually the only click needed.
-    useEffect(() => {
-        setSelectedSession(sessionList.length === 1 ? sessionList[0]?.id ?? '' : '');
-    }, [sessionList]);
-    useEffect(() => {
-        setSelectedLevel(levelList.length === 1 ? levelList[0]?.id ?? '' : '');
-    }, [levelList]);
+    // ── Batch picker (standalone mode only) ──────────────────────────────────
+    const [selectedBatches, setSelectedBatches] = useState<string[]>([]);
 
-    /** The batch every query below runs against. */
-    const activePackageSessionId = useMemo(() => {
-        if (packageSessionId) return packageSessionId;
-        if (!selectedCourse || !selectedSession || !selectedLevel) return '';
-        return (
-            getPackageSessionId({
-                courseId: selectedCourse,
-                sessionId: selectedSession,
-                levelId: selectedLevel,
-            }) || ''
-        );
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [packageSessionId, selectedCourse, selectedSession, selectedLevel, instituteDetails]);
+    /** The batches every query below runs against. */
+    const activePackageSessionIds = useMemo(
+        () => (packageSessionId ? [packageSessionId] : selectedBatches),
+        [packageSessionId, selectedBatches]
+    );
+    const activeKey = activePackageSessionIds.join('|');
+    const isMulti = activePackageSessionIds.length > 1;
+
+    /** Label for a row's batch: the course name in fixed mode, else the picker label. */
+    const batchLabelFor = (batchId: string) => {
+        if (isBatchFixed) {
+            return (
+                getCourseFromPackage().find((c) => c.id === courseId)?.name ||
+                batchLookup.get(batchId)?.label ||
+                ''
+            );
+        }
+        return batchLookup.get(batchId)?.label ?? '';
+    };
+
+    /**
+     * Batch an enrolment row belongs to. The list is filtered by the selected
+     * batches so this is one of them; fall back to the only selection if the
+     * row ever arrives without it, so progress keeps loading as before.
+     */
+    const batchIdOf = (learner: { package_session_id?: string | null }) =>
+        learner.package_session_id ||
+        (activePackageSessionIds.length === 1 ? activePackageSessionIds[0] ?? '' : '');
 
     // Debounce so typing doesn't fire a request per keystroke.
     useEffect(() => {
@@ -245,7 +248,7 @@ export default function LearnerProgressReports({
     useEffect(() => {
         setPage(0);
         setExpandedUserId(null);
-    }, [search, activePackageSessionId]);
+    }, [search, activeKey]);
 
     const statuses = useMemo(
         () => instituteDetails?.student_statuses ?? ['ACTIVE'],
@@ -261,7 +264,7 @@ export default function LearnerProgressReports({
     } = useQuery({
         queryKey: [
             'COURSE_REPORT_LEARNERS',
-            activePackageSessionId,
+            activePackageSessionIds,
             page,
             search,
             statuses,
@@ -274,32 +277,35 @@ export default function LearnerProgressReports({
                 filters: {
                     name: search,
                     institute_ids: instituteId ? [instituteId] : [],
-                    package_session_ids: [activePackageSessionId],
+                    package_session_ids: activePackageSessionIds,
                     statuses,
                     sort_columns: {},
                 },
             }),
-        enabled: Boolean(activePackageSessionId),
+        enabled: activePackageSessionIds.length > 0,
         staleTime: 60 * 1000,
     });
 
     const learners = useMemo(() => studentPage?.content ?? [], [studentPage?.content]);
 
-    // One subject-tree request per learner on this page. Same query key as
-    // useStudentSubjectsProgressQuery, so anything the side view already loaded
-    // is reused rather than refetched.
+    // One subject-tree request per learner on this page, against the batch the
+    // enrolment row belongs to (a learner in two selected batches gets a row
+    // per batch). Same query key as useStudentSubjectsProgressQuery, so
+    // anything the side view already loaded is reused rather than refetched.
     const progressResults = useQueries({
         queries: learners.map((learner) => ({
-            queryKey: ['GET_STUDENT_SUBJECTS_PROGRESS', learner.user_id, activePackageSessionId],
+            queryKey: ['GET_STUDENT_SUBJECTS_PROGRESS', learner.user_id, batchIdOf(learner)],
             queryFn: () =>
                 fetchStudentSubjectsProgress(
                     learner.user_id,
-                    activePackageSessionId
+                    batchIdOf(learner)
                 ) as Promise<StudentSubjectsDetailsTypes | null>,
-            enabled: Boolean(learner.user_id && activePackageSessionId),
+            enabled: Boolean(learner.user_id && batchIdOf(learner)),
             staleTime: 3600000,
         })),
     });
+
+    const progressKey = progressResults.map((r) => `${r.status}:${r.dataUpdatedAt}`).join('|');
 
     const rows = useMemo<LearnerProgressRow[]>(
         () =>
@@ -312,6 +318,8 @@ export default function LearnerProgressReports({
                     email: learner.email,
                     username: learner.username,
                     enrollment_number: learner.institute_enrollment_number,
+                    package_session_id: batchIdOf(learner),
+                    batchLabel: batchLabelFor(batchIdOf(learner)),
                     subjects,
                     isProgressLoading: Boolean(result?.isLoading),
                     coursePercentage: courseCompletion(subjects),
@@ -320,7 +328,7 @@ export default function LearnerProgressReports({
         // progressResults is a fresh array each render; its useQueries entries are
         // stable per (learner, batch), so key off the resolved values instead.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [learners, progressResults.map((r) => `${r.status}:${r.dataUpdatedAt}`).join('|')]
+        [learners, batchLookup, progressKey]
     );
 
     // Page-scoped, because only this page's learners have their progress loaded.
@@ -354,7 +362,9 @@ export default function LearnerProgressReports({
                 header: learnerTerm,
                 size: 320,
                 cell: ({ row }) => {
-                    const name = row.original.full_name || `Unnamed ${learnerTerm.toLowerCase()}`;
+                    const name =
+                        row.original.full_name ||
+                        t('unnamedLearner', { learner: learnerTerm.toLowerCase() });
                     const pct = row.original.coursePercentage;
                     return (
                         // max-w-sm bounds the cell: MyTable's <table> is auto-layout,
@@ -367,7 +377,7 @@ export default function LearnerProgressReports({
                                     pct >= 100
                                         ? 'bg-success-100 text-success-600'
                                         : pct > 0
-                                          ? 'bg-primary-100 text-primary-600'
+                                          ? 'bg-primary-50 text-primary-700'
                                           : 'bg-neutral-100 text-neutral-500'
                                 )}
                             >
@@ -385,9 +395,24 @@ export default function LearnerProgressReports({
                     );
                 },
             },
+            // Only worth a column when more than one batch is on screen.
+            ...(isMulti
+                ? [
+                      {
+                          accessorKey: 'batchLabel',
+                          header: batchTerm,
+                          size: 220,
+                          cell: ({ row }) => (
+                              <span className="line-clamp-2 max-w-56 text-caption text-neutral-600">
+                                  {row.original.batchLabel || '—'}
+                              </span>
+                          ),
+                      } satisfies ColumnDef<LearnerProgressRow>,
+                  ]
+                : []),
             {
                 accessorKey: 'coursePercentage',
-                header: `${courseTerm} progress`,
+                header: t('columns.courseProgress', { course: courseTerm }),
                 size: 300,
                 cell: ({ row }) =>
                     row.original.isProgressLoading ? (
@@ -398,19 +423,21 @@ export default function LearnerProgressReports({
             },
             {
                 id: 'status',
-                header: 'Status',
+                header: t('columns.status'),
                 size: 170,
                 cell: ({ row }) => {
                     if (row.original.isProgressLoading) {
-                        return <span className="text-caption text-neutral-400">Loading…</span>;
+                        return (
+                            <span className="text-caption text-neutral-500">{t('loading')}</span>
+                        );
                     }
-                    const { status, label } = completionStatus(row.original.coursePercentage);
+                    const { status, label } = completionStatus(t, row.original.coursePercentage);
                     return <StatusChip status={status} textSize="text-caption" text={label} />;
                 },
             },
             {
                 id: 'content',
-                header: 'Chapters done',
+                header: t('columns.chaptersDone'),
                 size: 150,
                 cell: ({ row }) => {
                     const { chaptersDone, chaptersTotal } = contentCounts(row.original.subjects);
@@ -422,12 +449,12 @@ export default function LearnerProgressReports({
                             <span
                                 className={cn(
                                     'font-semibold',
-                                    chaptersDone > 0 ? 'text-neutral-900' : 'text-neutral-400'
+                                    chaptersDone > 0 ? 'text-neutral-900' : 'text-neutral-500'
                                 )}
                             >
                                 {chaptersDone}
                             </span>
-                            <span className="text-neutral-400"> / {chaptersTotal}</span>
+                            <span className="text-neutral-500"> / {chaptersTotal}</span>
                         </span>
                     );
                 },
@@ -444,107 +471,195 @@ export default function LearnerProgressReports({
                         type="button"
                         buttonType="secondary"
                         scale="small"
-                        aria-label={`View progress breakdown for ${row.original.full_name}`}
-                        onClick={() => setExpandedUserId(row.original.user_id)}
+                        aria-label={t('viewProgressBreakdownAriaLabel', {
+                            name: row.original.full_name,
+                        })}
+                        onClick={() =>
+                            setExpandedUserId(
+                                `${row.original.user_id}|${row.original.package_session_id}`
+                            )
+                        }
                     >
-                        View
+                        {t('view')}
                         <CaretRight className="size-3" weight="bold" />
                     </MyButton>
                 ),
             },
         ],
-        [learnerTerm, courseTerm]
+        [learnerTerm, courseTerm, batchTerm, isMulti]
     );
 
+    /**
+     * CSV of EVERY learner matching the current batches + search (not just
+     * this page): walk the list in big pages, then fetch each learner's
+     * progress with bounded concurrency, reusing whatever the table already
+     * cached. One row per learner per batch, plus a subject-level section.
+     */
+    const handleExportCsv = async () => {
+        if (!activePackageSessionIds.length || exportProgress) return;
+        setExportProgress({ done: 0, total: 0 });
+        try {
+            const all: typeof learners = [];
+            let pageNo = 0;
+            let totalPages = 1;
+            let truncated = false;
+            do {
+                const res = await fetchStudents({
+                    pageNo,
+                    pageSize: EXPORT_PAGE_SIZE,
+                    filters: {
+                        name: search,
+                        institute_ids: instituteId ? [instituteId] : [],
+                        package_session_ids: activePackageSessionIds,
+                        statuses,
+                        sort_columns: {},
+                    },
+                });
+                totalPages = res.total_pages ?? 1;
+                all.push(...(res.content ?? []));
+                pageNo += 1;
+                if (all.length >= EXPORT_MAX_LEARNERS) {
+                    truncated = pageNo < totalPages;
+                    break;
+                }
+            } while (pageNo < totalPages);
+            const learnersToExport = all.slice(0, EXPORT_MAX_LEARNERS);
+            setExportProgress({ done: 0, total: learnersToExport.length });
+
+            let done = 0;
+            const trees = await mapWithConcurrency(
+                learnersToExport,
+                EXPORT_CONCURRENCY,
+                async (learner) => {
+                    const subjects = await queryClient
+                        .fetchQuery({
+                            queryKey: [
+                                'GET_STUDENT_SUBJECTS_PROGRESS',
+                                learner.user_id,
+                                batchIdOf(learner),
+                            ],
+                            queryFn: () =>
+                                fetchStudentSubjectsProgress(
+                                    learner.user_id,
+                                    batchIdOf(learner)
+                                ) as Promise<StudentSubjectsDetailsTypes | null>,
+                            staleTime: 3600000,
+                        })
+                        .catch(() => null);
+                    done += 1;
+                    setExportProgress({ done, total: learnersToExport.length });
+                    return subjects;
+                }
+            );
+
+            const csv = buildReportCsv([
+                {
+                    title: t('csv.summaryTitle', { learner: learnerTerm }),
+                    headers: [
+                        batchTerm,
+                        learnerTerm,
+                        t('csv.email'),
+                        t('csv.username'),
+                        t('csv.enrollmentNumber'),
+                        t('csv.courseProgress', { course: courseTerm }),
+                        t('columns.status'),
+                        t('csv.chaptersDone'),
+                        t('csv.chaptersTotal'),
+                    ],
+                    rows: learnersToExport.map((learner, index) => {
+                        const subjects = trees[index] ?? null;
+                        const pct = courseCompletion(subjects);
+                        const { chaptersDone, chaptersTotal } = contentCounts(subjects);
+                        return [
+                            batchLabelFor(batchIdOf(learner)),
+                            learner.full_name,
+                            learner.email,
+                            learner.username ?? '',
+                            learner.institute_enrollment_number ?? '',
+                            num(pct),
+                            completionStatus(t, pct).label,
+                            chaptersDone,
+                            chaptersTotal,
+                        ];
+                    }),
+                },
+                {
+                    title: t('csv.subjectTitle', { learner: learnerTerm }),
+                    headers: [
+                        batchTerm,
+                        learnerTerm,
+                        t('csv.email'),
+                        getTerminology(ContentTerms.Subjects, SystemTerms.Subjects),
+                        getTerminology(ContentTerms.Modules, SystemTerms.Modules),
+                        t('csv.moduleProgress', {
+                            module: getTerminology(ContentTerms.Modules, SystemTerms.Modules),
+                        }),
+                    ],
+                    rows: learnersToExport.flatMap((learner, index) =>
+                        (trees[index] ?? []).flatMap((subject) =>
+                            (subject.modules ?? []).map((module) => [
+                                batchLabelFor(batchIdOf(learner)),
+                                learner.full_name,
+                                learner.email,
+                                subject.subject_dto?.subject_name ?? '',
+                                module.module?.module_name ?? '',
+                                num(module.percentage_completed ?? 0),
+                            ])
+                        )
+                    ),
+                },
+            ]);
+            downloadCsv(
+                csvFileName(
+                    t('csv.fileStem', { learner: learnerTerm }),
+                    isMulti
+                        ? `${activePackageSessionIds.length}-${batchTerm}`
+                        : batchLabelFor(activePackageSessionIds[0] ?? '')
+                ),
+                csv
+            );
+            toast.success(
+                truncated
+                    ? t('csv.exportTruncated', { count: EXPORT_MAX_LEARNERS })
+                    : t('csv.exportSuccess', { count: learnersToExport.length })
+            );
+        } catch {
+            toast.error(t('csv.exportFailed'));
+        } finally {
+            setExportProgress(null);
+        }
+    };
+
     /** The learner whose breakdown drawer is open. */
+    const rowKey = (row: LearnerProgressRow) => `${row.user_id}|${row.package_session_id}`;
     const openLearner = useMemo(
-        () => rows.find((row) => row.user_id === expandedUserId) ?? null,
+        () => rows.find((row) => rowKey(row) === expandedUserId) ?? null,
         [rows, expandedUserId]
     );
 
-    /** Course / session / level pickers — standalone (Learning Reports) mode. */
+    /** Batch picker — standalone (Learning Reports) mode. */
     const picker = !isBatchFixed && (
-        <div className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="flex flex-col gap-1">
-                    <label className="text-caption font-medium text-neutral-700">
-                        {courseTerm}
-                        <span className="ml-1 text-danger-600">*</span>
-                    </label>
-                    <SearchableSelect
-                        options={courseList.map((course) => ({
-                            label: convertCapitalToTitleCase(course.name),
-                            value: course.id,
-                        }))}
-                        value={selectedCourse}
-                        onChange={setSelectedCourse}
-                        placeholder={`Select a ${courseTerm.toLowerCase()}`}
-                        searchPlaceholder={`Search ${courseTerm.toLowerCase()}...`}
-                        triggerClassName="h-9 text-body"
-                    />
-                </div>
-
-                <div className="flex flex-col gap-1">
-                    <label className="text-caption font-medium text-neutral-700">
-                        {sessionTerm}
-                    </label>
-                    <Select
-                        value={selectedSession}
-                        onValueChange={setSelectedSession}
-                        disabled={!sessionList.length}
-                    >
-                        <SelectTrigger className="h-9 text-body">
-                            <SelectValue placeholder={`Select a ${sessionTerm.toLowerCase()}`} />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {sessionList.map((session) => (
-                                <SelectItem key={session.id} value={session.id}>
-                                    {convertCapitalToTitleCase(session.name)}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                </div>
-
-                <div className="flex flex-col gap-1">
-                    <label className="text-caption font-medium text-neutral-700">{levelTerm}</label>
-                    <Select
-                        value={selectedLevel}
-                        onValueChange={setSelectedLevel}
-                        disabled={!levelList.length}
-                    >
-                        <SelectTrigger className="h-9 text-body">
-                            <SelectValue placeholder={`Select a ${levelTerm.toLowerCase()}`} />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {levelList.map((level) => (
-                                <SelectItem key={level.id} value={level.id}>
-                                    {convertCapitalToTitleCase(level.level_name)}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                </div>
-            </div>
+        <div className="rounded-lg border border-neutral-200 bg-white p-4">
+            <BatchMultiSelect selected={selectedBatches} onChange={setSelectedBatches} />
         </div>
     );
 
-    // Nothing to report on until a batch is resolved. The picker stays mounted
+    // Nothing to report on until a batch is picked. The picker stays mounted
     // so the admin can carry on choosing.
-    if (!activePackageSessionId) {
+    if (!activePackageSessionIds.length) {
         return (
             <div className="space-y-4">
                 {picker}
-                <div className="rounded-lg border border-dashed border-neutral-300 bg-white p-8 text-center">
+                <div className="px-4 py-8 text-center text-body text-neutral-600">
                     <p className="text-body font-medium text-neutral-700">
-                        {isBatchFixed
-                            ? `Select a batch to view ${learnerTerm.toLowerCase()} progress.`
-                            : `Select a ${courseTerm.toLowerCase()} to see ${learnerTerm.toLowerCase()} progress.`}
+                        {t('emptyBatch.selectBatch', {
+                            batch: batchTerm.toLowerCase(),
+                            learner: learnerTerm.toLowerCase(),
+                        })}
                     </p>
                     {!isBatchFixed && (
                         <p className="mt-1 text-caption text-neutral-500">
-                            {sessionTerm} and {levelTerm} are picked automatically when there is
-                            only one.
+                            {t('emptyBatch.multiHint', { batch: batchTerm.toLowerCase() })}
                         </p>
                     )}
                 </div>
@@ -558,94 +673,102 @@ export default function LearnerProgressReports({
 
             {/* Batch summary — computed from the current page's learners, so the
                 caption says so rather than implying a whole-batch average. */}
-            <div className="flex flex-wrap gap-3">
-                <ProfileStat
-                    label={`Enrolled ${learnerTerm.toLowerCase()}s`}
+            <StatStrip compact>
+                <Stat
+                    label={t('stats.enrolled', {
+                        count: studentPage?.total_elements ?? 0,
+                        learner: learnerTerm.toLowerCase(),
+                    })}
                     value={studentPage?.total_elements ?? 0}
-                    tone="primary"
                 />
-                <ProfileStat
-                    label="Avg progress (this page)"
+                <Stat
+                    label={t('stats.avgProgressThisPage')}
                     value={`${Math.round(pageSummary.average)}%`}
                     tone={pageSummary.average >= 40 ? 'success' : 'warning'}
                 />
-                <ProfileStat
-                    label="Completed (this page)"
-                    value={pageSummary.completed}
-                    tone="success"
-                />
-                <ProfileStat
-                    label="Not started (this page)"
+                <Stat label={t('stats.completedThisPage')} value={pageSummary.completed} />
+                <Stat
+                    label={t('stats.notStartedThisPage')}
                     value={pageSummary.notStarted}
                     tone={pageSummary.notStarted > 0 ? 'danger' : 'neutral'}
                 />
-            </div>
+            </StatStrip>
 
             {/* Search — the only filter; the batch is already fixed by the page. */}
-            <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4 shadow-sm sm:flex-row sm:items-end sm:justify-between">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-                    <div className="relative">
-                        <MyInput
-                            inputType="text"
-                            input={searchInput}
-                            onChangeFunction={(event) => setSearchInput(event.target.value)}
-                            inputPlaceholder={`Search ${learnerTerm.toLowerCase()} by name`}
-                            label="Search"
-                            size="medium"
-                            className="w-full pl-8 sm:w-80"
-                        />
-                        <MagnifyingGlass
-                            size={16}
-                            className="pointer-events-none absolute bottom-2.5 left-2.5 text-neutral-400"
-                        />
-                    </div>
-                    {search && (
-                        <MyButton
-                            type="button"
-                            buttonType="secondary"
-                            scale="medium"
-                            onClick={() => setSearchInput('')}
-                        >
-                            <X size={14} />
-                            Clear
-                        </MyButton>
-                    )}
-                </div>
-                <span className="text-caption text-neutral-500">
-                    {isFetching
-                        ? 'Loading…'
-                        : `${studentPage?.total_elements ?? 0} enrolled ${learnerTerm.toLowerCase()}${
-                              (studentPage?.total_elements ?? 0) === 1 ? '' : 's'
-                          }`}
-                </span>
-            </div>
-
-            {isError ? (
-                <div className="flex flex-col items-center gap-3 rounded-lg border border-danger-200 bg-danger-50 p-6 text-center">
-                    <Warning size={22} className="text-danger-600" />
-                    <p className="text-body text-danger-600">
-                        Could not load enrolled {learnerTerm.toLowerCase()}s for this batch.
-                    </p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <SearchField
+                    value={searchInput}
+                    onChange={(event) => setSearchInput(event.target.value)}
+                    onClear={() => setSearchInput('')}
+                    placeholder={t('search.placeholder', {
+                        learner: learnerTerm.toLowerCase(),
+                    })}
+                    className="sm:w-80"
+                    aria-label={t('search.label')}
+                    clearLabel={t('search.clear')}
+                />
+                <div className="flex flex-wrap items-center gap-3">
+                    <span className="text-caption text-neutral-500">
+                        {isFetching
+                            ? t('loading')
+                            : t('search.enrolledCount', {
+                                  count: studentPage?.total_elements ?? 0,
+                                  learner: learnerTerm.toLowerCase(),
+                              })}
+                    </span>
                     <MyButton
                         type="button"
                         buttonType="secondary"
                         scale="medium"
-                        onClick={() => refetch()}
+                        onClick={handleExportCsv}
+                        disable={
+                            Boolean(exportProgress) || (studentPage?.total_elements ?? 0) === 0
+                        }
                     >
-                        Retry
+                        <FileCsv className="size-4" />
+                        {exportProgress
+                            ? exportProgress.total
+                                ? t('csv.exporting', {
+                                      done: exportProgress.done,
+                                      total: exportProgress.total,
+                                  })
+                                : t('csv.preparing')
+                            : t('csv.exportCsv')}
                     </MyButton>
                 </div>
+            </div>
+
+            {isError ? (
+                <EmptyState
+                    tone="danger"
+                    title={t('error.loadFailed', { learner: learnerTerm.toLowerCase() })}
+                    action={
+                        <MyButton
+                            type="button"
+                            buttonType="secondary"
+                            scale="medium"
+                            onClick={() => refetch()}
+                        >
+                            {t('error.retry')}
+                        </MyButton>
+                    }
+                />
             ) : !isLearnersLoading && rows.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-neutral-300 bg-white p-8 text-center">
+                <div className="px-4 py-8 text-center text-body text-neutral-600">
                     <p className="text-body font-medium text-neutral-700">
                         {search
-                            ? `No ${learnerTerm.toLowerCase()} matches “${search}”.`
-                            : `No ${learnerTerm.toLowerCase()} is enrolled in this batch yet.`}
+                            ? t('empty.noMatch', { learner: learnerTerm.toLowerCase(), search })
+                            : t('empty.noneEnrolled', {
+                                  learner: learnerTerm.toLowerCase(),
+                                  batch: batchTerm.toLowerCase(),
+                              })}
                     </p>
                     <p className="mt-1 text-caption text-neutral-500">
                         {search
-                            ? 'Try a different name.'
-                            : `Progress appears here once ${learnerTerm.toLowerCase()}s are enrolled.`}
+                            ? t('empty.tryDifferentName')
+                            : t('empty.progressAppearsHere', {
+                                  learner: learnerTerm.toLowerCase(),
+                              })}
                     </p>
                 </div>
             ) : (
@@ -669,7 +792,7 @@ export default function LearnerProgressReports({
                             // Whole row opens the drawer — a 40px-tall target beats
                             // hunting for the button, and MyTable rows already carry
                             // cursor-pointer. The View button stays as the affordance.
-                            onCellClick={(row) => setExpandedUserId(row.user_id)}
+                            onCellClick={(row) => setExpandedUserId(rowKey(row))}
                         />
                     </div>
                     {(studentPage?.total_pages ?? 0) > 1 && (
@@ -694,13 +817,15 @@ export default function LearnerProgressReports({
                         <>
                             <SheetHeader className="sticky top-0 z-10 border-b border-neutral-200 bg-white px-5 py-4 text-left">
                                 <SheetTitle className="flex items-center gap-3">
-                                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-100 text-caption font-semibold text-primary-600">
+                                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-caption font-semibold text-neutral-700">
                                         {initials(openLearner.full_name || '?')}
                                     </span>
                                     <span className="flex min-w-0 flex-col">
                                         <span className="truncate text-subtitle font-semibold text-neutral-800">
                                             {openLearner.full_name ||
-                                                `Unnamed ${learnerTerm.toLowerCase()}`}
+                                                t('unnamedLearner', {
+                                                    learner: learnerTerm.toLowerCase(),
+                                                })}
                                         </span>
                                         <span className="truncate text-caption font-regular text-neutral-500">
                                             {openLearner.email || openLearner.username || '—'}
@@ -710,15 +835,24 @@ export default function LearnerProgressReports({
                                 <div className="flex flex-wrap items-center gap-2 pt-1">
                                     <StatusChip
                                         status={
-                                            completionStatus(openLearner.coursePercentage).status
+                                            completionStatus(t, openLearner.coursePercentage).status
                                         }
                                         textSize="text-caption"
-                                        text={completionStatus(openLearner.coursePercentage).label}
+                                        text={
+                                            completionStatus(t, openLearner.coursePercentage).label
+                                        }
                                     />
                                     <span className="text-caption text-neutral-500">
-                                        {Math.round(openLearner.coursePercentage)}% of{' '}
-                                        {courseTerm.toLowerCase()} complete
+                                        {t('drawer.percentComplete', {
+                                            percent: Math.round(openLearner.coursePercentage),
+                                            course: courseTerm.toLowerCase(),
+                                        })}
                                     </span>
+                                    {isMulti && openLearner.batchLabel && (
+                                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
+                                            {openLearner.batchLabel}
+                                        </span>
+                                    )}
                                 </div>
                                 <ProfileMiniBar value={openLearner.coursePercentage} label="" />
                             </SheetHeader>

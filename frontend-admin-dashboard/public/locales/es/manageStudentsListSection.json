@@ -1,0 +1,31 @@
+{
+    "emptyState": {
+        "title": "No se encontraron {{term}}",
+        "description": "Ningún dato de {{termLower}} coincide con los filtros actuales. Prueba a ajustar los criterios de búsqueda o añade nuevos {{termLower}} para empezar.",
+        "inviteButton": "Invitar {{term}}",
+        "clearFiltersButton": "Borrar filtros"
+    },
+    "loadingData": "Cargando datos de {{termLower}}...",
+    "bulkActionsBar": {
+        "selecting": "Seleccionando…",
+        "selectingProgress": "Seleccionando {{loaded}} de {{total}}…",
+        "selectAllCount_one": "Seleccionar {{count}}",
+        "selectAllCount_many": "Seleccionar los {{count}}",
+        "selectAllCount_other": "Seleccionar los {{count}}",
+        "allMatchingFilters": "todos los {{term}} que coinciden con tus filtros",
+        "selectAllError": "No se pudo seleccionar a todos. Inténtalo de nuevo."
+    },
+    "table": {
+        "counsellorHeader": "Orientador",
+        "assignButton": "Asignar",
+        "reassignTooltip": "Haz clic para reasignar"
+    },
+    "noCourseDialog": {
+        "enrollStudentsLabel": "Inscribir estudiantes",
+        "defaultContent": "Debes crear un curso y añadirle una asignatura antes"
+    },
+    "journeyStatus": {
+        "filterTitle": "Estado del recorrido",
+        "columnHeader": "Estado del recorrido"
+    }
+}

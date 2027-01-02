@@ -1,0 +1,25 @@
+{
+    "heading": "Nueva ejecución de nómina",
+    "actions": {
+        "cancel": "Cancelar",
+        "creating": "Creando…",
+        "createRun": "Crear ejecución"
+    },
+    "fields": {
+        "payrollMonth": "Mes de nómina",
+        "monthHint": "Crear la ejecución aún no calcula nada: se procesa en el siguiente paso.",
+        "runType": "Tipo de ejecución",
+        "notes": "Notas",
+        "notesOptional": "(opcional)",
+        "notesPlaceholder": "Por qué existe esta ejecución, p. ej., bono de Diwali aprobado por la junta el 12 de oct."
+    },
+    "runTypes": {
+        "regular": "Todas las personas empleadas durante el mes: la ejecución mensual normal de salarios.",
+        "offCycle": "Solo empleados con un ajuste fuera de ciclo pendiente para el mes.",
+        "fnf": "Solo empleados que salen durante el mes: liquida sus pagos finales.",
+        "bonus": "Solo empleados con un ajuste de bono pendiente para el mes."
+    },
+    "toast": {
+        "created": "Ejecución de nómina creada. Procésela cuando esté listo para calcular los salarios."
+    }
+}

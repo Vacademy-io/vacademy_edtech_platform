@@ -11,4 +11,8 @@ public class UpdateOnboardingFlowRequest {
     private String description;
     private String status; // DRAFT, ACTIVE, ARCHIVED
     private String startMode;
+    /** Null = leave as it is; an empty object = everyone. */
+    private OnboardingAudienceRuleDTO audienceRule;
+    /** Null = leave as it is; an empty object = by hand only. */
+    private OnboardingStartRuleDTO startRule;
 }

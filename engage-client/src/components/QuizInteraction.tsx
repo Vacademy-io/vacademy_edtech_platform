@@ -1,84 +1,60 @@
 // src/components/QuizInteraction.tsx
 import React, { useState, useEffect, useRef } from 'react';
-import { type AddedQuestion, type Option } from '@/types';
+import { type AddedQuestion, type Option, type WordCloudSnapshot } from '@/types';
 import { Button } from '@/components/ui/button';
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox'; // For multiple choice if needed
 import { toast } from 'sonner';
-import { Loader2, Send, Hourglass, Clock, AlertTriangle } from 'lucide-react';
+import { Loader2, Send, Hourglass, Clock } from 'lucide-react';
 import { GlassmorphismInput } from '@/components/ui/input'; // Added Input
 import { Textarea } from '@/components/ui/textarea'; // Added Textarea
 import { BASE_URL } from '@/config/baseUrl';
+import { readErrorMessage } from '@/services/engageApi';
+import { LiveWordCloud } from './LiveWordCloud';
+
+const TEXT_ANSWER_MAX_LENGTH = 2000;
+// Server refusals that a retry can't fix: show them without inviting another try
+const TIME_UP_ERROR = /time limit/i;
+const ATTEMPTS_USED_ERROR = /attempt limit|no more attempts/i;
+const QUESTION_CLOSED_ERROR = /no longer open|not live|finished|not found/i;
 
 interface QuizInteractionProps {
   questionData: AddedQuestion;
   sessionId: string;
   slideId: string;
   username: string;
+  participantToken: string | null;
   studentAttemptsAllowed: number;
   defaultSecondsForQuestion: number;
   slideStartTimestamp: number | null;
+  clockOffsetMs: number; // server time minus local time
+  liveWordCloud?: WordCloudSnapshot | null;
 }
 
-// Countdown Timer Component
-const CountdownTimer: React.FC<{ secondsRemaining: number; totalSeconds: number; isExpired: boolean }> = ({
+// Countdown: one slim line above the question, so the question keeps the full width
+const CountdownBar: React.FC<{ secondsRemaining: number; totalSeconds: number }> = ({
   secondsRemaining,
   totalSeconds,
-  isExpired,
 }) => {
-  const percentage = totalSeconds > 0 ? (secondsRemaining / totalSeconds) * 100 : 0;
-  const circumference = 2 * Math.PI * 22; // radius = 22
-  const strokeDashoffset = circumference - (percentage / 100) * circumference;
-
-  const getColor = () => {
-    if (isExpired) return 'text-red-500';
-    if (secondsRemaining <= 5) return 'text-red-400';
-    if (secondsRemaining <= 15) return 'text-amber-400';
-    return 'text-emerald-400';
-  };
-
-  const getStrokeColor = () => {
-    if (isExpired) return '#ef4444';
-    if (secondsRemaining <= 5) return '#f87171';
-    if (secondsRemaining <= 15) return '#fbbf24';
-    return '#34d399';
-  };
+  const percentage = totalSeconds > 0 ? Math.max(0, Math.min(100, (secondsRemaining / totalSeconds) * 100)) : 0;
+  const tone =
+    secondsRemaining <= 5
+      ? { bar: 'bg-red-400', text: 'text-red-400' }
+      : secondsRemaining <= 15
+        ? { bar: 'bg-amber-400', text: 'text-amber-400' }
+        : { bar: 'bg-emerald-400', text: 'text-emerald-400' };
 
   return (
-    <div className="flex items-center gap-2">
-      <div className="relative w-12 h-12">
-        <svg className="w-12 h-12 -rotate-90" viewBox="0 0 48 48">
-          <circle cx="24" cy="24" r="22" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="3" />
-          <circle
-            cx="24"
-            cy="24"
-            r="22"
-            fill="none"
-            stroke={getStrokeColor()}
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeDasharray={circumference}
-            strokeDashoffset={strokeDashoffset}
-            className="transition-all duration-1000 ease-linear"
-          />
-        </svg>
-        <div className={`absolute inset-0 flex items-center justify-center text-xs font-bold ${getColor()}`}>
-          {isExpired ? (
-            <AlertTriangle className="w-4 h-4" />
-          ) : (
-            secondsRemaining
-          )}
-        </div>
+    <div className="flex items-center gap-3 mb-2" role="timer" aria-label={`${secondsRemaining} seconds left`}>
+      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+        <div
+          className={`h-full rounded-full ${tone.bar} transition-[width] duration-1000 ease-linear`}
+          style={{ width: `${percentage}%` }}
+        />
       </div>
-      {isExpired ? (
-        <span className="text-red-400 text-sm font-semibold animate-pulse">Time's up!</span>
-      ) : (
-        <span className={`text-sm font-medium ${getColor()}`}>
-          {secondsRemaining}s
-        </span>
-      )}
+      <span className={`shrink-0 text-sm font-bold tabular-nums ${tone.text}`}>{secondsRemaining}s</span>
     </div>
   );
 };
@@ -88,35 +64,48 @@ export const QuizInteraction: React.FC<QuizInteractionProps> = ({
   sessionId,
   slideId,
   username,
+  participantToken,
   studentAttemptsAllowed,
   defaultSecondsForQuestion,
   slideStartTimestamp,
+  clockOffsetMs,
+  liveWordCloud = null,
 }) => {
-  console.log('[QuizInteraction] Received questionData.id:', questionData.id);
-
   const [selectedOptionIds, setSelectedOptionIds] = useState<string[]>([]);
   const [textAnswer, setTextAnswer] = useState('');
   const [responseStartTime, setResponseStartTime] = useState<number>(Date.now());
   const [submissionCount, setSubmissionCount] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Set when the server says this question can't take answers any more (moved on / session over)
+  const [questionClosed, setQuestionClosed] = useState(false);
 
   // Timer state
   const [secondsRemaining, setSecondsRemaining] = useState<number>(defaultSecondsForQuestion);
   const [isTimerExpired, setIsTimerExpired] = useState(false);
   const timerIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // Fallback start when the server sent no slide start time: when this question first showed
+  const localStartRef = useRef<number>(Date.now());
+  // The server rejected an answer as too late for this slide start: stay expired even if the
+  // clock estimate shifts (a fresh start of the same slide clears it)
+  const serverTimeUpForStartRef = useRef<number | null | undefined>(undefined);
 
   const questionCategory = (type: string | undefined) => {
     if (!type) return 'unknown';
     const upperType = type.toUpperCase();
     if (upperType === 'MCQS' || upperType === 'MCQM') return 'multiple_choice';
-    if (upperType === 'ONE_WORD' || upperType === 'LONG_ANSWER' || upperType === 'NUMERICAL') return 'text_input';
+    if (upperType === 'ONE_WORD' || upperType === 'LONG_ANSWER' || upperType === 'NUMERICAL' || upperType === 'NUMERIC') return 'text_input';
     return 'unknown';
   };
 
   const currentQuestionCategory = questionCategory(questionData.question_type);
-  const isMultipleChoice = questionData.question_type?.toUpperCase() === 'MCQM';
-  const canAttempt = submissionCount < studentAttemptsAllowed && !isTimerExpired;
+  const upperQuestionType = questionData.question_type?.toUpperCase() ?? '';
+  const isMultipleChoice = upperQuestionType === 'MCQM';
+  // NUMERIC and NUMERICAL are the same question type (C9)
+  const isNumeric = upperQuestionType === 'NUMERIC' || upperQuestionType === 'NUMERICAL';
+  // Open-ended types get a live word cloud; NUMERICAL is left out because the cloud would reveal the answer
+  const showLiveWordCloud = ['LONG_ANSWER', 'ONE_WORD'].includes(questionData.question_type?.toUpperCase() ?? '');
+  const canAttempt = submissionCount < studentAttemptsAllowed && !isTimerExpired && !questionClosed;
 
   // Sort options deterministically by option_order so admin and participants always see the same order
   const sortedOptions = [...questionData.options].sort((a, b) => {
@@ -126,7 +115,8 @@ export const QuizInteraction: React.FC<QuizInteractionProps> = ({
     return a.option_order - b.option_order;
   });
 
-  // Timer logic
+  // Timer logic: remaining time is always worked out from the server's slide start and the
+  // server-corrected clock, so a refresh, a reconnect or a wrong phone clock can't skew it (L3/L10)
   useEffect(() => {
     // Clear previous timer
     if (timerIntervalRef.current) {
@@ -142,32 +132,35 @@ export const QuizInteraction: React.FC<QuizInteractionProps> = ({
       return;
     }
 
-    // Calculate remaining seconds based on server timestamp
-    const startTs = slideStartTimestamp || Date.now();
-    const elapsedMs = Date.now() - startTs;
-    const elapsedSecs = Math.floor(elapsedMs / 1000);
-    const remaining = Math.max(0, defaultSecondsForQuestion - elapsedSecs);
+    const startTs = slideStartTimestamp || localStartRef.current;
+    const computeRemaining = () => {
+      const nowOnServer = Date.now() + (slideStartTimestamp ? clockOffsetMs : 0);
+      const elapsedSecs = Math.floor(Math.max(0, nowOnServer - startTs) / 1000);
+      return Math.max(0, defaultSecondsForQuestion - elapsedSecs);
+    };
 
-    setSecondsRemaining(remaining);
-    setIsTimerExpired(remaining <= 0);
+    const initial = serverTimeUpForStartRef.current === slideStartTimestamp ? 0 : computeRemaining();
+    setSecondsRemaining(initial);
+    setIsTimerExpired(initial <= 0);
+    if (initial <= 0) return;
 
-    if (remaining <= 0) return;
-
+    let previous = initial;
     timerIntervalRef.current = setInterval(() => {
-      setSecondsRemaining(prev => {
-        const next = prev - 1;
-        if (next <= 0) {
-          if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
-          setIsTimerExpired(true);
-          toast.warning("Time's up!", { description: "You can no longer submit an answer for this question." });
-          return 0;
-        }
-        // Flash warning at 10 and 5 seconds
-        if (next === 10) toast.info("⏰ 10 seconds remaining!");
-        if (next === 5) toast.warning("⚠️ Only 5 seconds left!");
-        return next;
-      });
-    }, 1000);
+      const next = computeRemaining();
+      if (next === previous) return;
+      setSecondsRemaining(next);
+      if (next <= 0) {
+        if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
+        timerIntervalRef.current = null;
+        setIsTimerExpired(true);
+        toast.warning("Time's up!", { description: "You can no longer submit an answer for this question." });
+      } else if (previous > 10 && next <= 10 && next > 5) {
+        toast.info("⏰ 10 seconds remaining!");
+      } else if (previous > 5 && next <= 5) {
+        toast.warning("⚠️ Only 5 seconds left!");
+      }
+      previous = next;
+    }, 250);
 
     return () => {
       if (timerIntervalRef.current) {
@@ -175,7 +168,7 @@ export const QuizInteraction: React.FC<QuizInteractionProps> = ({
         timerIntervalRef.current = null;
       }
     };
-  }, [questionData.id, slideStartTimestamp, defaultSecondsForQuestion, currentQuestionCategory]);
+  }, [questionData.id, slideStartTimestamp, defaultSecondsForQuestion, currentQuestionCategory, clockOffsetMs]);
 
   useEffect(() => {
     // Reset selection and answer when question changes
@@ -185,6 +178,9 @@ export const QuizInteraction: React.FC<QuizInteractionProps> = ({
     setResponseStartTime(Date.now());
     setSubmissionCount(0);
     setError(null);
+    setQuestionClosed(false);
+    localStartRef.current = Date.now();
+    serverTimeUpForStartRef.current = undefined;
   }, [questionData.id]);
 
   const handleOptionChange = (optionId: string) => {
@@ -226,15 +222,16 @@ export const QuizInteraction: React.FC<QuizInteractionProps> = ({
     setError(null);
 
     // Normalize NUMERICAL → NUMERIC so backend evaluateResponse switch matches
-    const rawType = questionData.question_type!.toUpperCase();
-    const responseTypeStr = rawType === 'NUMERICAL' ? 'NUMERIC' : rawType;
+    const responseTypeStr = isNumeric ? 'NUMERIC' : upperQuestionType;
 
     const payload = {
         username: username,
+        participant_token: participantToken,
+        // The server now measures response time itself; this is sent only for older servers
         time_to_response_millis: timeToResponseMillis,
         response_type: responseTypeStr,
         selected_option_ids: (currentQuestionCategory === 'multiple_choice') ? selectedOptionIds : null,
-        text_answer: (currentQuestionCategory === 'text_input') ? textAnswer.trim() : null,
+        text_answer: (currentQuestionCategory === 'text_input') ? textAnswer.trim().slice(0, TEXT_ANSWER_MAX_LENGTH) : null,
     };
 
     const apiUrl = `${BASE_URL}/community-service/engage/learner/${sessionId}/slide/${slideId}/respond`;
@@ -260,16 +257,33 @@ export const QuizInteraction: React.FC<QuizInteractionProps> = ({
           });
         }
       } else {
-        const errorData = await response.json().catch(() => ({ message: "Submission failed with status: " + response.status }));
-        setError(errorData.message || "Failed to submit answer. Please try again.");
-        toast.error("Submission Failed", {
-          description: errorData.message || "Could not submit your answer.",
-        });
+        const message = await readErrorMessage(response, "Could not submit your answer. Please try again.");
+        if (TIME_UP_ERROR.test(message)) {
+          // Final: the server's clock says time is up, so stop the countdown here too
+          serverTimeUpForStartRef.current = slideStartTimestamp;
+          if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
+          timerIntervalRef.current = null;
+          setSecondsRemaining(0);
+          setIsTimerExpired(true);
+          setError(message);
+          toast.error("Time's up", { description: message });
+        } else if (ATTEMPTS_USED_ERROR.test(message)) {
+          setSubmissionCount(studentAttemptsAllowed);
+          setError(message);
+          toast.error("No more attempts", { description: message });
+        } else if (QUESTION_CLOSED_ERROR.test(message)) {
+          setQuestionClosed(true);
+          setError(message);
+          toast.error("Question closed", { description: message });
+        } else {
+          setError(message);
+          toast.error("Submission Failed", { description: message });
+        }
       }
-    } catch (e: any) {
-      setError(e.message || "An unexpected error occurred.");
+    } catch {
+      setError("Could not reach the server. Please check your connection and try again.");
       toast.error("Submission Error", {
-        description: e.message || "An unexpected network error occurred.",
+        description: "Could not reach the server. Please check your connection and try again.",
       });
     } finally {
       setIsSubmitting(false);
@@ -281,8 +295,8 @@ export const QuizInteraction: React.FC<QuizInteractionProps> = ({
     return { __html: htmlContent };
   };
 
-  // Timer expired state
-  if (isTimerExpired && submissionCount === 0) {
+  // Timer expired (or the server closed the question) before any answer was sent
+  if ((isTimerExpired || questionClosed) && submissionCount === 0) {
     return (
       <Card className="w-full max-w-2xl mx-auto glassmorphism-container my-4 relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-r from-red-900/30 to-orange-900/20 rounded-2xl pointer-events-none" />
@@ -296,19 +310,22 @@ export const QuizInteraction: React.FC<QuizInteractionProps> = ({
             <Clock className="size-8 text-red-400" />
           </div>
           <p className="text-lg font-medium text-red-300">
-            Time's up!
+            {isTimerExpired ? "Time's up!" : "This question is closed"}
           </p>
           <p className="text-sm text-white/60 mt-1">
-            You did not submit an answer in time.
+            {isTimerExpired ? "You did not submit an answer in time." : (error || "Answers are no longer accepted for this question.")}
           </p>
         </CardContent>
+      {showLiveWordCloud && (
+        <LiveWordCloud sessionId={sessionId} slideId={slideId} pushedSnapshot={liveWordCloud} />
+      )}
       </Card>
     );
   }
 
-  if (!canAttempt && !isTimerExpired) {
+  if (!canAttempt && !isTimerExpired && !questionClosed) {
     return (
-      <Card className="w-full max-w-2xl mx-auto glassmorphism-container my-4 animate-pulse relative overflow-hidden">
+      <Card className={`w-full max-w-2xl mx-auto glassmorphism-container my-4 relative overflow-hidden ${showLiveWordCloud ? '' : 'animate-pulse'}`}>
         {/* Yellow accent gradient overlay for completed state */}
         <div className="absolute inset-0 bg-gradient-to-r from-yellow-900/20 to-amber-900/15 rounded-2xl pointer-events-none" />
         
@@ -331,6 +348,9 @@ export const QuizInteraction: React.FC<QuizInteractionProps> = ({
             Attempts: {submissionCount} / {studentAttemptsAllowed}
           </p>
         </CardFooter>
+      {showLiveWordCloud && (
+        <LiveWordCloud sessionId={sessionId} slideId={slideId} pushedSnapshot={liveWordCloud} />
+      )}
       </Card>
     );
   }
@@ -341,22 +361,16 @@ export const QuizInteraction: React.FC<QuizInteractionProps> = ({
       <div className="absolute inset-0 bg-gradient-to-r from-blue-900/20 to-cyan-900/15 rounded-2xl pointer-events-none" />
       
       <CardHeader className="p-4 relative z-10">
-        <div className="flex items-start justify-between gap-4">
-          <CardTitle className="text-lg font-semibold text-white max-h-[30vh] overflow-y-auto flex-1 [&_*]:![color:inherit] [&_*]:!bg-transparent">
-            <span dangerouslySetInnerHTML={createMarkup(questionData.text?.content || "Question")} />
-          </CardTitle>
-          {/* Countdown Timer */}
-          {defaultSecondsForQuestion > 0 && !isTimerExpired && (
-            <CountdownTimer
-              secondsRemaining={secondsRemaining}
-              totalSeconds={defaultSecondsForQuestion}
-              isExpired={isTimerExpired}
-            />
-          )}
-        </div>
-        {questionData.question_type && <p className="text-sm text-white/70 pt-1">Type: {questionData.question_type}</p>}
+        {/* Timer on its own slim line above, so the question gets the full width */}
+        {defaultSecondsForQuestion > 0 && !isTimerExpired && (
+          <CountdownBar secondsRemaining={secondsRemaining} totalSeconds={defaultSecondsForQuestion} />
+        )}
+        <CardTitle className="text-lg font-semibold text-white max-h-[25vh] overflow-y-auto min-w-0 [&_*]:![color:inherit] [&_*]:!bg-transparent">
+          <span dangerouslySetInnerHTML={createMarkup(questionData.text?.content || "Question")} />
+        </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-3 p-4 pt-0 max-h-[45vh] overflow-y-auto relative z-10">
+      {/* On phones the page scrolls (no nested scroll box); on larger screens the options scroll inside */}
+      <CardContent className="space-y-3 p-4 pt-0 sm:max-h-[45vh] sm:overflow-y-auto relative z-10">
         {currentQuestionCategory === 'multiple_choice' ? (
           sortedOptions.length > 0 ? (
             isMultipleChoice ? (
@@ -414,18 +428,21 @@ export const QuizInteraction: React.FC<QuizInteractionProps> = ({
             <p className="text-white/60 text-center py-4">No options available for this question.</p>
           )
         ) : currentQuestionCategory === 'text_input' ? (
-          questionData.question_type === 'ONE_WORD' || questionData.question_type === 'NUMERICAL' ? (
+          upperQuestionType === 'ONE_WORD' || isNumeric ? (
             <GlassmorphismInput 
-              type={questionData.question_type === 'NUMERICAL' ? 'number' : 'text'}
-              placeholder={`Your ${questionData.question_type === 'NUMERICAL' ? 'numerical' : 'one word'} answer`}
+              type={isNumeric ? 'number' : 'text'}
+              inputMode={isNumeric ? 'decimal' : undefined}
+              placeholder={`Your ${isNumeric ? 'numerical' : 'one word'} answer`}
+              maxLength={TEXT_ANSWER_MAX_LENGTH}
               value={textAnswer}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTextAnswer(e.target.value)}
               disabled={!canAttempt || isSubmitting}
               className="mt-2 bg-black/40 border-white/30 text-white placeholder:text-white/70"
             />
-          ) : questionData.question_type === 'LONG_ANSWER' ? (
+          ) : upperQuestionType === 'LONG_ANSWER' ? (
             <Textarea 
               placeholder="Your detailed answer..."
+              maxLength={TEXT_ANSWER_MAX_LENGTH}
               value={textAnswer}
               onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setTextAnswer(e.target.value)}
               disabled={!canAttempt || isSubmitting}
@@ -434,7 +451,7 @@ export const QuizInteraction: React.FC<QuizInteractionProps> = ({
             />
           ) : null
         ) : (
-          <p className="text-white/60 text-center py-4">Unsupported question type: {questionData.question_type}</p>
+          <p className="text-white/60 text-center py-4">This question type can't be answered here yet.</p>
         )}
 
         {error && (
@@ -464,6 +481,9 @@ export const QuizInteraction: React.FC<QuizInteractionProps> = ({
           Submit Answer
         </Button>
       </CardFooter>
+      {showLiveWordCloud && (
+        <LiveWordCloud sessionId={sessionId} slideId={slideId} pushedSnapshot={liveWordCloud} />
+      )}
     </Card>
   );
 };

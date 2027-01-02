@@ -4,7 +4,16 @@ import { addEmailAsset, getEmailAssets, EmailAsset } from '@/services/email-asse
 import { getUserId } from '@/utils/userDetails';
 import { getInstituteId } from '@/constants/helper';
 import { toast } from 'sonner';
-import { Loader2 } from 'lucide-react';
+import { ArrowsClockwise, CircleNotch, UploadSimple, X } from '@phosphor-icons/react';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+
+const FIELD =
+    'h-9 rounded-lg border border-neutral-300 bg-white px-3 text-body text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus-visible:border-primary-500 focus-visible:ring-2 focus-visible:ring-ring';
+
+const ICON_BUTTON =
+    'flex size-8 items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-800 disabled:opacity-50';
 
 export interface AssetImage {
     id: string;
@@ -185,7 +194,7 @@ const AssetPicker: React.FC<AssetPickerProps> = ({ isOpen, onClose, onSelect }) 
                 // Update local state with new assets
                 if (newAssets.length > 0) {
                     setAssets((prev) => [...prev, ...newAssets]);
-                    toast.success(`${newAssets.length} image${newAssets.length > 1 ? 's' : ''} uploaded successfully!`);
+                    toast.success(`${newAssets.length} image${newAssets.length > 1 ? 's' : ''} uploaded`);
                 }
             } catch (error) {
                 console.error('Error uploading files:', error);
@@ -217,42 +226,61 @@ const AssetPicker: React.FC<AssetPickerProps> = ({ isOpen, onClose, onSelect }) 
     if (!isOpen) return null;
 
     return (
-        <div style={styles.overlay} onClick={onClose}>
-            <div style={styles.modal} onClick={(e) => e.stopPropagation()}>
-                {/* Header */}
-                <div style={styles.header}>
-                    <h2 style={styles.title}>📁 Institute Email Assets</h2>
-                    <div style={styles.headerActions}>
-                        <button 
-                            style={styles.refreshButton} 
+        <div
+            className="fixed inset-0 flex items-center justify-center bg-neutral-900/40 p-4"
+            style={{ zIndex: 10000 }}
+            onClick={onClose}
+        >
+            <div
+                role="dialog"
+                aria-modal="true"
+                aria-label="Images for emails"
+                className="flex max-h-dialog-tall w-full max-w-4xl flex-col overflow-hidden rounded-xl bg-white shadow-xl"
+                onClick={(e) => e.stopPropagation()}
+            >
+                <div className="flex items-start justify-between gap-3 border-b border-neutral-200 py-4 pe-4 ps-6">
+                    <div>
+                        <h2 className="text-h3 text-neutral-900">Images for emails</h2>
+                        <p className="text-body text-neutral-600">
+                            Shared by all email templates of your institute.
+                        </p>
+                    </div>
+                    <div className="flex items-center gap-1">
+                        <button
+                            type="button"
+                            className={ICON_BUTTON}
                             onClick={handleRefresh}
                             disabled={isLoading}
-                            title="Refresh assets"
+                            aria-label="Load again"
+                            title="Load again"
                         >
-                            🔄
+                            <ArrowsClockwise size={18} />
                         </button>
-                        <button style={styles.closeButton} onClick={onClose}>
-                            ✕
+                        <button
+                            type="button"
+                            className={ICON_BUTTON}
+                            onClick={onClose}
+                            aria-label="Close"
+                        >
+                            <X size={18} />
                         </button>
                     </div>
                 </div>
 
-                {/* Toolbar */}
-                <div style={styles.toolbar}>
-                    {/* Search */}
+                <div className="flex flex-wrap items-center gap-2 px-6 pt-4">
                     <input
-                        type="text"
-                        placeholder="Search images..."
+                        type="search"
+                        placeholder="Search images"
+                        aria-label="Search images"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        style={styles.searchInput}
+                        className={cn(FIELD, 'min-w-48 flex-1')}
                     />
-
-                    {/* Category filter */}
                     <select
                         value={selectedCategory}
+                        aria-label="Kind of image"
                         onChange={(e) => setSelectedCategory(e.target.value)}
-                        style={styles.categorySelect}
+                        className={cn(FIELD, 'cursor-pointer')}
                     >
                         {categories.map((cat) => (
                             <option key={cat} value={cat}>
@@ -260,316 +288,93 @@ const AssetPicker: React.FC<AssetPickerProps> = ({ isOpen, onClose, onSelect }) 
                             </option>
                         ))}
                     </select>
-
-                    {/* Upload button */}
-                    <label style={{
-                        ...styles.uploadButton,
-                        opacity: isUploading ? 0.7 : 1,
-                        cursor: isUploading ? 'not-allowed' : 'pointer',
-                    }}>
-                        {isUploading ? (
-                            <>
-                                <Loader2 className="size-4 animate-spin" />
-                                Uploading...
-                            </>
-                        ) : (
-                            '📤 Upload Image'
+                    <label
+                        className={cn(
+                            buttonVariants(),
+                            'h-9 cursor-pointer px-3.5 text-body',
+                            isUploading && 'pointer-events-none opacity-50'
                         )}
+                    >
+                        {isUploading ? (
+                            <CircleNotch className="size-4 animate-spin" />
+                        ) : (
+                            <UploadSimple size={16} />
+                        )}
+                        {isUploading ? 'Uploading...' : 'Upload images'}
                         <input
                             type="file"
                             accept="image/*,.gif"
                             multiple
                             onChange={handleUpload}
-                            style={{ display: 'none' }}
+                            className="hidden"
                             disabled={isUploading}
                         />
                     </label>
                 </div>
 
-                {/* Info banner */}
-                <div style={styles.infoBanner}>
-                    <span style={styles.infoIcon}>ℹ️</span>
-                    <span>Assets are shared across all email templates in your institute. Upload once, use everywhere!</span>
-                </div>
-
-                {/* Image grid */}
-                <div style={styles.imageGrid}>
+                <div className="grid min-h-72 flex-1 auto-rows-max grid-cols-2 gap-3 overflow-y-auto p-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
                     {isLoading ? (
-                        <div style={styles.loadingState}>
-                            <Loader2 className="size-8 animate-spin" style={{ color: '#667eea' }} />
-                            <p>Loading assets...</p>
+                        <div className="col-span-full flex items-center justify-center gap-2 py-16 text-body text-neutral-600">
+                            <CircleNotch className="size-5 animate-spin" />
+                            Loading images...
                         </div>
                     ) : error ? (
-                        <div style={styles.errorState}>
-                            <p>❌ {error}</p>
-                            <button style={styles.retryButton} onClick={handleRefresh}>
-                                Try Again
-                            </button>
-                        </div>
+                        <ErrorState
+                            className="col-span-full"
+                            message={error}
+                            onRetry={handleRefresh}
+                        />
                     ) : filteredAssets.length === 0 ? (
-                        <div style={styles.emptyState}>
-                            <div style={styles.emptyIcon}>🖼️</div>
-                            <p style={styles.emptyTitle}>No images found</p>
-                            <p style={styles.emptySubtitle}>
-                                {searchQuery 
-                                    ? 'Try adjusting your search query'
-                                    : 'Upload some images to build your asset library!'}
-                            </p>
-                        </div>
+                        <EmptyState
+                            className="col-span-full"
+                            title={searchQuery ? 'No image matches' : 'No images yet'}
+                            description={
+                                searchQuery
+                                    ? 'Try another word, or clear the search.'
+                                    : 'Upload your logo, a banner or photos, and use them in any email.'
+                            }
+                        />
                     ) : (
                         filteredAssets.map((asset) => (
-                            <div
+                            <button
                                 key={asset.id}
-                                style={styles.imageCard}
+                                type="button"
+                                className="flex min-w-0 flex-col rounded-lg border border-neutral-200 bg-white p-2 text-start transition-colors hover:border-primary-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 onClick={() => handleSelect(asset.url)}
                             >
-                                <div style={styles.imageWrapper}>
-                                    <img 
-                                        src={asset.thumbnail} 
-                                        alt={asset.name} 
-                                        style={styles.image}
+                                <span className="block aspect-[4/3] w-full overflow-hidden rounded-md bg-neutral-100">
+                                    <img
+                                        src={asset.thumbnail}
+                                        alt={asset.name}
+                                        className="size-full object-cover"
                                         onError={(e) => {
-                                            (e.target as HTMLImageElement).src = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect fill="%23f0f0f0" width="100" height="100"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="%23999">Error</text></svg>';
+                                            (e.target as HTMLImageElement).style.visibility =
+                                                'hidden';
                                         }}
                                     />
-                                </div>
-                                <div style={styles.imageName} title={asset.name}>{asset.name}</div>
-                                <div style={styles.imageCategory}>{asset.category}</div>
-                                {asset.createdBy && (
-                                    <div style={styles.imageCreator}>by {asset.createdBy}</div>
-                                )}
-                            </div>
+                                </span>
+                                <span
+                                    className="mt-2 w-full truncate text-body font-medium text-neutral-900"
+                                    title={asset.name}
+                                >
+                                    {asset.name}
+                                </span>
+                                <span className="w-full truncate text-caption text-neutral-600">
+                                    {asset.createdBy
+                                        ? `${asset.category} · ${asset.createdBy}`
+                                        : asset.category}
+                                </span>
+                            </button>
                         ))
                     )}
                 </div>
 
-                {/* Footer with asset count */}
-                <div style={styles.footer}>
-                    <span>{filteredAssets.length} asset{filteredAssets.length !== 1 ? 's' : ''} available</span>
-                </div>
+                <p className="border-t border-neutral-200 px-6 py-3 text-caption text-neutral-600">
+                    {filteredAssets.length} {filteredAssets.length === 1 ? 'image' : 'images'}
+                </p>
             </div>
         </div>
     );
-};
-
-const styles: { [key: string]: React.CSSProperties } = {
-    overlay: {
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.6)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 10000,
-    },
-    modal: {
-        backgroundColor: '#fff',
-        borderRadius: '12px',
-        width: '90%',
-        maxWidth: '900px',
-        maxHeight: '85vh',
-        display: 'flex',
-        flexDirection: 'column',
-        boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)',
-    },
-    header: {
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        padding: '20px 24px',
-        borderBottom: '1px solid #eee',
-    },
-    headerActions: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: '8px',
-    },
-    title: {
-        margin: 0,
-        fontSize: '18px',
-        fontWeight: 600,
-        color: '#333',
-    },
-    closeButton: {
-        background: 'none',
-        border: 'none',
-        fontSize: '20px',
-        cursor: 'pointer',
-        color: '#666',
-        padding: '4px 8px',
-        borderRadius: '4px',
-    },
-    refreshButton: {
-        background: '#f1f5f9',
-        border: 'none',
-        fontSize: '16px',
-        cursor: 'pointer',
-        padding: '6px 10px',
-        borderRadius: '6px',
-        transition: 'background-color 0.2s',
-    },
-    toolbar: {
-        display: 'flex',
-        gap: '12px',
-        padding: '16px 24px',
-        borderBottom: '1px solid #eee',
-        flexWrap: 'wrap',
-    },
-    searchInput: {
-        flex: 1,
-        minWidth: '200px',
-        padding: '10px 14px',
-        border: '1px solid #ddd',
-        borderRadius: '8px',
-        fontSize: '14px',
-        outline: 'none',
-    },
-    categorySelect: {
-        padding: '10px 14px',
-        border: '1px solid #ddd',
-        borderRadius: '8px',
-        fontSize: '14px',
-        backgroundColor: '#fff',
-        cursor: 'pointer',
-        outline: 'none',
-    },
-    uploadButton: {
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: '6px',
-        padding: '10px 18px',
-        backgroundColor: '#667eea',
-        color: '#fff',
-        borderRadius: '8px',
-        fontSize: '14px',
-        fontWeight: 500,
-        cursor: 'pointer',
-        transition: 'background-color 0.2s',
-    },
-    infoBanner: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: '8px',
-        padding: '10px 24px',
-        backgroundColor: '#f0f9ff',
-        color: '#0369a1',
-        fontSize: '13px',
-        borderBottom: '1px solid #e0f2fe',
-    },
-    infoIcon: {
-        fontSize: '14px',
-    },
-    imageGrid: {
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))',
-        gap: '16px',
-        padding: '24px',
-        overflowY: 'auto',
-        flex: 1,
-        minHeight: '300px',
-    },
-    imageCard: {
-        display: 'flex',
-        flexDirection: 'column',
-        borderRadius: '8px',
-        border: '2px solid transparent',
-        padding: '8px',
-        cursor: 'pointer',
-        transition: 'all 0.2s',
-        backgroundColor: '#f8f9fa',
-    },
-    imageWrapper: {
-        position: 'relative',
-        paddingTop: '75%',
-        overflow: 'hidden',
-        borderRadius: '6px',
-        backgroundColor: '#eee',
-    },
-    image: {
-        position: 'absolute',
-        top: 0,
-        left: 0,
-        width: '100%',
-        height: '100%',
-        objectFit: 'cover',
-    },
-    imageName: {
-        marginTop: '8px',
-        fontSize: '13px',
-        fontWeight: 500,
-        color: '#333',
-        whiteSpace: 'nowrap',
-        overflow: 'hidden',
-        textOverflow: 'ellipsis',
-    },
-    imageCategory: {
-        fontSize: '11px',
-        color: '#888',
-        marginTop: '2px',
-    },
-    imageCreator: {
-        fontSize: '10px',
-        color: '#aaa',
-        marginTop: '2px',
-        fontStyle: 'italic',
-    },
-    loadingState: {
-        gridColumn: '1 / -1',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '60px 20px',
-        color: '#666',
-        gap: '12px',
-    },
-    errorState: {
-        gridColumn: '1 / -1',
-        textAlign: 'center',
-        padding: '60px 20px',
-        color: '#dc2626',
-    },
-    retryButton: {
-        marginTop: '16px',
-        padding: '8px 16px',
-        backgroundColor: '#667eea',
-        color: '#fff',
-        border: 'none',
-        borderRadius: '6px',
-        cursor: 'pointer',
-        fontSize: '14px',
-    },
-    emptyState: {
-        gridColumn: '1 / -1',
-        textAlign: 'center',
-        padding: '60px 20px',
-        color: '#888',
-    },
-    emptyIcon: {
-        fontSize: '48px',
-        marginBottom: '16px',
-    },
-    emptyTitle: {
-        fontSize: '16px',
-        fontWeight: 600,
-        color: '#333',
-        margin: '0 0 8px 0',
-    },
-    emptySubtitle: {
-        fontSize: '14px',
-        color: '#666',
-        margin: 0,
-    },
-    footer: {
-        padding: '12px 24px',
-        borderTop: '1px solid #eee',
-        fontSize: '13px',
-        color: '#666',
-        textAlign: 'right',
-    },
 };
 
 export default AssetPicker;

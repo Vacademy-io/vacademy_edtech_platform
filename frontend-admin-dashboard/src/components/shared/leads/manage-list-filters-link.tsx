@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { GearSix } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { isUserAdmin } from '@/utils/userDetails';
@@ -18,6 +19,7 @@ interface ManageListFiltersLinkProps {
  * it edits institute-wide config stored in the ADMIN display-settings blob.
  */
 export function ManageListFiltersLink({ surface, className }: ManageListFiltersLinkProps) {
+    const { t } = useTranslation('crmPages');
     const [open, setOpen] = useState(false);
 
     if (!isUserAdmin()) return null;
@@ -28,13 +30,13 @@ export function ManageListFiltersLink({ surface, className }: ManageListFiltersL
                 type="button"
                 onClick={() => setOpen(true)}
                 className={cn(
-                    'inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-700',
+                    'inline-flex h-9 items-center gap-1.5 rounded-md px-2 text-caption font-medium text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     className
                 )}
-                title="Choose which custom fields appear as filters on this list"
+                title={t('listFilters.manageHint')}
             >
-                <GearSix className="size-3.5" />
-                Manage filters
+                <GearSix className="size-4" />
+                {t('listFilters.manage')}
             </button>
             <ManageListFiltersDialog open={open} onOpenChange={setOpen} surface={surface} />
         </>

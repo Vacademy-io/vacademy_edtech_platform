@@ -1,0 +1,12 @@
+{
+    "addDefaultLinkForThisDay": "Añadir enlace predeterminado para este día",
+    "shownToLearnersWhenNotLive": "Se muestra a los estudiantes cuando las sesiones no están en vivo",
+    "defaultLink": "Enlace predeterminado",
+    "shownWhenNotLive": "Se muestra cuando las sesiones no están en vivo",
+    "copy": "Copiar",
+    "remove": "Quitar",
+    "className": "Nombre de la clase",
+    "classNamePlaceholder": "p. ej., Clase de Matemáticas",
+    "linkUrl": "URL del enlace",
+    "linkUrlPlaceholder": "https://example.com"
+}

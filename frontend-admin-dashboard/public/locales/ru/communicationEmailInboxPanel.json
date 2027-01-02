@@ -1,0 +1,14 @@
+{
+    "title": "Почтовый ящик",
+    "refresh": "Обновить",
+    "inboxFor": "Входящие для",
+    "noSendersConfigured": "Отправители не настроены",
+    "allSenders": "Все отправители ({{count}})",
+    "direction": {
+        "all": "Все",
+        "sent": "Отправленные",
+        "received": "Полученные"
+    },
+    "searchPlaceholder": "Поиск писем по адресу или теме",
+    "clearSearch": "Очистить поиск"
+}

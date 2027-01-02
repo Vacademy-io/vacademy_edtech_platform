@@ -10,18 +10,12 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { Button } from '@/components/ui/button';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
-import { Pagination, PaginationContent, PaginationItem } from '@/components/ui/pagination';
-import { Loader2 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { MyPagination } from '@/components/design-system/pagination';
+import { Segmented } from '@/components/design-system/segmented';
+import { StatusPill } from '@/components/design-system/status-chips';
+import { Skeleton } from '@/components/ui/skeleton';
+import { codeToWords, formatDay } from '@/lib/formatters';
 
 interface BookingListViewProps {
     bookingType: BookingType;
@@ -74,7 +68,7 @@ export const BookingListView = ({ bookingType }: BookingListViewProps) => {
             });
         }
 
-        if (ids.length === 0) return '-';
+        if (ids.length === 0) return '—';
 
         return ids
             .map((id) => {
@@ -85,120 +79,85 @@ export const BookingListView = ({ bookingType }: BookingListViewProps) => {
     };
 
     return (
-        <div className="space-y-4">
-            <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium">Filter Status:</span>
-                    <Select
-                        value={timeStatus}
-                        onValueChange={(v: 'UPCOMING' | 'PAST' | 'LIVE') => setTimeStatus(v)}
-                    >
-                        <SelectTrigger className="w-[180px]">
-                            <SelectValue placeholder="Select status" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="UPCOMING">Upcoming</SelectItem>
-                            <SelectItem value="LIVE">Live</SelectItem>
-                            <SelectItem value="PAST">Past</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </div>
-            </div>
+        <div className="flex flex-col gap-4">
+            <Segmented
+                label="Which bookings"
+                value={timeStatus}
+                onChange={(next) => {
+                    setTimeStatus(next);
+                    setPage(0);
+                }}
+                options={[
+                    { value: 'UPCOMING', label: 'Upcoming' },
+                    { value: 'LIVE', label: 'Live now' },
+                    { value: 'PAST', label: 'Past' },
+                ]}
+            />
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>Bookings List</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    {isLoading ? (
-                        <div className="flex justify-center p-10">
-                            <Loader2 className="animate-spin" />
-                        </div>
-                    ) : content.length === 0 ? (
-                        <div className="p-10 text-center text-muted-foreground">
-                            No bookings found.
-                        </div>
-                    ) : (
-                        <div className="rounded-md border">
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Title</TableHead>
-                                        <TableHead>Date</TableHead>
-                                        <TableHead>Time</TableHead>
-                                        <TableHead>Status</TableHead>
-                                        <TableHead>Source</TableHead>
-                                        <TableHead>Participants</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {content.map((booking: any) => (
-                                        <TableRow key={booking.schedule_id || booking.session_id}>
-                                            <TableCell className="font-medium">
-                                                {booking.title}
-                                            </TableCell>
-                                            <TableCell>
-                                                {booking.date || booking.session_end_date}
-                                            </TableCell>
-                                            <TableCell>
-                                                {booking.start_time?.slice(0, 5)} -{' '}
-                                                {booking.end_time?.slice(0, 5)}
-                                            </TableCell>
-                                            <TableCell>
-                                                <Badge
-                                                    variant={
+            {isLoading ? (
+                <Skeleton className="h-64 rounded-xl" />
+            ) : content.length === 0 ? (
+                <EmptyState title="No bookings here" />
+            ) : (
+                <div className="overflow-hidden rounded-xl border border-neutral-200">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Title</TableHead>
+                                <TableHead>Date</TableHead>
+                                <TableHead>Time</TableHead>
+                                <TableHead>Status</TableHead>
+                                <TableHead>Source</TableHead>
+                                <TableHead>Participants</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {content.map((booking: any) => {
+                                const day = booking.date || booking.session_end_date;
+                                return (
+                                    <TableRow key={booking.schedule_id || booking.session_id}>
+                                        <TableCell className="font-medium text-neutral-900">
+                                            {booking.title}
+                                        </TableCell>
+                                        <TableCell>{day ? formatDay(day) : '—'}</TableCell>
+                                        <TableCell className="tabular-nums">
+                                            {booking.start_time?.slice(0, 5)} –{' '}
+                                            {booking.end_time?.slice(0, 5)}
+                                        </TableCell>
+                                        <TableCell>
+                                            {booking.status ? (
+                                                <StatusPill
+                                                    tone={
                                                         booking.status === 'LIVE'
-                                                            ? 'default'
-                                                            : 'secondary'
+                                                            ? 'success'
+                                                            : 'neutral'
                                                     }
                                                 >
-                                                    {booking.status}
-                                                </Badge>
-                                            </TableCell>
-                                            <TableCell>{booking.source}</TableCell>
-                                            <TableCell
-                                                className="max-w-[200px] truncate"
-                                                title={getParticipantNames(booking)}
-                                            >
-                                                {getParticipantNames(booking)}
-                                            </TableCell>
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
+                                                    {codeToWords(booking.status)}
+                                                </StatusPill>
+                                            ) : (
+                                                '—'
+                                            )}
+                                        </TableCell>
+                                        <TableCell>
+                                            {booking.source ? codeToWords(booking.source) : '—'}
+                                        </TableCell>
+                                        <TableCell
+                                            className="max-w-52 truncate"
+                                            title={getParticipantNames(booking)}
+                                        >
+                                            {getParticipantNames(booking)}
+                                        </TableCell>
+                                    </TableRow>
+                                );
+                            })}
+                        </TableBody>
+                    </Table>
+                </div>
+            )}
 
             {totalPages > 1 && (
-                <Pagination>
-                    <PaginationContent>
-                        <PaginationItem>
-                            <Button
-                                variant="ghost"
-                                onClick={() => setPage((p) => Math.max(0, p - 1))}
-                                disabled={page === 0}
-                            >
-                                Previous
-                            </Button>
-                        </PaginationItem>
-                        <PaginationItem>
-                            <span className="px-4 text-sm">
-                                Page {page + 1} of {totalPages}
-                            </span>
-                        </PaginationItem>
-                        <PaginationItem>
-                            <Button
-                                variant="ghost"
-                                onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-                                disabled={page >= totalPages - 1}
-                            >
-                                Next
-                            </Button>
-                        </PaginationItem>
-                    </PaginationContent>
-                </Pagination>
+                <MyPagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
             )}
         </div>
     );

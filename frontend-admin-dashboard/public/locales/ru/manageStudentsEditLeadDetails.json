@@ -1,0 +1,60 @@
+{
+    "trigger": "Изменить данные",
+    "dialogHeading": "Изменить профиль лида",
+    "cancel": "Отмена",
+    "saving": "Сохранение…",
+    "saveChanges": "Сохранить изменения",
+    "toast": {
+        "updateSuccess": "Профиль лида обновлён",
+        "updateError": "Не удалось обновить профиль лида"
+    },
+    "validation": {
+        "required": "Это поле обязательно",
+        "invalidEmail": "Неверный адрес эл. почты",
+        "invalidEmailShort": "Неверный email"
+    },
+    "sections": {
+        "identity": {
+            "title": "Личные данные",
+            "helper": "Имя и основная информация."
+        },
+        "contact": {
+            "title": "Контакты",
+            "helper": "Основные каналы связи."
+        },
+        "guardian": {
+            "title": "Опекун",
+            "helper": "Контакты родителя / опекуна (необязательно)."
+        },
+        "additional": {
+            "title": "Дополнительные сведения",
+            "helper": "Ответы из формы лида."
+        }
+    },
+    "fields": {
+        "fullName": {
+            "label": "Полное имя",
+            "placeholder": "Полное имя"
+        },
+        "email": {
+            "label": "Эл. почта",
+            "placeholder": "name@example.com"
+        },
+        "mobile": {
+            "label": "Номер мобильного",
+            "placeholder": "123 456 7890"
+        },
+        "guardianName": {
+            "label": "Имя опекуна",
+            "placeholder": "Имя опекуна"
+        },
+        "guardianMobile": {
+            "label": "Мобильный опекуна",
+            "placeholder": "123 456 7890"
+        },
+        "guardianEmail": {
+            "label": "Эл. почта опекуна",
+            "placeholder": "guardian@example.com"
+        }
+    }
+}

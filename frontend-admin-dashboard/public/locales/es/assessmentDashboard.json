@@ -1,0 +1,298 @@
+{
+    "page": {
+        "description": "Cómo les fue en las pruebas: participación, puntajes, evaluaciones pendientes y estudiantes a los que dar seguimiento."
+    },
+    "hero": {
+        "eyebrow": "Analítica de evaluaciones",
+        "title": "Panel de evaluaciones",
+        "compared": "en comparación con {{range}}"
+    },
+    "share": {
+        "csv": "Exportar CSV",
+        "pdf": "Descargar PDF"
+    },
+    "filters": {
+        "rangeLabel": "Rango de fechas",
+        "allOf": "Todos: {{term}}",
+        "types": "Tipos de prueba",
+        "allTypes": "Todos los tipos de prueba",
+        "clear": "Borrar",
+        "refresh": "Actualizar",
+        "startDate": "Fecha de inicio",
+        "endDate": "Fecha de fin",
+        "apply": "Aplicar",
+        "invalidRange": "La fecha de fin debe ser igual o posterior a la fecha de inicio",
+        "rangeTooLong": "Elija un rango de como máximo {{days}} días",
+        "updatedAt": "Actualizado {{time}} · se actualiza cada minuto"
+    },
+    "presets": {
+        "today": "Hoy",
+        "last5": "Últimos 5 días",
+        "last7": "Últimos 7 días",
+        "last30": "Últimos 30 días",
+        "next7": "Próximos 7 días",
+        "custom": "Personalizado"
+    },
+    "error": {
+        "title": "No se pudo cargar el panel",
+        "body": "Revise su conexión e inténtelo de nuevo.",
+        "retry": "Reintentar"
+    },
+    "warnings": {
+        "enrollmentUnavailable": "No se pudo cargar la pertenencia de {{term}} en este momento, por lo que solo se cuentan los estudiantes registrados. \"Sin intentar\" puede ser menor de lo real."
+    },
+    "delta": {
+        "points": "{{v}} pts",
+        "percent": "{{v}}%",
+        "plain": "{{v}}",
+        "vs": "frente a {{range}}"
+    },
+    "kpis": {
+        "tests": "Pruebas",
+        "testsDetail": "{{closed}} cerradas · {{live}} en vivo · {{upcoming}} próximas · {{open}} siempre disponibles",
+        "participation": "Participación",
+        "participationDetail": "{{attempted}} de {{expected}} {{term}} realizaron las pruebas cerradas",
+        "noClosed": "Aún no hay pruebas cerradas en este rango",
+        "submissions": "Entregas",
+        "submissionsDetail": "de {{n}} {{term}}",
+        "avgScore": "Puntaje promedio",
+        "avgScoreDetail": "En {{n}} intentos evaluados · máximo {{top}}",
+        "noScores": "Aún no hay intentos evaluados",
+        "notAttempted": "Sin intentar",
+        "notAttemptedDetail_one": "Intentos omitidos en {{count}} prueba cerrada",
+        "notAttemptedDetail_many": "Intentos omitidos en {{count}} pruebas cerradas",
+        "notAttemptedDetail_other": "Intentos omitidos en {{count}} pruebas cerradas",
+        "backlog": "Evaluaciones pendientes",
+        "backlogDetail": "{{evaluate}} por evaluar · {{release}} resultados por publicar",
+        "backlogClear": "Todo está evaluado y publicado",
+        "noSubmissions": "No hay entregas en este rango"
+    },
+    "trend": {
+        "title": "Actividad diaria",
+        "metrics": {
+            "submissions": "Entregas",
+            "score": "Puntaje prom.",
+            "learners": "Estudiantes",
+            "tests": "Pruebas"
+        },
+        "subtitles": {
+            "submissions": "Intentos entregados cada día",
+            "score": "Puntaje promedio de los intentos entregados cada día",
+            "learners": "Estudiantes distintos que entregaron cada día",
+            "tests": "Pruebas cuya ventana se abrió cada día"
+        }
+    },
+    "empty": {
+        "noActivity": "No hay pruebas ni entregas en este rango",
+        "noSubmissions": "No hay entregas en este rango",
+        "noTests": "No hay pruebas en este rango",
+        "noBatches": "No hay {{term}} en este rango",
+        "noMatch": "Ninguna prueba coincide con estos filtros"
+    },
+    "donut": {
+        "title": "Quiénes realizaron las pruebas",
+        "subtitle_one": "En {{count}} prueba cerrada",
+        "subtitle_many": "En {{count}} pruebas cerradas",
+        "subtitle_other": "En {{count}} pruebas cerradas",
+        "attempted": "Intentaron",
+        "notAttempted": "Sin intentar",
+        "center": "participación"
+    },
+    "scores": {
+        "title": "Distribución de puntajes",
+        "subtitle": "{{n}} intentos evaluados · promedio {{avg}}",
+        "band": "{{band}}%",
+        "learners": "{{n}} intentos",
+        "legend": {
+            "low": "Menos de 50%",
+            "mid": "50–75%",
+            "high": "75% o más"
+        }
+    },
+    "heatmap": {
+        "title": "Cuándo entregan los estudiantes",
+        "subtitle": "Entregas por día de la semana y hora, en su zona horaria",
+        "cell": "{{n}} entregas",
+        "fewer": "Menos",
+        "more": "Más"
+    },
+    "types": {
+        "title": "Tipos de prueba",
+        "subtitle": "Cuántas de cada tipo se realizaron en este rango",
+        "meta": "{{n}} entregas · prom. {{avg}}"
+    },
+    "playModes": {
+        "exam": "Examen",
+        "mock": "Prueba simulada",
+        "practice": "Práctica",
+        "survey": "Encuesta",
+        "offline": "Examen presencial",
+        "assignment": "Tarea",
+        "other": "Otro"
+    },
+    "liveNow": {
+        "title": "En vivo ahora",
+        "none": "No hay ninguna prueba en curso en este momento",
+        "autoRefresh": "Los conteos se actualizan cada minuto",
+        "endsAt": "Termina {{time}}",
+        "submitted": "{{n}} entregaron",
+        "writing": "{{n}} escribiendo",
+        "notStarted": "{{n}} sin empezar",
+        "ofExpected": "de {{n}} estudiantes",
+        "open": "Abrir"
+    },
+    "status": {
+        "ALL": "Todas",
+        "CLOSED": "Cerrada",
+        "LIVE": "En vivo",
+        "UPCOMING": "Próxima",
+        "OPEN": "Siempre disponible"
+    },
+    "table": {
+        "title": "Todas las pruebas",
+        "subtitle": "{{n}} pruebas · haga clic en una para abrirla",
+        "truncated": "Se muestran las primeras {{limit}} pruebas: reduzca el rango para ver el resto",
+        "search": "Buscar prueba, asignatura o grupo",
+        "untitled": "Prueba sin título",
+        "when": "Cuándo",
+        "anytime": "Siempre disponible",
+        "test": "Prueba",
+        "status": "Estado",
+        "participation": "Participación",
+        "avgScore": "Puntaje prom.",
+        "range": "{{low}} – {{high}}",
+        "submissions": "Entregadas",
+        "writing": "{{n}} escribiendo",
+        "evaluation": "Evaluación",
+        "allDone": "Todo listo"
+    },
+    "insights": {
+        "best": "Prueba con mejor puntaje",
+        "bestMeta": "Promedio {{avg}} · {{n}} intentos",
+        "lowest": "Menor participación",
+        "lowestMeta": "{{rate}} la realizó · {{missed}} no",
+        "topBatch": "Mejor grupo",
+        "topBatchMeta": "Promedio {{avg}} · participación {{rate}}",
+        "backlog": "Evaluación",
+        "backlogTitle": "{{n}} intentos en espera",
+        "backlogMeta_one": "En {{count}} prueba",
+        "backlogMeta_many": "En {{count}} pruebas",
+        "backlogMeta_other": "En {{count}} pruebas",
+        "backlogNone": "Todo al día",
+        "backlogNoneMeta": "No hay nada pendiente de evaluar ni de publicar"
+    },
+    "batches": {
+        "title": "Rendimiento de {{term}}",
+        "subtitle": "Participación en pruebas cerradas y puntaje promedio",
+        "unknown": "Grupo desconocido",
+        "sort": {
+            "lowest": "Menor primero",
+            "highest": "Mayor primero",
+            "score": "Por puntaje"
+        },
+        "meta_one": "{{count}} prueba · {{attempted}}/{{expected}} intentaron · prom. {{avg}}",
+        "meta_many": "{{count}} pruebas · {{attempted}}/{{expected}} intentaron · prom. {{avg}}",
+        "meta_other": "{{count}} pruebas · {{attempted}}/{{expected}} intentaron · prom. {{avg}}",
+        "checked": "{{done}}/{{total}} copias revisadas"
+    },
+    "top": {
+        "title": "Mejores {{term}}",
+        "subtitle": "Mayor puntaje promedio en las pruebas evaluadas",
+        "tests_one": "{{count}} prueba",
+        "tests_many": "{{count}} pruebas",
+        "tests_other": "{{count}} pruebas",
+        "best": "mejor {{best}}"
+    },
+    "queue": {
+        "title": "Cola de evaluación",
+        "subtitle_one": "{{count}} prueba tiene trabajo pendiente",
+        "subtitle_many": "{{count}} pruebas tienen trabajo pendiente",
+        "subtitle_other": "{{count}} pruebas tienen trabajo pendiente",
+        "empty": "Nada en espera",
+        "allClear": "Todas las entregas están evaluadas y sus resultados publicados",
+        "done": "{{done}}/{{total}} evaluadas",
+        "toEvaluate": "{{n}} por evaluar",
+        "toRelease": "{{n}} por publicar",
+        "open": "Abrir prueba",
+        "by": "por {{names}}"
+    },
+    "followUp": {
+        "title": "{{term}} a quienes dar seguimiento",
+        "viewLabel": "Qué estudiantes",
+        "views": {
+            "missed": "Pruebas omitidas",
+            "low": "Puntajes bajos"
+        },
+        "threshold": "Omitieron al menos",
+        "missedPlus": "{{n}}+ omitidas",
+        "missedSubtitle": "{{n}} estudiantes omitieron {{missed}} o más pruebas cerradas",
+        "missedNone": "Nadie omitió {{missed}} o más pruebas cerradas",
+        "lowSubtitle": "{{n}} estudiantes tienen un promedio inferior a {{line}}",
+        "lowNone": "Nadie tiene un promedio inferior a {{line}}",
+        "messageAll": "WhatsApp a {{n}}",
+        "email": "Correo electrónico",
+        "csv": "CSV",
+        "showingTop": "Mostrando {{shown}} de {{total}}",
+        "learnersCount": "{{n}} estudiantes",
+        "nobody": "No hay a quién enviar mensajes",
+        "missedOf": "{{missed}}/{{expected}} omitidas",
+        "took": "realizó {{rate}}",
+        "scoredTests_one": "{{count}} prueba evaluada",
+        "scoredTests_many": "{{count}} pruebas evaluadas",
+        "scoredTests_other": "{{count}} pruebas evaluadas",
+        "avg": "prom. {{avg}}",
+        "lastSubmitted": "última entrega {{date}}",
+        "neverSubmitted": "sin entregas en el rango"
+    },
+    "csv": {
+        "name": "Nombre",
+        "email": "Correo electrónico",
+        "mobile": "Móvil",
+        "batch": "Grupo",
+        "testsSet": "Pruebas asignadas",
+        "testsTaken": "Pruebas realizadas",
+        "testsMissed": "Pruebas omitidas",
+        "testsScored": "Pruebas evaluadas",
+        "avgScore": "Puntaje promedio %",
+        "bestScore": "Mejor puntaje %",
+        "lastSubmitted": "Última entrega",
+        "start": "Abre",
+        "end": "Cierra",
+        "test": "Prueba",
+        "type": "Tipo",
+        "visibility": "Acceso",
+        "status": "Estado",
+        "subject": "Asignatura",
+        "batches": "Grupos",
+        "expected": "Asignada a",
+        "attempted": "Intentaron",
+        "participation": "Participación %",
+        "notAttempted": "Sin intentar",
+        "submissions": "Entregas",
+        "highestScore": "Puntaje más alto %",
+        "lowestScore": "Puntaje más bajo %",
+        "evaluated": "Evaluadas",
+        "awaitingEvaluation": "Pendientes de evaluación",
+        "awaitingRelease": "Pendientes de publicación",
+        "checkedBy": "Revisado por"
+    },
+    "copyCheck": {
+        "title": "Revisión de copias",
+        "subtitle": "{{checked}} de {{total}} entregas revisadas · {{waiting}} en espera",
+        "segments": {
+            "teacher": "Por docentes",
+            "ai": "Por IA",
+            "auto": "Calificación automática",
+            "other": "Puntajes ingresados directamente",
+            "waiting": "En espera de revisión"
+        },
+        "teachersTitle": "Quién revisó las copias",
+        "noTeachers": "Ningún docente revisó copias en este rango",
+        "copies": "{{n}} copias",
+        "tests_one": "{{count}} prueba",
+        "tests_many": "{{count}} pruebas",
+        "tests_other": "{{count}} pruebas",
+        "perCopy": "~{{minutes}} min por copia",
+        "lastChecked": "última revisión {{date}}"
+    }
+}

@@ -1,0 +1,81 @@
+{
+    "title": "Push notifications",
+    "description": "Choose which notifications pop up on phones and browsers. The bell, email and WhatsApp keep their own settings.",
+    "saved": "Push settings saved.",
+    "saveFailed": "Could not save. Please try again.",
+    "loadFailed": "Could not load these settings.",
+    "retry": "Try again",
+    "save": "Save",
+    "saving": "Saving…",
+    "staff": "Staff",
+    "notReady": "Push is not active for your institute yet. You can set your choices now; they apply once it is.",
+    "notSaved": "Nothing is saved yet, so every push goes out at any time. The choices below are our suggestion. Save to start using them.",
+    "master": {
+        "label": "Send push notifications",
+        "hint": "Turn this off to stop all of them at once."
+    },
+    "which": {
+        "title": "What to send",
+        "description": "A push goes only to people who allowed notifications on their device."
+    },
+    "groups": {
+        "CLASSES": "Classes",
+        "LEARNING": "Learning",
+        "TESTS": "Tests and reports",
+        "MESSAGES": "Messages",
+        "TEACHING": "Teaching"
+    },
+    "uses": {
+        "CLASS_STARTS_SOON": "Class starts soon",
+        "CLASS_LIVE": "Class is live now",
+        "ATTENDANCE_MARKED": "Attendance marked",
+        "MENTOR_SESSION": "Mentor session booked or due",
+        "DAILY_TASKS": "Daily tasks",
+        "DOUBT_ANSWERED": "Doubt answered",
+        "BADGE_EARNED": "Badge earned",
+        "REPORT_READY": "Result or report ready",
+        "LEARNER_CHAT": "Chat message, direct or batch",
+        "COMMUNITY_CHAT": "Community chat message",
+        "ANNOUNCEMENT": "Announcement from the institute",
+        "STAFF_CHAT": "Chat message",
+        "DOUBT_RAISED": "New doubt to answer",
+        "LEARNER_ABSENT": "Someone keeps missing classes"
+    },
+    "quiet": {
+        "title": "Quiet hours",
+        "description": "Notifications in this time wait until it ends. Several of the same kind arrive as one.",
+        "label": "Use quiet hours",
+        "quiet_start": "From",
+        "quiet_end": "Until",
+        "timezone": "Time zone",
+        "bad": "Choose two different times.",
+        "alsoDuring": "Also sent during quiet hours"
+    },
+    "device": {
+        "title": "This device",
+        "description": "Each person turns notifications on for their own device.",
+        "turnOn": "Turn on",
+        "turnedOn": "Notifications are on for this device.",
+        "sendTest": "Send a test",
+        "status": {
+            "on": "Notifications are on",
+            "off": "Get notifications on this device",
+            "blocked": "Notifications are blocked",
+            "failed": "Could not turn on notifications",
+            "unsupported": "Not available here"
+        },
+        "hint": {
+            "on": "You will get updates even when this page is closed.",
+            "off": "Know about messages and updates even when this page is closed.",
+            "blocked": "Allow notifications for this site in your browser settings, then reload the page.",
+            "failed": "Please try again. If it keeps failing, reload the page.",
+            "unsupported": "This browser or app cannot show push notifications."
+        },
+        "test": {
+            "SENT": "Test sent. It should appear in a few seconds.",
+            "NO_KEY": "Push is not active for your institute yet.",
+            "NO_DEVICE": "This device is not registered. Reload the page and try again.",
+            "FAILED": "The test could not be sent. Please try again."
+        }
+    }
+}

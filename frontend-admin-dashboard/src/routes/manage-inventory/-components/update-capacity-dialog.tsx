@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { Loader2, Infinity as InfinityIcon, Users } from 'lucide-react';
+import { CircleNotch, Infinity as InfinityIcon } from '@phosphor-icons/react';
 import { PackageSessionInventory } from '../-types/inventory-types';
 import { useUpdateCapacity } from '../-hooks/use-inventory-data';
 import { toast } from 'sonner';
@@ -69,7 +69,7 @@ export const UpdateCapacityDialog = ({
                 maxSeats: newMaxSeats,
                 availableSlots: newAvailableSlots,
             });
-            toast.success('Capacity updated successfully');
+            toast.success('Capacity updated');
             onClose();
         } catch (error) {
             toast.error('Failed to update capacity');
@@ -87,7 +87,6 @@ export const UpdateCapacityDialog = ({
             <DialogContent className="sm:max-w-[425px]">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                        <Users className="h-5 w-5 text-primary" />
                         Update Capacity
                     </DialogTitle>
                     <DialogDescription>
@@ -194,7 +193,7 @@ export const UpdateCapacityDialog = ({
                         className="gap-2"
                     >
                         {updateCapacity.isPending && (
-                            <Loader2 className="h-4 w-4 animate-spin" />
+                            <CircleNotch className="h-4 w-4 animate-spin" />
                         )}
                         Save Changes
                     </Button>

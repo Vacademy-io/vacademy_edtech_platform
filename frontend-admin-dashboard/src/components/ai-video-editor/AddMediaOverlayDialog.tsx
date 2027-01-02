@@ -181,9 +181,7 @@ export function AddMediaOverlayDialog({ open, onClose }: AddMediaOverlayDialogPr
         <Dialog open={open} onOpenChange={(v) => !v && handleClose()}>
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>
-                    <DialogTitle className="text-sm font-semibold text-gray-800">
-                        Add Media Overlay
-                    </DialogTitle>
+                    <DialogTitle>Add Media Overlay</DialogTitle>
                 </DialogHeader>
 
                 <div className="space-y-4 py-2">
@@ -260,10 +258,11 @@ export function AddMediaOverlayDialog({ open, onClose }: AddMediaOverlayDialogPr
                     {isTimeDriven ? (
                         <div className="grid grid-cols-2 gap-3">
                             <div className="space-y-1">
-                                <label className="text-[11px] font-medium text-gray-500">
+                                <label className="text-caption font-medium text-neutral-600">
                                     Start (s)
                                 </label>
                                 <input
+                                    aria-label="Start (s)"
                                     type="number"
                                     min={0}
                                     max={totalDuration}
@@ -274,10 +273,11 @@ export function AddMediaOverlayDialog({ open, onClose }: AddMediaOverlayDialogPr
                                 />
                             </div>
                             <div className="space-y-1">
-                                <label className="text-[11px] font-medium text-gray-500">
+                                <label className="text-caption font-medium text-neutral-600">
                                     End (s)
                                 </label>
                                 <input
+                                    aria-label="End (s)"
                                     type="number"
                                     min={0}
                                     max={totalDuration}
@@ -290,10 +290,11 @@ export function AddMediaOverlayDialog({ open, onClose }: AddMediaOverlayDialogPr
                         </div>
                     ) : (
                         <div className="space-y-1">
-                            <label className="text-[11px] font-medium text-gray-500">
+                            <label className="text-caption font-medium text-neutral-600">
                                 Insert at position (entry index)
                             </label>
                             <input
+                                aria-label="Insert at position (entry index)"
                                 type="number"
                                 min={0}
                                 max={entries.length}
@@ -314,7 +315,7 @@ export function AddMediaOverlayDialog({ open, onClose }: AddMediaOverlayDialogPr
                             <LayerOrderControl value={zIndex} onCommit={setZIndex} />
                         </div>
                         <div className="space-y-1">
-                            <label className="text-[11px] font-medium text-gray-500">Fit</label>
+                            <label className="text-caption font-medium text-neutral-600">Fit</label>
                             <select
                                 value={objectFit}
                                 onChange={(e) => setObjectFit(e.target.value as ObjectFit)}
@@ -336,10 +337,11 @@ export function AddMediaOverlayDialog({ open, onClose }: AddMediaOverlayDialogPr
                         collapsed; pre-expanded in developer mode. */}
                     <AdvancedSection>
                         <div className="space-y-1">
-                            <label className="text-[11px] font-medium text-gray-500">
+                            <label className="text-caption font-medium text-neutral-600">
                                 Layer (numeric z-index)
                             </label>
                             <input
+                                aria-label="Layer (numeric z-index)"
                                 type="number"
                                 min={1}
                                 max={9999}
@@ -355,7 +357,7 @@ export function AddMediaOverlayDialog({ open, onClose }: AddMediaOverlayDialogPr
                     </AdvancedSection>
                 </div>
 
-                <DialogFooter className="gap-2">
+                <DialogFooter>
                     <Button
                         size="sm"
                         variant="outline"

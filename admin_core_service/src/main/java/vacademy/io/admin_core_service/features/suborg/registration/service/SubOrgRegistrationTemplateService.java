@@ -19,6 +19,7 @@ import vacademy.io.admin_core_service.features.enroll_invite.entity.EnrollInvite
 import vacademy.io.admin_core_service.features.enroll_invite.entity.PackageSessionLearnerInvitationToPaymentOption;
 import vacademy.io.admin_core_service.features.enroll_invite.enums.EnrollInviteTag;
 import vacademy.io.admin_core_service.features.enroll_invite.repository.EnrollInviteRepository;
+import vacademy.io.admin_core_service.features.enroll_invite.service.InviteRoleNamesGuard;
 import vacademy.io.admin_core_service.features.enroll_invite.service.PackageSessionEnrollInviteToPaymentOptionService;
 import vacademy.io.admin_core_service.features.institute.service.setting.InstituteTerminologyService;
 import vacademy.io.admin_core_service.features.institute.service.setting.InstituteTerminologyService.Terms;
@@ -49,6 +50,7 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
@@ -552,6 +554,25 @@ public class SubOrgRegistrationTemplateService {
         return used;
     }
 
+    /**
+     * The role names a template made from this request gives the admin of an organisation that
+     * registers through it: the names of the request, and ADMIN when it names none.
+     */
+    public static List<String> rolesGivenBy(CreateRegistrationTemplateDTO request) {
+        return CollectionUtils.isEmpty(request.getAuthRoles()) ? List.of("ADMIN") : request.getAuthRoles();
+    }
+
+    /**
+     * The role names the stored template gives, as {@link InviteRoleNamesGuard#rolesIn} reads
+     * them. Empty when the institute has no registration template with this id.
+     */
+    public Optional<List<String>> rolesGivenByStored(String templateId, String instituteId) {
+        return enrollInviteRepository.findById(templateId)
+                .filter(template -> EnrollInviteTag.SUB_ORG_REGISTRATION.name().equals(template.getTag()))
+                .filter(template -> StringUtils.hasText(instituteId) && instituteId.equals(template.getInstituteId()))
+                .map(template -> InviteRoleNamesGuard.rolesIn(template.getTag(), template.getSettingJson()));
+    }
+
     private EnrollInvite requireTemplate(String templateId, String instituteId) {
         EnrollInvite template = enrollInviteRepository.findById(templateId)
                 .orElseThrow(() -> new VacademyException("Template not found: " + templateId));
@@ -628,9 +649,7 @@ public class SubOrgRegistrationTemplateService {
         setting.setValidityDays(request.getValidityInDays());
         // recordLearnerRequest REJECTS SUB_ORG enrollments whose invite has no authRoles
         // configured — the spawned org invite inherits these, so they must never be empty.
-        setting.setAuthRoles(CollectionUtils.isEmpty(request.getAuthRoles())
-                ? List.of("ADMIN")
-                : request.getAuthRoles());
+        setting.setAuthRoles(rolesGivenBy(request));
         setting.setAdminPermissions(request.getAdminPermissions());
         setting.setAllowedTeamRoles(request.getAllowedTeamRoles());
 

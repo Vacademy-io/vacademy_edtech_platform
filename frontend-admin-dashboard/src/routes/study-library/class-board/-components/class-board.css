@@ -1,0 +1,116 @@
+/*
+ * Class board. Everything here is scoped to the board's own wrapper
+ * (.vboard), so the editor's other homes (Volt, course PRESENTATION slides,
+ * the classroom panel whiteboard) are untouched. This file is only loaded by
+ * the lazy class-board route.
+ *
+ * 1. Layering. The editor stacks: static canvas (z 1) → interactive canvas
+ *    (z 2) → embeddable containers (z 2, later in the DOM, so on top). On a
+ *    board the placed lectures must sit UNDER the ink, so their containers
+ *    drop to z 0; the canvas itself is transparent (viewBackgroundColor) and
+ *    the board colour is on the surface div around it. They never take pointer events
+ *    (the editor already keeps an inactive embeddable inert, and the fork
+ *    never activates a hosted embed).
+ */
+.vboard .excalidraw .excalidraw__embeddable-container {
+    z-index: 0;
+    pointer-events: none;
+}
+
+/* The editor pads an embeddable by its stroke width; a lecture fills its box. */
+.vboard .excalidraw .excalidraw__embeddable-container .excalidraw__embeddable__outer {
+    padding: 0 !important;
+}
+
+.vboard .excalidraw .excalidraw__embeddable-container .excalidraw__embeddable-container__inner {
+    pointer-events: none !important;
+}
+
+/*
+ * 1b. "Use it". While the teacher is using a placed item (a player with its
+ *     own buttons, an interactive page), that item alone comes above the ink
+ *     and takes the pointer. The item's wrapper carries data-board-live.
+ */
+.vboard .excalidraw .excalidraw__embeddable-container:has([data-board-live='true']) {
+    z-index: 3;
+    pointer-events: auto;
+}
+
+.vboard
+    .excalidraw
+    .excalidraw__embeddable-container:has([data-board-live='true'])
+    .excalidraw__embeddable-container__inner {
+    pointer-events: auto !important;
+}
+
+/*
+ * 1c. Dark board. The editor recolours its canvases for the dark look with a
+ *     filter on every canvas inside it — which would also turn a placed PDF
+ *     page into a negative. A placed item keeps its own colours.
+ */
+.vboard .excalidraw.theme--dark .excalidraw__embeddable-container canvas {
+    filter: none;
+}
+
+/*
+ * 1d. Control strips that would meet. The strip layout marks a strip
+ *     data-compact when its buttons would lie on another strip: it then shows
+ *     only its icon and title (a tap focuses the item, which brings the full
+ *     strip back) and stays under every full strip.
+ */
+.vboard [data-board-strip][data-compact='true'] {
+    z-index: 0;
+    min-height: 2.75rem;
+    padding-inline-end: 0.75rem;
+    cursor: pointer;
+}
+
+.vboard [data-board-strip][data-compact='true'] .vboard-strip-controls {
+    display: none;
+}
+
+/* Rich text from a slide (questions): keep pictures and tables inside the item. */
+.vboard-rich img,
+.vboard-rich video,
+.vboard-rich svg {
+    max-width: 100%;
+    height: auto;
+}
+
+.vboard-rich table {
+    max-width: 100%;
+    border-collapse: collapse;
+}
+
+.vboard-rich p {
+    margin: 0;
+}
+
+/*
+ * 2. Chrome. The editor's own (small, desktop-sized) bars are hidden; the
+ *    board has finger-sized ones. Kept: canvases, the text editor, the context
+ *    menu and dialogs.
+ */
+.vboard .excalidraw .App-menu_top,
+.vboard .excalidraw .layer-ui__wrapper__footer,
+.vboard .excalidraw .App-top-bar,
+.vboard .excalidraw .App-bottom-bar,
+.vboard .excalidraw .disable-zen-mode,
+.vboard .excalidraw .scroll-back-to-content,
+.vboard .excalidraw .default-sidebar-trigger,
+.vboard .excalidraw .sidebar-trigger,
+.vboard .excalidraw .Toast {
+    display: none;
+}
+
+.vboard-canvas {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+}
+
+/* The canvas is see-through; nothing of the editor may paint a backdrop. */
+.vboard .excalidraw,
+.vboard .excalidraw .excalidraw__canvas-wrapper {
+    background: transparent;
+}

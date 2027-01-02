@@ -27,6 +27,10 @@ public class AdmissionController {
 
     private static final Logger logger = LoggerFactory.getLogger(AdmissionController.class);
 
+    /** Admission responses are read by institute staff; a parent may submit an admission. */
+    @Autowired
+    private vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
+
     @Autowired
     private AdmissionService admissionService;
 
@@ -42,6 +46,8 @@ public class AdmissionController {
     public ResponseEntity<AdmissionResponseDTO> submitAdmissionForm(
             @Valid @RequestBody AdmissionRequestDTO request,
             @RequestAttribute(name = "user", required = false) CustomUserDetails userDetails) {
+
+        staffRouteGuard.stagedStaffOrParentOfInstitute("admissions.submit", userDetails, request.getInstituteId());
 
         logger.info("Admission form submission received. InstituteId: {}, Source: {}",
                 request.getInstituteId(), request.getSource());
@@ -65,6 +71,9 @@ public class AdmissionController {
     public ResponseEntity<BulkAdmissionSubmitResponseDTO> bulkSubmitAdmissions(
             @RequestBody BulkAdmissionSubmitRequestDTO request,
             @RequestAttribute(name = "user", required = false) CustomUserDetails userDetails) {
+
+        staffRouteGuard.staffOfInstitute("admissions.bulkSubmit", userDetails,
+                request == null ? null : request.getInstituteId());
 
         int successful = 0;
         int failed = 0;
@@ -196,7 +205,14 @@ public class AdmissionController {
     public ResponseEntity<Page<AdmissionResponsesListItemDTO>> listAdmissionResponses(
             @RequestBody AdmissionResponsesListRequestDTO request,
             @RequestParam(name = "pageNo", defaultValue = PageConstants.DEFAULT_PAGE_NUMBER) int pageNo,
-            @RequestParam(name = "pageSize", defaultValue = PageConstants.DEFAULT_PAGE_SIZE) int pageSize) {
+            @RequestParam(name = "pageSize", defaultValue = PageConstants.DEFAULT_PAGE_SIZE) int pageSize,
+            @RequestAttribute(name = "user", required = false) CustomUserDetails userDetails) {
+
+        // The request names an academic session and, optionally, a batch; with no batch the
+        // institute is the caller's own.
+        String batch = request == null ? null : request.getDestinationPackageSessionId();
+        staffRouteGuard.staffOfPackageSessions("admissions.listResponses", userDetails,
+                batch == null ? null : java.util.List.of(batch), staffRouteGuard.validator().clientInstituteId());
 
         Page<AdmissionResponsesListItemDTO> page = admissionResponsesService.list(request, pageNo, pageSize);
         return ResponseEntity.ok(page);
@@ -206,7 +222,10 @@ public class AdmissionController {
      * Detail API for a single admission response row.
      */
     @GetMapping("/responses/{admissionId}")
-    public ResponseEntity<AdmissionResponseDetailDTO> getAdmissionResponseDetail(@PathVariable String admissionId) {
+    public ResponseEntity<AdmissionResponseDetailDTO> getAdmissionResponseDetail(
+            @PathVariable String admissionId,
+            @RequestAttribute(name = "user", required = false) CustomUserDetails userDetails) {
+        staffRouteGuard.staffOfAudienceResponse("admissions.responseDetail", userDetails, admissionId);
         return ResponseEntity.ok(admissionResponsesService.detail(admissionId));
     }
 }

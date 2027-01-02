@@ -1,0 +1,40 @@
+{
+    "header": {
+        "title": "Video API",
+        "subtitle": "Make videos from your own software. Create a key here and use it in your code.",
+        "consoleButton": "Open the video studio"
+    },
+    "tabs": {
+        "keys": "API Keys",
+        "docs": "Documentation"
+    },
+    "keysTab": {
+        "empty": {
+            "title": "No API keys yet",
+            "description": "Create a key to make videos from your own code.",
+            "createButton": "Create a key"
+        },
+        "list": {
+            "title": "Your API keys",
+            "activeKeys_one": "{{count}} active key",
+            "activeKeys_other": "{{count}} active keys",
+            "createButton": "Create a key"
+        },
+        "securityTip": {
+            "title": "Security Tip",
+            "description": "Keep a key secret: anyone who has it can spend your credits. Never put it in a web page."
+        }
+    },
+    "docsTab": {
+        "cardTitle": "Vacademy AI Content Generation API",
+        "cardDescription": "How to turn a text into a video, step by step."
+    },
+    "toasts": {
+        "fetchKeysFailed": "Failed to fetch API keys",
+        "instituteIdMissing": "Institute ID not found",
+        "generateSuccess": "API key generated",
+        "generateFailed": "Failed to generate API key",
+        "revokeSuccess": "API key revoked",
+        "revokeFailed": "Failed to revoke API key"
+    }
+}

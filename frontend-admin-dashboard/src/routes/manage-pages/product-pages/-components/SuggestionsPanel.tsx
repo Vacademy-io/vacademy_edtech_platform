@@ -1,6 +1,12 @@
 import { useState, useMemo, useEffect } from 'react';
-import { Search, Network } from 'lucide-react';
 import type { MappingRow } from '../-types/product-page-types';
+import {
+    getTerminology,
+    getTerminologyPlural,
+} from '@/components/common/layout-container/sidebar/utils';
+import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SearchField } from '@/components/design-system/search-field';
 
 interface SuggestionsPanelProps {
     mappingRows: MappingRow[];
@@ -16,6 +22,11 @@ export const SuggestionsPanel = ({
     getRowLabel,
 }: SuggestionsPanelProps) => {
     const [selectedId, setSelectedId] = useState<string | null>(null);
+    const courseLower = getTerminology(ContentTerms.Course, SystemTerms.Course).toLocaleLowerCase();
+    const coursesLower = getTerminologyPlural(
+        ContentTerms.Course,
+        SystemTerms.Course
+    ).toLocaleLowerCase();
     const [leftSearch, setLeftSearch] = useState('');
     const [rightSearch, setRightSearch] = useState('');
 
@@ -108,36 +119,32 @@ export const SuggestionsPanel = ({
 
     if (readyRows.length < 2) {
         return (
-            <div className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-neutral-200 bg-white p-10 text-center">
-                <Network className="size-8 text-neutral-300" />
-                <div>
-                    <p className="text-sm font-medium text-neutral-500">Add at least 2 courses to configure suggestions.</p>
-                    <p className="mt-1 text-xs text-neutral-400">Suggestions let learners discover related courses in their cart.</p>
-                </div>
-            </div>
+            <EmptyState
+                compact
+                title={<>Add at least 2 {coursesLower}to configure suggestions.</>}
+                description={<>Suggestions let learners discover related {coursesLower}in their cart.</>}
+                className="min-h-64"
+            />
         );
     }
 
     return (
-        <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+        <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
             <div className="grid min-h-[420px] grid-cols-2 divide-x divide-neutral-100">
 
                 {/* ── Left: course list ────────────────────────────────── */}
                 <div className="flex flex-col">
                     <div className="border-b border-neutral-100 px-4 py-3">
-                        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
-                            When this course is in cart…
+                        <p className="mb-2 text-caption font-medium text-neutral-600">
+                            When this {courseLower} is in cart…
                         </p>
-                        <div className="flex items-center gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-2.5 py-1.5">
-                            <Search className="size-3.5 shrink-0 text-neutral-400" />
-                            <input
-                                type="text"
-                                placeholder="Filter courses…"
-                                value={leftSearch}
-                                onChange={(e) => setLeftSearch(e.target.value)}
-                                className="flex-1 bg-transparent text-xs outline-none placeholder:text-neutral-400"
-                            />
-                        </div>
+                        <SearchField
+                            fill
+                            size="sm"
+                            placeholder={`Filter ${coursesLower}…`}
+                            value={leftSearch}
+                            onChange={(e) => setLeftSearch(e.target.value)}
+                        />
                     </div>
 
                     <div className="flex-1 overflow-y-auto">
@@ -158,10 +165,10 @@ export const SuggestionsPanel = ({
                                         {getRowLabel(row)}
                                     </span>
                                     {count > 0 && (
-                                        <span className={`ml-2 shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                        <span className={`ms-2 shrink-0 rounded-full px-2 py-0.5 text-caption font-medium ${
                                             isSelected
-                                                ? 'bg-primary-200 text-primary-700'
-                                                : 'bg-neutral-100 text-neutral-500'
+                                                ? 'bg-primary-50 text-primary-700'
+                                                : 'bg-neutral-100 text-neutral-700'
                                         }`}>
                                             {count}
                                         </span>
@@ -170,12 +177,15 @@ export const SuggestionsPanel = ({
                             );
                         })}
                         {filteredLeft.length === 0 && leftSearch && (
-                            <p className="py-8 text-center text-xs text-neutral-400">No courses match "{leftSearch}"</p>
+                            <p className="py-8 text-center text-xs text-neutral-500">
+                                No {coursesLower} match "{leftSearch}"
+                            </p>
                         )}
                     </div>
 
-                    <div className="border-t border-neutral-100 px-4 py-2 text-[11px] text-neutral-400">
-                        {readyRows.length} courses · {coursesWithSuggestions} with suggestions
+                    <div className="border-t border-neutral-100 px-4 py-2 text-[11px] text-neutral-500">
+                        {readyRows.length} {coursesLower} · {coursesWithSuggestions} with
+                        suggestions
                     </div>
                 </div>
 
@@ -184,30 +194,28 @@ export const SuggestionsPanel = ({
                     {selectedRow ? (
                         <>
                             <div className="border-b border-neutral-100 px-4 py-3">
-                                <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
-                                    …suggest these courses
+                                <p className="mb-0.5 text-caption font-medium text-neutral-600">
+                                    …suggest these {coursesLower}
                                 </p>
                                 <p className="mb-2 truncate text-sm font-semibold text-neutral-800">
                                     {getRowLabel(selectedRow)}
                                 </p>
                                 <div className="flex items-center gap-2">
-                                    <div className="flex flex-1 items-center gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-2.5 py-1.5">
-                                        <Search className="size-3.5 shrink-0 text-neutral-400" />
-                                        <input
-                                            type="text"
-                                            placeholder="Search courses…"
-                                            value={rightSearch}
-                                            onChange={(e) => setRightSearch(e.target.value)}
-                                            className="flex-1 bg-transparent text-xs outline-none placeholder:text-neutral-400"
-                                        />
-                                    </div>
+                                    <SearchField
+                                        fill
+                                        size="sm"
+                                        className="flex-1"
+                                        placeholder={`Search ${coursesLower}…`}
+                                        value={rightSearch}
+                                        onChange={(e) => setRightSearch(e.target.value)}
+                                    />
                                     {otherRows.length > 0 && (
                                         <button
                                             type="button"
                                             onClick={toggleAll}
                                             className={`shrink-0 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
                                                 allVisibleSelected
-                                                    ? 'border-primary-300 bg-primary-50 text-primary-600 hover:bg-primary-100'
+                                                    ? 'border-primary-300 bg-primary-50 text-primary-700 hover:bg-primary-100'
                                                     : 'border-neutral-200 bg-white text-neutral-600 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-600'
                                             }`}
                                         >
@@ -246,19 +254,27 @@ export const SuggestionsPanel = ({
                                     );
                                 })}
                                 {otherRows.length === 0 && rightSearch && (
-                                    <p className="py-8 text-center text-xs text-neutral-400">No courses match "{rightSearch}"</p>
+                                    <p className="py-8 text-center text-xs text-neutral-500">
+                                        No {coursesLower} match "{rightSearch}"
+                                    </p>
                                 )}
                             </div>
 
-                            <div className="border-t border-neutral-100 px-4 py-2 text-[11px] text-neutral-400">
-                                {currentSuggestions.length} of {readyRows.length - 1} courses selected
+                            <div className="border-t border-neutral-100 px-4 py-2 text-[11px] text-neutral-500">
+                                {currentSuggestions.length} of {readyRows.length - 1} {coursesLower}{' '}
+                                selected
                             </div>
                         </>
                     ) : (
                         <div className="flex flex-1 items-center justify-center p-8 text-center">
                             <div>
-                                <p className="text-sm font-medium text-neutral-400">← Pick a course</p>
-                                <p className="mt-1 text-xs text-neutral-300">to configure which courses appear alongside it in the cart</p>
+                                <p className="text-sm font-medium text-neutral-500">
+                                    ← Pick a {courseLower}
+                                </p>
+                                <p className="mt-1 text-xs text-neutral-500">
+                                    to configure which {coursesLower} appear alongside it in the
+                                    cart
+                                </p>
                             </div>
                         </div>
                     )}

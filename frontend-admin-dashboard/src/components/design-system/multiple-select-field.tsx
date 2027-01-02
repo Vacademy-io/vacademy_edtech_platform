@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { CaretDown, CaretUp, Check } from '@phosphor-icons/react';
+import { CaretDown, Check } from '@phosphor-icons/react';
 import { Badge } from '../ui/badge';
 import { FormControl, FormField, FormItem, FormLabel } from '../ui/form';
 import { type Control } from 'react-hook-form';
@@ -36,31 +36,23 @@ export default function MultiSelectDropdown({
     const [selectedOptions, setSelectedOptions] = useState<(string | number)[]>([
         ...form.getValues(name),
     ]);
-    const [tags, setTags] = useState<(string | undefined)[]>([]);
-
     const [isOpen, setIsOpen] = useState(false);
+    const names = selectedOptions
+        .map((value) => options.find((option) => option.value === value)?.label)
+        .filter(Boolean);
 
     const toggleSelection = (value: string | number) => {
         setSelectedOptions((prev) =>
             prev.includes(value) ? prev.filter((item) => item !== value) : [...prev, value]
         );
-        setTags(
-            selectedOptions.map((option) => options.find((opt) => opt.value === option)?.label)
-        );
     };
 
     useEffect(() => {
         form.setValue(name, selectedOptions);
-        setTags(
-            selectedOptions.map((option) => options.find((opt) => opt.value === option)?.label)
-        );
     }, [selectedOptions]);
 
     useEffect(() => {
         setSelectedOptions(form.getValues(name));
-        setTags(
-            selectedOptions.map((option) => options.find((opt) => opt.value === option)?.label)
-        );
     }, []);
     return (
         <>
@@ -74,51 +66,62 @@ export default function MultiSelectDropdown({
                     }
 
                     return (
-                        <div>
-                            <FormItem className={cn('w-44', className)}>
-                                <FormLabel className={labelStyle}>
-                                    {label}
-                                    {required && <span className="text-red-500">*</span>}
-                                </FormLabel>
-                                <FormControl>
-                                    <Popover open={isOpen} onOpenChange={setIsOpen}>
-                                        <PopoverTrigger>
-                                            <div className="flex w-full items-center justify-between rounded-lg border px-3 py-2">
-                                                <h1 className="text-sm">Select options</h1>
-                                                {isOpen ? <CaretUp /> : <CaretDown />}
-                                            </div>
-                                        </PopoverTrigger>
-                                        <PopoverContent
-                                            className="max-h-[320px] w-full overflow-y-auto overscroll-contain p-1"
-                                            onWheel={(e) => e.stopPropagation()}
-                                            onTouchMove={(e) => e.stopPropagation()}
+                        <FormItem className={cn('w-44', className)}>
+                            <FormLabel className={labelStyle}>
+                                {label}
+                                {required && <span className="ms-0.5 text-danger-600">*</span>}
+                            </FormLabel>
+                            <Popover open={isOpen} onOpenChange={setIsOpen}>
+                                <PopoverTrigger asChild>
+                                    <FormControl>
+                                        <button
+                                            type="button"
+                                            className="flex min-h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-1.5 text-start text-body text-neutral-900 transition-colors hover:border-neutral-400 focus:outline-none focus-visible:border-primary-500 focus-visible:ring-2 focus-visible:ring-ring/20"
                                         >
-                                            {options.map((option) => (
-                                                <div
-                                                    key={option.value}
-                                                    className="flex w-80 cursor-pointer justify-between rounded-lg p-2 hover:bg-neutral-100"
-                                                    onClick={() => toggleSelection(option.value)}
-                                                >
-                                                    <label className="text-sm">
-                                                        {option.label}
-                                                    </label>
-                                                    {selectedOptions.includes(option.value) && (
-                                                        <Check size={18} />
-                                                    )}
-                                                </div>
-                                            ))}
-                                        </PopoverContent>
-                                    </Popover>
-                                </FormControl>
-                            </FormItem>
-                            <div className="mt-4 flex flex-wrap justify-start gap-4">
-                                {tags.map((value, index) => (
-                                    <Badge key={index} className="bg-[#F4F9FF] px-2 py-1">
-                                        {value}
-                                    </Badge>
-                                ))}
-                            </div>
-                        </div>
+                                            {names.length > 0 ? (
+                                                <span className="flex min-w-0 flex-wrap gap-1">
+                                                    {names.map((value) => (
+                                                        <Badge key={value} variant="secondary">
+                                                            {value}
+                                                        </Badge>
+                                                    ))}
+                                                </span>
+                                            ) : (
+                                                <span className="text-neutral-500">
+                                                    Select options
+                                                </span>
+                                            )}
+                                            <CaretDown
+                                                className="size-3.5 shrink-0 text-neutral-500"
+                                                weight="bold"
+                                            />
+                                        </button>
+                                    </FormControl>
+                                </PopoverTrigger>
+                                <PopoverContent
+                                    align="start"
+                                    className="max-h-80 w-72 overflow-y-auto overscroll-contain p-1"
+                                    onWheel={(e) => e.stopPropagation()}
+                                    onTouchMove={(e) => e.stopPropagation()}
+                                >
+                                    {options.map((option) => (
+                                        <button
+                                            type="button"
+                                            role="menuitemcheckbox"
+                                            aria-checked={selectedOptions.includes(option.value)}
+                                            key={option.value}
+                                            className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-start text-body text-neutral-800 hover:bg-neutral-100"
+                                            onClick={() => toggleSelection(option.value)}
+                                        >
+                                            {option.label}
+                                            {selectedOptions.includes(option.value) && (
+                                                <Check className="size-4 shrink-0 text-primary-600" />
+                                            )}
+                                        </button>
+                                    ))}
+                                </PopoverContent>
+                            </Popover>
+                        </FormItem>
                     );
                 }}
             />

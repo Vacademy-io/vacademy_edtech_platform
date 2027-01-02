@@ -1,0 +1,146 @@
+{
+    "common": {
+        "loading": "Cargando...",
+        "login": "Iniciar sesión",
+        "unknownInstructor": "Instructor desconocido"
+    },
+    "courseCard": {
+        "noTagsAvailable": "No hay etiquetas disponibles",
+        "moreTags": "+ {{count}} más",
+        "viewButton": "Ver {{course}}"
+    },
+    "catalogPage": {
+        "bannerAlt": "Banner de {{course}}"
+    },
+    "header": {
+        "nav": {
+            "home": "Inicio",
+            "about": "Acerca de",
+            "impact": "Impacto",
+            "getInvolved": "Participar",
+            "contact": "Contacto"
+        },
+        "loadingLogoAriaLabel": "Cargando logotipo",
+        "toggleMobileMenuAriaLabel": "Mostrar u ocultar menú móvil",
+        "logoAlt": "logotipo",
+        "donate": "Donar"
+    },
+    "donationDialog": {
+        "closeAriaLabel": "Cerrar",
+        "continueButton": "Continuar",
+        "errors": {
+            "amountRequired": "Seleccione o ingrese un monto de donación",
+            "invalidEmail": "Ingrese un correo electrónico válido"
+        }
+    },
+    "coursesPage": {
+        "untitledPackage": "Paquete sin título",
+        "defaultLevelName": "Principiante",
+        "empty": {
+            "title": "No hay {{courses}} disponibles",
+            "description": "Pruebe a ajustar sus criterios de búsqueda o vuelva más tarde para ver nuevos {{courses}}."
+        }
+    },
+    "filterPanel": {
+        "title": "Filtros",
+        "clearAll": "Borrar todo",
+        "apply": "Aplicar",
+        "showLess": "Ver menos",
+        "showMore": "Ver más",
+        "noItemsAvailable": "No hay {{title}} disponibles.",
+        "filtersUnavailable": "Los filtros de {{title}} no están disponibles por ahora."
+    },
+    "footer": {
+        "tagline": "Empoderando a la niñez a través de la educación",
+        "logoAlt": "Logotipo",
+        "quickLinks": "Enlaces rápidos",
+        "contactUs": "Contáctenos",
+        "websiteLabel": "Codecircle.org",
+        "emailLabel": "Correo electrónico:",
+        "newsletterTitle": "Suscríbase a nuestro boletín",
+        "namePlaceholder": "Su nombre",
+        "emailPlaceholder": "Su correo electrónico",
+        "subscribeButton": "Suscribirse",
+        "copyright": "© 2025 Codecircle.org. Todos los derechos reservados",
+        "privacyPolicy": "Política de privacidad",
+        "termsOfService": "Términos del servicio"
+    },
+    "hero": {
+        "bannerAlt": "Banner del catálogo de {{course}}"
+    },
+    "cta": {
+        "titlePrefix": "¿Desea crear su propio",
+        "titleSuffix": "?",
+        "subtitle1": "¡Comparta sus conocimientos con el mundo!",
+        "subtitle2": "Inicie sesión y comience a crear sus propios {{courses}} para que otros los exploren y aprendan de ellos."
+    },
+    "pagination": {
+        "ariaLabel": "Paginación",
+        "previous": "Anterior",
+        "next": "Siguiente"
+    },
+    "searchAndSortBar": {
+        "searchPlaceholder": "Buscar {{courses}} por título ...",
+        "sortNewest": "Ordenar por: más recientes",
+        "sortOldest": "Ordenar por: más antiguos"
+    },
+    "supporters": {
+        "titlePrefix": "Nuestros",
+        "titleHighlight": "Colaboradores"
+    },
+    "donation": {
+        "amountStep": {
+            "loadingOptions": "Cargando opciones de pago...",
+            "other": "Otro",
+            "minAmountPlaceholder": "{{currencySymbol}} (mín. {{currencySymbol}}{{minAmount}})"
+        },
+        "summary": {
+            "title": "Resumen de la donación",
+            "amountLabel": "Monto:",
+            "emailLabel": "Correo electrónico:",
+            "editButton": "Editar"
+        },
+        "emailStep": {
+            "emailLabel": "Su correo electrónico",
+            "emailPlaceholder": "usted@ejemplo.com",
+            "receiptNote": "Enviaremos su recibo a esta dirección de correo electrónico"
+        },
+        "header": {
+            "title": "Apoye el aprendizaje gratuito",
+            "subtitle": "Elija un monto para donar"
+        },
+        "paymentStep": {
+            "loadingGateway": "Cargando pasarela de pago...",
+            "gatewayUnavailable": "Pasarela de pago no disponible",
+            "cardDetailsLabel": "Datos de la tarjeta",
+            "errors": {
+                "gatewayNotConfigured": "Pasarela de pago no configurada",
+                "failedToLoad": "No se pudo cargar la pasarela de pago"
+            }
+        },
+        "successStep": {
+            "thankYouTitle": "¡Gracias!",
+            "donationProcessingPrefix": "Su donación de",
+            "donationProcessingSuffix": "se está procesando.",
+            "thankYouMessage": "¡Gracias por apoyar el aprendizaje gratuito y hacer que la educación sea accesible para todos!",
+            "paymentFailedTitle": "Pago fallido",
+            "paymentFailedPrefix": "No pudimos procesar su donación de",
+            "paymentFailedSuffix": ".",
+            "paymentIssueTitle": "Problema con el pago",
+            "tryAgainButton": "Intentar de nuevo"
+        },
+        "paymentForm": {
+            "processing": "Procesando...",
+            "donateNow": "Donar ahora",
+            "securePaymentBy": "Pago seguro con",
+            "stripeBrand": "Stripe",
+            "errors": {
+                "stripeNotLoaded": "Stripe no se ha cargado. Actualice la página.",
+                "cardElementNotFound": "No se encontró el elemento de la tarjeta.",
+                "paymentMethodCreationFailed": "No se pudo crear el método de pago.",
+                "paymentProcessingFailed": "No se pudo procesar el pago",
+                "paymentFailedRetry": "El pago falló. Inténtelo de nuevo."
+            }
+        }
+    }
+}

@@ -23,6 +23,9 @@ public interface InstituteTelephonyConfigRepository
      */
     Optional<InstituteTelephonyConfig> findByInstituteIdAndRole(String instituteId, String role);
 
+    /** Enabled rows of one role across institutes (a small set for AI_VOICE). */
+    List<InstituteTelephonyConfig> findByRoleAndEnabledTrue(String role);
+
     /** Every config row for the institute (PRIMARY + optional AI_VOICE). */
     List<InstituteTelephonyConfig> findAllByInstituteId(String instituteId);
 

@@ -1,0 +1,20 @@
+{
+    "emptyState": {
+        "title": "Ressources",
+        "description": "Gérez et consultez vos fichiers importés.",
+        "heading": "Aucun fichier pour l’instant",
+        "body": "Les fichiers que vous importez dans les outils d’IA apparaissent ici, pour les télécharger à nouveau."
+    },
+    "title": "Ressources",
+    "description": "Liste des fichiers uniques, triés du plus récemment créé au plus ancien.",
+    "table": {
+        "fileName": "Nom du fichier",
+        "type": "Type",
+        "createdOn": "Créé le",
+        "actions": "Actions"
+    },
+    "actions": {
+        "download": "Télécharger {{fileName}}",
+        "noFile": "-"
+    }
+}

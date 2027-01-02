@@ -1,15 +1,22 @@
 import { useEffect, useState, useCallback } from 'react';
-import { Flag, Robot, SpinnerGap, Warning } from '@phosphor-icons/react';
+import { Flag, SpinnerGap, Trash, Warning } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import {
     listAdminReports,
     reviewReport,
+    deleteMessage as apiDeleteMessage,
+    describeDeleteChatError,
     type ChatReportResponse,
     type ReportStatus,
 } from '@/services/chat/chatApi';
+import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
+import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { formatDateAndClockTime, toUtcDate } from './chatTime';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { Segmented } from '@/components/design-system/segmented';
 
 const STATUS_FILTERS: { label: string; value?: ReportStatus }[] = [
     { label: 'Open', value: 'OPEN' },
@@ -40,6 +47,33 @@ const statusBadgeClass = (status: string): string => {
             return 'bg-neutral-100 text-neutral-500';
     }
 };
+
+/** Same wording the member picks from in the report dialog; unknown reasons fall back to title case. */
+const REASON_LABELS: Record<string, string> = {
+    SPAM: 'Spam or advertising',
+    ABUSE: 'Abusive language',
+    HARASSMENT: 'Harassment or bullying',
+    INAPPROPRIATE: 'Inappropriate content',
+    OTHER: 'Something else',
+};
+
+const titleCase = (v: string): string =>
+    v
+        .toLowerCase()
+        .replace(/_/g, ' ')
+        .replace(/^\w/, (c) => c.toUpperCase());
+
+const reasonLabel = (reason: string): string =>
+    REASON_LABELS[reason.toUpperCase()] ?? titleCase(reason);
+
+const humanizeStatus = (status: string): string => titleCase(status);
+
+const conversationTypeLabel = (type: string): string =>
+    type === 'DIRECT'
+        ? 'Direct message'
+        : type === 'COMMUNITY'
+          ? 'Community'
+          : `${getTerminology(ContentTerms.Batch, SystemTerms.Batch)} group`;
 
 const formatDate = (iso: string): string => {
     const d = toUtcDate(iso);
@@ -82,6 +116,34 @@ export function ReportsReviewQueue() {
         setStatus(next);
     };
 
+    /**
+     * Take the reported message down and close the report in one go. Marking a report ACTIONED on its
+     * own changes nothing a member can see — the offending message stays in the thread — so a reviewer
+     * otherwise has to go find it again by hand in the conversation.
+     */
+    const handleRemoveMessage = async (report: ChatReportResponse) => {
+        if (!report.messageId) return;
+        setUpdatingId(report.id);
+        try {
+            await apiDeleteMessage(report.conversationId, report.messageId);
+        } catch (err) {
+            toast.error(describeDeleteChatError(err));
+            setUpdatingId(null);
+            return;
+        }
+        // Closing the report is a separate call: the message is already gone by here, so a failure
+        // must not be reported as a failed delete.
+        try {
+            await reviewReport(report.id, 'ACTIONED');
+            toast.success('Message deleted and report actioned.');
+        } catch {
+            toast.error('Message deleted, but the report could not be marked actioned.');
+        } finally {
+            await load(status, page);
+            setUpdatingId(null);
+        }
+    };
+
     const handleReview = async (report: ChatReportResponse, nextStatus: ReportStatus) => {
         setUpdatingId(report.id);
         try {
@@ -96,24 +158,19 @@ export function ReportsReviewQueue() {
     };
 
     return (
-        <div className="flex h-full flex-col bg-white">
-            {/* Filters */}
-            <div className="flex shrink-0 flex-wrap gap-2 border-b border-neutral-200 px-4 py-3">
-                {STATUS_FILTERS.map((f) => (
-                    <button
-                        key={f.label}
-                        type="button"
-                        onClick={() => handleStatusFilter(f.value)}
-                        className={cn(
-                            'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
-                            status === f.value
-                                ? 'border-primary-500 bg-primary-50 text-primary-600'
-                                : 'border-neutral-200 text-neutral-500 hover:bg-neutral-50'
-                        )}
-                    >
-                        {f.label}
-                    </button>
-                ))}
+        <div className="flex h-full flex-col bg-neutral-50">
+            {/* Status quick views */}
+            <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-neutral-200 bg-white px-4 py-3">
+                <Segmented
+                    size="small"
+                    value={status}
+                    onChange={handleStatusFilter}
+                    options={STATUS_FILTERS.map((f) => ({ value: f.value, label: f.label }))}
+                />
+                <span className="text-caption text-neutral-500">
+                    Reported and auto-flagged messages from groups, the community and direct
+                    messages.
+                </span>
             </div>
 
             <div className="flex-1 overflow-y-auto p-4">
@@ -133,10 +190,10 @@ export function ReportsReviewQueue() {
                 )}
 
                 {!isLoading && !isError && reports.length === 0 && (
-                    <div className="flex flex-col items-center justify-center py-16 text-center">
-                        <Flag size={36} weight="duotone" className="mb-3 text-neutral-300" />
-                        <p className="text-sm text-neutral-500">No reports in this view.</p>
-                    </div>
+                    <EmptyState
+                        title="No reports in this view."
+                        description="Reported and auto-flagged messages appear here."
+                    />
                 )}
 
                 {!isLoading &&
@@ -146,49 +203,58 @@ export function ReportsReviewQueue() {
                         return (
                             <div
                                 key={report.id}
-                                className="mb-3 rounded-lg border border-neutral-200 bg-white p-4 shadow-sm"
+                                className="mx-auto mb-3 max-w-4xl rounded-xl border border-neutral-200 bg-white p-4"
                             >
-                                <div className="mb-2 flex items-start justify-between gap-3">
-                                    <div className="flex items-center gap-2">
-                                        {system ? (
-                                            <Robot
-                                                size={16}
-                                                weight="duotone"
-                                                className="text-warning-500"
-                                            />
-                                        ) : (
-                                            <Flag
-                                                size={16}
-                                                weight="duotone"
-                                                className="text-danger-500"
-                                            />
-                                        )}
-                                        <span className="text-sm font-medium text-neutral-700">
-                                            {report.reason}
+                                <div className="mb-2 flex flex-wrap items-center gap-2">
+                                    {system ? (
+                                        <AiMark
+                                            size={20}
+                                            className="shrink-0 text-neutral-500"
+                                            aria-hidden
+                                        />
+                                    ) : (
+                                        <Flag
+                                            size={20}
+                                            className="shrink-0 text-warning-600"
+                                            aria-hidden
+                                        />
+                                    )}
+                                    <span className="text-sm font-semibold text-neutral-800">
+                                        {reasonLabel(report.reason)}
+                                    </span>
+                                    {system && (
+                                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
+                                            Auto
                                         </span>
-                                        {system && (
-                                            <span className="rounded-full bg-warning-50 px-2 py-0.5 text-caption font-semibold uppercase text-warning-600">
-                                                Auto
-                                            </span>
-                                        )}
-                                    </div>
+                                    )}
+                                    {/* Size on the inner span: cn() would drop text-caption
+                                        against the badge's text colour. */}
                                     <span
                                         className={cn(
-                                            'rounded-full px-2 py-0.5 text-caption font-semibold uppercase',
+                                            'rounded-full px-2 py-0.5 font-semibold',
                                             statusBadgeClass(report.status)
                                         )}
                                     >
-                                        {report.status}
+                                        <span className="text-caption">
+                                            {humanizeStatus(report.status)}
+                                        </span>
                                     </span>
+                                    {report.conversationType && (
+                                        <span className="ml-auto text-caption text-neutral-500">
+                                            {conversationTypeLabel(report.conversationType)}
+                                        </span>
+                                    )}
                                 </div>
 
                                 {report.details && (
-                                    <p className="mb-2 text-xs text-neutral-500">{report.details}</p>
+                                    <p className="mb-2 text-sm text-neutral-600">
+                                        {report.details}
+                                    </p>
                                 )}
 
                                 {report.reportedMessage?.content && (
-                                    <div className="mb-2 rounded-md border border-neutral-200 bg-neutral-50 p-2.5">
-                                        <div className="mb-1 text-caption font-medium text-neutral-500">
+                                    <div className="mb-2 rounded-r-lg border-l-4 border-neutral-300 bg-neutral-50 px-3 py-2">
+                                        <div className="mb-1 text-caption font-semibold text-neutral-700">
                                             {report.reportedMessage.senderName ||
                                                 report.reportedMessage.senderRole ||
                                                 'Message'}
@@ -214,12 +280,12 @@ export function ReportsReviewQueue() {
                                     </a>
                                 )}
 
-                                <div className="flex items-center justify-between gap-2">
-                                    <span className="text-caption text-neutral-400">
+                                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 pt-3">
+                                    <span className="text-caption text-neutral-500">
                                         Reporter: {report.reporterId.slice(0, 8)}… ·{' '}
                                         {formatDate(report.createdAt)}
                                     </span>
-                                    <div className="flex items-center gap-2">
+                                    <div className="flex flex-wrap items-center gap-2">
                                         {report.status.toUpperCase() !== 'REVIEWING' && (
                                             <Button
                                                 size="sm"
@@ -240,16 +306,34 @@ export function ReportsReviewQueue() {
                                         >
                                             Dismiss
                                         </Button>
+                                        {/* A DM is private to its two participants — the server
+                                            refuses moderation there, so the take-down is offered only
+                                            on group channels (and never for an already-gone message). */}
+                                        {report.messageId &&
+                                            report.reportedMessage &&
+                                            !report.reportedMessage.isDeleted &&
+                                            report.conversationType !== 'DIRECT' && (
+                                                <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    disabled={updatingId === report.id}
+                                                    onClick={() => handleRemoveMessage(report)}
+                                                    className="h-7 gap-1 px-2 text-xs"
+                                                >
+                                                    <Trash size={13} />
+                                                    Delete message
+                                                </Button>
+                                            )}
                                         <Button
                                             size="sm"
                                             disabled={updatingId === report.id}
                                             onClick={() => handleReview(report, 'ACTIONED')}
-                                            className="h-7 bg-danger-500 px-2 text-xs hover:bg-danger-600"
+                                            className="h-7 bg-danger-500 text-white px-2 text-xs hover:bg-danger-600"
                                         >
                                             {updatingId === report.id ? (
                                                 <SpinnerGap size={13} className="animate-spin" />
                                             ) : (
-                                                'Action'
+                                                'Mark actioned'
                                             )}
                                         </Button>
                                     </div>
@@ -261,7 +345,7 @@ export function ReportsReviewQueue() {
 
             {/* Pagination */}
             {!isLoading && !isError && totalPages > 1 && (
-                <div className="flex shrink-0 items-center justify-center gap-3 border-t border-neutral-200 py-3">
+                <div className="flex shrink-0 items-center justify-center gap-3 border-t border-neutral-200 bg-white py-3">
                     <Button
                         size="sm"
                         variant="outline"

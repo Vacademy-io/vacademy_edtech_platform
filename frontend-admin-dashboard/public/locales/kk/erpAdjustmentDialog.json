@@ -1,0 +1,58 @@
+{
+    "dialog": {
+        "heading": "Түзету қосу — {{month}}"
+    },
+    "actions": {
+        "cancel": "Бас тарту",
+        "adding": "Қосылуда…",
+        "addAdjustment": "Түзету қосу"
+    },
+    "fields": {
+        "employee": {
+            "label": "Қызметкер"
+        },
+        "type": {
+            "label": "Түрі"
+        },
+        "code": {
+            "label": "Код",
+            "placeholder": "INCENTIVE",
+            "description": "Жалақы парағындағы жолдың компонент коды болады."
+        },
+        "label": {
+            "label": "Атауы",
+            "placeholder": "2-тоқсандық тиімділік үшін сыйлықақы",
+            "description": "Қызметкер жалақы парағында көретін мәтін."
+        },
+        "amount": {
+            "label": "Сома",
+            "placeholder": "5000",
+            "description": "Әрқашан оң сан — бағытты түрі анықтайды."
+        },
+        "currency": {
+            "label": "Валюта"
+        },
+        "runScope": {
+            "label": "Есептеу аясы"
+        },
+        "notes": {
+            "label": "Ескертпелер",
+            "placeholder": "Ішкі мәлімет — бұл неге берілді немесе қайтарылды."
+        }
+    },
+    "toast": {
+        "added": "Түзету қосылды"
+    },
+    "errors": {
+        "addFailed": "Түзетуді қосу мүмкін болмады."
+    },
+    "validation": {
+        "employeeRequired": "Қызметкерді таңдаңыз",
+        "codeMinLength": "Код кемінде 2 таңбадан тұруы керек",
+        "codeFormat": "Тек бас әріптер, цифрлар және астын сызу — бос орынсыз (мысалы, INCENTIVE, ARREARS)",
+        "labelRequired": "Қызметкер таныйтын атау беріңіз",
+        "amountRequired": "Соманы енгізіңіз",
+        "amountPositive": "Нөлден жоғары соманы енгізіңіз",
+        "notesMaxLength": "Ескертпелер 500 таңбадан аспауы керек"
+    }
+}

@@ -1,0 +1,37 @@
+{
+    "scopePicker": {
+        "noun": {
+            "batch": "группы",
+            "subject": "предметы",
+            "faculty": "преподаватели"
+        },
+        "whichNoun": "Выберите {{noun}}",
+        "clearCount": "Сбросить: {{count}}",
+        "emptyWarning": {
+            "prefix": "Если ничего не выбрано, это означает",
+            "every": "все",
+            "suffix": "без исключения, что может превысить лимит на один запуск. Выберите нужные {{noun}}."
+        },
+        "searchPlaceholder": "Поиск: {{noun}}…",
+        "loading": "Загрузка…",
+        "errorLoad": "Не удалось загрузить {{noun}}. Проверьте соединение и повторите попытку.",
+        "emptyNoMatch": "Нет совпадений ({{noun}}) по запросу «{{query}}».",
+        "emptyNoneAtInstitute": "В этом институте нет данных: {{noun}}.",
+        "truncatedNotice": "Показано {{shown}} из {{total}} — уточните поиск."
+    },
+    "recipientPicker": {
+        "pickPeopleLabel": "Или выберите конкретных людей",
+        "clearCount": "Сбросить: {{count}}",
+        "searchPlaceholder": "Поиск по имени или email…",
+        "noEmailWarning_one": "У {{count}} выбранного человека не указан email, он ничего не получит.",
+        "noEmailWarning_few": "У {{count}} выбранных людей не указан email, они ничего не получат.",
+        "noEmailWarning_many": "У {{count}} выбранных людей не указан email, они ничего не получат.",
+        "noEmailWarning_other": "У {{count}} выбранных людей не указан email, они ничего не получат.",
+        "loading": "Загрузка…",
+        "errorLoad": "Не удалось загрузить список людей.",
+        "emptyNoMatch": "Никто не соответствует запросу «{{query}}».",
+        "emptyNoneFound": "Подходящие получатели не найдены.",
+        "unnamed": "(без имени)",
+        "noEmail": "нет email"
+    }
+}

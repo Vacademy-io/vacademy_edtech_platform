@@ -63,23 +63,26 @@ export const DeleteLeadsDialog = ({
     const isBulk = responseIds.length > 1;
     const [scope, setScope] = useState<LeadDeleteScope>('RESPONSE');
 
-    // The person's other campaigns — only needed for the single-lead scope choice. The endpoint
+    // The person's other campaigns IN THIS INSTITUTE — only needed for the single-lead scope
+    // choice, and the delete never reaches past this institute either. The endpoint
     // returns deleted memberships too, so they're filtered out here: they're already gone and
     // re-deleting them is a no-op that would only inflate the count.
     const { data: memberships, isLoading } = useQuery({
-        queryKey: ['user-audiences', userId],
+        queryKey: ['user-audiences', userId, instituteId],
         queryFn: async (): Promise<AudienceMembership[]> => {
             const res = await authenticatedAxiosInstance({
                 method: 'GET',
                 url: GET_USER_AUDIENCES,
-                params: { userId },
+                params: { userId, instituteId },
             });
             return res?.data ?? [];
         },
-        enabled: open && !isBulk && !!userId,
+        enabled: open && !isBulk && !!userId && !!instituteId,
     });
 
-    const liveMemberships = (memberships ?? []).filter(
+    // The cache key is shared with the lead profile; guard the shape so a non-array
+    // answer can't crash the side panel.
+    const liveMemberships = (Array.isArray(memberships) ? memberships : []).filter(
         (m) => (m.audience_status ?? 'ACTIVE').toUpperCase() !== 'INACTIVE'
     );
     const otherCampaignCount = Math.max(0, liveMemberships.length - 1);
@@ -144,7 +147,7 @@ export const DeleteLeadsDialog = ({
                         scale="medium"
                         onClick={() => mutation.mutate()}
                         disable={mutation.isPending}
-                        className="bg-danger-600 hover:bg-danger-700"
+                        className="bg-danger-600 text-white hover:bg-danger-700"
                     >
                         {mutation.isPending ? 'Deleting…' : 'Delete'}
                     </MyButton>
@@ -170,10 +173,10 @@ export const DeleteLeadsDialog = ({
                 {!isBulk && (
                     <div className="flex flex-col gap-2">
                         {isLoading ? (
-                            <p className="text-caption text-neutral-400">Loading campaigns…</p>
+                            <p className="text-caption text-neutral-500">Loading campaigns…</p>
                         ) : (
                             <>
-                                <p className="text-caption font-medium uppercase tracking-wider text-neutral-500">
+                                <p className="text-caption font-medium text-neutral-500">
                                     What should we remove?
                                 </p>
                                 <RadioGroup
@@ -211,7 +214,7 @@ export const DeleteLeadsDialog = ({
 
                                 {scope === 'USER' && liveMemberships.length > 1 && (
                                     <div className="flex flex-col gap-1 rounded-md border border-neutral-200 bg-neutral-50 p-3">
-                                        <p className="text-caption font-medium uppercase tracking-wider text-neutral-500">
+                                        <p className="text-caption font-medium text-neutral-500">
                                             Campaigns affected
                                         </p>
                                         {liveMemberships.map((m) => (

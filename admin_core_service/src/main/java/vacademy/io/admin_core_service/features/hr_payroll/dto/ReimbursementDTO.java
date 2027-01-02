@@ -20,6 +20,7 @@ public class ReimbursementDTO {
     private String id;
     private String employeeId;
     private String employeeCode;
+    private String employeeName;
     private String instituteId;
     private String type;
     private BigDecimal amount;
@@ -29,4 +30,8 @@ public class ReimbursementDTO {
     private String status;
     private String approvedBy;
     private String rejectionReason;
+    private String currency;
+    /** True once an approved claim has been added to a payroll run's pay. */
+    private Boolean paidInPayroll;
+    private java.time.LocalDateTime createdAt;
 }

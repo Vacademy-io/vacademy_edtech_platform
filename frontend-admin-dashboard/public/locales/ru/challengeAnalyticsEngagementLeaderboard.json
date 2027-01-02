@@ -1,0 +1,38 @@
+{
+    "title": "Рейтинг вовлечённости",
+    "subtitle": "Самые активные пользователи по вовлечённости",
+    "allCenters": "Все центры",
+    "emptyStateFiltered": "Нет данных рейтинга для центра «{{center}}»",
+    "emptyStateDefault": "Нет данных рейтинга",
+    "totalUsers_one": "Всего {{count}} пользователь",
+    "totalUsers_few": "Всего {{count}} пользователя",
+    "totalUsers_many": "Всего {{count}} пользователей",
+    "totalUsers_other": "Всего {{count}} пользователя",
+    "exportCsv": "Экспорт в CSV",
+    "table": {
+        "rank": "Место",
+        "user": "Пользователь",
+        "contact": "Контакт",
+        "outgoing": "Исходящие",
+        "incoming": "Входящие",
+        "total": "Итого",
+        "score": "Баллы",
+        "anonymous": "Аноним",
+        "childLabel": "Ребёнок: {{name}}"
+    },
+    "csv": {
+        "rank": "Место",
+        "name": "Имя",
+        "email": "Email",
+        "phone": "Телефон",
+        "center": "Центр",
+        "totalMessages": "Всего сообщений",
+        "engagementScore": "Оценка вовлечённости",
+        "notAvailable": "Н/Д"
+    },
+    "pagination": {
+        "pageOf": "Страница {{current}} из {{total}}",
+        "previous": "Назад",
+        "next": "Далее"
+    }
+}

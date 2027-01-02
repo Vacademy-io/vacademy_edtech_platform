@@ -13,6 +13,10 @@
  *           the counsellors once, save fans out to every audience.
  *       (b) "Per-campaign" — admin picks a campaign and reorders just
  *           that one.
+ *
+ * Both views carry the pool's "pool-wide rotation" switch (unified_rotation_order).
+ * When it's on, routing uses one order for the whole pool and ignores per-campaign
+ * orders, so editing is locked to "same order for all campaigns".
  */
 
 import { useEffect, useMemo, useState } from 'react';
@@ -21,7 +25,7 @@ import { toast } from 'sonner';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { GET_INSTITUTE_USERS } from '@/constants/urls';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
@@ -41,7 +45,9 @@ import {
     CounselorPoolDTO,
     PoolMemberDTO,
     useUpdateAudienceOrder,
+    useUpdatePool,
 } from '@/services/counselor-pool';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface OrderTabProps {
     pool: CounselorPoolDTO;
@@ -101,6 +107,24 @@ export default function OrderTab({ pool }: OrderTabProps) {
     };
 
     const { mutateAsync: saveOrder, isPending: saving } = useUpdateAudienceOrder(pool.id);
+    const { mutateAsync: updatePool, isPending: savingUnified } = useUpdatePool(pool.id);
+    const unifiedRotation = !!pool.unified_rotation_order;
+
+    const handleUnifiedRotationChange = async (next: boolean) => {
+        try {
+            await updatePool({ unified_rotation_order: next });
+            toast.success(next ? 'Pool-wide rotation turned on' : 'Pool-wide rotation turned off');
+        } catch (e) {
+            toast.error(extractError(e) ?? 'Failed to update rotation setting');
+        }
+    };
+    const unifiedRotationCard = (
+        <UnifiedRotationCard
+            checked={unifiedRotation}
+            disabled={savingUnified || saving}
+            onChange={handleUnifiedRotationChange}
+        />
+    );
 
     // ─── Derived "current saved state" (used for read-only view + reset on Cancel) ─────
     const ordersDiffer = useMemo(() => audienceOrdersDiffer(members, audiences), [members, audiences]);
@@ -141,7 +165,8 @@ export default function OrderTab({ pool }: OrderTabProps) {
     const startEdit = () => {
         // Default toggle: ON when orders are already uniform, OFF when they differ
         // (so the admin sees their current per-audience differences and decides).
-        setSameForAll(!ordersDiffer);
+        // Pool-wide rotation ignores per-campaign orders, so it always edits one order.
+        setSameForAll(unifiedRotation || !ordersDiffer);
         setUnifiedOrder(savedUnifiedOrder);
         setPerAudienceOrder(savedPerAudienceOrder);
         setEditing(true);
@@ -199,61 +224,55 @@ export default function OrderTab({ pool }: OrderTabProps) {
     if (!editing) {
         return (
             <div className="space-y-6">
-                <Card>
-                    <CardHeader className="flex flex-row items-start justify-between space-y-0">
-                        <div>
-                            <CardTitle>Rotation Order</CardTitle>
-                            <CardDescription>{readOnlyDescription}</CardDescription>
-                        </div>
-                        <MyButton buttonType="secondary" scale="small" onClick={startEdit}>
+                {unifiedRotationCard}
+                <SectionCard
+                    title="Rotation Order"
+                    description={readOnlyDescription}
+                    actions={<MyButton buttonType="secondary" scale="small" onClick={startEdit}>
                             Edit
-                        </MyButton>
-                    </CardHeader>
-                    <CardContent>
+                        </MyButton>}
+                >
                         <Badge
                             className={
                                 ordersDiffer
                                     ? 'bg-warning-100 text-warning-700'
-                                    : 'bg-primary-100 text-primary-700'
+                                    : 'bg-primary-50 text-primary-700'
                             }
                         >
                             {ordersDiffer
                                 ? 'Different orders per campaign'
                                 : 'Same order across all campaigns'}
                         </Badge>
-                    </CardContent>
-                </Card>
+                        {unifiedRotation && ordersDiffer && (
+                            <p className="mt-3 rounded border border-warning-200 bg-warning-50 p-2 text-xs text-warning-700">
+                                Pool-wide rotation is on, so these per-campaign orders are ignored.
+                                Leads rotate in the order most campaigns share. Edit and save one
+                                order for all campaigns to make them match.
+                            </p>
+                        )}
+                    </SectionCard>
 
                 {ordersDiffer ? (
                     audiences.map((a) => (
-                        <Card key={a.audience_id}>
-                            <CardHeader>
-                                <CardTitle className="text-base">
-                                    {campaignName(a.audience_id)}
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent>
+                        <SectionCard
+                            key={a.audience_id}
+                            title={campaignName(a.audience_id)}
+                        >
                                 <ReadOnlyOrderedList
                                     order={orderForAudience(a.audience_id)}
                                     nameById={nameById}
                                 />
-                            </CardContent>
-                        </Card>
+                            </SectionCard>
                     ))
                 ) : (
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="text-base">
-                                Order (applies to all campaigns)
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
+                    <SectionCard
+                        title="Order (applies to all campaigns)"
+                    >
                             <ReadOnlyOrderedList
                                 order={savedUnifiedOrder}
                                 nameById={nameById}
                             />
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
                 )}
             </div>
         );
@@ -262,37 +281,41 @@ export default function OrderTab({ pool }: OrderTabProps) {
     // ── Editing view ──────────────────────────────────────────────────────
     return (
         <div className="space-y-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Rotation Order</CardTitle>
-                    <CardDescription>{editDescription}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                    <div className="flex items-center gap-3">
-                        <Switch
-                            id="same-order-toggle"
-                            checked={sameForAll}
-                            onCheckedChange={setSameForAll}
-                        />
+            {unifiedRotationCard}
+            <SectionCard
+                title="Rotation Order"
+                description={editDescription}
+                bodyClassName="space-y-2"
+            >
+                    <div className="flex items-center justify-between gap-4">
                         <Label htmlFor="same-order-toggle" className="cursor-pointer">
                             Use the same order for all campaigns
                         </Label>
+                        <Switch
+                            id="same-order-toggle"
+                            checked={sameForAll || unifiedRotation}
+                            onCheckedChange={setSameForAll}
+                            disabled={unifiedRotation}
+                        />
                     </div>
+                    {unifiedRotation && (
+                        <p className="text-xs text-muted-foreground">
+                            Pool-wide rotation is on, so one order applies to every campaign.
+                        </p>
+                    )}
                     {sameForAll && ordersDiffer && (
                         <p className="rounded border border-warning-200 bg-warning-50 p-2 text-xs text-warning-700">
                             Orders currently differ across campaigns. Saving will normalize all
                             campaigns to the order shown below.
                         </p>
                     )}
-                </CardContent>
-            </Card>
+                </SectionCard>
 
-            {sameForAll ? (
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Order (applies to all campaigns)</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
+            {sameForAll || unifiedRotation ? (
+                <SectionCard
+                    title="Order (applies to all campaigns)"
+                    bodyClassName="space-y-4"
+                >
                         <EditableOrderedList
                             order={unifiedOrder}
                             nameById={nameById}
@@ -313,25 +336,21 @@ export default function OrderTab({ pool }: OrderTabProps) {
                                 onClick={handleSaveSame}
                                 disable={saving}
                             >
-                                {saving ? 'Saving…' : 'Save Order for All'}
+                                {saving ? 'Saving…' : 'Save this order for all campaigns'}
                             </MyButton>
                         </div>
-                    </CardContent>
-                </Card>
+                    </SectionCard>
             ) : (
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Order (per campaign)</CardTitle>
-                        <CardDescription>
-                            Pick a campaign and arrange the counselors for its rotation.
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
+                <SectionCard
+                    title="Order (per campaign)"
+                    description="Pick a campaign and arrange the counselors for its rotation."
+                    bodyClassName="space-y-4"
+                >
                         <Select
                             value={selectedAudienceId}
                             onValueChange={setSelectedAudienceId}
                         >
-                            <SelectTrigger className="w-full max-w-md">
+                            <SelectTrigger aria-label="Select a campaign" className="w-full max-w-md">
                                 <SelectValue placeholder="Select a campaign" />
                             </SelectTrigger>
                             <SelectContent>
@@ -363,13 +382,43 @@ export default function OrderTab({ pool }: OrderTabProps) {
                                 onClick={handleSavePerAudience}
                                 disable={saving || !selectedAudienceId}
                             >
-                                {saving ? 'Saving…' : 'Save Order for this Campaign'}
+                                {saving ? 'Saving…' : 'Save the order for this campaign'}
                             </MyButton>
                         </div>
-                    </CardContent>
-                </Card>
+                    </SectionCard>
             )}
         </div>
+    );
+}
+
+interface UnifiedRotationCardProps {
+    checked: boolean;
+    disabled: boolean;
+    onChange: (next: boolean) => void;
+}
+
+function UnifiedRotationCard({ checked, disabled, onChange }: UnifiedRotationCardProps) {
+    return (
+        <Card>
+            <CardContent className="flex items-start gap-3 pt-6">
+                <Switch
+                    id="unified-rotation-toggle"
+                    checked={checked}
+                    onCheckedChange={onChange}
+                    disabled={disabled}
+                />
+                <div className="space-y-1">
+                    <Label htmlFor="unified-rotation-toggle" className="cursor-pointer">
+                        Pool-wide rotation
+                    </Label>
+                    <p className="text-xs text-muted-foreground">
+                        Leads from every campaign follow one rotation order, so no counsellor is
+                        skipped when campaigns&apos; orders drift apart. Per-campaign orders are
+                        ignored while this is on.
+                    </p>
+                </div>
+            </CardContent>
+        </Card>
     );
 }
 

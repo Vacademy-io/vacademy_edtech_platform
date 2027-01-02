@@ -1,0 +1,4 @@
+{
+    "description": "Código que se muestra a los estudiantes al abrir la pregunta. Déjalo en blanco para un editor vacío.",
+    "resetToDefault": "Restablecer valores predeterminados"
+}

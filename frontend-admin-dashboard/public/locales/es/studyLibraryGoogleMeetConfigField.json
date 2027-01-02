@@ -1,0 +1,35 @@
+{
+    "loadingGoogleAccounts": "Cargando cuentas de Google…",
+    "notSetUpMessage": "La integración de Google Meet no está configurada para este instituto. Conecta una cuenta de Google Workspace en <strong>Configuración → Sesión en vivo → Integración con Google Meet</strong>, o pega un enlace de reunión en el campo Enlace de la clase en vivo más abajo.",
+    "googleMeetSettings": "Configuración de Google Meet",
+    "googleAccountOrganizer": "Cuenta de Google (organizador)",
+    "defaultSuffix": "(predeterminada)",
+    "linkCreatedOnAccount": "Se crea un enlace de Google Meet en esta cuenta.",
+    "anyoneWithLinkJoins": "Cualquiera con el enlace se une (sin llamar a la puerta): lo mejor para estudiantes.",
+    "guestsMustKnock": "Los invitados deben llamar y el anfitrión admite a cada uno.",
+    "settingsApplyToNewLinks": "La configuración de abajo se aplica a los enlaces de Meet que se creen ahora; los enlaces ya existentes conservan su configuración.",
+    "section": {
+        "joinAccess": "Acceso para unirse",
+        "recordingAndNotes": "Grabación y notas",
+        "hostControls": "Controles del anfitrión"
+    },
+    "field": {
+        "whoCanJoin": "Quién puede unirse sin llamar",
+        "autoRecord": "Grabar esta clase automáticamente",
+        "autoTranscript": "Generar transcripción automáticamente",
+        "geminiNotes": "Notas de Gemini (\"Tomar notas por mí\")",
+        "attendanceReport": "Informe de asistencia de Google",
+        "hostManagement": "Activar controles del anfitrión",
+        "chatHostsOnly": "Solo los anfitriones pueden chatear",
+        "reactionsHostsOnly": "Solo los anfitriones pueden enviar reacciones",
+        "presentHostsOnly": "Solo los anfitriones pueden compartir pantalla",
+        "joinAsViewer": "Los estudiantes se unen como espectadores (sin micrófono ni cámara)"
+    },
+    "access": {
+        "open": "Cualquiera con el enlace",
+        "trusted": "Solo tu organización; los demás llaman",
+        "restricted": "Solo personas invitadas; los demás llaman"
+    },
+    "planHint": "La grabación, la transcripción y las notas empiezan cuando se une el organizador o un profesor del Google Workspace del instituto, y se guardan en el Drive del organizador. La grabación y las transcripciones requieren un plan de Workspace con grabación (Business Standard o superior, Education Plus); las notas de Gemini requieren una licencia de Gemini. Si el plan no incluye una función, la clase se crea igualmente sin ella.",
+    "hostControlsWarning": "Solo la cuenta del organizador ({{email}}) es anfitriona. Un profesor que se una con cualquier otra cuenta de Google se trata como participante, así que mantén abierto el uso compartido de pantalla si los profesores presentan desde sus propias cuentas."
+}

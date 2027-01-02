@@ -1,0 +1,52 @@
+{
+    "eyebrow": "Заявление о приёме",
+    "status": {
+        "admitted": "Принят",
+        "approved": "Одобрено",
+        "rejected": "Отклонено",
+        "pending": "Ожидается",
+        "underReview": "На рассмотрении",
+        "submitted": "Подано"
+    },
+    "stageSteps": {
+        "submitted": "Подано",
+        "review": "На рассмотрении",
+        "decision": "Решение"
+    },
+    "hero": {
+        "trackingId": "Номер отслеживания: {{id}}",
+        "stage": "Этап: {{stage}}"
+    },
+    "empty": {
+        "title": "Заявление не найдено",
+        "hint": "С этим учащимся пока не связано ни одного заявления."
+    },
+    "error": {
+        "title": "Не удалось загрузить данные заявления",
+        "hint": "Не удалось получить заявление. Повторите попытку."
+    },
+    "sections": {
+        "studentInformation": "Сведения о студенте",
+        "parentInformation": "Сведения о родителях",
+        "applicationTimeline": "История заявления"
+    },
+    "fields": {
+        "fullName": "Полное имя",
+        "dateOfBirth": "Дата рождения",
+        "gender": "Пол",
+        "classAppliedFor": "Класс, в который поступает",
+        "fatherName": "Имя отца",
+        "motherName": "Имя матери",
+        "applyingForClass": "Поступает в класс",
+        "academicYear": "Учебный год",
+        "email": "Электронная почта",
+        "mobileNumber": "Номер мобильного телефона",
+        "address": "Адрес",
+        "trackingId": "Номер отслеживания",
+        "currentStage": "Текущий этап",
+        "stageStatus": "Статус этапа",
+        "createdAt": "Дата создания",
+        "lastUpdated": "Последнее обновление"
+    },
+    "notAvailable": "Н/Д"
+}

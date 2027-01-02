@@ -1,11 +1,16 @@
 import React, { useState } from 'react';
 import { MyButton } from '@/components/design-system/button';
-import { CheckCircle, Eye, Spinner } from '@phosphor-icons/react';
 import { useMutation } from '@tanstack/react-query';
-import { submitForReview } from '@/routes/study-library/courses/-services/approval-services';
+import {
+    isCourseApprovalRequired,
+    publishCourse,
+    submitForReview,
+} from '@/routes/study-library/courses/-services/approval-services';
 import { toast } from 'sonner';
 import { useNavigate } from '@tanstack/react-router';
 import { ChangesPreviewModal } from './ChangesPreviewModal';
+import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
+import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 
 interface SendForApprovalButtonProps {
     courseId: string;
@@ -20,20 +25,34 @@ export function SendForApprovalButton({
 }: SendForApprovalButtonProps) {
     const [showPreview, setShowPreview] = useState(false);
     const navigate = useNavigate();
+    // Role toggle: off (default) publishes the draft directly; on routes it
+    // through Submit for Review -> admin approval.
+    const requireApproval = isCourseApprovalRequired();
+    const courseTerm = getTerminology(ContentTerms.Course, SystemTerms.Course);
 
-    // Submit for review mutation
+    // Submit for review / direct publish mutation
     const submitMutation = useMutation({
-        mutationFn: (courseId: string) => submitForReview(courseId),
+        mutationFn: (courseId: string) =>
+            requireApproval ? submitForReview(courseId) : publishCourse(courseId),
         onSuccess: () => {
-            toast.success('Course submitted for review successfully!');
-            // Navigate to courses page with "Courses In Review" tab
+            toast.success(
+                requireApproval
+                    ? `${courseTerm} submitted for review`
+                    : `${courseTerm} published`
+            );
+            // Land on the tab where the course now shows up
             navigate({
                 to: '/study-library/courses',
-                search: { selectedTab: 'CourseInReview' },
+                search: { selectedTab: requireApproval ? 'CourseInReview' : 'AuthoredCourses' },
             });
         },
         onError: (error: Error) => {
-            toast.error(error.message || 'Failed to submit course for review');
+            toast.error(
+                error.message ||
+                    (requireApproval
+                        ? `Failed to submit ${courseTerm.toLocaleLowerCase()} for review`
+                        : `Failed to publish ${courseTerm.toLocaleLowerCase()}`)
+            );
         },
     });
 
@@ -51,17 +70,15 @@ export function SendForApprovalButton({
 
     return (
         <>
-            <div className="pointer-events-auto fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-[calc(1.5rem+env(safe-area-inset-right))] z-[80]">
-                <div className="flex flex-col gap-2 rounded-xl border border-neutral-200 bg-white/90 p-2 shadow-xl backdrop-blur supports-[backdrop-filter]:bg-white/70">
+            <div data-assistant-fab="avoid" className="pointer-events-auto fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-[calc(1.5rem+env(safe-area-inset-right))] z-[80]">
+                <div className="flex flex-col gap-2 rounded-xl border border-neutral-200 bg-white p-2 shadow-lg">
                     {/* Preview Changes Button */}
                     <MyButton
                         buttonType="secondary"
                         onClick={handlePreviewChanges}
                         disabled={disabled || submitMutation.isPending}
-                        className="shadow-lg"
                     >
-                        <Eye size={16} className="mr-2" />
-                        Preview Changes
+                        Preview changes
                     </MyButton>
 
                     {/* Send for Approval Button */}
@@ -69,19 +86,14 @@ export function SendForApprovalButton({
                         buttonType="primary"
                         onClick={handleSubmitForApproval}
                         disabled={disabled || submitMutation.isPending}
-                        className="bg-green-600 shadow-lg hover:bg-green-700"
                     >
-                        {submitMutation.isPending ? (
-                            <>
-                                <Spinner size={16} className="mr-2 animate-spin" />
-                                Submitting...
-                            </>
-                        ) : (
-                            <>
-                                <CheckCircle size={16} className="mr-2" />
-                                Send for Approval
-                            </>
-                        )}
+                        {submitMutation.isPending
+                            ? requireApproval
+                                ? 'Sending…'
+                                : 'Publishing…'
+                            : requireApproval
+                              ? 'Send for approval'
+                              : 'Publish'}
                     </MyButton>
                 </div>
             </div>
@@ -93,6 +105,7 @@ export function SendForApprovalButton({
                 courseId={courseId}
                 onSubmitForApproval={handleSubmitForApproval}
                 isSubmitting={submitMutation.isPending}
+                requireApproval={requireApproval}
             />
         </>
     );

@@ -1,0 +1,128 @@
+{
+    "schema": {
+        "titleRequired": "El título es obligatorio",
+        "durationRequired": "La duración es obligatoria",
+        "timezoneRequired": "La zona horaria es obligatoria",
+        "horizonDaysInvalid": "Ingresa un número de días"
+    },
+    "days": {
+        "monday": "Lunes",
+        "tuesday": "Martes",
+        "wednesday": "Miércoles",
+        "thursday": "Jueves",
+        "friday": "Viernes",
+        "saturday": "Sábado",
+        "sunday": "Domingo"
+    },
+    "durationOption_one": "{{count}} minuto",
+    "durationOption_many": "{{count}} minutos",
+    "durationOption_other": "{{count}} minutos",
+    "noMinimumNotice": "Sin aviso mínimo",
+    "hoursOption_one": "{{count}} hora",
+    "hoursOption_many": "{{count}} horas",
+    "hoursOption_other": "{{count}} horas",
+    "daysOption_one": "{{count}} día",
+    "daysOption_many": "{{count}} días",
+    "daysOption_other": "{{count}} días",
+    "noReminder": "Sin recordatorio previo a la reunión",
+    "minutesBeforeOption_one": "{{count}} minuto antes",
+    "minutesBeforeOption_many": "{{count}} minutos antes",
+    "minutesBeforeOption_other": "{{count}} minutos antes",
+    "hoursBeforeOption_one": "{{count}} hora antes",
+    "hoursBeforeOption_many": "{{count}} horas antes",
+    "hoursBeforeOption_other": "{{count}} horas antes",
+    "daysBeforeOption_one": "{{count}} día antes",
+    "daysBeforeOption_many": "{{count}} días antes",
+    "daysBeforeOption_other": "{{count}} días antes",
+    "fieldOptions": {
+        "inviteeName": "Nombre del invitado",
+        "meetingDatetime": "Fecha y hora de la reunión",
+        "meetingDate": "Fecha de la reunión",
+        "meetingTime": "Hora de la reunión",
+        "meetLink": "Google Meet / enlace para unirse",
+        "hostName": "Nombre del anfitrión",
+        "meetingTitle": "Título de la reunión",
+        "durationMinutes": "Duración (minutos)"
+    },
+    "defaultHostSelected": "Anfitrión seleccionado",
+    "defaultHostMe": "Yo",
+    "toast": {
+        "enableOneDay": "Activa al menos un día de disponibilidad semanal",
+        "updated": "Página de reservas actualizada",
+        "created": "Página de reservas creada",
+        "updateFailed": "No se pudo actualizar la página de reservas",
+        "createFailed": "No se pudo crear la página de reservas"
+    },
+    "basics": {
+        "title": "Datos básicos",
+        "description": "Lo esencial que ven las personas al reservar tiempo contigo.",
+        "titleLabel": "Título",
+        "titlePlaceholder": "p. ej., Llamada de orientación",
+        "hostLabel": "Anfitrión",
+        "hostDescription": "Quién dirige esta reunión y aparece como punto de contacto.",
+        "durationLabel": "Duración",
+        "timezoneLabel": "Zona horaria",
+        "audienceLabel": "Lista de audiencia (opcional)",
+        "audienceNone": "Ninguna"
+    },
+    "availability": {
+        "title": "Disponibilidad",
+        "description": "Elige qué días y horas se puede reservar, y cuánta anticipación necesitas.",
+        "weeklyAvailability": "Disponibilidad semanal",
+        "weeklyAvailabilityDescription": "Marca los días en que estás libre y fija tu horario para cada día.",
+        "to": "a",
+        "minNoticeLabel": "Aviso mínimo",
+        "horizonLabel": "Horizonte de reserva (días)",
+        "horizonPlaceholder": "30",
+        "footnote": "El aviso mínimo evita reservas de último momento; el horizonte de reserva limita con cuánta antelación se puede reservar."
+    },
+    "location": {
+        "title": "Ubicación y reglas de reserva",
+        "description": "Decide cómo se realiza la reunión y si debes aprobar las reservas primero.",
+        "meetTitle": "Asignar Google Meet",
+        "meetDescription": "Adjunta un enlace de Google Meet a cada reunión reservada",
+        "approvalTitle": "Requerir aprobación",
+        "approvalDescription": "Las nuevas reservas quedan pendientes hasta que el anfitrión las apruebe"
+    },
+    "reminders": {
+        "title": "Recordatorios",
+        "description": "Avisa a los invitados por correo o WhatsApp antes de su reunión.",
+        "email": "Correo electrónico",
+        "whatsapp": "WhatsApp",
+        "templateLabel": "Plantilla de WhatsApp",
+        "templatePlaceholder": "Elige una plantilla aprobada",
+        "templateEmptyText": "Ninguna plantilla aprobada coincide con tu búsqueda.",
+        "noTemplateOption": "Sin plantilla (no se enviará WhatsApp)",
+        "loadingTemplates": "Cargando plantillas…",
+        "noApprovedTemplates": "Aún no hay plantillas de WhatsApp aprobadas. Primero crea una y consigue su aprobación en Comunicación → Plantillas de WhatsApp.",
+        "fillVariables": "Completa las variables de la plantilla",
+        "mapToPlaceholder": "Asignar a…",
+        "notSet": "— sin definir —",
+        "noVariables": "Esta plantilla no tiene variables: se enviará tal cual.",
+        "remindBeforeLabel": "Recordar antes de la reunión",
+        "remindBeforeFootnote": "Envía un recordatorio adicional con esta antelación antes de que empiece la reunión, además del mensaje de confirmación de la reserva."
+    },
+    "formQuestions": {
+        "title": "Preguntas del formulario",
+        "description": "Preguntas adicionales que responde el invitado al reservar, además de nombre, correo y teléfono.",
+        "addQuestion": "Agregar pregunta",
+        "empty": "Aún no hay preguntas personalizadas.",
+        "questionPlaceholder": "Pregunta (p. ej., ¿En qué quieres ayuda?)",
+        "fieldTypes": {
+            "text": "Texto corto",
+            "textarea": "Texto largo",
+            "dropdown": "Lista desplegable",
+            "number": "Número",
+            "email": "Correo electrónico",
+            "phone": "Teléfono"
+        },
+        "required": "Obligatorio",
+        "optionsPlaceholder": "Opciones, separadas por comas (p. ej., Carrera, Entrevista, Currículum)"
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "saving": "Guardando...",
+        "saveChanges": "Guardar cambios",
+        "createBookingPage": "Crear página de reservas"
+    }
+}

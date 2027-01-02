@@ -1,0 +1,12 @@
+{
+    "unknownUser": "Неизвестно",
+    "title": "Оценки и отзывы",
+    "errorMissingCourse": "Не удалось загрузить оценки — нет информации о курсе",
+    "errorGeneric": "Не удалось загрузить оценки. Повторите попытку позже.",
+    "notAvailable": "Н/Д",
+    "reviewsCount_one": "{{count}} отзыв",
+    "reviewsCount_few": "{{count}} отзыва",
+    "reviewsCount_many": "{{count}} отзывов",
+    "reviewsCount_other": "{{count}} отзывов",
+    "noReviewsYet": "Отзывов пока нет"
+}

@@ -1,0 +1,19 @@
+{
+    "removedFrom": "Удалено из «{{chapterName}}»",
+    "couldNotRemove": "Не удалось удалить ссылку. Повторите попытку.",
+    "addedTo": "Добавлено в",
+    "removeFromAriaLabel": "Удалить из «{{chapterName}}»",
+    "remove": "Удалить",
+    "removeThisSlideTitle": "Удалить этот слайд?",
+    "removeThisSlideDescription": "Слайд также будет удалён из главы.",
+    "cancel": "Отмена",
+    "removingEllipsis": "Удаление…",
+    "rename": "Переименовать",
+    "renameAriaLabel": "Переименовать слайд в «{{chapterName}}»",
+    "renameTitle": "Переименовать слайд",
+    "nameLabel": "Название",
+    "save": "Сохранить",
+    "savingEllipsis": "Сохранение…",
+    "renamed": "Название обновлено",
+    "couldNotRename": "Не удалось переименовать. Повторите попытку."
+}

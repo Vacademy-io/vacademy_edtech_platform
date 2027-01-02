@@ -1,10 +1,20 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { Award, Target, Info, BookOpen, RotateCcw } from 'lucide-react';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { MyButton } from '@/components/design-system/button';
-import { Check, Eye, GraduationCap, X } from '@phosphor-icons/react';
+import {
+    ArrowCounterClockwise,
+    BookOpen,
+    Check,
+    Eye,
+    GraduationCap,
+    Info,
+    Medal,
+    Target,
+    X,
+} from '@phosphor-icons/react';
 import { FormProvider, useForm, UseFormReturn } from 'react-hook-form';
 import { InviteLinkFormValues } from './GenerateInviteLinkSchema';
 import { FormControl, FormField, FormItem } from '@/components/ui/form';
@@ -22,6 +32,8 @@ import { useEffect, useMemo } from 'react';
 import { getCurrencySymbol, getPaymentPlanIcon } from './PaymentPlansDialog';
 import { getAllUniqueFeatures } from './-components/PaymentPlanCard';
 import { formatPlanPrice } from '@/utils/finance-utils';
+import { useTranslation } from 'react-i18next';
+import { extractYouTubeVideoId } from '@/utils/youtube';
 
 export interface PreviewInviteLinkProps {
     form: UseFormReturn<InviteLinkFormValues>;
@@ -29,14 +41,8 @@ export interface PreviewInviteLinkProps {
     instituteLogo: string;
 }
 
-// Utility to extract YouTube video ID
-const extractYouTubeVideoId = (url: string): string | null => {
-    const regExp = /^.*(?:youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
-    const match = url.match(regExp);
-    return match && match[1] && match[1].length === 11 ? match[1] : null;
-};
-
 const PreviewInviteLink = ({ form, levelName, instituteLogo }: PreviewInviteLinkProps) => {
+    const { t } = useTranslation('manageStudentsPreviewInviteLink');
     // Watch custom_fields for changes
     // Get all unique features across all payment options
     const selectedPlan = form.watch('selectedPlan');
@@ -142,39 +148,37 @@ const PreviewInviteLink = ({ form, levelName, instituteLogo }: PreviewInviteLink
                         className="mr-4 p-4 py-5"
                     >
                         <Eye size={32} />
-                        Preview Invite
+                        {t('previewButton')}
                     </MyButton>
                 </DialogTrigger>
-                <DialogContent className="mx-auto max-h-[90vh] space-y-8 overflow-y-auto">
+                <DialogContent className="mx-auto max-h-dialog-tall space-y-8 overflow-y-auto">
                     <Card className="w-full overflow-hidden border-0 bg-white/80 shadow-xl backdrop-blur-sm">
                         {/* Instiute Logo */}
                         {instituteLogo && (
                             <div className="flex items-center justify-center rounded-lg pt-8">
                                 <img
                                     src={instituteLogo}
-                                    alt="Institute Logo"
+                                    alt={t('instituteLogoAlt')}
                                     className="size-12 rounded-full"
                                 />
                             </div>
                         )}
-                        {/* Banner Image */}
-                        <div className="rounded-lg p-8 !pb-0">
-                            {form.getValues('courseBannerBlob') ? (
+                        {/* Banner Image: like the learner's invite page, nothing when none is uploaded */}
+                        {form.getValues('courseBannerBlob') && (
+                            <div className="rounded-lg p-8 !pb-0">
                                 <div className="relative h-32 w-full overflow-hidden rounded-xl sm:h-56 lg:h-72">
                                     <img
                                         src={form.getValues('courseBannerBlob')}
-                                        alt="Course Banner"
+                                        alt={t('courseBannerAlt')}
                                         className="size-full object-contain"
                                     />
                                 </div>
-                            ) : (
-                                <div className="relative h-32 w-full overflow-hidden rounded-xl bg-primary-500 sm:h-56 lg:h-72"></div>
-                            )}
-                        </div>
+                            </div>
+                        )}
                         <CardContent className="p-6 sm:p-8">
                             {/* Course Name */}
                             <div className="mb-4 flex items-start gap-2 sm:gap-3">
-                                <BookOpen className="mt-0.5 size-5 shrink-0 text-blue-600 sm:size-6" />
+                                <BookOpen className="mt-0.5 size-5 shrink-0 text-neutral-500 sm:size-6" />
                                 <h2 className="text-lg font-semibold leading-tight text-gray-900 sm:text-xl md:text-2xl">
                                     {form.getValues('course')}
                                 </h2>
@@ -186,7 +190,7 @@ const PreviewInviteLink = ({ form, levelName, instituteLogo }: PreviewInviteLink
                                         <Badge
                                             key={index}
                                             variant="secondary"
-                                            className="bg-blue-100 px-3 py-1 text-sm font-medium text-blue-800 transition-colors hover:bg-blue-200"
+                                            className="bg-primary-50 px-3 py-1 text-sm font-medium text-primary-700 transition-colors hover:bg-primary-100"
                                         >
                                             {tag}
                                         </Badge>
@@ -198,18 +202,18 @@ const PreviewInviteLink = ({ form, levelName, instituteLogo }: PreviewInviteLink
                             <p
                                 className="mb-6 text-base leading-relaxed text-gray-700 sm:text-lg"
                                 dangerouslySetInnerHTML={{
-                                    __html: form.getValues('description') || '',
+                                    __html: sanitizeContentHtml(form.getValues('description') || ''),
                                 }}
                             />
 
                             {/* Level Badge */}
                             <div className="mb-8 flex items-start gap-2">
-                                <Award className="mt-0.5 size-5 shrink-0 text-amber-500" />
+                                <Medal className="mt-0.5 size-5 shrink-0 text-amber-500" />
                                 <Badge
                                     variant="outline"
                                     className="border-amber-200 px-3 py-1 text-sm font-medium text-amber-700"
                                 >
-                                    Level:&nbsp;{levelName}
+                                    {t('levelLabel')}:&nbsp;{levelName}
                                 </Badge>
                             </div>
 
@@ -221,14 +225,14 @@ const PreviewInviteLink = ({ form, levelName, instituteLogo }: PreviewInviteLink
                                     <div className="mb-4 flex items-start gap-2 sm:gap-3">
                                         <Target className="mt-0.5 size-5 shrink-0 text-green-600 sm:size-6" />
                                         <h2 className="text-lg font-semibold leading-tight text-gray-900 sm:text-xl md:text-2xl">
-                                            What Learners Will Gain
+                                            {t('learnersGainHeading')}
                                         </h2>
                                     </div>
                                     <div className="grid gap-3">
                                         <p
                                             className="text-sm text-gray-700 sm:text-base"
                                             dangerouslySetInnerHTML={{
-                                                __html: form.getValues('learningOutcome') || '',
+                                                __html: sanitizeContentHtml(form.getValues('learningOutcome') || ''),
                                             }}
                                         />
                                     </div>
@@ -239,7 +243,7 @@ const PreviewInviteLink = ({ form, levelName, instituteLogo }: PreviewInviteLink
                                 <div className="flex items-center justify-center rounded-lg pt-8">
                                     <img
                                         src={form.getValues('coursePreviewBlob')}
-                                        alt="Course Preview Image"
+                                        alt={t('coursePreviewAlt')}
                                         className="w-fit"
                                     />
                                 </div>
@@ -251,15 +255,15 @@ const PreviewInviteLink = ({ form, levelName, instituteLogo }: PreviewInviteLink
                             {form.getValues('aboutCourse') && (
                                 <div className="mb-8">
                                     <div className="mb-4 flex items-start gap-2 sm:gap-3">
-                                        <Info className="mt-0.5 size-5 shrink-0 text-blue-600 sm:size-6" />
+                                        <Info className="mt-0.5 size-5 shrink-0 text-info-600 sm:size-6" />
                                         <h2 className="text-lg font-semibold leading-tight text-gray-900 sm:text-xl md:text-2xl">
-                                            About the Course
+                                            {t('aboutCourseHeading')}
                                         </h2>
                                     </div>
                                     <p
                                         className="text-sm leading-relaxed text-gray-700 sm:text-base"
                                         dangerouslySetInnerHTML={{
-                                            __html: form.getValues('aboutCourse') || '',
+                                            __html: sanitizeContentHtml(form.getValues('aboutCourse') || ''),
                                         }}
                                     />
                                 </div>
@@ -276,7 +280,7 @@ const PreviewInviteLink = ({ form, levelName, instituteLogo }: PreviewInviteLink
                                                 width="100%"
                                                 height="100%"
                                                 src={`https://www.youtube.com/embed/${extractYouTubeVideoId(form.getValues('courseMedia')?.id || '')}`}
-                                                title="YouTube video player"
+                                                title={t('youtubePlayerTitle')}
                                                 frameBorder="0"
                                                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                                                 allowFullScreen
@@ -303,7 +307,7 @@ const PreviewInviteLink = ({ form, levelName, instituteLogo }: PreviewInviteLink
                                                     );
                                                 }}
                                             >
-                                                Your browser does not support the video tag.
+                                                {t('videoNotSupported')}
                                             </video>
                                         </div>
                                     </div>
@@ -314,7 +318,7 @@ const PreviewInviteLink = ({ form, levelName, instituteLogo }: PreviewInviteLink
                                         <div className="relative aspect-video overflow-hidden rounded-lg bg-black">
                                             <img
                                                 src={form.getValues('courseMediaBlob')}
-                                                alt="Course Banner"
+                                                alt={t('courseBannerAlt')}
                                                 className="size-full object-contain"
                                             />
                                         </div>
@@ -352,12 +356,12 @@ const PreviewInviteLink = ({ form, levelName, instituteLogo }: PreviewInviteLink
                                                                 >
                                                                     <div className="flex flex-col gap-3">
                                                                         {/* Title */}
-                                                                        <h4 className="text-base font-bold text-gray-900">
+                                                                        <h4 className="text-base font-semibold text-gray-900">
                                                                             {payment.title}
                                                                         </h4>
 
                                                                         {/* Price with time period inline */}
-                                                                        <div className="text-xl font-bold text-primary-500">
+                                                                        <div className="text-xl font-semibold text-neutral-900">
                                                                             {getCurrencySymbol(
                                                                                 form.watch(
                                                                                     'selectedPlan'
@@ -440,12 +444,12 @@ const PreviewInviteLink = ({ form, levelName, instituteLogo }: PreviewInviteLink
                                                         >
                                                             <div className="flex flex-col gap-3">
                                                                 {/* Title */}
-                                                                <h4 className="text-xl font-bold text-gray-900">
+                                                                <h4 className="text-xl font-semibold text-gray-900">
                                                                     {payment.title}
                                                                 </h4>
 
                                                                 {/* Price with time period inline */}
-                                                                <div className="text-xl font-bold text-primary-500">
+                                                                <div className="text-xl font-semibold text-neutral-900">
                                                                     {getCurrencySymbol(
                                                                         form.watch('selectedPlan')
                                                                             ?.currency || ''
@@ -516,15 +520,15 @@ const PreviewInviteLink = ({ form, levelName, instituteLogo }: PreviewInviteLink
                     >
                         <CardContent className="p-6 sm:p-8">
                             <div className="mb-6 flex items-start gap-2 sm:gap-3">
-                                <div className="shrink-0 rounded-lg bg-blue-100 p-1.5 sm:p-2">
-                                    <GraduationCap className="size-5 text-blue-600 sm:size-6" />
+                                <div className="shrink-0 rounded-lg bg-neutral-100 p-1.5 sm:p-2 text-neutral-600">
+                                    <GraduationCap className="size-5 sm:size-6" />
                                 </div>
                                 <div>
                                     <h2 className="text-lg font-semibold leading-tight text-gray-900 sm:text-xl md:text-2xl">
-                                        Registration Details
+                                        {t('registrationHeading')}
                                     </h2>
                                     <p className="mt-1 text-sm text-gray-600">
-                                        Fill in your details to enroll in the course
+                                        {t('registrationSubheading')}
                                     </p>
                                 </div>
                             </div>
@@ -556,8 +560,12 @@ const PreviewInviteLink = ({ form, levelName, instituteLogo }: PreviewInviteLink
                                                                 <FormItem>
                                                                     <FormControl>
                                                                         <PhoneInputField
-                                                                            label="Phone Number"
-                                                                            placeholder="123 456 7890"
+                                                                            label={t(
+                                                                                'phoneNumberLabel'
+                                                                            )}
+                                                                            placeholder={t(
+                                                                                'phoneNumberPlaceholder'
+                                                                            )}
                                                                             name={`${key}.value`}
                                                                             control={
                                                                                 registrationForm.control
@@ -633,18 +641,18 @@ const PreviewInviteLink = ({ form, levelName, instituteLogo }: PreviewInviteLink
                                                     buttonType="primary"
                                                     scale="large"
                                                     layoutVariant="default"
-                                                    className="w-full rounded-lg bg-gradient-to-r from-green-600 to-green-700 px-6 py-3 font-semibold text-white shadow-lg transition-all duration-200 hover:from-green-700 hover:to-green-800 hover:shadow-xl md:w-fit"
+                                                    className="w-full rounded-lg bg-success-500 hover:bg-success-600 px-6 py-3 font-semibold text-white shadow-lg transition-all duration-200 hover:shadow-md md:w-fit"
                                                 >
-                                                    <GraduationCap className="mr-2 size-5" />
-                                                    Register
+                                                    <GraduationCap className="size-5" />
+                                                    {t('registerButton')}
                                                 </MyButton>
                                                 <button
                                                     type="button"
                                                     className="mb-2 flex cursor-pointer items-center gap-2 text-sm text-gray-500 transition-colors duration-200 hover:text-gray-700"
                                                     onClick={() => registrationForm.reset()}
                                                 >
-                                                    <RotateCcw className="size-4" />
-                                                    Reset Form
+                                                    <ArrowCounterClockwise className="size-4" />
+                                                    {t('resetFormButton')}
                                                 </button>
                                             </div>
                                         </form>
@@ -660,7 +668,7 @@ const PreviewInviteLink = ({ form, levelName, instituteLogo }: PreviewInviteLink
                                     <div
                                         className="size-full"
                                         dangerouslySetInnerHTML={{
-                                            __html: form.getValues('customHtml') || '',
+                                            __html: sanitizeContentHtml(form.getValues('customHtml') || ''),
                                         }}
                                     />
                                 </div>

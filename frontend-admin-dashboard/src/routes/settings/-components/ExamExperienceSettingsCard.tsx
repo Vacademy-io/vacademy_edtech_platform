@@ -1,4 +1,4 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useTranslation } from 'react-i18next';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import {
@@ -9,6 +9,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import type { ExamCalculatorMode, ExamExperienceSettings } from '@/types/assessment-settings';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface ExamExperienceSettingsCardProps {
     settings: ExamExperienceSettings;
@@ -24,13 +25,13 @@ interface ToggleRowProps {
 }
 
 const ToggleRow = ({ label, description, checked, onCheckedChange, children }: ToggleRowProps) => (
-    <div className="rounded-lg border p-4">
+    <div className="border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
         <div className="flex items-center justify-between gap-4">
             <div className="flex flex-col gap-1">
                 <Label className="text-sm font-medium">{label}</Label>
                 <p className="text-xs text-gray-500">{description}</p>
             </div>
-            <Switch checked={checked} onCheckedChange={onCheckedChange} />
+            <Switch aria-label={label} checked={checked} onCheckedChange={onCheckedChange} />
         </div>
         {checked && children ? <div className="mt-4 border-t pt-4">{children}</div> : null}
     </div>
@@ -42,112 +43,107 @@ const ToggleRow = ({ label, description, checked, onCheckedChange, children }: T
  * how much app chrome survives on a phone.
  */
 const ExamExperienceSettingsCard = ({ settings, onChange }: ExamExperienceSettingsCardProps) => {
+    const { t } = useTranslation('settingsExamExperienceCard');
     const patch = (next: Partial<ExamExperienceSettings>) => onChange({ ...settings, ...next });
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="text-base">Live Test Experience</CardTitle>
-                <CardDescription>
-                    Controls what learners see while attempting an assessment, on both web and
-                    mobile.
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-                <ToggleRow
-                    label="Calculator"
-                    description="Show an on-screen calculator inside the test."
-                    checked={settings.calculator.enabled}
-                    onCheckedChange={(enabled) =>
-                        patch({ calculator: { ...settings.calculator, enabled } })
-                    }
-                >
-                    <div className="flex flex-col gap-2">
-                        <Label className="text-sm font-medium">Calculator type</Label>
-                        <Select
-                            value={settings.calculator.mode}
-                            onValueChange={(mode) =>
-                                patch({
-                                    calculator: {
-                                        ...settings.calculator,
-                                        mode: mode as ExamCalculatorMode,
-                                    },
-                                })
-                            }
+        <SectionCard
+            title={t('header.title')}
+            description={t('header.description')}
+            bodyClassName="flex flex-col gap-4"
+        >
+            <ToggleRow
+                label={t('calculator.label')}
+                description={t('calculator.description')}
+                checked={settings.calculator.enabled}
+                onCheckedChange={(enabled) =>
+                    patch({ calculator: { ...settings.calculator, enabled } })
+                }
+            >
+                <div className="flex flex-col gap-2">
+                    <Label>{t('calculator.typeLabel')}</Label>
+                    <Select
+                        value={settings.calculator.mode}
+                        onValueChange={(mode) =>
+                            patch({
+                                calculator: {
+                                    ...settings.calculator,
+                                    mode: mode as ExamCalculatorMode,
+                                },
+                            })
+                        }
+                    >
+                        <SelectTrigger
+                            aria-label={t('calculator.typeLabel')}
+                            className="w-full max-w-xs"
                         >
-                            <SelectTrigger className="w-full max-w-xs">
-                                <SelectValue placeholder="Select calculator type" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="basic">Basic (four function)</SelectItem>
-                                <SelectItem value="scientific">
-                                    Scientific (JEE / NEET style)
-                                </SelectItem>
-                            </SelectContent>
-                        </Select>
-                        <p className="text-xs text-gray-500">
-                            Scientific adds trigonometry and its inverses, logarithms, powers and
-                            roots, factorial, π and e, and a DEG/RAD toggle.
-                        </p>
-                    </div>
-                </ToggleRow>
+                            <SelectValue placeholder={t('calculator.typePlaceholder')} />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="basic">{t('calculator.basic')}</SelectItem>
+                            <SelectItem value="scientific">{t('calculator.scientific')}</SelectItem>
+                        </SelectContent>
+                    </Select>
+                    <p className="text-xs text-gray-500">{t('calculator.hint')}</p>
+                </div>
+            </ToggleRow>
 
-                <ToggleRow
-                    label="Scratchpad"
-                    description="A rough-work notepad. Its contents are never submitted with the paper."
-                    checked={settings.scratchpad.enabled}
-                    onCheckedChange={(enabled) => patch({ scratchpad: { enabled } })}
-                />
+            <ToggleRow
+                label={t('scratchpad.label')}
+                description={t('scratchpad.description')}
+                checked={settings.scratchpad.enabled}
+                onCheckedChange={(enabled) => patch({ scratchpad: { enabled } })}
+            />
 
-                <ToggleRow
-                    label="Question palette"
-                    description="Lets learners jump between questions and see answered / marked status."
-                    checked={settings.questionPalette.enabled}
-                    onCheckedChange={(enabled) =>
-                        patch({ questionPalette: { ...settings.questionPalette, enabled } })
-                    }
-                >
-                    <div className="flex flex-col gap-2">
-                        <Label className="text-sm font-medium">Default view</Label>
-                        <Select
-                            value={settings.questionPalette.defaultView}
-                            onValueChange={(defaultView) =>
-                                patch({
-                                    questionPalette: {
-                                        ...settings.questionPalette,
-                                        defaultView: defaultView as 'grid' | 'list',
-                                    },
-                                })
-                            }
+            <ToggleRow
+                label={t('questionPalette.label')}
+                description={t('questionPalette.description')}
+                checked={settings.questionPalette.enabled}
+                onCheckedChange={(enabled) =>
+                    patch({ questionPalette: { ...settings.questionPalette, enabled } })
+                }
+            >
+                <div className="flex flex-col gap-2">
+                    <Label>{t('questionPalette.viewLabel')}</Label>
+                    <Select
+                        value={settings.questionPalette.defaultView}
+                        onValueChange={(defaultView) =>
+                            patch({
+                                questionPalette: {
+                                    ...settings.questionPalette,
+                                    defaultView: defaultView as 'grid' | 'list',
+                                },
+                            })
+                        }
+                    >
+                        <SelectTrigger
+                            aria-label={t('questionPalette.viewLabel')}
+                            className="w-full max-w-xs"
                         >
-                            <SelectTrigger className="w-full max-w-xs">
-                                <SelectValue placeholder="Select default view" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="grid">Grid of question numbers</SelectItem>
-                                <SelectItem value="list">List with question preview</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-                </ToggleRow>
+                            <SelectValue placeholder={t('questionPalette.viewPlaceholder')} />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="grid">{t('questionPalette.grid')}</SelectItem>
+                            <SelectItem value="list">{t('questionPalette.list')}</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+            </ToggleRow>
 
-                <ToggleRow
-                    label="Show marking scheme on each question"
-                    description="Displays the marks awarded and deducted beside every question."
-                    checked={settings.showMarkingScheme}
-                    onCheckedChange={(showMarkingScheme) => patch({ showMarkingScheme })}
-                />
+            <ToggleRow
+                label={t('markingScheme.label')}
+                description={t('markingScheme.description')}
+                checked={settings.showMarkingScheme}
+                onCheckedChange={(showMarkingScheme) => patch({ showMarkingScheme })}
+            />
 
-                <ToggleRow
-                    label="Hide app navigation on mobile"
-                    description="During a live test on a phone, hide the chatbot launcher and other app chrome so only the assessment is visible."
-                    checked={settings.mobile.hideAppNavigation}
-                    onCheckedChange={(hideAppNavigation) =>
-                        patch({ mobile: { hideAppNavigation } })
-                    }
-                />
-            </CardContent>
-        </Card>
+            <ToggleRow
+                label={t('mobileNav.label')}
+                description={t('mobileNav.description')}
+                checked={settings.mobile.hideAppNavigation}
+                onCheckedChange={(hideAppNavigation) => patch({ mobile: { hideAppNavigation } })}
+            />
+        </SectionCard>
     );
 };
 

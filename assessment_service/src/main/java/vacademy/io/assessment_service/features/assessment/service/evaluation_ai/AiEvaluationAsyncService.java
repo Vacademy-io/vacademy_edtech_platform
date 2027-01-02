@@ -46,6 +46,9 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class AiEvaluationAsyncService {
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.assessment_service.features.assessment.client.MediaCallerHeaders mediaCallerHeaders;
+
         private final AiEvaluationProcessRepository aiEvaluationProcessRepository;
         private final QuestionWiseMarksRepository questionWiseMarksRepository;
         private final StudentAttemptRepository studentAttemptRepository;
@@ -75,10 +78,18 @@ public class AiEvaluationAsyncService {
         private boolean useAiServicePipeline;
 
         /**
-         * Main async evaluation method - orchestrates the entire evaluation process
+         * Main async evaluation method - orchestrates the entire evaluation process.
+         *
+         * Runs on its own dispatch executor, not the shared default pool (11.2).
+         *
+         * @param claimToken the claimed_by value the row was claimed with (the poller's
+         *                   instance id, or the direct path's per-run token). Dispatch
+         *                   only proceeds while the row is DISPATCHED under this claim,
+         *                   so the same row can never be dispatched twice.
          */
-        @Async
-        public void evaluateAttemptAsync(String processId, String attemptId, String preferredModel) {
+        @Async(AiEvaluationDispatchExecutorConfig.EXECUTOR)
+        public void evaluateAttemptAsync(String processId, String attemptId, String preferredModel,
+                        String claimToken) {
                 log.info("Starting async evaluation for process: {}, attempt: {}, preferredModel: {}", processId,
                                 attemptId, preferredModel);
 
@@ -94,7 +105,7 @@ public class AiEvaluationAsyncService {
                 if (useAiServicePipeline) {
                         log.info("[copy-check] feature flag ON — delegating process {} to ai_service", processId);
                         try {
-                                copyCheckOrchestratorService.dispatch(processId, attemptId, preferredModel);
+                                copyCheckOrchestratorService.dispatch(processId, attemptId, preferredModel, claimToken);
                         } catch (Exception e) {
                                 // Nothing else catches this — we are the top of an @Async thread, and
                                 // dispatch's own transaction (including any FAILED marker it tried to
@@ -105,6 +116,14 @@ public class AiEvaluationAsyncService {
                                 copyCheckOrchestratorService.markDispatchFailed(processId,
                                                 "dispatch failed: " + e.getMessage());
                         }
+                        return;
+                }
+
+                // Legacy in-JVM pipeline: same guard as the ai_service path - only the
+                // holder of the claim may start the run, and only once.
+                if (aiEvaluationProcessRepository.beginDispatch(processId, claimToken, new java.util.Date()) == 0) {
+                        log.info("Process {} is no longer DISPATCHED under claim {}; not starting it", processId,
+                                        claimToken);
                         return;
                 }
 
@@ -141,8 +160,10 @@ public class AiEvaluationAsyncService {
                         }
 
                         log.info("Fetching question-wise marks for attempt: {}", attemptId);
-                        List<QuestionWiseMarks> marksList = questionWiseMarksRepository
-                                        .findByStudentAttemptIdWithQuestionDetails(attemptId);
+                        // One per question: a question in two sections must not insert a
+                        // second tracking row (uq_ai_question_eval_process_question).
+                        List<QuestionWiseMarks> marksList = TypedAnswerEvaluation.oncePerQuestion(
+                                        questionWiseMarksRepository.findByStudentAttemptIdWithQuestionDetails(attemptId));
                         int totalQuestions = marksList.size();
                         log.info("Found {} questions to evaluate for attempt: {}", totalQuestions, attemptId);
 
@@ -454,6 +475,7 @@ public class AiEvaluationAsyncService {
                                                         .path("/media-service/public/get-public-url")
                                                         .queryParam("fileId", fileId)
                                                         .build())
+                                        .headers(h -> vacademy.io.assessment_service.features.assessment.client.MediaCallerHeaders.sign(mediaCallerHeaders, h))
                                         .retrieve()
                                         .bodyToMono(String.class)
                                         .block();

@@ -1,0 +1,52 @@
+{
+    "navHeading": "Хабарландыру жасау",
+    "fixIssues_one": "Хабарландыруды жасамас бұрын {{count}} мәселені түзетіңіз.",
+    "fixIssues_other": "Хабарландыруды жасамас бұрын {{count}} мәселені түзетіңіз.",
+    "toast": {
+        "createdImmediate": "Хабарландыру жасалып, жеткізу кезегіне қойылды.",
+        "scheduled": "Хабарландыру жоспарланды."
+    },
+    "sections": {
+        "howItWillLook": "Қалай көрінеді"
+    },
+    "actions": {
+        "reviewAndPreview": "Тексеру және алдын ала қарау",
+        "keepEditing": "Өңдеуді жалғастыру",
+        "createAndSend": "Жасау және жіберу",
+        "scheduleAnnouncement": "Хабарландыруды жоспарлау",
+        "creating": "Жасалуда…"
+    },
+    "dialog": {
+        "reviewHeading": "Тексеру және алдын ала қарау"
+    },
+    "header": {
+        "subtitle": "Қолданба ішіндегі орындарға, push, электрондық пошта және WhatsApp арқылы бір хабарлама — кез келген аудиторияға, қазір, кейін немесе қайталап."
+    },
+    "steps": {
+        "label": "Хабарландыру барысы",
+        "message": "Хабарлама",
+        "recipients": "Алушылар",
+        "placements": "Орналастыру",
+        "channels": "Арналар",
+        "schedule": "Кесте",
+        "review": "Тексеру"
+    },
+    "rail": {
+        "livePreview": "Тікелей алдын ала қарау",
+        "soFar": "Қазірге дейін",
+        "audiences": "Аудиториялар",
+        "audienceCount_one": "{{count}} аудитория",
+        "audienceCount_other": "{{count}} аудитория",
+        "none": "Әзірге жоқ",
+        "appearsIn": "Көрінетін орны",
+        "channels": "Жеткізу арнасы",
+        "inProductOnly": "Тек өнім ішінде",
+        "when": "Қашан"
+    },
+    "footer": {
+        "blocked_one": "Жасамас бұрын түзетуге {{count}} мәселе бар.",
+        "blocked_other": "Жасамас бұрын түзетуге {{count}} мәселе бар.",
+        "ready": "Жіберуге дайын",
+        "progress": "{{total}} қадамның {{done}} орындалды"
+    }
+}

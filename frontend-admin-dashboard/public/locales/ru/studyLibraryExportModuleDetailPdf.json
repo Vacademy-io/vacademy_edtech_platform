@@ -1,0 +1,12 @@
+{
+    "detailsReportTitle": "Подробный отчёт: {{term}}",
+    "learner": "Учащийся",
+    "termColonName": "{{term}}: {{name}}",
+    "studySlide": "Учебный слайд",
+    "type": "Тип",
+    "concentration": "Концентрация",
+    "batchConcentrationAvg": "{{batchTerm}}: концентрация (средняя)",
+    "timeSpent": "Затраченное время",
+    "lastActive": "Последняя активность",
+    "notAvailable": "Н/Д"
+}

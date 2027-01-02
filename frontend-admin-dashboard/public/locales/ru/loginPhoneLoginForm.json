@@ -1,0 +1,31 @@
+{
+    "whatsappLabel": "Номер WhatsApp",
+    "sendingOtp": "Отправка OTP...",
+    "sendOtpWhatsapp": "Отправить OTP (WhatsApp)",
+    "toast": {
+        "otpSent": "OTP успешно отправлен в WhatsApp",
+        "accountNotFound": "Аккаунт не найден. Зарегистрируйтесь, чтобы продолжить.",
+        "sendOtpFailedFallback": "Не удалось отправить OTP через WhatsApp",
+        "sendOtpFailedGeneric": "Не удалось отправить OTP. Повторите попытку.",
+        "loginMissingCredentials": "Вход выполнен, но отсутствуют данные сеанса.",
+        "loginProcessingError": "Ошибка обработки данных входа",
+        "invalidOtpFallback": "Недействительный OTP",
+        "invalidOtpDescription": "Проверьте OTP и повторите попытку.",
+        "invalidOtpGenericDescription": "Повторите попытку",
+        "fillAllOtpFields": "Заполните все поля OTP"
+    },
+    "checkWhatsapp": "Проверьте WhatsApp",
+    "codeSentTo": "Мы отправили 6-значный код на",
+    "backToPhoneEntry": "Назад к вводу телефона",
+    "resendIn_one": "Повтор через {{count}} с",
+    "resendIn_few": "Повтор через {{count}} с",
+    "resendIn_many": "Повтор через {{count}} с",
+    "resendIn_other": "Повтор через {{count}} с",
+    "resendCode": "Отправить код ещё раз",
+    "verifying": "Проверка...",
+    "verifyAndSignIn": "Подтвердить и войти",
+    "useEmailOtp": "Использовать OTP по почте",
+    "useUsernamePassword": "Использовать имя пользователя и пароль",
+    "noAccount": "Нет аккаунта?",
+    "signUpHere": "Зарегистрируйтесь здесь"
+}

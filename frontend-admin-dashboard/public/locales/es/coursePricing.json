@@ -1,0 +1,35 @@
+{
+    "title": "Precios",
+    "description": "Cuánto cuesta cada curso y cómo se inscribe la gente. Abre un curso para cambiar su precio.",
+    "search": "Buscar por nombre del curso",
+    "viewLabel": "Mostrar",
+    "views": {
+        "all": "Todos",
+        "paid": "De pago",
+        "free": "Con enlace gratis",
+        "check": "Por revisar"
+    },
+    "columns": {
+        "price": "Precio",
+        "ways": "Formas de inscribirse",
+        "check": "Revisar"
+    },
+    "openOf": "{{open}} de {{total}} enlaces abiertos",
+    "checks": {
+        "DEFAULT_IS_FREE": "El enlace predeterminado es gratis",
+        "NOBODY_CAN_JOIN": "Ningún enlace abierto"
+    },
+    "loadError": "No se cargaron los precios",
+    "empty": {
+        "title": "Aún no hay cursos",
+        "description": "Cada curso que añadas aparecerá aquí con su precio."
+    },
+    "noMatch": "Ningún curso coincide",
+    "clear": "Mostrar todos",
+    "batches_one": "{{count}} lote",
+    "batches_many": "{{count}} lotes",
+    "batches_other": "{{count}} lotes",
+    "links_one": "{{count}} enlace",
+    "links_many": "{{count}} enlaces",
+    "links_other": "{{count}} enlaces"
+}

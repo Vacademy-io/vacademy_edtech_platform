@@ -1,0 +1,27 @@
+{
+    "errors": {
+        "loadTitle": "Не удалось загрузить теги",
+        "loadHint": "При получении тегов этого учащегося произошла ошибка."
+    },
+    "toast": {
+        "addSuccess": "Тег успешно добавлен",
+        "addError": "Не удалось добавить тег",
+        "removeSuccess": "Тег успешно удалён",
+        "removeError": "Не удалось удалить тег"
+    },
+    "activeSection": {
+        "heading": "Теги",
+        "activeCount_one": "{{count}} активный",
+        "activeCount_few": "{{count}} активных",
+        "activeCount_many": "{{count}} активных",
+        "activeCount_other": "Активных: {{count}}",
+        "inputPlaceholder": "Добавьте тег (например, VIP, Отличник)",
+        "addButton": "Добавить",
+        "defaultLabel": "(по умолчанию)",
+        "removeAriaLabel": "Удалить тег {{tagName}}",
+        "emptyState": "Тегов пока нет — добавьте тег выше, чтобы начать сегментировать учащихся."
+    },
+    "inactiveSection": {
+        "heading": "Неактивные теги"
+    }
+}

@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -5,6 +6,7 @@ import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { BASE_URL } from '@/constants/urls';
 import { getPublicUrl } from '@/services/upload_file';
 import { useLiveSessionSettings } from '@/hooks/useLiveSessionSettings';
+import { useLiveClassActionVisibility } from '@/lib/display-settings/live-class-actions';
 import { getSessionBySessionId, getLiveSessionReport, getScheduleRecordings, syncRecordingsFromBbb, syncRecordingsToS3, syncGoogleRecordings, processRecording, getTranscriptionStatus, getZoomProvisionStatus, provisionZoomNow, type ZoomProvisionStatus } from '../-services/utils';
 import type { SessionBySessionIdResponse, LiveSessionReport, MeetingRecording, RecordingTranscriptionStatus, TranscriptStatus, AssessmentArtifact } from '../-services/utils';
 import { CreateAssessmentFromRecordingModal } from '../-components/CreateAssessmentFromRecordingModal';
@@ -14,57 +16,43 @@ import { useToolCostPreview } from '@/components/common/ai-credits/useToolCostPr
 import { enqueueYoutubeUpload, getYoutubeDefaults } from '@/routes/settings/-services/youtube-integration-service';
 import { AttendanceMarkingTable } from '../-components/AttendanceMarkingTable';
 import { FeedbackStats } from './-components/FeedbackStats';
+import { useTranslation } from 'react-i18next';
+import { AiClassSection, MeetingAiClassSection } from './-components/ai-class/AiClassSection';
+import { PlatformName } from '../-components/ai-class/AiClassBits';
+import { isAiClassLinkType, meetingAiOf } from '../-utils/ai-class';
 // Migrated from lucide-react to @phosphor-icons/react per design-system
 // governance (`docs/design-system/06-governance.md` — banned-icon-library
 // rule). Phosphor uses slightly different names for some glyphs, so
 // `as`-aliases keep all existing usage sites untouched.
 import {
-    CalendarDots as CalendarRange,
-    Timer,
-    UsersThree as UsersRound,
     Link as Link2,
     MonitorPlay,
     WarningCircle,
-    MapPin,
     PencilSimple as Edit,
-    ArrowLeft,
-    CheckCircle as CheckCircle2,
     Copy,
-    Bell,
-    FileText,
     ShareNetwork as Share2,
     List,
     Calendar as CalendarIcon,
-    Users,
     VideoCamera as Video,
     Play,
     DownloadSimple as Download,
-    Clock,
     ArrowsClockwise as RefreshCw,
     CloudArrowDown as CloudDownload,
     Warning as AlertTriangle,
     FileAudio,
     Translate as Languages,
-    Sparkle,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { cn } from '@/lib/utils';
 import { SessionCalendarView } from '../-components/session-calendar-view';
-import { format, addMinutes, isAfter, isBefore, parseISO } from 'date-fns';
+import { format, addMinutes, isAfter, isBefore } from 'date-fns';
+import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
 import { MyButton } from '@/components/design-system/button';
 import { useLiveSessionStore } from '../schedule/-store/sessionIdstore';
 import { useSessionDetailsStore } from '../-store/useSessionDetailsStore';
 import { toast } from 'sonner';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
-import {
-    Card,
-    CardContent,
-    CardHeader,
-    CardTitle,
-    CardDescription,
-} from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Separator } from '@/components/ui/separator';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -75,15 +63,6 @@ import {
     AccordionTrigger,
 } from '@/components/ui/accordion';
 import {
-    Pagination,
-    PaginationContent,
-    PaginationEllipsis,
-    PaginationItem,
-    PaginationLink,
-    PaginationNext,
-    PaginationPrevious,
-} from '@/components/ui/pagination';
-import {
     Table,
     TableBody,
     TableCell,
@@ -93,9 +72,39 @@ import {
 } from '@/components/ui/table';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { StreamingPlatform } from '../-constants/enums';
+import { useHostJoin } from '../-hooks/useHostJoin';
+import { EarlyStartDialog, type EarlyStart } from '../-components/early-start-dialog';
+import {
+    classStartInstant,
+    getSessionJoinLink,
+    isTooEarlyToHost,
+} from '../-utils/live-sesstions';
+import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
+import {
+    AssignedTeacherCard,
+    AttendanceStatTiles,
+    ClassTimeRow,
+    DefaultClassFacts,
+    Fact,
+    LinkedBatchesCard,
+    SessionTimePill,
+} from './-components/SessionDetailCards';
+import { hasAssignedTeacher } from '../-components/session-card-shell';
+import { getTerminology, getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
+import { ContentTerms, RoleTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { AddRecordingToCourseCard } from '../-components/content-linking/AddRecordingToCourseCard';
 import { ClassMaterialsCard } from '../-components/content-linking/ClassMaterialsCard';
+import { RecordingDriveUploadAction } from '../-components/RecordingDriveUploadAction';
 import type { DestinationBatch } from '../-components/content-linking/SessionContentDestinationPicker';
+import { CardLink } from '@/components/design-system/card-link';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { PageHeader } from '@/components/design-system/page-header';
+import { MyPagination } from '@/components/design-system/pagination';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Segmented } from '@/components/design-system/segmented';
+import { StatStripSkeleton } from '@/components/design-system/stat-strip';
+import { StatusPill } from '@/components/design-system/status-chips';
+import { formatDate, formatDateTime, formatDay } from '@/lib/formatters';
 
 export const Route = createFileRoute('/study-library/live-session/view/$sessionId')({
     component: ViewLiveSession,
@@ -129,6 +138,7 @@ function ViewLiveSession() {
     // Institute-level "LMS Connection" toggles gate the recording→course and
     // class-materials entry points on this page.
     const { settings: instituteLiveSessionSettings } = useLiveSessionSettings();
+    const { canEditSessions } = useLiveClassActionVisibility();
     const [sessionData, setSessionData] = useState<SessionBySessionIdResponse | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -206,34 +216,39 @@ function ViewLiveSession() {
         || sessionData?.schedule?.link_type === 'google meet'
         || sessionData?.schedule?.link_type === 'GOOGLE_MEET';
 
-    // Zoom provisioning status — surfaces the otherwise-silent async provisioning
-    // failures so the admin can re-create the meeting in one click.
-    const [zoomProvision, setZoomProvision] = useState<ZoomProvisionStatus | null>(null);
-    const [provisioningZoom, setProvisioningZoom] = useState(false);
+    // Zoom / Google Meet provisioning status — surfaces the otherwise-silent async
+    // provisioning failures so the admin can re-create the meeting in one click.
+    const { instituteDetails } = useInstituteDetailsStore();
+    const [showAttendanceDetail, setShowAttendanceDetail] = useState(false);
+    const [provision, setProvision] = useState<ZoomProvisionStatus | null>(null);
+    const [provisioning, setProvisioning] = useState(false);
+    const provisionedPlatform = isZoomSession ? 'Zoom' : 'Google Meet';
+    const provisionedItem = isZoomSession ? 'Zoom meeting' : 'Google Meet link';
+    const providerAccount = isZoomSession ? 'Zoom account' : 'Google account';
 
-    const loadZoomProvision = useCallback(async () => {
-        if (!isZoomSession || !sessionId) return;
+    const loadProvision = useCallback(async () => {
+        if (!(isZoomSession || isMeetSession) || !sessionId) return;
         try {
-            setZoomProvision(await getZoomProvisionStatus(sessionId));
+            setProvision(await getZoomProvisionStatus(sessionId));
         } catch {
             /* status is advisory — ignore fetch errors */
         }
-    }, [isZoomSession, sessionId]);
+    }, [isZoomSession, isMeetSession, sessionId]);
 
     useEffect(() => {
-        loadZoomProvision();
-    }, [loadZoomProvision]);
+        loadProvision();
+    }, [loadProvision]);
 
-    const handleProvisionZoomNow = async () => {
-        setProvisioningZoom(true);
+    const handleProvisionNow = async () => {
+        setProvisioning(true);
         try {
             const res = await provisionZoomNow(sessionId);
-            setZoomProvision(res);
+            setProvision(res);
             if (res.pending === 0) {
-                toast.success('Zoom meeting provisioned.');
+                toast.success(`${provisionedItem} provisioned.`);
             } else {
                 toast.error(
-                    `Still ${res.pending} not set up — check the Zoom account is connected (Settings → Live Session → Test Connection).`
+                    `Still ${res.pending} not set up — check the ${providerAccount} is connected (Settings → Live Session → Test Connection).`
                 );
             }
             try {
@@ -242,122 +257,52 @@ function ViewLiveSession() {
                 /* refresh is best-effort */
             }
         } catch {
-            toast.error('Could not provision the Zoom meeting. Check the Zoom account credentials.');
+            toast.error(
+                `Could not provision the ${provisionedPlatform} meeting. Check the ${providerAccount} credentials.`
+            );
         } finally {
-            setProvisioningZoom(false);
+            setProvisioning(false);
         }
     };
 
-    // Reusable Zoom provisioning badge — rendered in both the one-time and recurring views.
-    const zoomProvisionBadge =
-        isZoomSession && zoomProvision && zoomProvision.total > 0 ? (
-            zoomProvision.pending > 0 ? (
-                <div className="flex items-center justify-between gap-3 rounded-md border bg-muted/20 p-3">
-                    <div className="flex items-center gap-2 text-xs text-warning-700">
-                        <WarningCircle className="size-4 shrink-0" weight="fill" />
+    // Reusable provisioning badge — rendered in both the one-time and recurring views.
+    // Google Meet only when we create its links (a stored account); a pasted Meet link has
+    // no provider meeting on any row and would otherwise read as "N of N not set up".
+    const showProvisionBadge =
+        (isZoomSession || (isMeetSession && provision?.managed === true)) &&
+        !!provision &&
+        provision.total > 0;
+    const provisionBadge =
+        showProvisionBadge && provision ? (
+            provision.pending > 0 ? (
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                    <div className="flex items-center gap-2 text-body text-warning-700">
+                        <WarningCircle className="size-4 shrink-0" />
                         <span>
-                            {zoomProvision.pending} of {zoomProvision.total} Zoom meeting
-                            {zoomProvision.total === 1 ? '' : 's'} not set up yet.
+                            {provision.pending} of {provision.total} {provisionedItem}
+                            {provision.total === 1 ? '' : 's'} not set up yet.
                         </span>
                     </div>
-                    <button
-                        onClick={handleProvisionZoomNow}
-                        disabled={provisioningZoom}
-                        className="shrink-0 text-xs font-medium text-primary hover:underline disabled:opacity-50"
+                    <MyButton
+                        type="button"
+                        buttonType="secondary"
+                        scale="small"
+                        onClick={handleProvisionNow}
+                        disable={provisioning}
                     >
-                        {provisioningZoom ? 'Provisioning…' : 'Provision now'}
-                    </button>
+                        {provisioning ? 'Provisioning…' : 'Provision now'}
+                    </MyButton>
                 </div>
             ) : (
-                <div className="flex items-center gap-2 text-xs text-success-600">
-                    <CheckCircle2 className="size-4 shrink-0" weight="fill" />
-                    Zoom meeting ready
-                </div>
+                <p className="text-body text-neutral-600">{provisionedItem} ready</p>
             )
         ) : null;
 
-    /**
-     * For Zoom: navigate to the in-app host embed route which mounts the Zoom
-     * Web Meeting SDK with role=1 + ZAK token, so the admin starts the meeting
-     * inside our dashboard rather than being bounced to Zoom's hosted
-     * start_url page. The backend signature endpoint handles ZAK lookup.
-     */
-    const handleZoomStartAsHost = useCallback((scheduleId: string) => {
-        navigate({
-            to: '/study-library/live-session/host/$scheduleId',
-            params: { scheduleId },
-            search: { sessionId },
-        });
-    }, [navigate, sessionId]);
-
-    const handleJoinAsHost = useCallback(async (scheduleId: string, recreate = false) => {
-        try {
-            const response = await authenticatedAxiosInstance.get(
-                `${BASE_URL}/admin-core-service/live-sessions/provider/meeting/join`,
-                { params: { scheduleId, role: 'MODERATOR', recreate } }
-            );
-
-            // Meeting ended — ask moderator if they want to start a new one
-            if (response.data?.status === 'MEETING_ENDED') {
-                const confirmed = window.confirm(
-                    'This meeting has ended.\n\nDo you want to start a new meeting for this session?'
-                );
-                if (confirmed) {
-                    await handleJoinAsHost(scheduleId, true);
-                }
-                return;
-            }
-
-            // The backend refuses a recreate that would strand people: either
-            // someone is already in the room, or it was created moments ago and
-            // only looks "ended" because nobody has connected yet. Surface the
-            // reason and stop — the host should join the existing class instead.
-            if (response.data?.status === 'RECREATE_BLOCKED') {
-                toast.error(
-                    response.data?.message ||
-                        'This class is still active. Please join the existing class instead of starting a new one.'
-                );
-                return;
-            }
-
-            const joinUrl = response.data?.joinUrl;
-            if (joinUrl) {
-                window.open(joinUrl, '_blank', 'noopener,noreferrer');
-            } else {
-                toast.error('Failed to get host join URL');
-            }
-        } catch (err) {
-            console.error('Failed to join as host:', err);
-            toast.error('Failed to start session. Please try again.');
-        }
-    }, []);
-
-    /**
-     * For Google Meet (URL-join, no SDK): resolve the link via the authenticated
-     * google-meet-join endpoint (so the host hits the authorization + telemetry chokepoint), then
-     * open Meet. Reminds the host to be signed into the organizer account so auto-recording fires.
-     */
-    const handleMeetStartAsHost = useCallback(async (scheduleId: string) => {
-        try {
-            const response = await authenticatedAxiosInstance.get(
-                `${BASE_URL}/admin-core-service/live-sessions/provider/meeting/google-meet-join`,
-                { params: { scheduleId } }
-            );
-            const joinUrl = response.data?.joinUrl;
-            const organizerEmail = response.data?.organizerEmail;
-            if (joinUrl) {
-                if (organizerEmail) {
-                    toast.info(`Open Meet signed in to ${organizerEmail} so the session records.`);
-                }
-                window.open(joinUrl, '_blank', 'noopener,noreferrer');
-            } else {
-                toast.error('Failed to get the Google Meet link');
-            }
-        } catch (err) {
-            console.error('Failed to start Google Meet as host:', err);
-            toast.error('Failed to start session. Please try again.');
-        }
-    }, []);
+    // Host entry points live in useHostJoin so this page and the list cards
+    // cannot disagree about how a provider is started. Kept as local aliases so
+    // the call sites below read unchanged.
+    const { startBbb, startZoom, startMeet, startZoho, runAiClass } = useHostJoin();
+    const { t: tAi } = useTranslation('studyLibraryAiClass');
 
     const handleEditSession = async () => {
         try {
@@ -403,6 +348,98 @@ function ViewLiveSession() {
     };
 
     // Group schedules by date for calendar view
+    /**
+     * Single source of truth for "which host entry point does this schedule
+     * get?", so the list and calendar views of a recurring session cannot
+     * disagree. Returns null for platforms we cannot host into (the caller
+     * falls back to the participant join link).
+     */
+    /**
+     * Live / Upcoming / Past for the header chip. Derived from the session's own
+     * window rather than the list's tab, because this page is reachable by URL
+     * and has no tab context.
+     */
+    const sessionTimeStatus = useMemo(() => {
+        const schedule = sessionData?.schedule;
+        if (!schedule?.start_time) return null;
+        const start = new Date(schedule.start_time);
+        const end = schedule.last_entry_time ? new Date(schedule.last_entry_time) : null;
+        if (Number.isNaN(start.getTime())) return null;
+        const now = new Date();
+        if (now < start) return 'Upcoming';
+        if (end && !Number.isNaN(end.getTime()) && now > end) return 'Past';
+        return 'Live';
+    }, [sessionData]);
+
+    /** Duration lives on the occurrence, not the session. For a one-time class
+     *  that is the only occurrence; for a recurring one they share a duration. */
+    const sessionDurationMins = useMemo(() => {
+        const first = sessionData?.schedule?.added_schedules?.[0];
+        const raw = first?.duration;
+        const mins = typeof raw === 'string' ? Number(raw) : raw;
+        return typeof mins === 'number' && Number.isFinite(mins) && mins > 0 ? mins : null;
+    }, [sessionData]);
+
+    const instructorTerm = getTerminology(RoleTerms.Teacher, SystemTerms.Teacher);
+    const batchesTerm = getTerminologyPlural(ContentTerms.Batch, SystemTerms.Batch);
+
+    const [earlyStart, setEarlyStart] = useState<EarlyStart | null>(null);
+    /** Opening a class creates its room, so well before its time the host is asked first. */
+    const startOrAsk = useCallback(
+        (scheduleId: string, run: () => unknown) => {
+            const schedule = sessionData?.schedule;
+            const slot = schedule?.added_schedules?.find((s) => s.id === scheduleId);
+            const start = classStartInstant(slot?.meetingDate, slot?.startTime, schedule?.timezone);
+            if (start && isTooEarlyToHost(start, schedule?.waiting_room_time)) {
+                setEarlyStart({ start, run });
+                return;
+            }
+            void run();
+        },
+        [sessionData]
+    );
+
+    const hostActionOf = useCallback(
+        (session: { id: string; linkType?: string | null }) => {
+            // The session-level link_type is the fallback for occurrences that
+            // do not carry their own (ss.link_type is nullable).
+            const linkType = session.linkType ?? sessionData?.schedule?.link_type;
+            const norm = (linkType ?? '').trim().toLowerCase();
+            if (isAiClassLinkType(norm)) {
+                return () => runAiClass(session.id);
+            }
+            if (isBbbSession || norm === 'bbb' || norm === 'bbb_meeting') {
+                return () => startBbb(session.id);
+            }
+            if (norm === 'zoom' || norm === 'zoom_meeting') {
+                const slot = sessionData?.schedule?.added_schedules?.find(
+                    (s) => s.id === session.id
+                );
+                return () =>
+                    startZoom(
+                        sessionId,
+                        session.id,
+                        slot?.link || sessionData?.schedule?.default_meet_link
+                    );
+            }
+            if (norm === 'google meet' || norm === 'google_meet' || norm === 'googlemeet') {
+                return () => startMeet(session.id);
+            }
+            if (norm === 'zoho' || norm === 'zoho_meeting') {
+                return () => startZoho(session.id, sessionData?.schedule?.default_meet_link);
+            }
+            return null;
+        },
+        [isBbbSession, sessionId, sessionData, startBbb, startZoom, startMeet, startZoho, runAiClass]
+    );
+    const resolveHostAction = useCallback(
+        (session: { id: string; linkType?: string | null }) => {
+            const run = hostActionOf(session);
+            return run ? () => startOrAsk(session.id, run) : null;
+        },
+        [hostActionOf, startOrAsk]
+    );
+
     const groupedSchedules = useMemo(() => {
         if (!sessionData?.schedule?.added_schedules) return [];
 
@@ -466,6 +503,142 @@ function ViewLiveSession() {
             .sort((a, b) => a.date.localeCompare(b.date));
     }, [sessionData]);
 
+    /**
+     * Occurrences of a recurring session whose attendance can be opened: every
+     * class that has STARTED, judged in the session's own timezone, newest first.
+     *
+     * Deliberately separate from the `status` above (browser clock, used by the
+     * recording sync and host buttons). Waiting for `past` hid an offline class's
+     * register until the class had ended, and an IST class viewed from London
+     * turned `past` 4.5 hours late. Not opened before the start: saving notifies
+     * the learner, so an early "absent" would land before the class even began.
+     */
+    const attendanceOccurrences = useMemo(() => {
+        const tz = sessionData?.schedule?.timezone;
+        const now = new Date();
+        const startOf = (date: string, time: string): Date => {
+            const local = `${date}T${time}`;
+            if (tz) {
+                try {
+                    // An unknown zone string yields Invalid Date rather than throwing.
+                    const zoned = fromZonedTime(local, tz);
+                    if (!isNaN(zoned.getTime())) return zoned;
+                } catch {
+                    // Fall through to the browser's clock.
+                }
+            }
+            return new Date(local);
+        };
+        let today = format(now, 'yyyy-MM-dd');
+        if (tz) {
+            try {
+                today = formatInTimeZone(now, tz, 'yyyy-MM-dd');
+            } catch {
+                // Same fallback as above.
+            }
+        }
+        return groupedSchedules
+            .flatMap((day) =>
+                day.sessions.map((s) => ({
+                    id: s.id,
+                    date: day.date,
+                    time: s.time,
+                    duration: s.duration,
+                    start: startOf(day.date, s.time),
+                    isToday: day.date === today,
+                }))
+            )
+            .filter((occ) => !isNaN(occ.start.getTime()) && occ.start <= now)
+            .sort((a, b) => b.start.getTime() - a.start.getTime());
+    }, [groupedSchedules, sessionData]);
+    /**
+     * The class picked for attendance has ended (session timezone), so the table shows anyone
+     * not marked present as Absent. Before / during the class it still shows Unmarked.
+     */
+    const attendanceClassIsOver = useMemo(() => {
+        const occ = attendanceOccurrences.find((o) => o.id === selectedScheduleForAttendance);
+        // A missing / blank / odd duration (Number(null) is 0) keeps the old Unmarked view.
+        const minutes = Number(occ?.duration);
+        if (!occ || !(minutes > 0)) return false;
+        return addMinutes(occ.start, minutes) <= new Date();
+    }, [attendanceOccurrences, selectedScheduleForAttendance]);
+    const [showAllAttendanceDates, setShowAllAttendanceDates] = useState(false);
+    /** First occurrence not yet started, for the empty-picker hint. */
+    const nextAttendanceDate = useMemo(() => {
+        const opened = new Set(attendanceOccurrences.map((o) => o.id));
+        for (const day of groupedSchedules) {
+            if (day.sessions.some((s) => !opened.has(s.id))) return day.date;
+        }
+        return null;
+    }, [groupedSchedules, attendanceOccurrences]);
+
+    /**
+     * A one-time session has exactly one occurrence, so its attendance needs no
+     * date picker — load it up front and let the tiles render with the page.
+     * Worth the call even before the class runs: "Registered" is meaningful on
+     * an upcoming session, which is the case the design shows.
+     *
+     * Recurring sessions keep the picker: there is no single occurrence to
+     * summarise, and pre-fetching every date would be far more expensive.
+     *
+     * Recurrence is read off `sessionData` rather than the `isRecurring` const,
+     * which is declared below the loading guards and so is out of reach here.
+     */
+    useEffect(() => {
+        if (sessionData?.schedule?.recurrence_type === 'weekly') return;
+        if (attendanceData || selectedScheduleForAttendance) return;
+        const onlyScheduleId = groupedSchedules[0]?.sessions?.[0]?.id;
+        if (!onlyScheduleId) return;
+        void handleViewAttendance(onlyScheduleId);
+    }, [
+        sessionData,
+        attendanceData,
+        selectedScheduleForAttendance,
+        groupedSchedules,
+        handleViewAttendance,
+    ]);
+
+    /**
+     * The occurrence a host would actually want to start right now: the one in
+     * progress, else the next upcoming one. A recurring session has no single
+     * meeting, which is why the details card offered no host entry point at all
+     * and left the teacher holding only the participant join link.
+     */
+    /** The single occurrence of a one-time session, for the meeting strip. */
+    const soleSession = useMemo(
+        () => groupedSchedules.flatMap((day) => day.sessions)[0] ?? null,
+        [groupedSchedules]
+    );
+
+    /** Link an admin can hand to a learner: whatever the session stored, else the
+     *  same link the list cards build from access level + ids. */
+    const shareableLink = useMemo(() => {
+        const sch = sessionData?.schedule;
+        if (!sch) return '';
+        if (sch.join_link) return sch.join_link;
+        if (sch.default_meet_link) return sch.default_meet_link;
+        const scheduleId = sch.added_schedules?.[0]?.id ?? '';
+        if (!scheduleId) return '';
+        return getSessionJoinLink(
+            {
+                access_level: sch.access_type,
+                session_id: sessionId,
+                schedule_id: scheduleId,
+            } as never,
+            instituteDetails?.learner_portal_base_url ?? ''
+        );
+    }, [sessionData, sessionId, instituteDetails]);
+
+    const currentOrNextSession = useMemo(() => {
+        const all = groupedSchedules.flatMap((day) => day.sessions);
+        const live = all.find((s) => s.status === 'live');
+        if (live) return live;
+        const upcoming = all
+            .filter((s) => s.status === 'upcoming')
+            .sort((a, b) => (a.startDate?.getTime() ?? 0) - (b.startDate?.getTime() ?? 0));
+        return upcoming[0] ?? null;
+    }, [groupedSchedules]);
+
     // Collect all recordings across all schedules
     const allRecordings = useMemo(() => {
         const recordings: Array<MeetingRecording & { date: string; scheduleId: string }> = [];
@@ -492,6 +665,19 @@ function ViewLiveSession() {
                 .join(' · '),
         }));
     }, [sessionData]);
+
+    /** Batches on the session. Ids are the source of truth: the details
+     *  array is an enrichment and can be empty while ids are populated. */
+    const batchCount = Math.max(
+        sessionData?.schedule?.package_session_ids?.length ?? 0,
+        sessionData?.schedule?.package_session_details?.length ?? 0
+    );
+
+    /** Whether Class Materials shares the row with Attendance. When it does not,
+     *  Attendance takes the full width rather than leaving a dead 2/5 gap. */
+    const showClassMaterials =
+        contentLinkBatches.length > 0 &&
+        instituteLiveSessionSettings.lmsConnection.classMaterialsEnabled;
 
     // A single-schedule (non-recurring) session has one unambiguous scheduleId
     // to stamp on session-level materials; recurring sessions omit it.
@@ -760,12 +946,11 @@ function ViewLiveSession() {
     if (loading) {
         return (
             <LayoutContainer>
-                <div className="mx-auto max-w-5xl space-y-6 p-6">
+                <div className="space-y-6">
                     <div className="flex items-center justify-between">
-                        <Skeleton className="h-8 w-32" />
-                        <Skeleton className="h-10 w-32" />
+                        <Skeleton className="h-8 w-1/2" />
+                        <Skeleton className="h-9 w-28" />
                     </div>
-                    <Skeleton className="h-12 w-1/2" />
                     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                         <div className="space-y-6 lg:col-span-2">
                             <Skeleton className="h-64 w-full rounded-xl" />
@@ -784,1066 +969,869 @@ function ViewLiveSession() {
     if (error || !sessionData) {
         return (
             <LayoutContainer>
-                <div className="flex min-h-screen items-center justify-center">
-                    <div className="text-center">
-                        <h2 className="text-2xl font-bold text-destructive">Error</h2>
-                        <p className="mt-2 text-muted-foreground">
-                            {error || 'Session not found'}
-                        </p>
+                <EmptyState
+                    tone={error ? 'danger' : 'neutral'}
+                    title={error || 'Session not found'}
+                    action={
                         <MyButton
                             onClick={() => navigate({ to: '/study-library/live-session' })}
-                            className="mt-4"
                             buttonType="secondary"
                         >
                             Go Back to Sessions
                         </MyButton>
-                    </div>
-                </div>
+                    }
+                />
             </LayoutContainer>
         );
     }
 
     const { schedule, notifications } = sessionData;
+    const hostLabel = isAiClassLinkType(schedule.link_type) ? tAi('run.action') : 'Start as Host';
     const isRecurring = schedule.recurrence_type === 'weekly';
+    const backToSessions = () => navigate({ to: '/study-library/live-session' });
+
+    /* The class a host would start from here: the only one of a one-time session, or the one
+       running or coming up next in a weekly one. Declared here because resolveHostAction and
+       the render body both live below the loading guards. */
+    const classToStart = isRecurring ? currentOrNextSession : soleSession;
+    const startClass = classToStart
+        ? resolveHostAction(classToStart as { id: string; linkType?: string | null })
+        : null;
+    const classIsLive = isRecurring
+        ? classToStart?.status === 'live'
+        : sessionTimeStatus === 'Live' || classToStart?.status === 'live';
+    /* A one-time session can hold more than one meeting; each then starts on its own. */
+    const oneTimeClasses = isRecurring ? [] : groupedSchedules.flatMap((day) => day.sessions);
+    const canAddRecordings =
+        contentLinkBatches.length > 0 &&
+        (instituteLiveSessionSettings.lmsConnection.recordingAddToCourseEnabled ||
+            instituteLiveSessionSettings.lmsConnection.autoUploadRecordingsEnabled);
+    const dayPages = Math.ceil(groupedSchedules.length / itemsPerPage);
 
     return (
-        <LayoutContainer>
-            <div className="flex w-full flex-col gap-6 p-4 md:p-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                {/* Header Section */}
-                <div className="flex flex-col gap-2 border-b pb-4 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="space-y-1">
-                        <button
-                            onClick={() => navigate({ to: '/study-library/live-session' })}
-                            className="group flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                        >
-                            <div className="flex size-6 items-center justify-center rounded-full bg-secondary text-secondary-foreground transition-transform group-hover:-translate-x-1">
-                                <ArrowLeft className="size-3" />
-                            </div>
-                            Back to Sessions
-                        </button>
-                        <div className="space-y-1">
-                            <div className="flex items-center gap-3">
-                                <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                                    {schedule.title}
-                                </h1>
-                            </div>
-                            {schedule.subject && schedule.subject !== 'none' && (
-                                <p className="text-base text-muted-foreground">
-                                    Subject: <span className="font-medium text-foreground">{schedule.subject}</span>
-                                </p>
-                            )}
-                        </div>
-                    </div>
-                    <MyButton onClick={handleEditSession} className="shrink-0 shadow-sm" scale="medium">
-                        <Edit className="mr-2 size-4" />
-                        Edit Session
-                    </MyButton>
-                </div>
+        <LayoutContainer className="overflow-x-clip">
+            <EarlyStartDialog early={earlyStart} onClose={() => setEarlyStart(null)} />
+            <div className="flex w-full min-w-0 flex-col gap-6">
+                <PageHeader
+                    title={schedule.title}
+                    description={
+                        schedule.subject && schedule.subject !== 'none'
+                            ? `Subject: ${schedule.subject}`
+                            : undefined
+                    }
+                    meta={<SessionTimePill status={sessionTimeStatus} />}
+                    onBack={backToSessions}
+                    actions={
+                        canEditSessions && (
+                            <MyButton
+                                buttonType="secondary"
+                                onClick={handleEditSession}
+                                scale="medium"
+                            >
+                                <Edit />
+                                Edit Session
+                            </MyButton>
+                        )
+                    }
+                />
 
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                    {/* Main Content Column */}
-                    <div className="space-y-6 lg:col-span-8 xl:col-span-9">
-                        {/* Session Details Card */}
-                        <Card className="overflow-hidden border-border/60 shadow-sm transition-all hover:border-border/80">
-                            <CardHeader className="bg-muted/40 px-6 py-4">
-                                <CardTitle className="flex items-center gap-3 text-lg font-semibold">
-                                    <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary shadow-sm">
-                                        <MonitorPlay className="size-5" />
-                                    </div>
-                                    Session Details
-                                </CardTitle>
-                            </CardHeader>
-                            <Separator />
-                            <CardContent className="grid gap-x-8 gap-y-6 p-6 sm:grid-cols-2 xhl:grid-cols-3">
-                                <InfoItem
-                                    icon={<CalendarRange className="size-4 text-primary" />}
-                                    label="Session Type"
-                                    value={isRecurring ? 'Weekly Recurring' : 'One-Time Session'}
-                                />
-                                <InfoItem
-                                    icon={<MapPin className="size-4 text-primary" />}
-                                    label="Timezone"
-                                    value={schedule.timezone || 'Not specified'}
-                                />
-                                <InfoItem
-                                    icon={<Timer className="size-4 text-primary" />}
-                                    label="Start Date & Time"
-                                    value={format(new Date(schedule.start_time), 'PPP p')}
-                                />
-                                {schedule.last_entry_time && (
-                                    <InfoItem
-                                        icon={<Timer className="size-4 text-primary" />}
-                                        label="Last Entry Time"
-                                        value={format(new Date(schedule.last_entry_time), 'PPP p')}
-                                    />
-                                )}
-                                {isRecurring && schedule.session_end_date && (
-                                    <InfoItem
-                                        icon={<CalendarRange className="size-4 text-primary" />}
-                                        label="End Date"
-                                        value={format(new Date(schedule.session_end_date), 'PPP')}
-                                    />
-                                )}
-
-                                <div className="sm:col-span-2 space-y-4 pt-2">
-                                    <div className="grid gap-4 sm:grid-cols-2">
-                                        <InfoItem
-                                            icon={<MonitorPlay className="size-4 text-primary" />}
-                                            label="Platform"
-                                            value={schedule.link_type || 'Other'}
-                                        />
-                                        <InfoItem
-                                            icon={<UsersRound className="size-4 text-primary" />}
-                                            label="Access Type"
-                                            value={
-                                                <span className="capitalize">{schedule.access_type}</span>
-                                            }
-                                        />
-                                    </div>
-
-                                    {/* Links Section */}
-                                    <div className="flex flex-col gap-4 pt-4 border-t mt-2">
-                                        {schedule.default_meet_link && (
-                                            <div className="space-y-2">
-                                                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                                                    <Link2 className="size-3.5 text-primary" />
-                                                    Default Meeting Link
+                <div className="flex flex-col gap-6 lg:flex-row">
+                    <div className="min-w-0 flex-1 space-y-6">
+                        {/* The way into the class comes first: it is why most people open this
+                            page while a class is running or about to. */}
+                        {(!isRecurring || startClass) && (
+                            <SectionCard
+                                title={
+                                    isRecurring ? (
+                                        classIsLive ? (
+                                            'Class in progress'
+                                        ) : (
+                                            'Next class'
+                                        )
+                                    ) : (
+                                        <span className="capitalize">
+                                            <PlatformName
+                                                linkType={schedule.link_type}
+                                                fallback="Meeting"
+                                            />
+                                        </span>
+                                    )
+                                }
+                                actions={
+                                    <>
+                                        {!isRecurring && shareableLink ? (
+                                            <MyButton
+                                                type="button"
+                                                buttonType="secondary"
+                                                onClick={() => copyToClipboard(shareableLink)}
+                                            >
+                                                <Link2 />
+                                                Copy Join Link
+                                            </MyButton>
+                                        ) : null}
+                                        {startClass ? (
+                                            <MyButton type="button" onClick={startClass}>
+                                                <MonitorPlay />
+                                                {hostLabel}
+                                            </MyButton>
+                                        ) : null}
+                                    </>
+                                }
+                                bodyClassName="space-y-3"
+                            >
+                                {oneTimeClasses.length > 1 ? (
+                                    <div className="divide-y divide-neutral-100">
+                                        {oneTimeClasses.map((session) => {
+                                            const start = resolveHostAction(session);
+                                            return (
+                                                <div key={session.id} className="py-2.5 first:pt-0">
+                                                    <ClassTimeRow
+                                                        when={classDayAndTime(session)}
+                                                        minutes={session.duration}
+                                                        live={session.status === 'live'}
+                                                        action={
+                                                            start && (
+                                                                <CardLink onClick={start}>
+                                                                    {hostLabel}
+                                                                </CardLink>
+                                                            )
+                                                        }
+                                                    />
                                                 </div>
-                                                <div className="flex items-center gap-2 rounded-md border bg-muted/20 p-2 pr-2 transition-all hover:bg-muted/40 hover:border-border/80">
-                                                    <a
-                                                        href={schedule.default_meet_link}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="flex-1 truncate text-sm font-medium text-blue-600 hover:underline underline-offset-2"
-                                                        title={schedule.default_meet_link}
-                                                    >
-                                                        {schedule.default_meet_link}
-                                                    </a>
-                                                    <MyButton
-                                                        onClick={() => copyToClipboard(schedule.default_meet_link)}
-                                                        buttonType="text"
-                                                        scale="small"
-                                                        className="h-6 w-6 p-0 hover:bg-background shadow-none shrink-0"
-                                                        type="button"
-                                                        title="Copy link"
-                                                    >
-                                                        <Copy className="size-3.5 text-muted-foreground" />
-                                                    </MyButton>
-                                                </div>
-                                            </div>
-                                        )}
-
-                                        {schedule.join_link && (
-                                            <div className="space-y-2">
-                                                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                                                    <Share2 className="size-3.5 text-primary" />
-                                                    Join Link
-                                                </div>
-                                                <div className="flex items-center gap-2 rounded-md border bg-muted/20 p-2 pr-2 transition-all hover:bg-muted/40 hover:border-border/80">
-                                                    <a
-                                                        href={schedule.join_link}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="flex-1 truncate text-sm font-medium text-blue-600 hover:underline underline-offset-2"
-                                                        title={schedule.join_link}
-                                                    >
-                                                        {schedule.join_link}
-                                                    </a>
-                                                    <MyButton
-                                                        onClick={() => copyToClipboard(schedule.join_link)}
-                                                        buttonType="text"
-                                                        scale="small"
-                                                        className="h-6 w-6 p-0 hover:bg-background shadow-none shrink-0"
-                                                        type="button"
-                                                        title="Copy link"
-                                                    >
-                                                        <Copy className="size-3.5 text-muted-foreground" />
-                                                    </MyButton>
-                                                </div>
-                                            </div>
-                                        )}
-
-                                        {isBbbSession && !isRecurring && groupedSchedules.length > 0 && (
-                                            <div className="space-y-2">
-                                                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                                                    <MonitorPlay className="size-3.5 text-primary" />
-                                                    BBB Meeting
-                                                </div>
-                                                {groupedSchedules.flatMap(day => day.sessions).map((session) => (
-                                                    <div key={session.id} className="flex items-center justify-between rounded-md border bg-muted/20 p-3">
-                                                        <div className="flex items-center gap-3">
-                                                            <div className="flex items-center gap-2 text-sm">
-                                                                <Timer className="size-4 text-primary" />
-                                                                <span className="font-medium">{session.time}</span>
-                                                            </div>
-                                                            <span className="text-xs text-muted-foreground">
-                                                                {session.duration} mins
-                                                            </span>
-                                                            {session.status === 'live' && (
-                                                                <Badge variant="default" className="bg-green-500 text-white text-xs">
-                                                                    Live
-                                                                </Badge>
-                                                            )}
-                                                        </div>
-                                                        <button
-                                                            onClick={() => handleJoinAsHost(session.id)}
-                                                            className="text-xs font-medium text-primary hover:underline"
-                                                        >
-                                                            Start as Host →
-                                                        </button>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        )}
-
-                                        {zoomProvisionBadge}
-
-                                        {isZoomSession && !isRecurring && groupedSchedules.length > 0 && (
-                                            <div className="space-y-2">
-                                                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                                                    <MonitorPlay className="size-3.5 text-primary" />
-                                                    Zoom Meeting
-                                                </div>
-                                                {groupedSchedules.flatMap(day => day.sessions).map((session) => (
-                                                    <div key={session.id} className="flex items-center justify-between rounded-md border bg-muted/20 p-3">
-                                                        <div className="flex items-center gap-3">
-                                                            <div className="flex items-center gap-2 text-sm">
-                                                                <Timer className="size-4 text-primary" />
-                                                                <span className="font-medium">{session.time}</span>
-                                                            </div>
-                                                            <span className="text-xs text-muted-foreground">
-                                                                {session.duration} mins
-                                                            </span>
-                                                            {session.status === 'live' && (
-                                                                <Badge variant="default" className="bg-green-500 text-white text-xs">
-                                                                    Live
-                                                                </Badge>
-                                                            )}
-                                                        </div>
-                                                        <button
-                                                            onClick={() => handleZoomStartAsHost(session.id)}
-                                                            className="text-xs font-medium text-primary hover:underline"
-                                                        >
-                                                            Start as Host →
-                                                        </button>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        )}
-
-                                        {isMeetSession && !isRecurring && groupedSchedules.length > 0 && (
-                                            <div className="space-y-2">
-                                                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                                                    <MonitorPlay className="size-3.5 text-primary" />
-                                                    Google Meet
-                                                </div>
-                                                {groupedSchedules.flatMap(day => day.sessions).map((session) => (
-                                                    <div key={session.id} className="flex items-center justify-between rounded-md border bg-muted/20 p-3">
-                                                        <div className="flex items-center gap-3">
-                                                            <div className="flex items-center gap-2 text-sm">
-                                                                <Timer className="size-4 text-primary" />
-                                                                <span className="font-medium">{session.time}</span>
-                                                            </div>
-                                                            <span className="text-xs text-muted-foreground">
-                                                                {session.duration} mins
-                                                            </span>
-                                                            {session.status === 'live' && (
-                                                                <Badge variant="default" className="bg-green-500 text-white text-xs">
-                                                                    Live
-                                                                </Badge>
-                                                            )}
-                                                        </div>
-                                                        <button
-                                                            onClick={() => handleMeetStartAsHost(session.id)}
-                                                            className="text-xs font-medium text-primary hover:underline"
-                                                        >
-                                                            Start as Host →
-                                                        </button>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-                            </CardContent>
-                        </Card>
-
-                        {/* Description Card */}
-                        {schedule.description_html &&
-                            schedule.description_html.replace(/<[^>]*>/g, '').trim().length > 0 && (
-                                <Card className="overflow-hidden border-border/60 shadow-sm">
-                                    <CardHeader className="bg-muted/40 px-6 py-4">
-                                        <CardTitle className="text-lg font-semibold">Description</CardTitle>
-                                    </CardHeader>
-                                    <Separator />
-                                    <CardContent className="p-6">
-                                        <div
-                                            className="prose prose-sm max-w-none text-muted-foreground prose-headings:font-semibold prose-headings:text-foreground prose-a:text-primary prose-a:no-underline hover:prose-a:underline"
-                                            dangerouslySetInnerHTML={{ __html: schedule.description_html }}
-                                        />
-                                    </CardContent>
-                                </Card>
-                            )}
-
-                        {/* Registration Fields */}
-                        {notifications?.addedFields && notifications.addedFields.length > 0 && (
-                            <Card className="overflow-hidden border-border/60 shadow-sm">
-                                <CardHeader className="bg-muted/40 px-6 py-4">
-                                    <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-                                        <FileText className="size-5" />
-                                        Registration Form Details
-                                    </CardTitle>
-                                </CardHeader>
-                                <Separator />
-                                <CardContent className="p-0">
-                                    <Table>
-                                        <TableHeader>
-                                            <TableRow className="bg-muted/50 hover:bg-muted/50">
-                                                <TableHead className="pl-6 w-1/2">Field Label</TableHead>
-                                                <TableHead>Type</TableHead>
-                                                <TableHead className="text-right pr-6">Required</TableHead>
-                                            </TableRow>
-                                        </TableHeader>
-                                        <TableBody>
-                                            {notifications.addedFields.map((field) => (
-                                                <TableRow key={field.id} className="hover:bg-muted/5">
-                                                    <TableCell className="pl-6 font-medium text-foreground">
-                                                        {field.label}
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        <Badge variant="secondary" className="font-mono text-xs uppercase tracking-wider text-muted-foreground/80">
-                                                            {field.type}
-                                                        </Badge>
-                                                    </TableCell>
-                                                    <TableCell className="text-right pr-6">
-                                                        {field.required ? (
-                                                            <Badge variant="destructive" className="h-5 px-1.5 text-xs font-medium uppercase tracking-wider">
-                                                                Required
-                                                            </Badge>
-                                                        ) : (
-                                                            <span className="text-xs text-muted-foreground">Optional</span>
-                                                        )}
-                                                    </TableCell>
-                                                </TableRow>
-                                            ))}
-                                        </TableBody>
-                                    </Table>
-                                </CardContent>
-                            </Card>
-                        )}
-
-                        {/* Attendance Section */}
-                        <Card className="overflow-hidden border-border/60 shadow-sm">
-                            <CardHeader className="bg-muted/40 px-6 py-4">
-                                <CardTitle className="flex items-center gap-3 text-lg font-semibold">
-                                    <div className="flex size-10 items-center justify-center rounded-xl bg-green-500/10 text-green-600 shadow-sm">
-                                        <Users className="size-5" />
-                                    </div>
-                                    Attendance
-                                </CardTitle>
-                                <CardDescription>
-                                    {isRecurring
-                                        ? 'Select a session date to view attendance'
-                                        : 'View attendance for this session'}
-                                </CardDescription>
-                            </CardHeader>
-                            <Separator />
-                            <CardContent className="p-6">
-                                {isRecurring ? (
-                                    <div className="space-y-3">
-                                        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                                            {groupedSchedules
-                                                .filter(day => day.sessions.some(s => s.status === 'past'))
-                                                .slice(0, 12)
-                                                .map((day) => {
-                                                    const firstSession = day.sessions[0];
-                                                    if (!firstSession) return null;
-                                                    const isSelected = selectedScheduleForAttendance === firstSession.id;
-                                                    return (
-                                                        <button
-                                                            key={firstSession.id}
-                                                            onClick={() => handleViewAttendance(firstSession.id)}
-                                                            className={cn(
-                                                                "flex items-center justify-between rounded-lg border p-3 text-left text-sm transition-all hover:bg-muted/50",
-                                                                isSelected && "border-primary bg-primary/5"
-                                                            )}
-                                                        >
-                                                            <div>
-                                                                <div className="font-medium">
-                                                                    {format(new Date(day.date), 'MMM d, yyyy')}
-                                                                </div>
-                                                                <div className="text-xs text-muted-foreground">
-                                                                    {firstSession.time} · {firstSession.duration} mins
-                                                                </div>
-                                                            </div>
-                                                            <Users className="size-4 text-muted-foreground" />
-                                                        </button>
-                                                    );
-                                                })}
-                                        </div>
-                                        {groupedSchedules.filter(day => day.sessions.some(s => s.status === 'past')).length === 0 && (
-                                            <p className="text-sm text-muted-foreground">No past sessions yet.</p>
-                                        )}
+                                            );
+                                        })}
                                     </div>
                                 ) : (
-                                    <div>
-                                        {groupedSchedules.length > 0 && groupedSchedules[0]?.sessions[0] && (
-                                            <MyButton
-                                                onClick={() => handleViewAttendance(groupedSchedules[0]!.sessions[0]!.id)}
-                                                buttonType={selectedScheduleForAttendance ? 'secondary' : 'primary'}
-                                                scale="medium"
-                                            >
-                                                <Users className="mr-2 size-4" />
-                                                {selectedScheduleForAttendance ? 'Hide Attendance' : 'View Attendance'}
-                                            </MyButton>
-                                        )}
-                                    </div>
+                                    <ClassTimeRow
+                                        when={
+                                            classToStart
+                                                ? classDayAndTime(classToStart)
+                                                : formatDateTime(schedule.start_time)
+                                        }
+                                        minutes={classToStart?.duration ?? sessionDurationMins}
+                                        live={classIsLive}
+                                    />
                                 )}
-
-                                {/* Attendance Table */}
-                                {attendanceLoading && (
-                                    <div className="mt-4 flex items-center justify-center py-8">
-                                        <div className="size-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-                                        <span className="ml-2 text-sm text-muted-foreground">Loading attendance...</span>
-                                    </div>
-                                )}
-                                {attendanceData && !attendanceLoading && (
-                                    <div className="mt-4">
-                                        <FeedbackStats
-                                            data={attendanceData}
-                                            feedbackConfig={sessionData?.schedule?.feedback_config}
-                                        />
-                                        <AttendanceMarkingTable
-                                            data={attendanceData}
-                                            sessionId={sessionId}
-                                            scheduleId={selectedScheduleForAttendance!}
-                                            accessType={sessionData?.schedule?.access_type || 'private'}
-                                            sessionTitle={sessionData?.schedule?.title}
-                                            packageSessionDetails={sessionData?.schedule?.package_session_details}
-                                            onSaved={async () => {
-                                                if (selectedScheduleForAttendance) {
-                                                    const data = await getLiveSessionReport(
-                                                        sessionId,
-                                                        selectedScheduleForAttendance,
-                                                        sessionData?.schedule?.access_type || 'private'
-                                                    );
-                                                    setAttendanceData(data);
-                                                }
-                                            }}
-                                        />
-                                    </div>
-                                )}
-                            </CardContent>
-                        </Card>
-
-                        {/* Recordings Section */}
-                        {allRecordings.length > 0 ? (
-                            <Card className="overflow-hidden border-border/60 shadow-sm">
-                                <CardHeader className="bg-muted/40 px-6 py-4">
-                                    <div className="flex items-center justify-between">
-                                        <CardTitle className="flex items-center gap-3 text-lg font-semibold">
-                                            <div className="flex size-10 items-center justify-center rounded-xl bg-red-500/10 text-red-600 shadow-sm">
-                                                <Video className="size-5" />
-                                            </div>
-                                            Recordings
-                                        </CardTitle>
-                                        <div className="flex items-center gap-2">
-                                            <Badge variant="secondary" className="px-3 py-1 text-xs font-medium">
-                                                {allRecordings.length} recording{allRecordings.length !== 1 ? 's' : ''}
-                                            </Badge>
-                                            <button
-                                                onClick={handleRefreshRecordings}
-                                                disabled={isRefreshing}
-                                                className="flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/50 disabled:opacity-50"
-                                                title="Refresh recordings"
-                                            >
-                                                <RefreshCw className={cn('size-3', isRefreshing && 'animate-spin')} />
-                                                Refresh
-                                            </button>
-                                        </div>
-                                    </div>
-                                </CardHeader>
-                                <Separator />
-                                <CardContent className="space-y-3 p-4 sm:p-6">
-                                    {allRecordings.map((rec, idx) => {
-                                        const url =
-                                            rec.playbackUrl ||
-                                            (rec.fileId && recordingUrls[rec.fileId]) ||
-                                            null;
-                                        const onS3 =
-                                            rec.recordingStorage === 'S3' ||
-                                            (!!rec.fileId && !!rec.recordingStorage);
-                                        const expiresInDays = rec.expiresAt
-                                            ? Math.ceil(
-                                                  (new Date(rec.expiresAt).getTime() - Date.now()) /
-                                                      86_400_000
-                                              )
-                                            : null;
-                                        const canSaveToLibrary =
-                                            rec.recordingStorage === 'ZOOM_CLOUD' && !rec.fileId;
-                                        return (
-                                            <div
-                                                key={rec.recordingId || idx}
-                                                className="flex flex-col gap-3 rounded-lg border bg-card p-4 transition-colors hover:bg-muted/30"
-                                            >
-                                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-                                                {/* Info column */}
-                                                <div className="flex min-w-0 items-center gap-3">
-                                                    <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-500">
-                                                        <Play className="size-4" />
-                                                    </div>
-                                                    <div className="min-w-0 flex-1">
-                                                        <div className="truncate text-sm font-medium text-foreground">
-                                                            {RECORDING_LABELS[rec.type ?? ''] ?? `Recording ${idx + 1}`}
-                                                        </div>
-                                                        <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-                                                            {isRecurring && (
-                                                                <span className="whitespace-nowrap">
-                                                                    {format(new Date(rec.date), 'MMM d, yyyy')}
-                                                                </span>
-                                                            )}
-                                                            {rec.startTime && (
-                                                                <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                                                                    <Clock className="size-3" />
-                                                                    {format(new Date(rec.startTime), 'p')}
-                                                                </span>
-                                                            )}
-                                                            {rec.durationSeconds > 0 && (
-                                                                <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                                                                    <Timer className="size-3" />
-                                                                    {formatDuration(rec.durationSeconds)}
-                                                                </span>
-                                                            )}
-                                                            {onS3 ? (
-                                                                <Badge
-                                                                    variant="outline"
-                                                                    className="border-green-200 bg-green-50 text-green-700"
-                                                                >
-                                                                    Saved to library
-                                                                </Badge>
-                                                            ) : rec.recordingStorage === 'ZOOM_CLOUD' ? (
-                                                                <Badge
-                                                                    variant="outline"
-                                                                    className="border-amber-200 bg-amber-50 text-amber-700"
-                                                                >
-                                                                    Zoom Cloud
-                                                                    {expiresInDays !== null
-                                                                        ? ` · expires in ${Math.max(0, expiresInDays)}d`
-                                                                        : ''}
-                                                                </Badge>
-                                                            ) : null}
-                                                        </div>
-                                                    </div>
-                                                </div>
-
-                                                {/* Actions — uniform monochrome ghost buttons. Wrap on narrow widths so nothing clips. */}
-                                                <div className="flex flex-wrap items-center justify-start gap-1.5 sm:justify-end">
-                                                    {!url ? (
-                                                        <span className="text-xs text-muted-foreground">
-                                                            {rec.fileId ? 'Loading…' : 'No URL available'}
-                                                        </span>
-                                                    ) : (
-                                                        <>
-                                                            <a
-                                                                href={url}
-                                                                target="_blank"
-                                                                rel="noopener noreferrer"
-                                                                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border bg-white px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
-                                                            >
-                                                                <Play className="size-3" />
-                                                                Play
-                                                            </a>
-                                                            <a
-                                                                href={url}
-                                                                target="_blank"
-                                                                rel="noopener noreferrer"
-                                                                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border bg-white px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
-                                                            >
-                                                                <Download className="size-3" />
-                                                                Download
-                                                            </a>
-                                                            {rec.passcode && (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => {
-                                                                        navigator.clipboard
-                                                                            .writeText(rec.passcode!)
-                                                                            .then(() =>
-                                                                                toast.success(
-                                                                                    'Passcode copied'
-                                                                                )
-                                                                            )
-                                                                            .catch(() =>
-                                                                                toast.error(
-                                                                                    'Could not copy'
-                                                                                )
-                                                                            );
-                                                                    }}
-                                                                    title={`Recording passcode: ${rec.passcode}. Click to copy in case Zoom prompts.`}
-                                                                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border bg-white px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
-                                                                >
-                                                                    <Copy className="size-3" />
-                                                                    Passcode
-                                                                </button>
-                                                            )}
-                                                        </>
-                                                    )}
-                                                    {canSaveToLibrary && (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => handleSyncToS3(rec.scheduleId)}
-                                                            disabled={syncingS3Schedules.has(rec.scheduleId)}
-                                                            title="Save this recording to the Vacademy library so it stays available after Zoom's ~30-day auto-delete"
-                                                            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border bg-white px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
-                                                        >
-                                                            <CloudDownload className="size-3" />
-                                                            {syncingS3Schedules.has(rec.scheduleId)
-                                                                ? 'Saving…'
-                                                                : 'Save to library'}
-                                                        </button>
-                                                    )}
-                                                    <RecordingYoutubeAction
-                                                        rec={rec}
-                                                        featureEnabled={youtubeFeatureEnabled}
-                                                    />
-                                                    <RecordingTranscribeAction
-                                                        rec={rec}
-                                                        batches={
-                                                            sessionData?.schedule
-                                                                ?.package_session_details ?? undefined
-                                                        }
-                                                    />
-                                                </div>
-                                            </div>
-
-                                                {contentLinkBatches.length > 0 &&
-                                                    (instituteLiveSessionSettings.lmsConnection
-                                                        .recordingAddToCourseEnabled ||
-                                                        instituteLiveSessionSettings.lmsConnection
-                                                            .autoUploadRecordingsEnabled) && (
-                                                    <AddRecordingToCourseCard
-                                                        sessionId={sessionId}
-                                                        scheduleId={rec.scheduleId}
-                                                        sessionTitle={sessionData?.schedule?.title}
-                                                        recording={rec}
-                                                        batches={contentLinkBatches}
-                                                        needsSaveToLibraryFirst={canSaveToLibrary}
-                                                        onSaveToLibrary={() =>
-                                                            handleSyncToS3(rec.scheduleId)
-                                                        }
-                                                        showAddAction={
-                                                            instituteLiveSessionSettings
-                                                                .lmsConnection
-                                                                .recordingAddToCourseEnabled
-                                                        }
-                                                    />
-                                                )}
-                                            </div>
-                                        );
-                                    })}
-                                </CardContent>
-                            </Card>
-                        ) : groupedSchedules.some((day) =>
-                            day.sessions.some((s) => s.status === 'past')
-                        ) && (
-                            <Card className="overflow-hidden border-border/60 shadow-sm">
-                                <CardContent className="flex flex-col items-center gap-4 px-6 py-10 text-center">
-                                    <div className="flex size-14 items-center justify-center rounded-xl bg-red-500/10 text-red-400">
-                                        <Video className="size-7" />
-                                    </div>
-                                    <div>
-                                        <p className="text-sm font-medium text-foreground">No recordings yet</p>
-                                        <p className="mt-1 text-xs text-muted-foreground">
-                                            Recordings are usually ready 10–20 min after the session ends.
-                                        </p>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <button
-                                            onClick={handleRefreshRecordings}
-                                            disabled={isRefreshing || isSyncing}
-                                            className="flex items-center gap-2 rounded-md border px-4 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/50 disabled:opacity-50"
-                                        >
-                                            <RefreshCw className={cn('size-3', isRefreshing && 'animate-spin')} />
-                                            {isRefreshing ? 'Checking...' : 'Refresh'}
-                                        </button>
-                                        {isBbbSession && canShowSyncButton && (
-                                            <button
-                                                onClick={handleSyncFromBbb}
-                                                disabled={isSyncing || isRefreshing}
-                                                className="flex items-center gap-2 rounded-md border border-orange-200 bg-orange-50 px-4 py-2 text-xs font-medium text-orange-700 transition-colors hover:bg-orange-100 disabled:opacity-50"
-                                            >
-                                                <CloudDownload className={cn('size-3', isSyncing && 'animate-pulse')} />
-                                                {isSyncing ? 'Syncing...' : 'Sync from Vacademy Meet Platform'}
-                                            </button>
-                                        )}
-                                        {isMeetSession && (
-                                            <button
-                                                onClick={handleSyncGoogleRecordings}
-                                                disabled={isSyncing || isRefreshing}
-                                                className="flex items-center gap-2 rounded-md border px-4 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/50 disabled:opacity-50"
-                                            >
-                                                <CloudDownload className={cn('size-3', isSyncing && 'animate-pulse')} />
-                                                {isSyncing ? 'Syncing…' : 'Sync recordings now'}
-                                            </button>
-                                        )}
-                                    </div>
-                                    {isBbbSession && canShowSyncButton && (
-                                        <div className="flex items-start gap-1.5 rounded-md border border-orange-100 bg-orange-50/60 px-3 py-2 text-left text-xs text-orange-600">
-                                            <AlertTriangle className="mt-0.5 size-3 shrink-0" />
-                                            <span>
-                                                Fetching recordings directly from the meeting server may temporarily
-                                                increase its load. Use only if recordings haven&apos;t appeared after 2 hours.
-                                            </span>
-                                        </div>
-                                    )}
-                                    {isMeetSession && (
-                                        <div className="flex items-start gap-1.5 rounded-md border bg-muted/40 px-3 py-2 text-left text-xs text-muted-foreground">
-                                            <AlertTriangle className="mt-0.5 size-3 shrink-0" />
-                                            <span>
-                                                Google Meet recordings are saved to the organizer&apos;s Google Drive and
-                                                usually appear 10–30 min after the session ends.
-                                            </span>
-                                        </div>
-                                    )}
-                                </CardContent>
-                            </Card>
+                                {provisionBadge}
+                            </SectionCard>
                         )}
 
+                        {/* Who teaches it and who attends it — the two questions
+                            asked most often about a session, answered before the
+                            scheduling detail. */}
+                        <div
+                            className={cn(
+                                'grid gap-6 empty:hidden',
+                                // Only split the row when both cards are there;
+                                // otherwise the survivor sits at half width with
+                                // a hole beside it.
+                                hasAssignedTeacher(sessionData?.instructors) &&
+                                    batchCount > 0 &&
+                                    'sm:grid-cols-2'
+                            )}
+                        >
+                            <AssignedTeacherCard
+                                instructors={sessionData?.instructors}
+                                label={`Assigned ${instructorTerm}`}
+                                unknownLabel={`Unnamed ${instructorTerm.toLowerCase()}`}
+                            />
+                            {batchCount > 0 ? (
+                                /* Counts off the ids, not the details: the rail
+                                   card this replaced fell back to a bare count
+                                   when the backend sent ids without details, and
+                                   dropping that would blank the section out. */
+                                <LinkedBatchesCard
+                                    batches={schedule.package_session_details ?? []}
+                                    label={`Associated ${batchesTerm}`}
+                                    linkedLabel={`${batchCount} ${
+                                        batchCount === 1
+                                            ? batchesTerm.replace(/es$|s$/i, '')
+                                            : batchesTerm
+                                    } linked`.toLowerCase()}
+                                />
+                            ) : null}
+                        </div>
+
+                        <SectionCard title="Session Overview">
+                            <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+                                <Fact label="Session Type">
+                                    {isRecurring ? 'Weekly Recurring' : 'One-Time Session'}
+                                </Fact>
+                                <Fact label="Start Date & Time">
+                                    {formatDateTime(schedule.start_time)}
+                                </Fact>
+                                {schedule.last_entry_time && (
+                                    <Fact label="Last Entry Time">
+                                        {formatDateTime(schedule.last_entry_time)}
+                                    </Fact>
+                                )}
+                                {isRecurring && schedule.session_end_date && (
+                                    <Fact label="End Date">
+                                        {formatDate(schedule.session_end_date)}
+                                    </Fact>
+                                )}
+                                {sessionDurationMins ? (
+                                    <Fact label="Duration">{`${sessionDurationMins} mins`}</Fact>
+                                ) : null}
+                                <Fact label="Timezone">{schedule.timezone || 'Not specified'}</Fact>
+                                <Fact label="Platform" className="capitalize">
+                                    <PlatformName linkType={schedule.link_type} fallback="Other" />
+                                </Fact>
+                                <Fact label="Access Type" className="capitalize">
+                                    {schedule.access_type}
+                                </Fact>
+                            </dl>
+                        </SectionCard>
+
+                        {isAiClassLinkType(schedule.link_type) && (
+                            <AiClassSection
+                                sessionId={sessionId}
+                                timezone={schedule.timezone}
+                                scheduleIds={groupedSchedules.flatMap((day) =>
+                                    day.sessions.map((session) => session.id)
+                                )}
+                            />
+                        )}
+                        {isBbbSession && (
+                            <MeetingAiClassSection
+                                sessionId={sessionId}
+                                timezone={schedule.timezone}
+                                inMeeting={meetingAiOf(schedule.bbb_config?.ai_class) !== 'OFF'}
+                            />
+                        )}
+
+                        {schedule.description_html &&
+                            schedule.description_html.replace(/<[^>]*>/g, '').trim().length > 0 && (
+                                <SectionCard title="Description">
+                                    <div
+                                        className="prose prose-sm max-w-none text-neutral-800 prose-headings:font-semibold prose-headings:text-neutral-900 prose-a:text-primary-600 prose-a:no-underline hover:prose-a:underline"
+                                        dangerouslySetInnerHTML={{
+                                            __html: sanitizeContentHtml(schedule.description_html),
+                                        }}
+                                    />
+                                </SectionCard>
+                            )}
+
+                        {notifications?.addedFields && notifications.addedFields.length > 0 && (
+                            <SectionCard title="Registration Form Details" flush>
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead className="w-1/2">Field Label</TableHead>
+                                            <TableHead>Type</TableHead>
+                                            <TableHead>Required</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {notifications.addedFields.map((field) => (
+                                            <TableRow key={field.id}>
+                                                <TableCell className="font-medium text-neutral-900">
+                                                    {field.label}
+                                                </TableCell>
+                                                <TableCell className="capitalize">
+                                                    {field.type}
+                                                </TableCell>
+                                                <TableCell>
+                                                    {field.required ? 'Required' : 'Optional'}
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </SectionCard>
+                        )}
+
+                        <SectionCard
+                            title="Attendance"
+                            description={
+                                isRecurring
+                                    ? 'Select a session date to view attendance'
+                                    : 'View attendance for this session'
+                            }
+                            flush
+                            actions={
+                                attendanceData &&
+                                !attendanceLoading && (
+                                    <MyButton
+                                        type="button"
+                                        buttonType="secondary"
+                                        scale="small"
+                                        onClick={() => setShowAttendanceDetail((v) => !v)}
+                                    >
+                                        {showAttendanceDetail
+                                            ? 'Hide detailed attendance'
+                                            : 'Mark / view detailed attendance'}
+                                    </MyButton>
+                                )
+                            }
+                        >
+                            {isRecurring ? (
+                                <div className="space-y-3 border-b border-neutral-200 p-4 last:border-b-0 md:px-5">
+                                    {attendanceOccurrences.length === 0 ? (
+                                        <p className="text-body text-neutral-600">
+                                            {nextAttendanceDate
+                                                ? `Attendance opens when the first class starts (${formatDay(nextAttendanceDate)}).`
+                                                : 'No classes scheduled yet.'}
+                                        </p>
+                                    ) : (
+                                        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                                            {(showAllAttendanceDates
+                                                ? attendanceOccurrences
+                                                : attendanceOccurrences.slice(0, 12)
+                                            ).map((occ) => {
+                                                const isSelected =
+                                                    selectedScheduleForAttendance === occ.id;
+                                                return (
+                                                    <button
+                                                        key={occ.id}
+                                                        type="button"
+                                                        aria-pressed={isSelected}
+                                                        onClick={() => handleViewAttendance(occ.id)}
+                                                        className={cn(
+                                                            'flex flex-col rounded-lg border border-neutral-200 px-3 py-2 text-start transition-colors hover:border-neutral-300 hover:bg-neutral-50',
+                                                            isSelected &&
+                                                                'border-primary-300 bg-primary-50 hover:border-primary-300 hover:bg-primary-50'
+                                                        )}
+                                                    >
+                                                        <span className="flex items-center gap-2 text-body font-medium text-neutral-900">
+                                                            {formatDay(occ.date)}
+                                                            {occ.isToday && (
+                                                                <StatusPill dot={false}>
+                                                                    Today
+                                                                </StatusPill>
+                                                            )}
+                                                        </span>
+                                                        <span className="text-caption tabular-nums text-neutral-600">
+                                                            {classClock(occ.date, occ.time)},{' '}
+                                                            {occ.duration} mins
+                                                        </span>
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+                                    {attendanceOccurrences.length > 12 && (
+                                        <CardLink
+                                            onClick={() => setShowAllAttendanceDates((v) => !v)}
+                                        >
+                                            {showAllAttendanceDates
+                                                ? 'Show recent dates only'
+                                                : `Show all ${attendanceOccurrences.length} dates`}
+                                        </CardLink>
+                                    )}
+                                </div>
+                            ) : null}
+
+                            {attendanceLoading ? (
+                                <div role="status" aria-label="Loading attendance...">
+                                    <StatStripSkeleton count={3} compact />
+                                </div>
+                            ) : attendanceData ? (
+                                <AttendanceStatTiles
+                                    registered={attendanceData.length}
+                                    attended={
+                                        attendanceData.filter(
+                                            (r) => r.attendanceStatus === 'PRESENT'
+                                        ).length
+                                    }
+                                    labels={{
+                                        registered: 'Registered',
+                                        attended: 'Attended',
+                                        rate: 'Attendance Rate',
+                                    }}
+                                />
+                            ) : (
+                                !isRecurring && (
+                                    <p className="p-4 text-body text-neutral-600 md:px-5">
+                                        No attendance to show yet.
+                                    </p>
+                                )
+                            )}
+                        </SectionCard>
+
+                        {showAttendanceDetail && attendanceData && !attendanceLoading ? (
+                            <div className="space-y-6">
+                                <FeedbackStats
+                                    data={attendanceData}
+                                    feedbackConfig={sessionData?.schedule?.feedback_config}
+                                />
+                                <AttendanceMarkingTable
+                                    data={attendanceData}
+                                    sessionId={sessionId}
+                                    scheduleId={selectedScheduleForAttendance!}
+                                    accessType={sessionData?.schedule?.access_type || 'private'}
+                                    sessionTitle={sessionData?.schedule?.title}
+                                    packageSessionDetails={
+                                        sessionData?.schedule?.package_session_details
+                                    }
+                                    unmarkedAsAbsent={attendanceClassIsOver}
+                                    onSaved={async () => {
+                                        if (selectedScheduleForAttendance) {
+                                            const data = await getLiveSessionReport(
+                                                sessionId,
+                                                selectedScheduleForAttendance,
+                                                sessionData?.schedule?.access_type || 'private'
+                                            );
+                                            setAttendanceData(data);
+                                        }
+                                    }}
+                                />
+                            </div>
+                        ) : null}
+
                         {/* Class Materials — always visible, not tied to a recording */}
-                        {contentLinkBatches.length > 0 &&
-                            instituteLiveSessionSettings.lmsConnection.classMaterialsEnabled && (
+                        {showClassMaterials ? (
                             <ClassMaterialsCard
                                 sessionId={sessionId}
                                 scheduleId={soleScheduleId}
                                 sessionTitle={sessionData?.schedule?.title}
                                 batches={contentLinkBatches}
                             />
-                        )}
+                        ) : null}
 
-                        {/* Calendar View for Recurring Sessions */}
-                        {isRecurring && zoomProvisionBadge && (
-                            <div className="mb-4">{zoomProvisionBadge}</div>
+                        {allRecordings.length > 0 ? (
+                            <SectionCard
+                                title={
+                                    <>
+                                        Recordings
+                                        <span className="ms-2 font-normal text-neutral-500">
+                                            {allRecordings.length}
+                                        </span>
+                                    </>
+                                }
+                                actions={
+                                    <MyButton
+                                        type="button"
+                                        buttonType="secondary"
+                                        scale="small"
+                                        onClick={handleRefreshRecordings}
+                                        disable={isRefreshing}
+                                        title="Refresh recordings"
+                                    >
+                                        <RefreshCw className={cn(isRefreshing && 'animate-spin')} />
+                                        Refresh
+                                    </MyButton>
+                                }
+                                flush
+                                bodyClassName="divide-y divide-neutral-200"
+                            >
+                                {allRecordings.map((rec, idx) => {
+                                    const url =
+                                        rec.playbackUrl ||
+                                        (rec.fileId && recordingUrls[rec.fileId]) ||
+                                        null;
+                                    const onS3 =
+                                        rec.recordingStorage === 'S3' ||
+                                        (!!rec.fileId && !!rec.recordingStorage);
+                                    const expiresInDays = rec.expiresAt
+                                        ? Math.ceil(
+                                              (new Date(rec.expiresAt).getTime() - Date.now()) /
+                                                  86_400_000
+                                          )
+                                        : null;
+                                    const canSaveToLibrary =
+                                        rec.recordingStorage === 'ZOOM_CLOUD' && !rec.fileId;
+                                    // Meet recordings stay in the organiser's Drive until saved
+                                    // (server download, or a manual upload as fallback).
+                                    const needsDriveUpload =
+                                        rec.recordingStorage === 'GOOGLE_DRIVE' && !rec.fileId;
+                                    return (
+                                        <div
+                                            key={rec.recordingId || idx}
+                                            className="flex flex-col gap-3 px-4 py-3.5 md:px-5"
+                                        >
+                                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                                <span className="text-body font-medium text-neutral-900">
+                                                    {RECORDING_LABELS[rec.type ?? ''] ??
+                                                        `Recording ${idx + 1}`}
+                                                </span>
+                                                <span className="text-caption tabular-nums text-neutral-600">
+                                                    {[
+                                                        isRecurring && formatDay(rec.date),
+                                                        rec.startTime && clockOf(rec.startTime),
+                                                        rec.durationSeconds > 0 &&
+                                                            formatDuration(rec.durationSeconds),
+                                                    ]
+                                                        .filter(Boolean)
+                                                        .join(' · ')}
+                                                </span>
+                                                {onS3 ? (
+                                                    <StatusPill tone="success">
+                                                        Saved to library
+                                                    </StatusPill>
+                                                ) : rec.recordingStorage === 'ZOOM_CLOUD' ? (
+                                                    <StatusPill tone="warning">
+                                                        Zoom Cloud
+                                                        {expiresInDays !== null
+                                                            ? ` · expires in ${Math.max(0, expiresInDays)}d`
+                                                            : ''}
+                                                    </StatusPill>
+                                                ) : needsDriveUpload ? (
+                                                    <StatusPill tone="warning">
+                                                        Google Drive
+                                                    </StatusPill>
+                                                ) : null}
+                                            </div>
+
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                {!url ? (
+                                                    <span className="text-caption text-neutral-600">
+                                                        {rec.fileId ? 'Loading…' : 'No URL available'}
+                                                    </span>
+                                                ) : (
+                                                    <>
+                                                        <MyButton
+                                                            asChild
+                                                            buttonType="secondary"
+                                                            scale="small"
+                                                        >
+                                                            <a
+                                                                href={url}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                            >
+                                                                <Play />
+                                                                Play
+                                                            </a>
+                                                        </MyButton>
+                                                        <MyButton
+                                                            asChild
+                                                            buttonType="secondary"
+                                                            scale="small"
+                                                        >
+                                                            <a
+                                                                href={url}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                            >
+                                                                <Download />
+                                                                Download
+                                                            </a>
+                                                        </MyButton>
+                                                        {rec.passcode && (
+                                                            <MyButton
+                                                                type="button"
+                                                                buttonType="secondary"
+                                                                scale="small"
+                                                                onClick={() => {
+                                                                    navigator.clipboard
+                                                                        .writeText(rec.passcode!)
+                                                                        .then(() =>
+                                                                            toast.success(
+                                                                                'Passcode copied'
+                                                                            )
+                                                                        )
+                                                                        .catch(() =>
+                                                                            toast.error(
+                                                                                'Could not copy'
+                                                                            )
+                                                                        );
+                                                                }}
+                                                                title={`Recording passcode: ${rec.passcode}. Click to copy in case Zoom prompts.`}
+                                                            >
+                                                                <Copy />
+                                                                Passcode
+                                                            </MyButton>
+                                                        )}
+                                                    </>
+                                                )}
+                                                {canSaveToLibrary && (
+                                                    <MyButton
+                                                        type="button"
+                                                        buttonType="secondary"
+                                                        scale="small"
+                                                        onClick={() => handleSyncToS3(rec.scheduleId)}
+                                                        disable={syncingS3Schedules.has(
+                                                            rec.scheduleId
+                                                        )}
+                                                        title="Save this recording to the Vacademy library so it stays available after Zoom's ~30-day auto-delete"
+                                                    >
+                                                        <CloudDownload />
+                                                        {syncingS3Schedules.has(rec.scheduleId)
+                                                            ? 'Saving…'
+                                                            : 'Save to library'}
+                                                    </MyButton>
+                                                )}
+                                                {needsDriveUpload && (
+                                                    <RecordingDriveUploadAction
+                                                        rec={rec}
+                                                        onAttached={(scheduleId, recordings) =>
+                                                            setRefreshedRecordings((prev) => ({
+                                                                ...prev,
+                                                                [scheduleId]: recordings,
+                                                            }))
+                                                        }
+                                                    />
+                                                )}
+                                                <RecordingYoutubeAction
+                                                    rec={rec}
+                                                    featureEnabled={youtubeFeatureEnabled}
+                                                />
+                                                <RecordingTranscribeAction
+                                                    rec={rec}
+                                                    batches={
+                                                        sessionData?.schedule
+                                                            ?.package_session_details ?? undefined
+                                                    }
+                                                />
+                                            </div>
+
+                                            {canAddRecordings && (
+                                                <AddRecordingToCourseCard
+                                                    sessionId={sessionId}
+                                                    scheduleId={rec.scheduleId}
+                                                    sessionTitle={sessionData?.schedule?.title}
+                                                    recording={rec}
+                                                    batches={contentLinkBatches}
+                                                    needsSaveToLibraryFirst={canSaveToLibrary}
+                                                    onSaveToLibrary={() =>
+                                                        handleSyncToS3(rec.scheduleId)
+                                                    }
+                                                    showAddAction={
+                                                        instituteLiveSessionSettings.lmsConnection
+                                                            .recordingAddToCourseEnabled
+                                                    }
+                                                />
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                            </SectionCard>
+                        ) : (
+                            groupedSchedules.some((day) =>
+                                day.sessions.some((s) => s.status === 'past')
+                            ) && (
+                                <SectionCard title="Recordings">
+                                    <EmptyState
+                                        compact
+                                        title="No recordings yet"
+                                        description="Recordings are usually ready 10–20 min after the session ends."
+                                        action={
+                                            <>
+                                                <MyButton
+                                                    type="button"
+                                                    buttonType="secondary"
+                                                    onClick={handleRefreshRecordings}
+                                                    disable={isRefreshing || isSyncing}
+                                                >
+                                                    <RefreshCw
+                                                        className={cn(isRefreshing && 'animate-spin')}
+                                                    />
+                                                    {isRefreshing ? 'Checking...' : 'Refresh'}
+                                                </MyButton>
+                                                {isBbbSession && canShowSyncButton && (
+                                                    <MyButton
+                                                        type="button"
+                                                        buttonType="secondary"
+                                                        onClick={handleSyncFromBbb}
+                                                        disable={isSyncing || isRefreshing}
+                                                    >
+                                                        <CloudDownload />
+                                                        {isSyncing
+                                                            ? 'Syncing...'
+                                                            : 'Sync from Vacademy Meet Platform'}
+                                                    </MyButton>
+                                                )}
+                                                {isMeetSession && (
+                                                    <MyButton
+                                                        type="button"
+                                                        buttonType="secondary"
+                                                        onClick={handleSyncGoogleRecordings}
+                                                        disable={isSyncing || isRefreshing}
+                                                    >
+                                                        <CloudDownload />
+                                                        {isSyncing ? 'Syncing…' : 'Sync recordings now'}
+                                                    </MyButton>
+                                                )}
+                                            </>
+                                        }
+                                    >
+                                        {isBbbSession && canShowSyncButton && (
+                                            <p className="max-w-md text-pretty text-caption text-neutral-600">
+                                                Fetching recordings directly from the meeting server
+                                                may temporarily increase its load. Use only if
+                                                recordings haven&apos;t appeared after 2 hours.
+                                            </p>
+                                        )}
+                                        {isMeetSession && (
+                                            <p className="max-w-md text-pretty text-caption text-neutral-600">
+                                                Google Meet recordings are saved to the
+                                                organizer&apos;s Google Drive and usually appear
+                                                10–30 min after the session ends.
+                                            </p>
+                                        )}
+                                    </EmptyState>
+                                </SectionCard>
+                            )
                         )}
 
                         {isRecurring && groupedSchedules.length > 0 && (
-                            <Card className="overflow-hidden border-border/60 shadow-sm">
-                                <CardHeader className="bg-muted/40 px-6 py-4">
-                                    <div className="flex items-center justify-between">
-                                        <CardTitle className="text-lg font-semibold">Scheduled Sessions</CardTitle>
-                                        <div className="flex items-center gap-3">
-                                            <div className="flex items-center gap-1 rounded-lg border bg-background p-1">
-                                                <MyButton
-                                                    onClick={() => setViewMode('list')}
-                                                    buttonType="text"
-                                                    scale="small"
-                                                    className={cn(
-                                                        "h-7 w-7 p-0 transition-all",
-                                                        viewMode === 'list'
-                                                            ? "bg-muted text-foreground shadow-sm"
-                                                            : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
-                                                    )}
-                                                    title="List View"
-                                                >
-                                                    <List className="size-4" />
-                                                </MyButton>
-                                                <MyButton
-                                                    onClick={() => setViewMode('calendar')}
-                                                    buttonType="text"
-                                                    scale="small"
-                                                    className={cn(
-                                                        "h-7 w-7 p-0 transition-all",
-                                                        viewMode === 'calendar'
-                                                            ? "bg-muted text-foreground shadow-sm"
-                                                            : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
-                                                    )}
-                                                    title="Calendar View"
-                                                >
-                                                    <CalendarIcon className="size-4" />
-                                                </MyButton>
-                                            </div>
-                                            <Badge variant="secondary" className="px-3 py-1 text-xs font-medium">
-                                                {groupedSchedules.length} days
-                                            </Badge>
-                                        </div>
-                                    </div>
-                                </CardHeader>
-                                <Separator />
-                                <CardContent className="space-y-4 p-6">
-                                    {viewMode === 'list' ? (
-                                        <>
-                                            <Accordion type="multiple" className="w-full">
-                                                {groupedSchedules
-                                                    .slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)
-                                                    .map((daySchedule) => (
-                                                        <AccordionItem value={daySchedule.date} key={daySchedule.date} className="border-b last:border-0">
-                                                            <AccordionTrigger className="hover:no-underline py-3">
-                                                                <div className="flex flex-1 items-center justify-between mr-4">
-                                                                    <h3 className="font-semibold text-foreground">
-                                                                        {format(new Date(daySchedule.date), 'EEEE, MMMM d, yyyy')}
-                                                                    </h3>
-                                                                    <span className="text-xs font-medium text-muted-foreground bg-muted px-2 py-1 rounded-full">
-                                                                        {daySchedule.sessions.length} session{daySchedule.sessions.length !== 1 ? 's' : ''}
-                                                                    </span>
-                                                                </div>
-                                                            </AccordionTrigger>
-                                                            <AccordionContent>
-                                                                <div className="space-y-4 pt-2">
-                                                                    {/* Day Level Info */}
-                                                                    {(() => {
-                                                                        const firstSession = daySchedule.sessions[0];
-                                                                        const defaultLink = firstSession?.default_class_link;
-                                                                        const defaultClassName = firstSession?.defaultClassName;
-                                                                        const learnerButton = firstSession?.learner_button_config;
-
-                                                                        if (defaultLink || (learnerButton && learnerButton.visible)) {
-                                                                            return (
-                                                                                <div className="rounded-lg border border-blue-100 bg-gradient-to-br from-blue-50/50 to-white p-4 shadow-sm">
-                                                                                    <div className="mb-2 flex items-center gap-2">
-                                                                                        <div className="flex h-7 w-7 items-center justify-center rounded-md bg-blue-500 shadow-sm">
-                                                                                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                                                                                <path strokeLinecap="round" strokeLinejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-                                                                                            </svg>
-                                                                                        </div>
-                                                                                        <h5 className="text-sm font-semibold text-gray-900">Default Class Information</h5>
-                                                                                    </div>
-                                                                                    <div className="space-y-2.5 text-sm">
-                                                                                        {defaultClassName && (
-                                                                                            <div className="flex items-start gap-2">
-                                                                                                <svg xmlns="http://www.w3.org/2000/svg" className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                                                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                                                                                                </svg>
-                                                                                                <div className="flex-1">
-                                                                                                    <span className="font-medium text-gray-700">Class Name: </span>
-                                                                                                    <span className="font-semibold text-gray-900">{defaultClassName}</span>
-                                                                                                </div>
-                                                                                            </div>
-                                                                                        )}
-                                                                                        {defaultLink && (
-                                                                                            <div className="flex items-start gap-2">
-                                                                                                <svg xmlns="http://www.w3.org/2000/svg" className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                                                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-                                                                                                </svg>
-                                                                                                <div className="flex-1">
-                                                                                                    <span className="font-medium text-gray-700">Link: </span>
-                                                                                                    <a
-                                                                                                        href={defaultLink}
-                                                                                                        target="_blank"
-                                                                                                        rel="noopener noreferrer"
-                                                                                                        className="inline-flex items-center gap-1 font-medium text-blue-600 hover:text-blue-700 hover:underline break-all"
-                                                                                                    >
-                                                                                                        {defaultLink}
-                                                                                                        <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                                                                                            <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                                                                                                        </svg>
-                                                                                                    </a>
-                                                                                                </div>
-                                                                                            </div>
-                                                                                        )}
-                                                                                        {learnerButton && learnerButton.visible && (
-                                                                                                <div className="flex items-start gap-2 pt-1">
-                                                                                                <svg xmlns="http://www.w3.org/2000/svg" className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                                                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122" />
-                                                                                                    </svg>
-                                                                                                    <div className="flex-1">
-                                                                                                    <span className="font-medium text-gray-700">Custom Button: </span>
-                                                                                                        <span
-                                                                                                            style={{
-                                                                                                            backgroundColor: learnerButton.background_color,
-                                                                                                                color: learnerButton.text_color,
-                                                                                                            }}
-                                                                                                            className="inline-block rounded-md px-2.5 py-1 text-xs font-semibold shadow-sm"
-                                                                                                        >
-                                                                                                        {learnerButton.text}
-                                                                                                        </span>
-                                                                                                    <span className="ml-2 text-xs text-gray-600 break-all">
-                                                                                                        → {learnerButton.url}
-                                                                                                        </span>
-                                                                                                    </div>
-                                                                                                </div>
-                                                                                            )}
-                                                                                    </div>
-                                                                                </div>
-                                                                            );
-                                                                        }
-                                                                        return null;
-                                                                    })()}
-
-                                                                    <div className="space-y-2">
-                                                                        {daySchedule.sessions.map((session) => (
-                                                                                <div
-                                                                                    key={session.id}
-                                                                                    className="rounded-md border bg-muted/30 p-3"
-                                                                                >
-                                                                                    {/* Session Time and Duration */}
-                                                                                    <div className="flex items-center justify-between">
-                                                                                        <div className="flex items-center gap-3">
-                                                                                            <div className="flex items-center gap-2 text-sm">
-                                                                                            <Timer className="size-4 text-primary" />
-                                                                                            <span className="font-medium">{session.time}</span>
-                                                                                            </div>
-                                                                                            <span className="text-xs text-muted-foreground">
-                                                                                            {session.duration} mins
-                                                                                            </span>
-                                                                                        </div>
-                                                                                        {isBbbSession ? (
-                                                                                            <button
-                                                                                                onClick={() => handleJoinAsHost(session.id)}
-                                                                                                className="text-xs font-medium text-primary hover:underline"
-                                                                                            >
-                                                                                                Start as Host →
-                                                                                            </button>
-                                                                                        ) : ((session as any).linkType === 'zoom' || (session as any).linkType === 'ZOOM_MEETING') ? (
-                                                                                            <button
-                                                                                                onClick={() => handleZoomStartAsHost(session.id)}
-                                                                                                className="text-xs font-medium text-primary hover:underline"
-                                                                                            >
-                                                                                                Start as Host →
-                                                                                            </button>
-                                                                                        ) : ((session as any).linkType === 'google meet' || (session as any).linkType === 'GOOGLE_MEET' || (session as any).linkType === 'googleMeet') ? (
-                                                                                            <button
-                                                                                                onClick={() => handleMeetStartAsHost(session.id)}
-                                                                                                className="text-xs font-medium text-primary hover:underline"
-                                                                                            >
-                                                                                                Start as Host →
-                                                                                            </button>
-                                                                                        ) : (
-                                                                                            <a
-                                                                                                href={session.link}
-                                                                                                target="_blank"
-                                                                                                rel="noopener noreferrer"
-                                                                                                className="text-xs font-medium text-primary hover:underline"
-                                                                                            >
-                                                                                                Join →
-                                                                                            </a>
-                                                                                        )}
-                                                                                    </div>
-                                                                                </div>
-                                                                        ))}
-                                                                    </div>
-                                                                </div>
-                                                            </AccordionContent>
-                                                        </AccordionItem>
-                                                    ))}
-                                            </Accordion>
-
-                                            {groupedSchedules.length > itemsPerPage && (() => {
-                                                const totalPages = Math.ceil(groupedSchedules.length / itemsPerPage);
-                                                    // Build truncated page number list: 1 ... (current-1) current (current+1) ... last
-                                                const getPageNumbers = (): (number | 'ellipsis')[] => {
-                                                        const pages: (number | 'ellipsis')[] = [];
-                                                        if (totalPages <= 7) {
-                                                        for (let i = 1; i <= totalPages; i++) pages.push(i);
-                                                            return pages;
-                                                        }
-                                                        // Always show first page
-                                                        pages.push(1);
-                                                        if (currentPage > 3) pages.push('ellipsis');
-                                                        // Pages around current
-                                                        const start = Math.max(2, currentPage - 1);
-                                                    const end = Math.min(totalPages - 1, currentPage + 1);
-                                                    for (let i = start; i <= end; i++) pages.push(i);
-                                                    if (currentPage < totalPages - 2) pages.push('ellipsis');
-                                                        // Always show last page
-                                                        pages.push(totalPages);
-                                                        return pages;
-                                                    };
-                                                    return (
-                                                        <div className="mt-4 flex justify-center">
-                                                            <Pagination>
-                                                                <PaginationContent>
-                                                                    <PaginationItem>
-                                                                        <PaginationPrevious
-                                                                            onClick={() =>
-                                                                                setCurrentPage(
-                                                                                    (p) =>
-                                                                                        Math.max(
-                                                                                            1,
-                                                                                            p - 1
-                                                                                        )
-                                                                                )
-                                                                            }
-                                                                            className={
-                                                                                currentPage === 1
-                                                                                    ? 'pointer-events-none opacity-50'
-                                                                                    : 'cursor-pointer'
-                                                                            }
-                                                                        />
-                                                                    </PaginationItem>
-
-                                                                {getPageNumbers().map((page, idx) =>
-                                                                            page === 'ellipsis' ? (
-                                                                        <PaginationItem key={`ellipsis-${idx}`}>
-                                                                                    <PaginationEllipsis />
-                                                                                </PaginationItem>
-                                                                            ) : (
-                                                                        <PaginationItem key={page}>
-                                                                                    <PaginationLink
-                                                                                isActive={currentPage === page}
-                                                                                onClick={() => setCurrentPage(page)}
-                                                                                        className="cursor-pointer"
-                                                                                    >
-                                                                                        {page}
-                                                                                    </PaginationLink>
-                                                                                </PaginationItem>
-                                                                            )
-                                                                    )}
-
-                                                                    <PaginationItem>
-                                                                        <PaginationNext
-                                                                            onClick={() =>
-                                                                            setCurrentPage((p) =>
-                                                                                Math.min(totalPages, p + 1)
-                                                                                )
-                                                                            }
-                                                                            className={
-                                                                            currentPage === totalPages
-                                                                                    ? 'pointer-events-none opacity-50'
-                                                                                    : 'cursor-pointer'
-                                                                            }
-                                                                        />
-                                                                    </PaginationItem>
-                                                                </PaginationContent>
-                                                            </Pagination>
-                                                        </div>
-                                                    );
-                                                })()}
-                                        </>
-                                    ) : (
-                                        <SessionCalendarView schedules={groupedSchedules} />
-                                    )}
-                                </CardContent>
-                            </Card>
+                            <SectionCard
+                                title={
+                                    <>
+                                        Scheduled Sessions
+                                        <span className="ms-2 font-normal text-neutral-500">
+                                            {groupedSchedules.length} days
+                                        </span>
+                                    </>
+                                }
+                                actions={
+                                    <Segmented
+                                        size="small"
+                                        label="View"
+                                        value={viewMode}
+                                        onChange={setViewMode}
+                                        options={[
+                                            { value: 'list', label: 'List', icon: List },
+                                            {
+                                                value: 'calendar',
+                                                label: 'Calendar',
+                                                icon: CalendarIcon,
+                                            },
+                                        ]}
+                                    />
+                                }
+                                bodyClassName="space-y-4"
+                            >
+                                {/* With no class left to start, the card above is not there to say
+                                    whether the meetings are set up. */}
+                                {!startClass && provisionBadge}
+                                {viewMode === 'list' ? (
+                                    <>
+                                        <Accordion type="multiple" className="w-full">
+                                            {groupedSchedules
+                                                .slice(
+                                                    (currentPage - 1) * itemsPerPage,
+                                                    currentPage * itemsPerPage
+                                                )
+                                                .map((daySchedule) => (
+                                                    <AccordionItem
+                                                        value={daySchedule.date}
+                                                        key={daySchedule.date}
+                                                        className="last:border-0"
+                                                    >
+                                                        <AccordionTrigger className="py-3 hover:no-underline">
+                                                            <span className="flex flex-1 items-center justify-between gap-3 pe-3">
+                                                                <span className="text-body font-medium text-neutral-900">
+                                                                    {classDay(daySchedule.date)}
+                                                                </span>
+                                                                <span className="text-caption font-normal text-neutral-600">
+                                                                    {daySchedule.sessions.length}{' '}
+                                                                    session
+                                                                    {daySchedule.sessions.length !== 1
+                                                                        ? 's'
+                                                                        : ''}
+                                                                </span>
+                                                            </span>
+                                                        </AccordionTrigger>
+                                                        <AccordionContent className="space-y-3">
+                                                            <DefaultClassFacts
+                                                                session={daySchedule.sessions[0]}
+                                                                labels={{
+                                                                    name: 'Class Name',
+                                                                    link: 'Link',
+                                                                    button: 'Custom Button',
+                                                                }}
+                                                            />
+                                                            <div className="divide-y divide-neutral-100">
+                                                                {daySchedule.sessions.map((session) => {
+                                                                    const start =
+                                                                        resolveHostAction(session);
+                                                                    return (
+                                                                        <div
+                                                                            key={session.id}
+                                                                            className="py-2"
+                                                                        >
+                                                                            <ClassTimeRow
+                                                                                when={classClock(
+                                                                                    daySchedule.date,
+                                                                                    session.time
+                                                                                )}
+                                                                                minutes={
+                                                                                    session.duration
+                                                                                }
+                                                                                live={
+                                                                                    session.status ===
+                                                                                    'live'
+                                                                                }
+                                                                                action={
+                                                                                    start ? (
+                                                                                        <CardLink
+                                                                                            onClick={
+                                                                                                start
+                                                                                            }
+                                                                                        >
+                                                                                            {hostLabel}
+                                                                                        </CardLink>
+                                                                                    ) : (
+                                                                                        <a
+                                                                                            href={
+                                                                                                session.link
+                                                                                            }
+                                                                                            target="_blank"
+                                                                                            rel="noopener noreferrer"
+                                                                                            className="text-body font-medium text-primary-600 underline-offset-4 hover:underline"
+                                                                                        >
+                                                                                            Join
+                                                                                        </a>
+                                                                                    )
+                                                                                }
+                                                                            />
+                                                                        </div>
+                                                                    );
+                                                                })}
+                                                            </div>
+                                                        </AccordionContent>
+                                                    </AccordionItem>
+                                                ))}
+                                        </Accordion>
+                                        {dayPages > 1 && (
+                                            <MyPagination
+                                                currentPage={currentPage - 1}
+                                                totalPages={dayPages}
+                                                onPageChange={(page) => setCurrentPage(page + 1)}
+                                            />
+                                        )}
+                                    </>
+                                ) : (
+                                    <SessionCalendarView
+                                        schedules={groupedSchedules}
+                                        getHostAction={resolveHostAction}
+                                        hostLabel={hostLabel}
+                                    />
+                                )}
+                            </SectionCard>
                         )}
                     </div>
 
-                    {/* Sidebar Column */}
-                    <div className="space-y-6 lg:col-span-4 xl:col-span-3">
-                        {/* Settings Card */}
-                        <Card className="overflow-hidden border-border/60 shadow-sm">
-                            <CardHeader className="bg-muted/40 px-6 py-4">
-                                <CardTitle className="text-lg font-semibold">Settings</CardTitle>
-                            </CardHeader>
-                            <Separator />
-                            <CardContent className="grid gap-4 p-6">
+                    {/* Side column */}
+                    <div className="w-full shrink-0 space-y-6 lg:sticky lg:top-24 lg:w-72 lg:self-start">
+                        <SectionCard
+                            title="Session Settings"
+                            actions={
+                                canEditSessions && (
+                                    <CardLink onClick={handleEditSession}>Edit</CardLink>
+                                )
+                            }
+                        >
+                            <dl className="-my-2 divide-y divide-neutral-100">
                                 <SettingItem
                                     label="Waiting Room"
                                     value={
-                                        schedule.waiting_room_time && Number(schedule.waiting_room_time) > 0
+                                        schedule.waiting_room_time &&
+                                        Number(schedule.waiting_room_time) > 0
                                             ? `${schedule.waiting_room_time} mins before`
                                             : 'Disabled'
                                     }
                                 />
-                                <Separator />
                                 <SettingItem
                                     label="Allow Rewind"
                                     value={schedule.allow_rewind ? 'Yes' : 'No'}
                                 />
-                                <Separator />
                                 <SettingItem
                                     label="Allow Pause"
                                     value={schedule.allow_play_pause ? 'Yes' : 'No'}
                                 />
-                                <Separator />
                                 <SettingItem
                                     label="Streaming Type"
                                     value={
@@ -1852,183 +1840,120 @@ function ViewLiveSession() {
                                             : 'Redirect'
                                     }
                                 />
-                            </CardContent>
-                        </Card>
+                            </dl>
+                        </SectionCard>
 
-                        {/* Notifications Card */}
                         {uniqueNotifications.length > 0 && (
-                            <Card className="overflow-hidden border-border/60 shadow-sm">
-                                <CardHeader className="bg-muted/40 px-6 py-4">
-                                    <div className="flex items-center justify-between">
-                                        <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-                                            <Bell className="size-5" />
-                                            Notifications
-                                        </CardTitle>
-                                        <Badge variant="secondary" className="rounded-full px-2 text-xs">
-                                            {uniqueNotifications.length}
-                                        </Badge>
-                                    </div>
-                                </CardHeader>
-                                <Separator />
-                                <CardContent className="space-y-3 p-6">
+                            <SectionCard
+                                title="Notifications"
+                                actions={
+                                    canEditSessions && (
+                                        <CardLink onClick={handleEditSession}>Edit</CardLink>
+                                    )
+                                }
+                            >
+                                <ul className="-my-2 divide-y divide-neutral-100">
                                     {uniqueNotifications.map((notification: any, index: number) => (
-                                        <div
+                                        <li
                                             key={`${notification.type}-${index}`}
-                                            className="group flex flex-col gap-3 rounded-lg border bg-card p-3 shadow-sm transition-all hover:bg-muted/40"
+                                            className="flex flex-col py-2"
                                         >
-                                            <div className="flex items-center justify-between">
-                                                <Badge
-                                                    variant="outline"
-                                                    className="border-primary/20 bg-primary/5 text-xs font-semibold uppercase tracking-wider text-primary"
-                                                >
-                                                    {notification.type.replace(/_/g, ' ')}
-                                                </Badge>
+                                            <span className="flex items-baseline justify-between gap-3">
+                                                <span className="text-body font-medium text-neutral-900">
+                                                    {sentenceCase(notification.type)}
+                                                </span>
                                                 {notification.time && (
-                                                    <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
-                                                        <Timer className="size-3" />
-                                                        {format(new Date(notification.time), 'p')}
+                                                    <span className="shrink-0 text-caption tabular-nums text-neutral-600">
+                                                        {clockOf(notification.time)}
                                                     </span>
                                                 )}
-                                            </div>
-                                            <div className="flex flex-wrap gap-2">
-                                                {notification.notifyBy.mail && (
-                                                    <Badge variant="secondary" className="gap-1.5 px-2 py-0.5 text-xs font-medium">
-                                                        <div className="size-1.5 rounded-full bg-blue-500" />
-                                                        Email
-                                                    </Badge>
-                                                )}
-                                                {notification.notifyBy.whatsapp && (
-                                                    <Badge variant="secondary" className="gap-1.5 px-2 py-0.5 text-xs font-medium">
-                                                        <div className="size-1.5 rounded-full bg-green-500" />
-                                                        WhatsApp
-                                                    </Badge>
-                                                )}
-                                            </div>
-                                        </div>
+                                            </span>
+                                            <span className="text-caption text-neutral-600 empty:hidden">
+                                                {[
+                                                    notification.notifyBy.mail && 'Email',
+                                                    notification.notifyBy.whatsapp && 'WhatsApp',
+                                                ]
+                                                    .filter(Boolean)
+                                                    .join(', ')}
+                                            </span>
+                                        </li>
                                     ))}
-                                </CardContent>
-                            </Card>
+                                </ul>
+                            </SectionCard>
                         )}
 
-                        {/* Media Card */}
-                        {(schedule.thumbnail_file_id || schedule.background_score_file_id || schedule.cover_file_id) && (
-                            <Card className="overflow-hidden border-border/60 shadow-sm">
-                                <CardHeader className="bg-muted/40 px-6 py-4">
-                                    <CardTitle className="text-lg font-semibold">Media Files</CardTitle>
-                                </CardHeader>
-                                <Separator />
-                                <CardContent className="space-y-6 p-6">
-
-
-                                    {schedule.thumbnail_file_id && (
-                                        <div className="space-y-2">
-                                            <div className="flex items-center justify-between">
-                                                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Thumbnail</span>
-                                                <Badge variant="outline" className="text-xs text-green-600 border-green-200 bg-green-50">Attached</Badge>
-                                            </div>
-                                            {thumbnailUrl ? (
-                                                <div className="group relative aspect-video w-full overflow-hidden rounded-md border bg-muted shadow-sm">
-                                                    <img
-                                                        src={thumbnailUrl}
-                                                        alt="Session Thumbnail"
-                                                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                                                    />
-                                                </div>
-                                            ) : (
-                                                <Skeleton className="aspect-video w-full rounded-md" />
-                                            )}
-                                        </div>
-                                    )}
-
-                                    {schedule.background_score_file_id && (
-                                        <div className="flex items-center gap-3 rounded-lg border border-green-200 bg-green-50 p-3 text-green-700 dark:border-green-800 dark:bg-green-900/20 dark:text-green-400">
-                                            <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-green-200/50 dark:bg-green-800/50">
-                                                <CheckCircle2 className="size-4" />
-                                            </div>
-                                            <div className="text-sm font-medium">Background music attached</div>
-                                        </div>
-                                    )}
-                                </CardContent>
-                            </Card>
+                        {(schedule.thumbnail_file_id ||
+                            schedule.background_score_file_id ||
+                            schedule.cover_file_id) && (
+                            <SectionCard title="Media Files" bodyClassName="space-y-4">
+                                {schedule.thumbnail_file_id && (
+                                    <MediaPicture
+                                        label="Thumbnail"
+                                        url={thumbnailUrl}
+                                        alt="Session Thumbnail"
+                                    />
+                                )}
+                                {schedule.cover_file_id && (
+                                    <MediaPicture label="Cover" url={coverUrl} alt="Session Cover" />
+                                )}
+                                {schedule.background_score_file_id && (
+                                    <p className="text-body text-neutral-800">
+                                        Background music attached
+                                    </p>
+                                )}
+                            </SectionCard>
                         )}
-
-                        {/* Associated Batches */}
-                        {schedule.package_session_ids && schedule.package_session_ids.length > 0 && (
-                                <Card className="overflow-hidden border-border/60 shadow-sm">
-                                    <CardHeader className="bg-muted/40 px-6 py-4">
-                                    <CardTitle className="text-lg font-semibold">Associated Batches</CardTitle>
-                                    <CardDescription>{schedule.package_session_ids.length} batch{schedule.package_session_ids.length > 1 ? 'es' : ''} linked</CardDescription>
-                                    </CardHeader>
-                                    <Separator />
-                                    <CardContent className="p-6">
-                                        {schedule.package_session_details && schedule.package_session_details.length > 0 ? (
-                                            <div className="flex flex-col gap-3">
-                                                {schedule.package_session_details.map((detail) => (
-                                                    <div
-                                                        key={detail.package_session_id}
-                                                        className="flex items-center justify-between rounded-lg border border-blue-100 bg-blue-50 p-4 text-blue-700 dark:border-blue-800 dark:bg-blue-900/20 dark:text-blue-300"
-                                                    >
-                                                        <div className="flex flex-col gap-0.5">
-                                                            <span className="font-medium">{detail.level_name} {detail.package_name}</span>
-                                                            <span className="text-xs text-blue-500">{detail.session_name}</span>
-                                                        </div>
-                                                        <Badge className="bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-600">
-                                                            <Users className="mr-1 h-3 w-3" />
-                                                            Batch
-                                                        </Badge>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        ) : (
-                                            <div className="flex items-center justify-between rounded-lg border border-blue-100 bg-blue-50 p-4 text-blue-700 dark:border-blue-800 dark:bg-blue-900/20 dark:text-blue-300">
-                                                <span className="font-medium">Linked Batches</span>
-                                                <Badge className="bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-600">
-                                                    {schedule.package_session_ids.length}
-                                                </Badge>
-                                            </div>
-                                        )}
-                                    </CardContent>
-                                </Card>
-                            )}
                     </div>
                 </div>
             </div>
-        </LayoutContainer >
+        </LayoutContainer>
     );
 }
 
-// Helper Components
-function InfoItem({
-    icon,
-    label,
-    value,
-    className,
-}: {
-    icon: React.ReactNode;
-    label: string;
-    value: React.ReactNode;
-    className?: string;
-}) {
+/** The time of day a class starts, from the day and time it is stored with: "10:00 am". */
+const classClock = (day: string, time: string): string => clockOf(`${day}T${time}`) || time;
+
+/** Just the time of a moment: "10:00 am". */
+const clockOf = (moment: string | Date): string =>
+    formatDateTime(moment, { day: undefined, month: undefined, year: undefined });
+
+/** "Mon, 4 Jan, 10:00 am" */
+const classDayAndTime = (session: { time: string; startDate?: Date }): string =>
+    (session.startDate &&
+        formatDateTime(session.startDate, { weekday: 'short', year: undefined })) ||
+    session.time;
+
+/** "Monday, 4 January 2027" */
+const classDay = (day: string): string =>
+    formatDate(`${day}T00:00:00`, { weekday: 'long', month: 'long' }) || day;
+
+const sentenceCase = (code: string): string => {
+    const words = code.replace(/_/g, ' ').trim().toLowerCase();
+    return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+function MediaPicture({ label, url, alt }: { label: string; url: string | null; alt: string }) {
     return (
-        <div className={`flex items-start gap-4 ${className} group`}>
-            <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md bg-muted/50 text-muted-foreground/70 transition-colors group-hover:bg-primary/10 group-hover:text-primary">
-                {icon}
-            </div>
-            <div className="flex-1 space-y-1">
-                <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/60 transition-colors group-hover:text-muted-foreground">
-                    {label}
-                </div>
-                <div className="text-sm font-medium text-foreground">{value}</div>
-            </div>
-        </div>
+        <figure className="space-y-1.5">
+            <figcaption className="text-caption text-neutral-600">{label}</figcaption>
+            {url ? (
+                <img
+                    src={url}
+                    alt={alt}
+                    className="aspect-video w-full rounded-lg border border-neutral-200 object-cover"
+                />
+            ) : (
+                <Skeleton className="aspect-video w-full rounded-lg" />
+            )}
+        </figure>
     );
 }
 
 function SettingItem({ label, value }: { label: string; value: string }) {
     return (
-        <div className="flex items-center justify-between">
-            <span className="text-sm text-muted-foreground">{label}</span>
-            <span className="text-sm font-medium text-foreground">{value}</span>
+        <div className="flex items-start justify-between gap-3 py-2">
+            <dt className="min-w-0 text-body text-neutral-600">{label}</dt>
+            <dd className="shrink-0 text-end text-body font-medium text-neutral-900">{value}</dd>
         </div>
     );
 }
@@ -2073,30 +1998,33 @@ function RecordingYoutubeAction({
 
     if (rec.youtubeVideoUrl) {
         return (
-            <a
-                href={rec.youtubeVideoUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1.5 rounded-md border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700 transition-colors hover:bg-red-100"
-                title="Open on YouTube"
-            >
-                <Video className="size-3" />
-                YouTube
-            </a>
+            <MyButton asChild buttonType="secondary" scale="small">
+                <a
+                    href={rec.youtubeVideoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Open on YouTube"
+                >
+                    <Video />
+                    YouTube
+                </a>
+            </MyButton>
         );
     }
     if (!rec.fileId) return null;
     if (!featureEnabled) return null;
     return (
-        <button
+        <MyButton
+            type="button"
+            buttonType="secondary"
+            scale="small"
             onClick={() => mutate()}
-            disabled={isPending || queued}
-            className="flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/50 disabled:opacity-50"
+            disable={isPending || queued}
             title="Upload this recording to your connected YouTube channel"
         >
-            <CloudDownload className={cn('size-3', isPending && 'animate-pulse')} />
+            <CloudDownload className={cn(isPending && 'animate-pulse')} />
             {queued ? 'Queued' : isPending ? 'Queueing…' : 'Upload to YouTube'}
-        </button>
+        </MyButton>
     );
 }
 
@@ -2107,9 +2035,8 @@ function RecordingYoutubeAction({
  *   - no row     → "Process Recording" button (POST transcribe)
  *   - QUEUED     → disabled "Processing…" (poll every 30s)
  *   - RUNNING    → disabled "Processing…" (poll every 30s)
- *   - COMPLETED  → green "Transcript Ready" badge + "Create Assessment" button
- *                  (opens CreateAssessmentFromRecordingModal)
- *   - FAILED     → red badge + "Retry" button
+ *   - COMPLETED  → "Show Transcript" (the dialog offers an assessment or study notes)
+ *   - FAILED     → "Retry Transcription"
  */
 function RecordingTranscribeAction({
     rec,
@@ -2226,9 +2153,12 @@ function RecordingTranscribeAction({
             return data;
         },
         enabled: true,
+        // Poll on the row's current status too, not only the last GET result: "Process Recording"
+        // sets it to QUEUED from the POST response, and keying on query data alone never started
+        // the poll, so the row sat on "Transcribing…" until the tab regained focus or a reload.
         refetchInterval: (query) => {
             const s = query.state.data?.status;
-            return s === 'QUEUED' || s === 'RUNNING' ? 10_000 : false;
+            return polling || s === 'QUEUED' || s === 'RUNNING' ? 10_000 : false;
         },
         refetchOnWindowFocus: true,
     });
@@ -2271,14 +2201,16 @@ function RecordingTranscribeAction({
         // or generating study notes. Keeps the recording row uncluttered.
         return (
             <>
-                <button
+                <MyButton
+                    type="button"
+                    buttonType="secondary"
+                    scale="small"
                     onClick={() => setTranscriptModalOpen(true)}
-                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-primary-300 bg-primary-50 px-2.5 py-1.5 text-xs font-medium text-primary-700 transition-colors hover:bg-primary-100"
                     title="View transcript and choose a next action"
                 >
-                    <FileAudio className="size-3" />
+                    <FileAudio />
                     Show Transcript
-                </button>
+                </MyButton>
 
                 <TranscriptActionsDialog
                     open={transcriptModalOpen}
@@ -2332,15 +2264,17 @@ function RecordingTranscribeAction({
 
     if (status === 'FAILED') {
         return (
-            <button
+            <MyButton
+                type="button"
+                buttonType="secondary"
+                scale="small"
                 onClick={() => mutate()}
-                disabled={isPending}
-                className="flex items-center gap-1.5 rounded-md border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700 transition-colors hover:bg-red-100 disabled:opacity-50"
+                disable={isPending}
                 title={errorMessage ?? 'Transcription failed — click to retry'}
             >
-                <AlertTriangle className="size-3" />
+                <AlertTriangle className="text-danger-600" />
                 Retry Transcription
-            </button>
+            </MyButton>
         );
     }
 
@@ -2376,34 +2310,35 @@ function RecordingTranscribeAction({
 
     return (
         <div className="flex flex-wrap items-center gap-2">
-            <button
+            <MyButton
+                type="button"
+                buttonType="secondary"
+                scale="small"
                 onClick={startTranscription}
-                disabled={inFlight}
-                className="flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/50 disabled:opacity-50"
+                disable={inFlight}
                 title="Generate transcript (English + source language) and detect the audio language"
             >
-                <FileAudio className={cn('size-3', inFlight && 'animate-pulse')} />
-                <span>{inFlight ? processingLabel : 'Process Recording'}</span>
-                {/* Cost folded INTO the button: "Process Recording │ ✨ ≈N credits".
-                    Hidden while a job is in flight (it's a pre-run estimate);
-                    turns amber when the balance wouldn't cover it. */}
+                <FileAudio className={cn(inFlight && 'animate-pulse')} />
+                {inFlight ? processingLabel : 'Process Recording'}
+                {/* The cost sits inside the button. Hidden while a job is running, because it is
+                    an estimate made before; amber when the balance would not cover it. */}
                 {!inFlight && rec.durationSeconds > 0 && (
                     <span
                         className={cn(
-                            'ml-1 inline-flex items-center gap-0.5 border-l pl-2 font-semibold',
+                            'inline-flex items-center gap-1 border-s border-neutral-200 ps-2 font-medium',
                             transcriptionPreview.sufficient === false
-                                ? 'text-amber-700'
-                                : 'text-purple-700'
+                                ? 'text-warning-700'
+                                : 'text-neutral-600'
                         )}
                     >
-                        <Sparkle className="size-3" weight="fill" />≈{' '}
+                        <AiMark />
                         {transcriptionPreview.isLoading || transcriptionPreview.credits == null
                             ? '…'
                             : transcriptionPreview.credits}{' '}
                         credits
                     </span>
                 )}
-            </button>
+            </MyButton>
             <ToolCostConfirmDialog
                 open={transcribeConfirmOpen}
                 onOpenChange={setTranscribeConfirmOpen}
@@ -2411,6 +2346,7 @@ function RecordingTranscribeAction({
                 currentBalance={transcriptionPreview.currentBalance}
                 balanceAfter={transcriptionPreview.balanceAfter}
                 sufficient={transcriptionPreview.sufficient}
+                coverage={transcriptionPreview.coverage}
                 heading="Process this recording?"
                 confirmLabel="Process Recording"
                 onConfirm={() => mutate()}

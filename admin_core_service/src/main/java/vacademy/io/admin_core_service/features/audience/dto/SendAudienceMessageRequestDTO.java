@@ -7,6 +7,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
 import java.util.Map;
 
 @Data
@@ -29,6 +30,9 @@ public class SendAudienceMessageRequestDTO {
     // with the template is NOT attached automatically.
     private String headerUrl;
     private String headerType;        // image | video | document
+    // The WhatsApp number to send from: its channel id, as the sender picker gives it.
+    // Blank sends from the institute's default number.
+    private String whatsappSender;
 
     // Email/Push direct content
     private String subject;           // email subject or push title
@@ -40,6 +44,10 @@ public class SendAudienceMessageRequestDTO {
 
     // Optional filters to narrow recipients
     private AudienceFilterConfig filters;
+
+    // Explicit recipient subset: audience_response ids picked in the lead table.
+    // Empty/null means "every active lead in this audience" (the original blast).
+    private List<String> responseIds;
 
     // Who is sending
     private String createdBy;

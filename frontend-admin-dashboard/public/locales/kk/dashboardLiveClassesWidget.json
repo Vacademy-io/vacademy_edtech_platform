@@ -1,0 +1,48 @@
+{
+    "header": {
+        "addButton": "Қосу",
+        "upcomingSessionsCount_one": "{{count}} алдағы сеанс",
+        "upcomingSessionsCount_other": "{{count}} алдағы сеанс",
+        "noUpcomingSessions": "Алдағы сеанстар жоспарланбаған"
+    },
+    "emptyState": {
+        "noSessionsScheduledYet": "Әлі {{term}} жоспарланбаған"
+    },
+    "sessionCard": {
+        "upcomingLabel": "Алдағы",
+        "deleteSession": "Сеансты жою",
+        "viewParticipantDetails": "Қатысушылар мәліметін көру"
+    },
+    "moreCount_one": "+{{count}} тағы",
+    "moreCount_other": "+{{count}} тағы",
+    "participantDialog": {
+        "heading": "Қатысушылар мәліметі",
+        "tabs": {
+            "registeredUsers": "Тіркелген пайдаланушылар",
+            "attendance": "Қатысу"
+        },
+        "registration": {
+            "title": "Тіркеулер",
+            "exportButton": "Экспорттау"
+        },
+        "attendance": {
+            "title": "Қатысу",
+            "exportButton": "Экспорттау"
+        }
+    },
+    "deleteDialog": {
+        "heading": "Қатысу есебі",
+        "confirmMessage": "Осы сеанстың барлық сабақтарын жойғыңыз келе ме",
+        "yes": "Иә",
+        "no": "Жоқ"
+    },
+    "csvExport": {
+        "registrationsDownloaded": "Тіркеулер сәтті жүктелді.",
+        "attendanceDownloaded": "Қатысу есебі сәтті жүктелді.",
+        "attendanceStatus": {
+            "present": "Қатысты",
+            "absent": "Қатыспады",
+            "unmarked": "Белгіленбеген"
+        }
+    }
+}

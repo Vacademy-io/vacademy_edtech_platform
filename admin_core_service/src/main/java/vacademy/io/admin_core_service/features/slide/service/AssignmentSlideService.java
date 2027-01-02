@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.slide.service;
 
+import vacademy.io.admin_core_service.features.content_scope.service.ContentScopeGuard;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -8,6 +9,7 @@ import vacademy.io.admin_core_service.features.common.entity.RichTextData;
 import vacademy.io.admin_core_service.features.common.service.RichTextDataService;
 import vacademy.io.admin_core_service.features.slide.dto.AssignmentSlideDTO;
 import vacademy.io.admin_core_service.features.slide.dto.AssignmentSlideQuestionDTO;
+import vacademy.io.admin_core_service.features.slide.dto.AssignmentSlideQuestionOptionDTO;
 import vacademy.io.admin_core_service.features.slide.dto.SlideDTO;
 import vacademy.io.admin_core_service.features.slide.entity.AssignmentSlide;
 import vacademy.io.admin_core_service.features.slide.entity.AssignmentSlideQuestion;
@@ -20,6 +22,8 @@ import vacademy.io.common.exceptions.VacademyException;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -38,24 +42,36 @@ public class AssignmentSlideService {
     @Autowired
     private RichTextDataService richTextDataService;
 
+    @Autowired
+    private ContentScopeGuard contentScopeGuard;
+
+    @Autowired
+    private SlidePartIdsGuard slidePartIds;
+
     public String addOrUpdateAssignmentSlide(SlideDTO slideDTO, String chapterId, String packageSessionId,
             String moduleId, String subjectId, CustomUserDetails userDetails) {
+        contentScopeGuard.requireSlideEdit(userDetails, chapterId, slideDTO);
         if (slideDTO.isNewSlide()) {
-            return addAssignmentSlide(slideDTO, chapterId);
+            return addAssignmentSlide(slideDTO, chapterId, userDetails);
         }
-        return updateAssignmentSlide(slideDTO, chapterId, packageSessionId, moduleId, subjectId);
+        return updateAssignmentSlide(slideDTO, chapterId, packageSessionId, moduleId, subjectId, userDetails);
     }
 
     public String addOrUpdateAssignmentSlideRequest(SlideDTO slideDTO, String chapterId,
             CustomUserDetails userDetails) {
-        return addAssignmentSlide(slideDTO, chapterId);
+        return addAssignmentSlide(slideDTO, chapterId, userDetails);
     }
 
     public String addAssignmentSlide(SlideDTO slideDTO, String chapterId) {
+        return addAssignmentSlide(slideDTO, chapterId, null);
+    }
+
+    public String addAssignmentSlide(SlideDTO slideDTO, String chapterId, CustomUserDetails user) {
         AssignmentSlideDTO assignmentSlideDTO = slideDTO.getAssignmentSlide();
         validateWindow(
                 assignmentSlideDTO != null ? assignmentSlideDTO.getLiveDate() : null,
                 assignmentSlideDTO != null ? assignmentSlideDTO.getEndDate() : null);
+        partsNamedAreOfThisSlide(slideDTO, null, user);
         AssignmentSlide assignmentSlide = new AssignmentSlide(assignmentSlideDTO);
         AssignmentSlide savedAssignmentSlide = assignmentSlideRepository.save(assignmentSlide);
         return slideService.saveSlide(
@@ -72,9 +88,16 @@ public class AssignmentSlideService {
 
     public String updateAssignmentSlide(SlideDTO slideDTO, String chapterId, String packageSessionId, String moduleId,
             String subjectId) {
+        return updateAssignmentSlide(slideDTO, chapterId, packageSessionId, moduleId, subjectId, null);
+    }
+
+    public String updateAssignmentSlide(SlideDTO slideDTO, String chapterId, String packageSessionId, String moduleId,
+            String subjectId, CustomUserDetails user) {
         AssignmentSlideDTO assignmentSlideDTO = slideDTO.getAssignmentSlide();
         AssignmentSlide assignmentSlide = assignmentSlideRepository.findById(assignmentSlideDTO.getId())
                 .orElseThrow(() -> new VacademyException("Assignment slide not found"));
+
+        partsNamedAreOfThisSlide(slideDTO, assignmentSlide, user);
 
         updateData(assignmentSlideDTO, assignmentSlide);
 
@@ -92,6 +115,77 @@ public class AssignmentSlideService {
                 subjectId);
 
         return "success";
+    }
+
+    /**
+     * The rule of {@link SlidePartIdsGuard} for an assignment slide, before anything of the save is
+     * stored. {@link #updateData} addresses the slide's two texts by the ids sent, changes a question
+     * that is among the slide's own in place (its options are left as they are) and builds every
+     * other question, with its options, from the ids as they were sent; a new slide is built that way
+     * throughout, with new texts. The ids that are not the slide's own are asked about: one statement
+     * for the texts, one for the questions and one for the options.
+     *
+     * @param stored the assignment slide as it was read, or null when the save creates it
+     */
+    private void partsNamedAreOfThisSlide(SlideDTO slideDTO, AssignmentSlide stored, CustomUserDetails user) {
+        if (slidePartIds.isOff()) {
+            return;
+        }
+        slidePartIds.beforeStoring(slideDTO.getId(), user, named -> {
+            AssignmentSlideDTO dto = slideDTO.getAssignmentSlide();
+            if (dto == null || dto.getId() == null) {
+                return;
+            }
+            Set<String> textIds = new LinkedHashSet<>();
+            if (stored != null) {
+                addIdSent(textIds, dto.getParentRichText());
+                addIdSent(textIds, dto.getTextData());
+                removeIdOf(textIds, stored.getParentRichText());
+                removeIdOf(textIds, stored.getTextData());
+            }
+            Set<String> questionIds = new LinkedHashSet<>();
+            Set<String> optionIds = new LinkedHashSet<>();
+            if (dto.getQuestions() != null && !dto.getQuestions().isEmpty()) {
+                Set<String> ownQuestionIds = new HashSet<>();
+                if (stored != null && stored.getAssignmentSlideQuestions() != null) {
+                    stored.getAssignmentSlideQuestions().forEach(question -> ownQuestionIds.add(question.getId()));
+                }
+                for (AssignmentSlideQuestionDTO question : dto.getQuestions()) {
+                    if (question == null || (question.getId() != null && ownQuestionIds.contains(question.getId()))) {
+                        continue;
+                    }
+                    if (question.getId() != null) {
+                        questionIds.add(question.getId());
+                    }
+                    if (question.getOptions() == null) {
+                        continue;
+                    }
+                    for (AssignmentSlideQuestionOptionDTO option : question.getOptions()) {
+                        if (option != null && option.getId() != null) {
+                            optionIds.add(option.getId());
+                        }
+                    }
+                }
+            }
+            named.ids(SlidePartIdsGuard.Kind.TEXT, textIds,
+                    ids -> assignmentSlideRepository.findTextIdsNotOfSlide(ids, dto.getId()));
+            named.ids(SlidePartIdsGuard.Kind.ASSIGNMENT_QUESTION, questionIds,
+                    ids -> assignmentSlideRepository.findQuestionIdsNotOfSlide(ids, dto.getId()));
+            named.ids(SlidePartIdsGuard.Kind.ASSIGNMENT_OPTION, optionIds,
+                    ids -> assignmentSlideRepository.findOptionIdsNotOfSlide(ids, dto.getId()));
+        });
+    }
+
+    private static void addIdSent(Set<String> ids, RichTextDataDTO sent) {
+        if (sent != null && StringUtils.hasText(sent.getId())) {
+            ids.add(sent.getId());
+        }
+    }
+
+    private static void removeIdOf(Set<String> ids, RichTextData own) {
+        if (own != null) {
+            ids.remove(own.getId());
+        }
     }
 
     public void updateData(AssignmentSlideDTO dto, AssignmentSlide assignmentSlide) {
@@ -170,7 +264,11 @@ public class AssignmentSlideService {
                 AssignmentSlideQuestion existing = existingById.get(dtoId);
                 existing.setQuestionOrder(questionDTO.getQuestionOrder());
                 existing.setStatus(questionDTO.getStatus());
-                existing.setQuestionType(questionDTO.getQuestionType());
+                // An editor that loaded the slide without the type sends it blank; keep the stored
+                // one rather than turning a long-answer or MCQ question into plain text.
+                if (StringUtils.hasText(questionDTO.getQuestionType())) {
+                    existing.setQuestionType(questionDTO.getQuestionType());
+                }
                 if (questionDTO.getTextData() != null) {
                     if (existing.getTextData() != null) {
                         existing.getTextData().setContent(questionDTO.getTextData().getContent());

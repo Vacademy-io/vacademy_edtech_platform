@@ -1,0 +1,43 @@
+/* Clinic: the course page. The band is the brand's deep shade (the course
+   picture on its right), serif title. */
+html.ui-clinic .fun-band {
+  --fc-track: rgb(255 255 255 / 0.22);
+  background-color: var(--clinic-deep);
+  color: #FFFFFF;
+}
+html.ui-clinic .fun-band__title { font-size: 2rem; line-height: calc(2.25rem * var(--fun-leading)); }
+html.ui-clinic .fun-band__chips { color: rgb(255 255 255 / 0.8); }
+html.ui-clinic .fun-band .fun-progress--band { background: rgb(255 255 255 / 0.2); }
+html.ui-clinic .fun-band .fun-progress--band > * { background: var(--clinic-glow); }
+
+/* Lesson viewer: the institute's nav colour (--nav-surface) showed round the
+   lesson list as a thick frame. The list sits on white with a hairline. */
+html.ui-clinic [data-sidebar="sidebar"]:has(.fun-lesson-side) .sidebar-content { background: var(--fun-ground); }
+html.ui-clinic .group\/sidebar-wrapper .fixed:has(> [data-sidebar="sidebar"] .fun-lesson-side) { border-inline-end: 1px solid var(--clinic-line); }
+/* The current lesson: a tint, not a solid block */
+html.ui-clinic .fun-side-rows .fun-row--current { background: var(--fun-brand-tint); color: var(--clinic-ink); }
+html.ui-clinic .fun-side-rows .fun-row--current * { color: inherit; }
+/* The lesson list: one quiet list, not a stack of cards. */
+html.ui-clinic .fun-side-rows .fun-row { border-color: transparent; background: transparent; box-shadow: none; border-radius: 10px; }
+html.ui-clinic .fun-side-rows .fun-row--link:hover { background: var(--fun-line-nav); }
+html.ui-clinic .fun-side-rows .fun-row--current,
+html.ui-clinic .fun-side-rows .fun-row--current:hover { background: var(--fun-brand-tint); }
+/* The other lesson list (lesson-list-sidebar): its rows are button.w-full, so
+   Fun's chunky prev/next button rule (2px line, radius, 800) caught every
+   row. Here they are plain list rows with a divider. */
+/* Its prev / next / Up next buttons: a hairline, semibold. */
+html.ui-clinic .fun-lesson-side button.w-full { border-width: 1px; font-weight: 600; }
+html.ui-clinic .fun-lesson-side button.w-full.group\/lesson {
+  min-height: 0;
+  border-width: 0 0 1px;
+  border-inline-start-width: 2px;
+  border-radius: 0;
+  border-bottom-color: var(--fun-line-nav);
+  background: transparent;
+  box-shadow: none;
+  font-weight: 400;
+}
+html.ui-clinic .fun-lesson-side button.w-full.group\/lesson:hover { background: var(--clinic-page); }
+/* Quiet type tiles: one neutral ground, not amber / blue / green per type */
+html.ui-clinic .fun-lesson-side .group\/lesson span.h-10.w-14 { background: var(--fun-line-nav); color: var(--clinic-quiet); }
+html.ui-clinic .fun-lesson-side .group\/lesson span.h-10.w-14 :is(svg, span) { color: var(--clinic-quiet); }

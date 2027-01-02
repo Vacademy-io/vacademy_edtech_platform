@@ -11,3 +11,18 @@ location /internal/health {
     proxy_read_timeout 180s;
     proxy_connect_timeout 10s;
 }
+
+# Read-only status page for one institute (no admin token; per-institute key
+# checked by the Python service): https://<domain>/live-status?i=<id>&k=<key>
+location = /live-status {
+    proxy_pass http://127.0.0.1:9092/status;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_read_timeout 30s;
+}
+location = /live-status/api {
+    proxy_pass http://127.0.0.1:9092/status/api;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_read_timeout 30s;
+}

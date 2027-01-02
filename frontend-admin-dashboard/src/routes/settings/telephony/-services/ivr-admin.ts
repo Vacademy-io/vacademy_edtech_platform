@@ -28,6 +28,8 @@ export interface IvrNodeDTO {
     nextNodeId?: string | null;
     /** AI_AGENT: the AI agent (Settings > AI Calling > AI Agents) that takes the call. */
     aiAgentId?: string | null;
+    /** AI_AGENT: a callback is answered by the agent that last called the person. */
+    callbackToLastAgent?: boolean | null;
     timeoutSeconds?: number | null;
     maxRetries?: number | null;
 }

@@ -1,0 +1,26 @@
+{
+    "editHeading": "Бөлімді өңдеу",
+    "addHeading": "Бөлім қосу",
+    "cancel": "Бас тарту",
+    "saveChanges": "Өзгерістерді сақтау",
+    "saving": "Сақталуда…",
+    "noParent": "Жоғары бөлім жоқ (ең жоғарғы деңгей)",
+    "fields": {
+        "nameLabel": "Атауы",
+        "namePlaceholder": "мысалы, Оқу бөлімі",
+        "codeLabel": "Коды",
+        "codePlaceholder": "мысалы, ACAD",
+        "codeHelp": "Есептерде және жалақы экспортында қолданылатын қысқа код.",
+        "parentLabel": "Жоғары бөлім",
+        "descriptionLabel": "Сипаттамасы",
+        "descriptionPlaceholder": "Бұл бөлім немен айналысады"
+    },
+    "toasts": {
+        "updated": "Бөлім жаңартылды",
+        "added": "Бөлім қосылды"
+    },
+    "errors": {
+        "nameRequired": "Бөлімге атау беріңіз",
+        "saveFailed": "Бөлімді сақтау мүмкін болмады"
+    }
+}

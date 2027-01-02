@@ -1,0 +1,52 @@
+{
+    "eyebrow": "Қабылдау өтінімі",
+    "status": {
+        "admitted": "Қабылданған",
+        "approved": "Бекітілген",
+        "rejected": "Қабылданбаған",
+        "pending": "Күтуде",
+        "underReview": "Қаралуда",
+        "submitted": "Жіберілген"
+    },
+    "stageSteps": {
+        "submitted": "Жіберілген",
+        "review": "Қаралуда",
+        "decision": "Шешім"
+    },
+    "hero": {
+        "trackingId": "Бақылау ID: {{id}}",
+        "stage": "Кезең: {{stage}}"
+    },
+    "empty": {
+        "title": "Өтінім табылмады",
+        "hint": "Бұл оқушыға әлі ешқандай өтінім байланыстырылмаған."
+    },
+    "error": {
+        "title": "Өтінім мәліметтерін жүктеу мүмкін болмады",
+        "hint": "Өтінімді алу кезінде бірдеңе дұрыс болмады. Қайталап көріңіз."
+    },
+    "sections": {
+        "studentInformation": "Студент туралы ақпарат",
+        "parentInformation": "Ата-ана туралы ақпарат",
+        "applicationTimeline": "Өтінім хронологиясы"
+    },
+    "fields": {
+        "fullName": "Толық аты-жөні",
+        "dateOfBirth": "Туған күні",
+        "gender": "Жынысы",
+        "classAppliedFor": "Өтініш берілген сынып",
+        "fatherName": "Әкесінің аты",
+        "motherName": "Анасының аты",
+        "applyingForClass": "Түсетін сынып",
+        "academicYear": "Оқу жылы",
+        "email": "Электрондық пошта",
+        "mobileNumber": "Мобильді нөмір",
+        "address": "Мекенжай",
+        "trackingId": "Бақылау ID",
+        "currentStage": "Ағымдағы кезең",
+        "stageStatus": "Кезең мәртебесі",
+        "createdAt": "Жасалған уақыты",
+        "lastUpdated": "Соңғы жаңартылуы"
+    },
+    "notAvailable": "Жоқ"
+}

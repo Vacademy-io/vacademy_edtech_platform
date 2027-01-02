@@ -1,0 +1,12 @@
+{
+    "status": {
+        "paused": "Пауза",
+        "recording": "Идёт запись..."
+    },
+    "startRecording": "Начать запись",
+    "pause": "Пауза",
+    "resume": "Продолжить",
+    "stop": "Остановить",
+    "reset": "Сбросить",
+    "transcriptionHeading": "Расшифровка в реальном времени"
+}

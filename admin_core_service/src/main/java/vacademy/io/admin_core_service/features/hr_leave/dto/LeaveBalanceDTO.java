@@ -18,6 +18,8 @@ public class LeaveBalanceDTO {
 
     private String id;
     private String employeeId;
+    private String employeeCode;
+    private String employeeName;
     private String leaveTypeId;
     private String leaveTypeName;
     private Integer year;

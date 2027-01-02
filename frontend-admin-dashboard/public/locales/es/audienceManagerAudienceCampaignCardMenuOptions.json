@@ -1,0 +1,37 @@
+{
+    "menu": {
+        "openMenu": "Abrir menú",
+        "edit": "Editar",
+        "addResponse": "Agregar respuesta",
+        "bulkImportCsv": "Importar CSV en bloque",
+        "sendMessage": "Enviar mensaje",
+        "configureWorkflow": "Configurar flujo de trabajo",
+        "viewLinkedWorkflows": "Ver flujos de trabajo vinculados",
+        "bookingSettings": "Configuración de reservas",
+        "shareQrCode": "Compartir código QR",
+        "copyShortLink": "Copiar enlace corto",
+        "apiIntegration": "Integración de API",
+        "getEmbedCode": "Obtener código de inserción",
+        "delete": "Eliminar"
+    },
+    "deleteDialog": {
+        "title": "Eliminar {{term}}",
+        "description": "¿Está seguro de que desea eliminar la campaña \"{{campaignName}}\"? Esta acción no se puede deshacer.",
+        "cancel": "Cancelar",
+        "deleting": "Eliminando...",
+        "confirm": "Eliminar"
+    },
+    "toast": {
+        "deleteSuccess": "Campaña eliminada correctamente",
+        "deleteError": "No se pudo eliminar la campaña",
+        "editComingSoon": "La edición de campañas estará disponible próximamente",
+        "campaignIdMissing": "Falta el ID de la campaña",
+        "shortLinkCopied": "Enlace corto copiado",
+        "shortLinkCopyFailed": "Se creó el enlace corto, pero no se pudo copiar",
+        "shortLinkFailed": "No se pudo crear un enlace corto"
+    },
+    "defaults": {
+        "campaignName": "Campaña",
+        "thisCampaign": "esta campaña"
+    }
+}

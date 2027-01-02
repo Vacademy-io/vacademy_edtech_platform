@@ -1,0 +1,23 @@
+{
+    "pickNewSlot": "Elige un nuevo espacio",
+    "sessionCancelled": "Sesión cancelada",
+    "sessionMoved": "Sesión movida",
+    "cancelFailed": "No se pudo cancelar la sesión.",
+    "rescheduleFailed": "No se pudo mover la sesión.",
+    "cancelHeading": "Cancelar sesión",
+    "rescheduleHeading": "Reprogramar sesión",
+    "keepAsIs": "Mantener como está",
+    "saving": "Guardando…",
+    "cancelSession": "Cancelar sesión",
+    "moveSession": "Mover sesión",
+    "learnerFallback": "El estudiante",
+    "mentorFallback": "el mentor",
+    "cancelBody": "Se avisa a <bold1>{{studentName}}</bold1> y a <bold2>{{mentorName}}</bold2> de que se cancela, y se eliminan el evento del calendario y los recordatorios.",
+    "rescheduleBody": "Se libera el espacio anterior y se crea una nueva reserva para <bold1>{{studentName}}</bold1>. Si el nuevo horario acaba de ser ocupado, se te pedirá que elijas otro.",
+    "learnerFallbackLower": "el estudiante",
+    "newDateTime": "Nueva fecha y hora",
+    "reasonCancelPlaceholder": "p. ej., El mentor está enfermo",
+    "reasonOptionalPlaceholder": "Nota opcional",
+    "reasonCancelLabel": "Motivo (se muestra al estudiante)",
+    "reasonOptionalLabel": "Motivo (opcional)"
+}

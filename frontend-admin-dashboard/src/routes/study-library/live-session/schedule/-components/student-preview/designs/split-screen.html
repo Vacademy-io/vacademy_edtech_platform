@@ -1,0 +1,31 @@
+<!-- Template 10 — Split Screen: full-height image panel (thumbnail) on the left, scrolling content + form on the right -->
+<style>
+.t10{--p:var(--vx-primary,#4f46e5);display:grid;grid-template-columns:44% 56%;min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0f172a;background:#fff}
+.t10 *{box-sizing:border-box}
+.t10-img{position:sticky;top:0;height:100vh;color:#fff;background:linear-gradient(145deg,var(--p),#0f172a) center/cover;display:flex;flex-direction:column;justify-content:space-between;padding:30px;overflow:hidden}
+.t10-img::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(transparent 35%,rgba(2,6,23,.88))}
+.t10-img>*{position:relative;z-index:2}
+.t10-img>.t10-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.t10-brand{display:flex;align-items:center;gap:10px;font-weight:700}
+.t10-brand img{height:38px;background:#fff;border-radius:10px;padding:4px 8px}
+.t10-img h1{font-size:clamp(28px,3.4vw,46px);line-height:1.1;margin:0 0 16px;letter-spacing:-.02em}
+.t10-chip{display:inline-block;background:rgba(255,255,255,.18);backdrop-filter:blur(8px);padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:14px}
+.t10-when{display:flex;flex-wrap:wrap;gap:8px}.t10-when span{background:rgba(255,255,255,.16);padding:8px 14px;border-radius:999px;font-size:14px;font-weight:600}
+.t10-body{padding:56px 6vw 70px;max-width:760px}
+.t10-body h2{font-size:15px;letter-spacing:.1em;text-transform:uppercase;color:var(--p);margin:34px 0 12px}
+.t10-desc{font-size:17px;line-height:1.75;color:#475569}
+.t10-card{background:color-mix(in srgb,var(--p) 6%,#fff);border:1px solid color-mix(in srgb,var(--p) 18%,#fff);border-radius:22px;padding:26px;margin-top:8px}
+@media(max-width:900px){.t10{grid-template-columns:1fr}.t10-img{position:relative;height:auto;min-height:340px}.t10-body{padding:30px 20px 60px}}
+</style>
+<div class="t10">
+  <div class="t10-img">
+    {{#session.background}}<img class="t10-bg" src="{{session.background}}" alt="">{{/session.background}}
+    <div class="t10-brand">{{#institute.logo}}<img src="{{institute.logo}}" alt="">{{/institute.logo}}<span>{{institute.name}}</span></div>
+    <div><span class="t10-chip">{{label.live_badge}}{{#session.subject}} · {{session.subject}}{{/session.subject}}</span><h1>{{session.title}}</h1><div class="t10-when"><span>📅 {{session.date}}</span><span>🕒 {{session.time}} {{session.timezone}}</span>{{#session.location}}<span>📍 {{session.location}}</span>{{/session.location}}<span>🎟️ {{session.entry}}</span></div></div>
+  </div>
+  <div class="t10-body">
+    <h2>{{label.starts_in}}</h2><div data-vacademy="countdown"></div>
+    <h2>{{label.about}}</h2><div class="t10-desc">{{session.description_html}}</div>
+    <h2>{{label.register_heading}}</h2><div class="t10-card"><div data-vacademy="registration-form"></div></div>
+  </div>
+</div>

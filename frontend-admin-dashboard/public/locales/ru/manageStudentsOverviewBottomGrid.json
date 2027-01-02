@@ -1,0 +1,19 @@
+{
+    "enrolment": {
+        "heading": "Сведения о зачислении",
+        "rows": {
+            "plan": "Тариф",
+            "enrollmentNo": "Номер зачисления",
+            "session": "Поток",
+            "gender": "Пол",
+            "school": "Школа"
+        }
+    },
+    "contact": {
+        "heading": "Контакты",
+        "rows": {
+            "mobileNo": "Мобильный номер",
+            "email": "Эл. почта"
+        }
+    }
+}

@@ -25,5 +25,6 @@ public class PaymentInitiationRequestDTO {
     private EwayRequestDTO ewayRequest;
     private PhonePeRequestDTO phonePeRequest;
     private CashfreeRequestDTO cashfreeRequest;
+    private EasebuzzRequestDTO easebuzzRequest;
     private PaymentType paymentType;
 }

@@ -29,7 +29,12 @@ export const useAddModule = () => {
                 payload
             );
         },
-        onSuccess: () => {
+        onSuccess: (_data, variables) => {
+            // "DEFAULT" is the placeholder for a batch with no subject yet; the backend
+            // creates that batch's own subject, so reload course-init to pick it up.
+            if (variables.subjectId === 'DEFAULT') {
+                queryClient.invalidateQueries({ queryKey: ['GET_INIT_STUDY_LIBRARY'] });
+            }
             queryClient.invalidateQueries({ queryKey: ['GET_MODULES_WITH_CHAPTERS'] });
             queryClient.invalidateQueries({ queryKey: ['GET_STUDENT_SUBJECTS_PROGRESS'] });
         },

@@ -1,5 +1,7 @@
 import { useNavigate } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
 import { quickActionsForRoles, type QuickAction } from '../-config/dashboard-quick-actions';
+import { useEntitlement } from '@/lib/capabilities/use-entitlement';
 
 interface QuickActionsStripProps {
     roles: string[];
@@ -7,11 +9,21 @@ interface QuickActionsStripProps {
 
 export default function QuickActionsStrip({ roles }: QuickActionsStripProps) {
     const navigate = useNavigate();
-    const actions = quickActionsForRoles(roles);
+    const { t } = useTranslation('dashboardQuickActions');
+    const { t: dashboardT } = useTranslation('dashboardIndex');
+    const entitlement = useEntitlement();
+    // Plan filter (MANAGED only; every action is entitled otherwise).
+    const actions = quickActionsForRoles(roles, t).filter((a) =>
+        entitlement.isQuickActionEntitled(a.id)
+    );
     if (actions.length === 0) return null;
 
     return (
-        <div className="no-scrollbar -mx-2 flex gap-2 overflow-x-auto px-2 sm:mx-0 sm:flex-wrap sm:px-0">
+        <div
+            role="group"
+            aria-label={dashboardT('quickActions.title')}
+            className="flex flex-wrap gap-2"
+        >
             {actions.map((a: QuickAction) => {
                 const Icon = a.icon;
                 return (
@@ -26,12 +38,10 @@ export default function QuickActionsStrip({ roles }: QuickActionsStripProps) {
                                     : { to: a.to }
                             )
                         }
-                        className="group flex shrink-0 items-center gap-2 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs font-medium text-neutral-700 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary-300 hover:shadow-md"
+                        className="inline-flex h-9 items-center gap-2 rounded-lg border border-neutral-200 bg-card px-3 text-body font-medium text-neutral-800 transition-colors hover:border-neutral-300 hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                        <span className="flex size-6 items-center justify-center rounded-lg bg-primary-50 text-primary-600 transition-colors group-hover:bg-primary-100">
-                            <Icon size={14} weight="duotone" />
-                        </span>
-                        <span className="group-hover:text-primary-700">{a.label}</span>
+                        <Icon size={16} className="shrink-0 text-neutral-500" />
+                        {a.label}
                     </button>
                 );
             })}

@@ -12,12 +12,13 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { PageContext } from '@/services/page-context-resolver';
 import { detectCurrentPageContext, getContextDescription, getContextDataRequirements } from '@/utils/page-context-detector';
 import { pageContextResolver } from '@/services/page-context-resolver';
+import { SectionCard } from '@/components/design-system/section-card';
 
 export const PageContextTemplateExample: React.FC = () => {
     const [templateContent, setTemplateContent] = useState('Hello {{name}}, your attendance is {{attendance_percentage}}%');
@@ -86,20 +87,16 @@ export const PageContextTemplateExample: React.FC = () => {
 
     return (
         <div className="max-w-6xl mx-auto p-6 space-y-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Page Context Template Validation</CardTitle>
-                    <CardDescription>
-                        This example shows how template validation works differently based on the page context.
-                        Each page has access to different data, so variables are validated accordingly.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
+            <SectionCard
+                title="Page Context Template Validation"
+                description="This example shows how template validation works differently based on the page context. Each page has access to different data, so variables are validated accordingly."
+                bodyClassName="space-y-6"
+            >
                     {/* Page Context Selection */}
                     <div className="space-y-2">
                         <Label htmlFor="context">Page Context</Label>
                         <Select value={selectedContext} onValueChange={(value: PageContext) => setSelectedContext(value)}>
-                            <SelectTrigger>
+                            <SelectTrigger aria-label="Page Context">
                                 <SelectValue placeholder="Select page context" />
                             </SelectTrigger>
                             <SelectContent>
@@ -203,7 +200,7 @@ export const PageContextTemplateExample: React.FC = () => {
 
                     {/* Context-Specific Validation Results */}
                     {contextValidation && (
-                        <Card className="bg-blue-50">
+                        <Card className="bg-info-50">
                             <CardHeader>
                                 <CardTitle className="text-sm">Context-Specific Validation</CardTitle>
                             </CardHeader>
@@ -265,11 +262,10 @@ export const PageContextTemplateExample: React.FC = () => {
 
                     {/* Debug Information */}
                     {validationResult && (
-                        <Card className="bg-gray-50">
-                            <CardHeader>
-                                <CardTitle className="text-sm">Debug Information</CardTitle>
-                            </CardHeader>
-                            <CardContent className="text-xs space-y-2">
+                        <SectionCard
+                            title="Debug Information"
+                            bodyClassName="text-xs space-y-2"
+                        >
                                 <div>
                                     <strong>Page Context:</strong> {selectedContext}
                                 </div>
@@ -290,11 +286,9 @@ export const PageContextTemplateExample: React.FC = () => {
                                         </pre>
                                     </div>
                                 )}
-                            </CardContent>
-                        </Card>
+                            </SectionCard>
                     )}
-                </CardContent>
-            </Card>
+                </SectionCard>
         </div>
     );
 };

@@ -1,0 +1,23 @@
+{
+    "tiles": {
+        "overdue": {
+            "label": "En retard",
+            "caption": "Non faits à temps"
+        },
+        "today": {
+            "label": "Aujourd'hui",
+            "caption": "À faire avant la fin de la journée"
+        },
+        "upcoming": {
+            "label": "À venir",
+            "caption": "À faire après aujourd'hui"
+        },
+        "all": {
+            "label": "Tous en cours",
+            "caption": "Tout ce qui reste à faire"
+        },
+        "completed": {
+            "label": "Terminés"
+        }
+    }
+}

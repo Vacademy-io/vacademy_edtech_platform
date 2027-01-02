@@ -1,3 +1,4 @@
+import { Steps, stepStates } from '@/components/design-system/steps';
 import { useState, useEffect } from 'react';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
@@ -19,6 +20,7 @@ import {
 import { getUserIdsByTags, type TagItem } from '@/services/tag-management';
 import { getTerminology, getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 type WizardStep = 'SELECT_COURSES' | 'CONFIGURE' | 'PREVIEW' | 'RESULTS';
 
@@ -75,7 +77,9 @@ export const AssignCoursesToTagsDialog = ({
             const data = await fetchPaginatedBatches({ page: 0, size: 100 });
             setBatches(data.content || []);
         } catch {
-            toast.error('Failed to load courses');
+            toast.error(
+                `Failed to load ${getTerminologyPlural(ContentTerms.Course, SystemTerms.Course).toLocaleLowerCase()}`
+            );
         } finally {
             setIsLoadingBatches(false);
         }
@@ -174,7 +178,7 @@ export const AssignCoursesToTagsDialog = ({
             setStep('RESULTS');
             if (result.summary.failed === 0) {
                 toast.success(
-                    `${result.summary.successful} enrollment(s) created successfully!`
+                    `${result.summary.successful} enrollment(s) created`
                 );
                 onSuccess?.();
             } else {
@@ -198,32 +202,32 @@ export const AssignCoursesToTagsDialog = ({
 
     // ── Tag summary header ──
     const renderTagSummary = () => (
-        <div className="mb-4 rounded-lg border border-indigo-100 bg-indigo-50/50 px-4 py-3">
+        <div className="mb-4 rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-3">
             <div className="flex items-center justify-between">
                 <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-wide text-indigo-400">
+                    <p className="text-caption font-medium text-neutral-500">
                         Assigning to users of
                     </p>
                     <div className="mt-1 flex flex-wrap gap-1.5">
                         {selectedTags.map((t) => (
                             <span
                                 key={t.id}
-                                className="inline-flex items-center rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-medium text-indigo-700"
+                                className="inline-flex items-center rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                             >
-                                🏷️ {t.tagName}
+                                {t.tagName}
                             </span>
                         ))}
                     </div>
                 </div>
                 <div className="text-right">
                     {isResolvingUsers ? (
-                        <span className="text-xs text-neutral-400">Resolving...</span>
+                        <span className="text-xs text-neutral-500">Resolving...</span>
                     ) : (
                         <div className="rounded-lg bg-white px-3 py-1.5 shadow-sm">
-                            <p className="text-lg font-bold text-indigo-600">
+                            <p className="text-lg font-semibold text-primary-600">
                                 {resolvedUserIds.length}
                             </p>
-                            <p className="text-[10px] text-neutral-500">users</p>
+                            <p className="text-2xs text-neutral-500">users</p>
                         </div>
                     )}
                 </div>
@@ -237,7 +241,7 @@ export const AssignCoursesToTagsDialog = ({
 
             <input
                 type="text"
-                placeholder="Search courses..."
+                placeholder={`Search ${getTerminologyPlural(ContentTerms.Course, SystemTerms.Course).toLocaleLowerCase()}...`}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm outline-none focus:border-primary-400 focus:ring-1 focus:ring-primary-200"
@@ -275,8 +279,13 @@ export const AssignCoursesToTagsDialog = ({
             ) : (
                 <div className="flex max-h-[260px] flex-col gap-2 overflow-y-auto pr-1">
                     {filteredBatches.length === 0 ? (
-                        <p className="py-4 text-center text-sm text-neutral-400">
-                            No courses found
+                        <p className="py-4 text-center text-sm text-neutral-500">
+                            No{' '}
+                            {getTerminologyPlural(
+                                ContentTerms.Course,
+                                SystemTerms.Course
+                            ).toLocaleLowerCase()}{' '}
+                            found
                         </p>
                     ) : (
                         filteredBatches.map((b) => {
@@ -286,7 +295,7 @@ export const AssignCoursesToTagsDialog = ({
                                     key={b.id}
                                     className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition-all ${
                                         checked
-                                            ? 'border-primary-400 bg-primary-50/40'
+                                            ? 'border-primary-300 bg-primary-50'
                                             : 'border-neutral-200 hover:border-neutral-300'
                                     }`}
                                 >
@@ -320,7 +329,8 @@ export const AssignCoursesToTagsDialog = ({
             {renderTagSummary()}
 
             <p className="text-sm text-neutral-600">
-                Configure enrollment settings for each course.
+                Configure enrollment settings for each{' '}
+                {getTerminology(ContentTerms.Course, SystemTerms.Course).toLocaleLowerCase()}.
             </p>
 
             <div className="flex max-h-[280px] flex-col gap-3 overflow-y-auto pr-1">
@@ -334,7 +344,7 @@ export const AssignCoursesToTagsDialog = ({
             </div>
 
             <div className="flex flex-col gap-3 rounded-lg border border-neutral-100 bg-neutral-50 p-3">
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-neutral-500">
+                <p className="text-caption font-medium text-neutral-500">
                     Options
                 </p>
                 <div className="flex items-center gap-2">
@@ -374,80 +384,80 @@ export const AssignCoursesToTagsDialog = ({
                 {renderTagSummary()}
 
                 <div className="flex flex-wrap gap-2">
-                    <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-medium text-green-700">
-                        ✅ {summary.successful} will succeed
+                    <span className="rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
+                        {summary.successful} will succeed
                     </span>
                     {summary.skipped > 0 && (
-                        <span className="rounded-full bg-yellow-50 px-3 py-1 text-xs font-medium text-yellow-700">
-                            ⏭ {summary.skipped} skipped
+                        <span className="rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
+                            {summary.skipped} skipped
                         </span>
                     )}
                     {summary.failed > 0 && (
-                        <span className="rounded-full bg-red-50 px-3 py-1 text-xs font-medium text-red-700">
-                            ❌ {summary.failed} failed
+                        <span className="rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-700">
+                            {summary.failed} failed
                         </span>
                     )}
                     {summary.re_enrolled > 0 && (
-                        <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
-                            🔄 {summary.re_enrolled} re-enrolled
+                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
+                            {summary.re_enrolled} re-enrolled
                         </span>
                     )}
                 </div>
 
-                <div className="max-h-[200px] overflow-y-auto rounded-lg border border-neutral-200">
-                    <table className="w-full text-left text-xs">
-                        <thead className="sticky top-0 bg-neutral-50">
-                            <tr>
-                                <th className="px-3 py-2 font-medium text-neutral-600">{getTerminology(ContentTerms.Course, SystemTerms.Course)}</th>
-                                <th className="px-3 py-2 font-medium text-neutral-600">Status</th>
-                                <th className="px-3 py-2 font-medium text-neutral-600">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-neutral-100">
+                <div className="max-h-[200px] overflow-y-auto rounded-xl border border-neutral-200">
+                    <Table bare compact>
+                        <TableHeader className="bg-neutral-50 shadow-baseline sticky top-0">
+                            <TableRow>
+                                <TableHead>{getTerminology(ContentTerms.Course, SystemTerms.Course)}</TableHead>
+                                <TableHead>Status</TableHead>
+                                <TableHead>Action</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {results.slice(0, 50).map((r, idx) => {
                                 const courseName =
                                     batches.find((b) => b.id === r.package_session_id)
                                         ?.package_dto.package_name || r.package_session_id;
                                 return (
-                                    <tr
+                                    <TableRow
                                         key={idx}
                                         className={
                                             r.status === 'FAILED'
-                                                ? 'bg-red-50/50'
+                                                ? 'bg-danger-50'
                                                 : r.status === 'SKIPPED'
-                                                  ? 'bg-yellow-50/50'
+                                                  ? 'bg-warning-50'
                                                   : ''
                                         }
                                     >
-                                        <td className="px-3 py-2 text-neutral-800">{courseName}</td>
-                                        <td className="px-3 py-2">
+                                        <TableCell>{courseName}</TableCell>
+                                        <TableCell>
                                             <span
-                                                className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                                                className={`inline-block rounded-full px-2 py-0.5 text-caption font-medium ${
                                                     r.status === 'SUCCESS'
-                                                        ? 'bg-green-100 text-green-700'
+                                                        ? 'bg-success-50 text-success-700'
                                                         : r.status === 'SKIPPED'
-                                                          ? 'bg-yellow-100 text-yellow-700'
-                                                          : 'bg-red-100 text-red-700'
+                                                          ? 'bg-warning-50 text-warning-700'
+                                                          : 'bg-danger-50 text-danger-700'
                                                 }`}
                                             >
                                                 {r.status}
                                             </span>
-                                        </td>
-                                        <td className="px-3 py-2 text-neutral-500">
+                                        </TableCell>
+                                        <TableCell className="text-neutral-600">
                                             {r.action_taken}
                                             {r.message && (
-                                                <p className="text-[10px] text-neutral-400">
+                                                <p className="text-2xs text-neutral-500">
                                                     {r.message}
                                                 </p>
                                             )}
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                 );
                             })}
-                        </tbody>
-                    </table>
+                        </TableBody>
+                    </Table>
                     {results.length > 50 && (
-                        <p className="border-t border-neutral-100 px-3 py-2 text-center text-[10px] text-neutral-400">
+                        <p className="border-t border-neutral-100 px-3 py-2 text-center text-2xs text-neutral-500">
                             Showing first 50 of {results.length} results
                         </p>
                     )}
@@ -463,23 +473,24 @@ export const AssignCoursesToTagsDialog = ({
             <div className="flex flex-col gap-4">
                 <p className="text-sm font-semibold text-neutral-800">Assignment Complete</p>
                 <div className="flex flex-wrap gap-2">
-                    <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-medium text-green-700">
-                        ✅ {summary.successful} assigned
+                    <span className="rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
+                        {summary.successful} assigned
                     </span>
                     {summary.skipped > 0 && (
-                        <span className="rounded-full bg-yellow-50 px-3 py-1 text-xs font-medium text-yellow-700">
-                            ⏭ {summary.skipped} skipped
+                        <span className="rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
+                            {summary.skipped} skipped
                         </span>
                     )}
                     {summary.failed > 0 && (
-                        <span className="rounded-full bg-red-50 px-3 py-1 text-xs font-medium text-red-700">
-                            ❌ {summary.failed} failed
+                        <span className="rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-700">
+                            {summary.failed} failed
                         </span>
                     )}
                 </div>
                 <p className="text-xs text-neutral-500">
-                    {resolvedUserIds.length} user(s) × {psConfigs.length} course(s) ={' '}
-                    {summary.total_requested} total enrollments processed
+                    {resolvedUserIds.length} user(s) × {psConfigs.length}{' '}
+                    {getTerminology(ContentTerms.Course, SystemTerms.Course).toLocaleLowerCase()}(s)
+                    = {summary.total_requested} total enrollments processed
                 </p>
             </div>
         );
@@ -487,7 +498,10 @@ export const AssignCoursesToTagsDialog = ({
 
     // ── Stepper ──
     const stepLabels: { key: WizardStep; label: string }[] = [
-        { key: 'SELECT_COURSES', label: 'Courses' },
+        {
+            key: 'SELECT_COURSES',
+            label: getTerminologyPlural(ContentTerms.Course, SystemTerms.Course),
+        },
         { key: 'CONFIGURE', label: 'Configure' },
         { key: 'PREVIEW', label: 'Preview' },
         { key: 'RESULTS', label: 'Done' },
@@ -495,31 +509,14 @@ export const AssignCoursesToTagsDialog = ({
     const stepIndex = stepLabels.findIndex((s) => s.key === step);
 
     const renderStepper = () => (
-        <div className="mb-4 flex items-center gap-1">
-            {stepLabels.map((s, i) => (
-                <div key={s.key} className="flex items-center">
-                    <div
-                        className={`flex h-6 items-center gap-1 rounded-full px-2.5 text-[10px] font-medium transition-colors ${
-                            i === stepIndex
-                                ? 'bg-primary-500 text-white'
-                                : i < stepIndex
-                                  ? 'bg-primary-100 text-primary-700'
-                                  : 'bg-neutral-100 text-neutral-400'
-                        }`}
-                    >
-                        <span>{i + 1}</span>
-                        <span className="hidden sm:inline">{s.label}</span>
-                    </div>
-                    {i < stepLabels.length - 1 && (
-                        <div
-                            className={`mx-1 h-px w-4 ${
-                                i < stepIndex ? 'bg-primary-300' : 'bg-neutral-200'
-                            }`}
-                        />
-                    )}
-                </div>
-            ))}
-        </div>
+        <Steps
+            className="mb-4"
+            steps={stepLabels.map((item, i) => ({
+                ...item,
+                state:
+                    step === 'RESULTS' ? 'done' : stepStates(stepLabels.length, stepIndex)[i]!,
+            }))}
+        />
     );
 
     const footer = (
@@ -535,14 +532,14 @@ export const AssignCoursesToTagsDialog = ({
                         disable={selectedPSIds.size === 0 || isResolvingUsers}
                         onClick={goToConfigure}
                     >
-                        Next → Configure ({selectedPSIds.size})
+                        Next: configure ({selectedPSIds.size})
                     </MyButton>
                 </>
             )}
             {step === 'CONFIGURE' && (
                 <>
                     <MyButton buttonType="secondary" scale="small" onClick={() => setStep('SELECT_COURSES')}>
-                        ← Back
+                        Back
                     </MyButton>
                     <MyButton
                         buttonType="primary"
@@ -557,7 +554,7 @@ export const AssignCoursesToTagsDialog = ({
             {step === 'PREVIEW' && (
                 <>
                     <MyButton buttonType="secondary" scale="small" onClick={() => setStep('CONFIGURE')}>
-                        ← Back
+                        Back
                     </MyButton>
                     <MyButton
                         buttonType="primary"
@@ -565,7 +562,7 @@ export const AssignCoursesToTagsDialog = ({
                         disable={isPending}
                         onClick={handleConfirm}
                     >
-                        {isPending ? 'Assigning...' : '✓ Confirm Assignment'}
+                        {isPending ? 'Assigning…' : 'Assign'}
                     </MyButton>
                 </>
             )}

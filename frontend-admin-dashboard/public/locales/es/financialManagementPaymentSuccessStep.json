@@ -1,0 +1,34 @@
+{
+    "paymentSubmitted": "Pago enviado",
+    "paymentRecordedFor": "Pago registrado para",
+    "receiptWillBeGenerated": "El recibo se generará y enviará automáticamente.",
+    "amountPaidNow": "Monto pagado ahora",
+    "downloadReceipt": "Descargar recibo",
+    "payForAnotherStudent": "Pagar por otro estudiante",
+    "receipt": {
+        "receiptNo": "N.º de recibo",
+        "date": "Fecha",
+        "studentLabel": "Estudiante:",
+        "modeLabel": "Modo:",
+        "txnIdLabel": "ID de transacción:"
+    },
+    "table": {
+        "feeType": "Tipo de tarifa",
+        "dueDate": "Fecha de vencimiento",
+        "expected": "Esperado",
+        "adjustment": "Ajuste",
+        "paid": "Pagado",
+        "outstanding": "Saldo pendiente",
+        "status": "Estado"
+    },
+    "adjustmentType": {
+        "concession": "Descuento",
+        "penalty": "Penalización"
+    },
+    "totals": {
+        "totalExpected": "Total esperado",
+        "totalPaid": "Total pagado",
+        "totalConcession": "Descuento total",
+        "totalPenalty": "Penalización total"
+    }
+}

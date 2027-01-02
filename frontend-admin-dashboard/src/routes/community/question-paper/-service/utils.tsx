@@ -23,9 +23,8 @@ export const getQuestionPaperById = async (questionPaperId: string) => {
 };
 
 export const processHtmlString = (htmlString: string) => {
-    // Create a temporary div to parse the HTML
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = htmlString;
+    // Parse in an inert document so markup in the string never runs
+    const tempDiv = new DOMParser().parseFromString(htmlString, 'text/html').body;
     // Array to store processed content
     const processedContent: Array<{ type: 'text' | 'image'; content: string }> = [];
     // Iterate through child nodes

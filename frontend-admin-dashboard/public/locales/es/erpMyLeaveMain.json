@@ -1,0 +1,54 @@
+{
+    "intro": "Su saldo de permisos, las solicitudes enviadas y los días compensatorios ganados. Los días solo se descuentan del saldo cuando se aprueba una solicitud.",
+    "leave": "Permiso",
+    "applyForLeave": "Solicitar permiso",
+    "withdraw": "Retirar",
+    "keepIt": "Mantener",
+    "toast": {
+        "withdrawn": "Permiso retirado"
+    },
+    "errors": {
+        "withdraw": "No se pudo retirar este permiso.",
+        "loadBalance": "No se pudo cargar su saldo de permisos.",
+        "loadApplications": "No se pudieron cargar sus solicitudes de permiso.",
+        "loadCompOff": "No se pudieron cargar sus días compensatorios."
+    },
+    "balance": {
+        "heading": "Saldo",
+        "emptyTitle": "Sin saldo de permisos para {{year}}",
+        "emptyDescription": "Los saldos aparecen cuando su equipo de RR. HH. tiene una política de permisos vigente para su tipo de empleo. Aun así puede solicitar: el saldo se verifica al aprobarse.",
+        "daysLeftUsed": "días restantes · {{used}} usados este año"
+    },
+    "applications": {
+        "heading": "Mis solicitudes",
+        "emptyTitle": "No ha solicitado ningún permiso",
+        "emptyDescription": "Todo lo que solicite aparecerá aquí con su estado y permanecerá hasta que sea aprobado, rechazado o retirado.",
+        "dateRange": "{{from}} → {{to}}",
+        "daysCount_one": "{{formatted}} día",
+        "daysCount_many": "{{formatted}} días",
+        "daysCount_other": "{{formatted}} días",
+        "halfDay": " · medio día",
+        "halfDayWithType": " · medio día ({{type}})",
+        "youWrote": "Usted escribió: {{reason}}",
+        "turnedDown": "Rechazado: {{reason}}"
+    },
+    "compOff": {
+        "heading": "Mis días compensatorios",
+        "intro": "Días que trabajó sin estar obligado. Una vez aprobados se suman a su saldo compensatorio y vencen en la fecha indicada, los use o no.",
+        "emptyTitle": "Sin días compensatorios registrados",
+        "emptyDescription": "Si trabaja un feriado o un día de descanso semanal, su equipo de RR. HH. lo registra aquí y se convierte en un permiso que podrá tomar después.",
+        "worked": "Trabajado el {{date}}",
+        "daysEarned_one": "{{formatted}} día ganado",
+        "daysEarned_many": "{{formatted}} días ganados",
+        "daysEarned_other": "{{formatted}} días ganados",
+        "expires": "Vence el {{date}}",
+        "noExpiry": "Sin vencimiento registrado",
+        "alreadyUsed": " · ya utilizado"
+    },
+    "footerNote": "Retirar un permiso aprobado devuelve los días a su saldo y borra los días de permiso de su asistencia. Si la nómina de ese mes ya se cerró, no se puede retirar y se le avisará.",
+    "cancelDialog": {
+        "title": "¿Retirar este permiso?",
+        "description": "Su {{leaveType}} del {{date}} será retirado. Si ya estaba aprobado, los días vuelven a su saldo.",
+        "thatDate": "esa fecha"
+    }
+}

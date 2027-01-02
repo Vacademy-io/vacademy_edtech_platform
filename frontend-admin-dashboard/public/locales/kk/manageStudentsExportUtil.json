@@ -1,0 +1,35 @@
+{
+    "columns": {
+        "learnerName": "{{term}} аты-жөні",
+        "enrollmentNumber": "Тіркеу нөмірі",
+        "username": "Пайдаланушы аты",
+        "email": "Электрондық пошта",
+        "mobileNumber": "Ұялы телефон нөмірі",
+        "gender": "Жынысы",
+        "dateOfBirth": "Туған күні",
+        "status": "Күйі",
+        "sessionExpiryDate": "{{term}} мерзімінің аяқталу күні",
+        "address": "Мекенжай",
+        "city": "Қала",
+        "state": "Облыс",
+        "country": "Ел",
+        "pinCode": "Пошта индексі",
+        "collegeSchool": "Колледж / мектеп",
+        "fatherName": "Әкесінің / ер қамқоршының аты-жөні",
+        "fatherMobile": "Әкесінің / ер қамқоршының ұялы телефоны",
+        "fatherEmail": "Әкесінің / ер қамқоршының электрондық поштасы",
+        "motherName": "Анасының / әйел қамқоршының аты-жөні",
+        "motherMobile": "Анасының / әйел қамқоршының ұялы телефоны",
+        "motherEmail": "Анасының / әйел қамқоршының электрондық поштасы",
+        "attendancePercent": "Қатысу %",
+        "referralsCount": "Жолдамалар саны",
+        "createdAt": "Жасалған уақыты"
+    },
+    "groups": {
+        "identity": "Жеке мәліметтер",
+        "contactAddress": "Байланыс және мекенжай",
+        "guardian": "Қамқоршы",
+        "other": "Басқа",
+        "customFields": "Арнаулы өрістер"
+    }
+}

@@ -16,21 +16,10 @@
  * a callback disposition) so they are shown side by side, never summed.
  * Server-side pagination + name/phone search. Read-only.
  */
+import { hasHierarchy, useLeadStatuses } from '@/hooks/use-lead-statuses';
 import { useEffect, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import {
-    CaretLeft,
-    CaretRight,
-    MagnifyingGlass,
-    Phone,
-    PhoneDisconnect,
-    PhoneOutgoing,
-    PhoneX,
-    UserSound,
-    WarningCircle,
-} from '@phosphor-icons/react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { humanizeCallStatus } from '@/hooks/use-lead-report-settings';
 import {
@@ -41,15 +30,24 @@ import {
     type UncalledLeadRow,
 } from './calling-reports-service';
 import {
+    csvDateTime,
     EmptyHint,
     ExportWithColumnPickerButton,
-    KpiCard,
+    fmtDateTime,
+    fmtDay,
+    fmtNumber,
+    fmtTime,
     ReportErrorState,
     ReportSection,
-    ReportTabSkeleton,
-    fmtNumber,
     type ReportTabProps,
+    ReportTabSkeleton,
 } from '../report-shared';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Segmented } from '@/components/design-system/segmented';
+import { MyPagination } from '@/components/design-system/pagination';
+import { codeToWords } from '@/lib/formatters';
+import { SearchField } from '@/components/design-system/search-field';
 
 const PAGE_SIZE = 25;
 
@@ -61,6 +59,8 @@ export default function LeadCallsTab({
     counsellorUserId,
     audienceId,
 }: ReportTabProps) {
+    const { t } = useTranslation('audienceManagerLeadCallsTab');
+    const { statuses: leadStatuses } = useLeadStatuses();
     const [view, setView] = useState<CallsByLeadView>('CALLED');
     const [page, setPage] = useState(0);
     const [searchInput, setSearchInput] = useState('');
@@ -68,11 +68,11 @@ export default function LeadCallsTab({
 
     // Debounced search — also resets to the first page.
     useEffect(() => {
-        const t = setTimeout(() => {
+        const timer = setTimeout(() => {
             setSearch(searchInput.trim());
             setPage(0);
         }, 400);
-        return () => clearTimeout(t);
+        return () => clearTimeout(timer);
     }, [searchInput]);
 
     // New filter window/scope invalidates the page cursor.
@@ -113,128 +113,112 @@ export default function LeadCallsTab({
     const totalRows = query.data?.total_rows ?? 0;
     const pageCount = Math.max(1, Math.ceil(totalRows / PAGE_SIZE));
 
+    // Exports name the stage too, once the institute groups its statuses.
+    const withStage = hasHierarchy(leadStatuses);
     const getCalledExportData = () => ({
         headers: [
-            'Lead',
-            'Phone',
-            'Status',
-            'Counsellor',
-            'Attempts',
-            'Connected',
-            'Callback',
-            "Didn't pick up",
-            'Failed',
-            'Last call',
-            'Last outcome',
-            'Next callback',
+            t('field.lead'),
+            t('field.phone'),
+            t('field.status'),
+            ...(withStage ? [t('field.stage', { defaultValue: 'Lead stage' })] : []),
+            t('field.counsellor'),
+            t('field.attempts'),
+            t('field.connected'),
+            t('field.callback'),
+            t('field.notPickedUp'),
+            t('field.failed'),
+            t('field.lastCall'),
+            t('field.lastOutcome'),
+            t('field.nextCallback'),
         ],
         rows: calledRows.map((r) => [
             r.lead_name ?? '',
             r.lead_phone ?? '',
             r.lead_status_label ?? '',
+            ...(withStage ? [r.lead_stage_label ?? ''] : []),
             r.counsellor_name ?? r.counsellor_user_id ?? '',
             r.attempts,
             r.connected,
             r.callbacks,
             r.not_picked,
             r.failed,
-            fmtDateTime(r.last_call_at),
-            r.last_disposition_key ?? humanizeCallStatus(r.last_call_status ?? ''),
-            fmtDateTime(r.next_callback_at),
+            csvDateTime(r.last_call_at),
+            // Bug fix: this used to emit the raw last_disposition_key (e.g.
+            // "NOT_INTERESTED") straight from the backend when present, instead
+            // of humanizing it like the on-screen table does (see
+            // CalledLeadsTable below) — the export column silently disagreed
+            // with what the user saw on screen.
+            r.last_disposition_key
+                ? codeToWords(r.last_disposition_key)
+                : humanizeCallStatus(r.last_call_status ?? ''),
+            csvDateTime(r.next_callback_at),
         ]),
     });
 
     const getUncalledExportData = () => ({
-        headers: ['Lead', 'Phone', 'Source', 'Status', 'Assigned counsellor', 'Submitted'],
+        headers: [
+            t('field.lead'),
+            t('field.phone'),
+            t('field.source'),
+            t('field.status'),
+            ...(withStage ? [t('field.stage', { defaultValue: 'Lead stage' })] : []),
+            t('field.assignedCounsellor'),
+            t('field.submitted'),
+        ],
         rows: uncalledRows.map((r) => [
             r.lead_name ?? '',
             r.lead_phone ?? '',
-            r.source_type ?? '',
+            codeToWords(r.source_type),
             r.lead_status_label ?? '',
+            ...(withStage ? [r.lead_stage_label ?? ''] : []),
             r.counsellor_name ?? r.counsellor_user_id ?? '',
-            fmtDateTime(r.submitted_at),
+            csvDateTime(r.submitted_at),
         ]),
     });
 
     return (
         <div className="flex flex-col gap-6">
             {/* ── KPI strip ────────────────────────────────────────────────── */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-                <KpiCard
-                    label="Leads called"
+            <StatStrip columns={3}>
+                <Stat
+                    label={t('kpi.leadsCalled.label')}
                     value={fmtNumber(summary?.leads_called)}
-                    sub="Unique leads with ≥1 dial"
-                    icon={<UserSound size={20} />}
-                    tone="primary"
+                    hint={t('kpi.leadsCalled.sub')}
                 />
-                <KpiCard
-                    label="Total dials"
+                <Stat
+                    label={t('kpi.totalDials.label')}
                     value={fmtNumber(summary?.total_dials)}
-                    sub="All call attempts in range"
-                    icon={<PhoneOutgoing size={20} />}
+                    hint={t('kpi.totalDials.sub')}
                 />
-                <KpiCard
-                    label="Connected"
+                <Stat
+                    label={t('kpi.connected.label')}
                     value={fmtNumber(summary?.leads_connected)}
-                    sub="Leads reached at least once"
-                    icon={<Phone size={20} />}
-                    tone="success"
+                    hint={t('kpi.connected.sub')}
                 />
-                <KpiCard
-                    label="Callback asked"
+                <Stat
+                    label={t('kpi.callbackAsked.label')}
                     value={fmtNumber(summary?.leads_callback)}
-                    sub="Leads with a callback logged"
-                    icon={<PhoneX size={20} />}
-                    tone="info"
+                    hint={t('kpi.callbackAsked.sub')}
                 />
-                <KpiCard
-                    label="Never connected"
+                <Stat
+                    label={t('kpi.neverConnected.label')}
                     value={fmtNumber(summary?.leads_never_connected)}
-                    sub="Tried but never got through"
-                    icon={<PhoneDisconnect size={20} />}
+                    hint={t('kpi.neverConnected.sub')}
                     tone="warning"
                 />
-                <KpiCard
-                    label="New leads not called"
+                <Stat
+                    label={t('kpi.newLeadsNotCalled.label')}
                     value={fmtNumber(summary?.uncalled_new_leads)}
-                    sub="Zero call attempts ever"
-                    icon={<WarningCircle size={20} />}
+                    hint={t('kpi.newLeadsNotCalled.sub')}
                     tone="danger"
                     onClick={() => setView('UNCALLED')}
                 />
-            </div>
+            </StatStrip>
 
             {/* ── Lead table ───────────────────────────────────────────────── */}
             <ReportSection
-                title={view === 'CALLED' ? 'Call attempts by lead' : 'New leads never called'}
-                icon={<Phone size={18} />}
+                title={view === 'CALLED' ? t('section.titleCalled') : t('section.titleUncalled')}
                 actions={
-                    <div className="flex flex-wrap items-center gap-2">
-                        <div className="relative">
-                            <MagnifyingGlass
-                                size={14}
-                                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-400"
-                            />
-                            <Input
-                                value={searchInput}
-                                onChange={(e) => setSearchInput(e.target.value)}
-                                placeholder="Search name / phone"
-                                className="h-8 w-48 pl-8 text-sm"
-                                aria-label="Search leads by name or phone"
-                            />
-                        </div>
-                        <div className="flex h-8 items-center gap-1 rounded-md border border-neutral-200 bg-white p-1">
-                            <ViewPill
-                                active={view === 'CALLED'}
-                                onClick={() => setView('CALLED')}
-                                label={`Called (${fmtNumber(summary?.leads_called)})`}
-                            />
-                            <ViewPill
-                                active={view === 'UNCALLED'}
-                                onClick={() => setView('UNCALLED')}
-                                label={`Never called (${fmtNumber(summary?.uncalled_new_leads)})`}
-                            />
-                        </div>
                         <ExportWithColumnPickerButton
                             filename={`lead-calls-${view.toLowerCase()}_${fromDate}_${toDate}.csv`}
                             disabled={
@@ -246,55 +230,55 @@ export default function LeadCallsTab({
                                 view === 'CALLED' ? getCalledExportData : getUncalledExportData
                             }
                         />
-                    </div>
                 }
             >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <SearchField
+                        value={searchInput}
+                        onChange={(e) => setSearchInput(e.target.value)}
+                        placeholder={t('search.placeholder')}
+                        aria-label={t('search.ariaLabel')}
+                    />
+                    <Segmented
+                        value={view}
+                        onChange={setView}
+                        options={[
+                            {
+                                value: 'CALLED',
+                                label: t('view.called', { count: summary?.leads_called ?? 0 }),
+                            },
+                            {
+                                value: 'UNCALLED',
+                                label: t('view.uncalled', {
+                                    count: summary?.uncalled_new_leads ?? 0,
+                                }),
+                            },
+                        ]}
+                    />
+                </div>
                 {view === 'CALLED' ? (
                     calledRows.length === 0 ? (
-                        <EmptyHint message="No calls to leads in this range." />
+                        <EmptyHint message={t('empty.noCalls')} />
                     ) : (
                         <CalledLeadsTable rows={calledRows} />
                     )
                 ) : uncalledRows.length === 0 ? (
-                    <EmptyHint message="Every new lead in this range has been called at least once. 🎉" />
+                    <EmptyHint message={t('empty.allCalled')} />
                 ) : (
                     <UncalledLeadsTable rows={uncalledRows} />
                 )}
 
-                {/* Pager */}
                 {totalRows > PAGE_SIZE && (
-                    <div className="flex items-center justify-between border-t border-neutral-100 pt-3">
-                        <span className="text-xs text-neutral-500">
-                            {fmtNumber(totalRows)} leads · page {page + 1} of {fmtNumber(pageCount)}
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                className="gap-1"
-                                disabled={page === 0 || query.isFetching}
-                                onClick={() => setPage((p) => Math.max(0, p - 1))}
-                            >
-                                <CaretLeft size={12} />
-                                Prev
-                            </Button>
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                className="gap-1"
-                                disabled={page + 1 >= pageCount || query.isFetching}
-                                onClick={() => setPage((p) => p + 1)}
-                            >
-                                Next
-                                <CaretRight size={12} />
-                            </Button>
-                        </div>
-                    </div>
+                    <MyPagination
+                        currentPage={page}
+                        totalPages={pageCount}
+                        onPageChange={setPage}
+                        totalElements={totalRows}
+                        pageSize={PAGE_SIZE}
+                    />
                 )}
-                <p className="text-xs text-neutral-400">
-                    {view === 'CALLED'
-                        ? 'Connected / Callback / Didn’t pick up are counted per call and can overlap (a connected call may also log a callback), so they don’t sum to Attempts.'
-                        : 'Leads submitted in this range that have never been dialled — not even once, at any time.'}
+                <p className="text-caption text-neutral-500">
+                    {view === 'CALLED' ? t('footnote.called') : t('footnote.uncalled')}
                 </p>
             </ReportSection>
         </div>
@@ -304,173 +288,164 @@ export default function LeadCallsTab({
 // ── Called-leads table ─────────────────────────────────────────────────
 
 function CalledLeadsTable({ rows }: { rows: CalledLeadRow[] }) {
+    const { t } = useTranslation('audienceManagerLeadCallsTab');
     return (
-        <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-                <thead>
-                    <tr className="border-b border-neutral-200 text-left text-xs uppercase tracking-wide text-neutral-500">
-                        <th className="sticky left-0 z-10 bg-white py-2 pr-3 text-left">Lead</th>
-                        <th className="py-2 pl-3 text-left">Status</th>
-                        <th className="py-2 pl-3 text-left">Counsellor</th>
-                        <th className="py-2 pl-3 text-right">Attempts</th>
-                        <th className="py-2 pl-3 text-right text-success-600">Connected</th>
-                        <th className="py-2 pl-3 text-right text-info-600">Callback</th>
-                        <th className="py-2 pl-3 text-right text-warning-600">
-                            Didn&rsquo;t pick up
-                        </th>
-                        <th className="py-2 pl-3 text-right">Failed</th>
-                        <th className="py-2 pl-3 text-left">Last call</th>
-                        <th className="py-2 pl-3 text-left">Next callback</th>
-                    </tr>
-                </thead>
-                <tbody>
+        <Table flush>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead className="sticky start-0 z-10 bg-white">
+                            {t('field.lead')}
+                        </TableHead>
+                        <TableHead>{t('field.status')}</TableHead>
+                        <TableHead>{t('field.counsellor')}</TableHead>
+                        <TableHead className="text-end">{t('field.attempts')}</TableHead>
+                        <TableHead className="text-end">
+                            {t('field.connected')}
+                        </TableHead>
+                        <TableHead className="text-end">
+                            {t('field.callback')}
+                        </TableHead>
+                        <TableHead className="text-end">
+                            {t('field.notPickedUp')}
+                        </TableHead>
+                        <TableHead className="text-end">{t('field.failed')}</TableHead>
+                        <TableHead>{t('field.lastCall')}</TableHead>
+                        <TableHead>{t('field.nextCallback')}</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
                     {rows.map((r) => (
-                        <tr
+                        <TableRow
                             key={r.response_id}
-                            className="border-b border-neutral-100 last:border-0 hover:bg-neutral-50"
                         >
-                            <td className="sticky left-0 z-10 bg-white py-2.5 pr-3">
+                            <TableCell className="sticky start-0 z-10 min-w-44 bg-white group-hover/row:bg-neutral-50">
                                 <div className="flex flex-col">
                                     <span className="font-medium text-neutral-900">
-                                        {r.lead_name || 'Unknown lead'}
+                                        {r.lead_name || t('row.unknownLead')}
                                     </span>
                                     {r.lead_phone && (
-                                        <span className="text-xs text-neutral-500">
+                                        <span className="text-caption text-neutral-500">
                                             {r.lead_phone}
                                         </span>
                                     )}
                                 </div>
-                            </td>
-                            <td className="py-2.5 pl-3">
+                            </TableCell>
+                            <TableCell>
                                 <LeadStatusChip
                                     label={r.lead_status_label}
                                     color={r.lead_status_color}
                                 />
-                            </td>
-                            <td className="py-2.5 pl-3 text-neutral-700">
+                            </TableCell>
+                            <TableCell className="whitespace-nowrap">
                                 {r.counsellor_name ?? r.counsellor_user_id ?? '—'}
-                            </td>
-                            <td className="py-2.5 pl-3 text-right font-semibold tabular-nums text-neutral-900">
+                            </TableCell>
+                            <TableCell className="text-end font-semibold text-neutral-900">
                                 {fmtNumber(r.attempts)}
-                            </td>
-                            <OutcomeCell value={r.connected} toneClass="text-success-600" />
-                            <OutcomeCell value={r.callbacks} toneClass="text-info-600" />
-                            <OutcomeCell value={r.not_picked} toneClass="text-warning-600" />
-                            <OutcomeCell value={r.failed} toneClass="text-danger-600" />
-                            <td className="whitespace-nowrap py-2.5 pl-3 text-neutral-700">
+                            </TableCell>
+                            <OutcomeCell value={r.connected} />
+                            <OutcomeCell value={r.callbacks} />
+                            <OutcomeCell value={r.not_picked} />
+                            <OutcomeCell value={r.failed} />
+                            <TableCell>
                                 <div className="flex flex-col">
-                                    <span>{fmtDateTime(r.last_call_at)}</span>
-                                    <span className="text-xs text-neutral-400">
-                                        {r.last_disposition_key
-                                            ? humanizeKey(r.last_disposition_key)
-                                            : humanizeCallStatus(r.last_call_status ?? '')}
+                                    <span className="whitespace-nowrap">{fmtDay(r.last_call_at)}</span>
+                                    <span className="text-caption text-neutral-500">
+                                        {[
+                                            fmtTime(r.last_call_at),
+                                            r.last_disposition_key
+                                                ? codeToWords(r.last_disposition_key)
+                                                : humanizeCallStatus(r.last_call_status ?? ''),
+                                        ]
+                                            .filter(Boolean)
+                                            .join(' · ')}
                                     </span>
                                 </div>
-                            </td>
-                            <td
+                            </TableCell>
+                            <TableCell
                                 className={cn(
-                                    'whitespace-nowrap py-2.5 pl-3',
-                                    r.next_callback_at
-                                        ? 'font-medium text-info-600'
-                                        : 'text-neutral-300'
+                                    'whitespace-nowrap',
+                                    !r.next_callback_at && 'text-neutral-500'
                                 )}
                             >
-                                {r.next_callback_at ? fmtDateTime(r.next_callback_at) : '—'}
-                            </td>
-                        </tr>
+                                {r.next_callback_at ? (
+                                    <div className="flex flex-col">
+                                        <span>{fmtDay(r.next_callback_at)}</span>
+                                        <span className="text-caption">{fmtTime(r.next_callback_at)}</span>
+                                    </div>
+                                ) : (
+                                    '—'
+                                )}
+                            </TableCell>
+                        </TableRow>
                     ))}
-                </tbody>
-            </table>
-        </div>
+                </TableBody>
+            </Table>
     );
 }
 
 // ── Uncalled-leads table ───────────────────────────────────────────────
 
 function UncalledLeadsTable({ rows }: { rows: UncalledLeadRow[] }) {
+    const { t } = useTranslation('audienceManagerLeadCallsTab');
     return (
-        <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-                <thead>
-                    <tr className="border-b border-neutral-200 text-left text-xs uppercase tracking-wide text-neutral-500">
-                        <th className="sticky left-0 z-10 bg-white py-2 pr-3 text-left">Lead</th>
-                        <th className="py-2 pl-3 text-left">Source</th>
-                        <th className="py-2 pl-3 text-left">Status</th>
-                        <th className="py-2 pl-3 text-left">Assigned counsellor</th>
-                        <th className="py-2 pl-3 text-left">Submitted</th>
-                    </tr>
-                </thead>
-                <tbody>
+        <Table flush>
+                <TableHeader>
+                    <TableRow className="whitespace-nowrap">
+                        <TableHead className="sticky start-0 z-10 bg-white">
+                            {t('field.lead')}
+                        </TableHead>
+                        <TableHead>{t('field.source')}</TableHead>
+                        <TableHead>{t('field.status')}</TableHead>
+                        <TableHead>{t('field.assignedCounsellor')}</TableHead>
+                        <TableHead>{t('field.submitted')}</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
                     {rows.map((r) => (
-                        <tr
+                        <TableRow
                             key={r.response_id}
-                            className="border-b border-neutral-100 last:border-0 hover:bg-neutral-50"
                         >
-                            <td className="sticky left-0 z-10 bg-white py-2.5 pr-3">
+                            <TableCell className="sticky start-0 z-10 min-w-48 bg-white group-hover/row:bg-neutral-50">
                                 <div className="flex flex-col">
                                     <span className="font-medium text-neutral-900">
-                                        {r.lead_name || 'Unknown lead'}
+                                        {r.lead_name || t('row.unknownLead')}
                                     </span>
                                     {r.lead_phone && (
-                                        <span className="text-xs text-neutral-500">
+                                        <span className="text-caption text-neutral-500">
                                             {r.lead_phone}
                                         </span>
                                     )}
                                 </div>
-                            </td>
-                            <td className="py-2.5 pl-3 text-neutral-700">
-                                {humanizeKey(r.source_type ?? 'UNKNOWN')}
-                            </td>
-                            <td className="py-2.5 pl-3">
+                            </TableCell>
+                            <TableCell>
+                                {codeToWords(r.source_type ?? 'UNKNOWN')}
+                            </TableCell>
+                            <TableCell className="whitespace-nowrap">
                                 <LeadStatusChip
                                     label={r.lead_status_label}
                                     color={r.lead_status_color}
                                 />
-                            </td>
-                            <td className="py-2.5 pl-3 text-neutral-700">
+                            </TableCell>
+                            <TableCell className="whitespace-nowrap">
                                 {r.counsellor_name ?? r.counsellor_user_id ?? (
-                                    <span className="text-warning-600">Unassigned</span>
+                                    <span className="text-warning-700">{t('row.unassigned')}</span>
                                 )}
-                            </td>
-                            <td className="whitespace-nowrap py-2.5 pl-3 text-neutral-700">
+                            </TableCell>
+                            <TableCell className="whitespace-nowrap">
                                 {fmtDateTime(r.submitted_at)}
-                            </td>
-                        </tr>
+                            </TableCell>
+                        </TableRow>
                     ))}
-                </tbody>
-            </table>
-        </div>
+                </TableBody>
+            </Table>
     );
 }
 
 // ── Bits ───────────────────────────────────────────────────────────────
 
-function ViewPill({
-    active,
-    onClick,
-    label,
-}: {
-    active: boolean;
-    onClick: () => void;
-    label: string;
-}) {
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            className={cn(
-                'rounded px-2.5 py-0.5 text-xs transition-colors',
-                active ? 'bg-primary-500 text-white' : 'text-neutral-600 hover:bg-neutral-50'
-            )}
-        >
-            {label}
-        </button>
-    );
-}
-
 /** Pipeline-status chip with the per-institute catalog colour. */
 function LeadStatusChip({ label, color }: { label: string | null; color: string | null }) {
-    if (!label) return <span className="text-neutral-300">—</span>;
+    if (!label) return <span className="text-neutral-500">—</span>;
     return (
         <span className="inline-flex items-center gap-1.5 text-neutral-700">
             {/* Catalog colour from API — isolated dynamic style. */}
@@ -483,38 +458,11 @@ function LeadStatusChip({ label, color }: { label: string | null; color: string 
     );
 }
 
-/** Numeric outcome cell — zero is dimmed so real counts pop. */
-function OutcomeCell({ value, toneClass }: { value: number; toneClass: string }) {
+/** How many calls ended this way. A zero is grey, so the real counts stand out. */
+function OutcomeCell({ value }: { value: number }) {
     return (
-        <td
-            className={cn(
-                'py-2.5 pl-3 text-right tabular-nums',
-                value > 0 ? cn('font-medium', toneClass) : 'text-neutral-300'
-            )}
-        >
+        <TableCell className={cn('text-end', value === 0 && 'text-neutral-500')}>
             {fmtNumber(value)}
-        </td>
+        </TableCell>
     );
-}
-
-/** ISO-8601 UTC → local "22 Jul, 3:41 pm"; em-dash when absent. */
-function fmtDateTime(iso: string | null | undefined): string {
-    if (!iso) return '—';
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return '—';
-    return d.toLocaleString(undefined, {
-        day: 'numeric',
-        month: 'short',
-        hour: 'numeric',
-        minute: '2-digit',
-    });
-}
-
-/** SNAKE_CASE key → "Title Case" display. */
-function humanizeKey(key: string): string {
-    return key
-        .toLowerCase()
-        .split('_')
-        .map((w) => (w ? w.charAt(0).toUpperCase() + w.slice(1) : w))
-        .join(' ');
 }

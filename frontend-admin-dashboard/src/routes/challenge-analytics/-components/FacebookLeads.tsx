@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { FacebookLeadsDailyFunnel } from './FacebookLeadsDailyFunnel';
 import { CenterDistributionCharts } from './CenterDistributionCharts';
 import { InfoHint } from './InfoHint';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import {
     Select,
     SelectContent,
@@ -13,22 +14,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import {
-    FacebookLogo,
-    MapPin,
-    Users,
-    ChatCircle,
-    PaperPlaneTilt,
-    Warning,
-    GraduationCap,
-    Download,
-    Phone,
-    MagnifyingGlass,
-    CheckCircle,
-    Clock,
-    ArrowsClockwise,
-    type Icon,
-} from '@phosphor-icons/react';
+import { FacebookLogo, Download, Phone, CheckCircle } from '@phosphor-icons/react';
 import { format } from 'date-fns';
 import type {
     AudienceLead,
@@ -38,6 +24,15 @@ import type {
     LeadJourneyRecipient,
 } from '@/types/challenge-analytics';
 import { useFacebookLeads, useLeadJourneyFunnel } from '../-hooks/useAnalyticsData';
+import { Stat, StatStrip, statColumns } from '@/components/design-system/stat-strip';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { BarRow } from '@/components/design-system/bar-row';
+import { Meter } from '@/components/design-system/meter';
+import { SectionCard } from '@/components/design-system/section-card';
+import { formatDate } from '@/lib/formatters';
+import { SearchField } from '@/components/design-system/search-field';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 interface FacebookLeadsProps {
     startDate: string;
@@ -98,20 +93,23 @@ function leadStatus(lead: AudienceLead, isOptedOut: boolean): LeadStatusKind {
     return 'ACTIVE';
 }
 
-const STATUS_LABEL: Record<LeadStatusKind, string> = {
-    CONVERTED: 'Converted',
-    OPT_OUT_INACTIVE: 'Inactive',
-    OPT_OUT_EXPLICIT: 'Opted out',
-    OPTED_OUT: 'Opted out',
-    ACTIVE: 'Active',
-};
+/** Status badge labels — module-scope constants need a builder so they can use `t`. */
+function buildStatusLabels(t: TFunction): Record<LeadStatusKind, string> {
+    return {
+        CONVERTED: t('status.converted'),
+        OPT_OUT_INACTIVE: t('status.inactive'),
+        OPT_OUT_EXPLICIT: t('status.optedOut'),
+        OPTED_OUT: t('status.optedOut'),
+        ACTIVE: t('status.active'),
+    };
+}
 
 const STATUS_CLASS: Record<LeadStatusKind, string> = {
-    CONVERTED: 'bg-emerald-100 text-emerald-700',
-    OPT_OUT_INACTIVE: 'bg-amber-100 text-amber-700',
-    OPT_OUT_EXPLICIT: 'bg-red-100 text-red-700',
-    OPTED_OUT: 'bg-red-100 text-red-700',
-    ACTIVE: 'bg-blue-100 text-blue-700',
+    CONVERTED: 'bg-success-50 text-success-700',
+    OPT_OUT_INACTIVE: 'bg-warning-50 text-warning-700',
+    OPT_OUT_EXPLICIT: 'bg-danger-50 text-danger-700',
+    OPTED_OUT: 'bg-danger-50 text-danger-700',
+    ACTIVE: 'bg-neutral-100 text-neutral-700',
 };
 
 // ---------- derived row types ----------
@@ -143,6 +141,10 @@ export function FacebookLeads({
     allCenters,
     enabled,
 }: FacebookLeadsProps) {
+    const { t, i18n } = useTranslation('challengeAnalyticsFacebookLeads');
+    const statusLabels = useMemo(() => buildStatusLabels(t), [t]);
+    const centerLabel = (c: string) => (c === UNSPECIFIED ? t('unspecifiedCenter') : c);
+
     // Facebook audiences = active SOCIAL MEDIA campaigns.
     const fbAudiences = useMemo(
         () =>
@@ -254,7 +256,7 @@ export function FacebookLeads({
             const rec = recipientByPhone.get(phoneKey(phone));
             return {
                 id: lead.response_id,
-                name: leadName(lead) || 'Anonymous',
+                name: leadName(lead) || t('leadExplorer.anonymous'),
                 phone,
                 center: leadCenter(lead) || UNSPECIFIED,
                 submittedAt: lead.submitted_at_local ?? null,
@@ -266,7 +268,7 @@ export function FacebookLeads({
             ...active.map((l) => build(l, false)),
             ...optedOut.map((l) => build(l, true)),
         ];
-    }, [active, optedOut, recipientByPhone]);
+    }, [active, optedOut, recipientByPhone, t]);
 
     const centerOptions = useMemo(
         () => Array.from(new Set(explorerRows.map((r) => r.center))).sort(),
@@ -290,14 +292,23 @@ export function FacebookLeads({
     const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
 
     const exportToCSV = () => {
-        const headers = ['Name', 'Phone', 'Center', 'Status', 'Days Messaged', 'Submitted'];
+        const headers = [
+            t('csv.name'),
+            t('csv.phone'),
+            t('csv.center'),
+            t('csv.status'),
+            t('csv.daysMessaged'),
+            t('csv.submitted'),
+        ];
         const rows = filteredRows.map((r) => [
             r.name,
-            r.phone || 'N/A',
-            r.center,
-            STATUS_LABEL[r.status],
+            r.phone || t('leadExplorer.notAvailable'),
+            centerLabel(r.center),
+            statusLabels[r.status],
             String(r.daysMessaged),
-            r.submittedAt ? new Date(r.submittedAt).toLocaleString() : 'N/A',
+            r.submittedAt
+                ? new Date(r.submittedAt).toLocaleString(i18n.language)
+                : t('leadExplorer.notAvailable'),
         ]);
         const csv = [headers, ...rows].map((line) => line.map((c) => `"${c}"`).join(',')).join('\n');
         const a = document.createElement('a');
@@ -311,41 +322,36 @@ export function FacebookLeads({
         label: string;
         value: number;
         sub?: string;
-        icon: KpiCardProps['icon'];
-        color: KpiCardProps['color'];
+        bad?: boolean;
     }> = [
-        { label: 'Total Leads', value: totalLeads, icon: Users, color: 'blue' },
-        { label: 'Active Centers', value: activeCenters, icon: MapPin, color: 'violet' },
+        { label: t('kpi.totalLeads'), value: totalLeads },
+        { label: t('kpi.activeCenters'), value: activeCenters },
         {
-            label: 'Messaged',
+            label: t('kpi.messaged'),
             value: funnel?.summary?.unique_recipients ?? 0,
-            icon: PaperPlaneTilt,
-            color: 'indigo',
         },
         {
-            label: 'Replied',
+            label: t('kpi.replied'),
             value: funnel?.summary?.replied_recipients ?? 0,
             sub:
                 funnel?.summary?.reply_rate != null
-                    ? `${funnel.summary.reply_rate}% reply rate`
+                    ? t('kpi.replyRate', { rate: funnel.summary.reply_rate })
                     : undefined,
-            icon: ChatCircle,
-            color: 'emerald',
         },
         ...(hasOptOuts
             ? [
                   {
-                      label: 'Opted-Out',
+                      label: t('kpi.optedOut'),
                       value: optedOut.length,
-                      sub: `${explicitCount} explicit · ${inactiveCount} inactive`,
-                      icon: Warning,
-                      color: 'red' as const,
+                      sub: t('kpi.optedOutSub', {
+                          explicit: explicitCount,
+                          inactive: inactiveCount,
+                      }), bad: true,
                   },
               ]
             : []),
-        { label: 'Converted', value: convertedCount, icon: GraduationCap, color: 'emerald' },
+        { label: t('kpi.converted'), value: convertedCount },
     ];
-    const kpiLgColsClass = kpiCards.length === 6 ? 'lg:grid-cols-6' : 'lg:grid-cols-5';
 
     // ---------- render ----------
 
@@ -364,18 +370,14 @@ export function FacebookLeads({
 
     if (audienceIds.length === 0) {
         return (
-            <Card className="shadow-sm">
-                <CardHeader className="flex flex-row items-center gap-2">
-                    <FacebookLogo className="size-5 text-blue-600" weight="fill" />
-                    <CardTitle className="text-base font-semibold">Facebook Leads</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <div className="flex flex-col items-center justify-center gap-2 py-12 text-center text-gray-500">
-                        <FacebookLogo className="size-8 text-gray-300" weight="fill" />
-                        <p>No active Facebook (Social Media) campaign found for this institute.</p>
-                    </div>
-                </CardContent>
-            </Card>
+            <SectionCard
+                leading={<FacebookLogo className="size-5 text-neutral-700" />}
+                title={t('title')}
+            >
+                    <EmptyState
+                        title={t('noCampaign')}
+                    />
+                </SectionCard>
         );
     }
 
@@ -384,32 +386,28 @@ export function FacebookLeads({
     return (
         <div className="space-y-4">
             {/* KPI summary — opt-out card only appears once there are opt-outs */}
-            <div className={`grid grid-cols-2 gap-3 md:grid-cols-3 ${kpiLgColsClass}`}>
+            <StatStrip columns={statColumns(kpiCards.length)} compact>
                 {kpiCards.map((c) => (
-                    <KpiCard
+                    <Stat
                         key={c.label}
                         label={c.label}
                         value={c.value}
-                        sub={c.sub}
-                        icon={c.icon}
-                        color={c.color}
+                        hint={c.sub}
+                        tone={c.bad ? 'danger' : 'neutral'}
                     />
                 ))}
-            </div>
+            </StatStrip>
 
             <Tabs defaultValue="centers" className="space-y-4">
-                <TabsList className="flex w-full justify-start gap-1 overflow-x-auto">
-                    <TabsTrigger value="centers" className="shrink-0 gap-2">
-                        <MapPin className="size-4" />
-                        Centers
+                <TabsList variant="line">
+                    <TabsTrigger value="centers">
+                        {t('tabs.centers')}
                     </TabsTrigger>
-                    <TabsTrigger value="messages" className="shrink-0 gap-2">
-                        <PaperPlaneTilt className="size-4" />
-                        Daily Messages
+                    <TabsTrigger value="messages">
+                        {t('tabs.dailyMessages')}
                     </TabsTrigger>
-                    <TabsTrigger value="leads" className="shrink-0 gap-2">
-                        <Users className="size-4" />
-                        Leads
+                    <TabsTrigger value="leads">
+                        {t('tabs.leads')}
                     </TabsTrigger>
                 </TabsList>
 
@@ -424,172 +422,130 @@ export function FacebookLeads({
                         interactions: r.messaged,
                         optedOut: r.optedOut,
                     }))}
-                    usersLabel="Leads"
-                    interactionsLabel="Messaged"
+                    usersLabel={t('centerTable.leads')}
+                    interactionsLabel={t('centerTable.messaged')}
                 />
             )}
 
             {/* Per-center performance */}
-            <Card className="shadow-sm">
-                <CardHeader className="pb-2">
-                    <div className="flex items-center gap-2">
-                        <div className="rounded-lg bg-blue-100 p-2">
-                            <FacebookLogo className="size-5 text-blue-600" weight="fill" />
-                        </div>
-                        <div>
-                            <CardTitle className="text-base font-semibold">
-                                Center Performance — Facebook Leads
-                            </CardTitle>
-                            <p className="text-xs text-gray-500">
-                                Leads, messaging & opt-outs per center (all centers funnel into one
-                                Facebook campaign; grouped by the lead&apos;s center).{' '}
-                                <span className="font-medium text-gray-600">Share</span> = each
-                                center&apos;s % of total Facebook leads.
-                            </p>
-                        </div>
-                    </div>
-                </CardHeader>
-                <CardContent>
+            <SectionCard
+                leading={<FacebookLogo className="size-5" />}
+                title={t('centerTable.title')}
+                description={<>{t('centerTable.descriptionPrefix')}{' '}
+                    <span className="font-medium text-gray-600">
+                        {t('centerTable.shareWord')}
+                    </span>{' '}
+                    {t('centerTable.descriptionSuffix')}</>}
+            >
                     {noLeads ? (
                         <div className="flex flex-col items-center justify-center gap-1 py-10 text-center text-gray-500">
-                            <p>No Facebook leads in the selected date range.</p>
-                            <p className="text-xs">Try widening the date range above.</p>
+                            <p>{t('centerTable.noLeadsTitle')}</p>
+                            <p className="text-xs">{t('centerTable.noLeadsHint')}</p>
                         </div>
                     ) : (
-                        <div className="overflow-x-auto rounded-lg border">
-                            <table className="w-full text-sm">
-                                <thead className="bg-gray-50">
-                                    <tr>
-                                        <th className="px-4 py-3 text-left font-medium text-gray-700">
-                                            Center
-                                        </th>
-                                        <th className="px-4 py-3 text-right font-medium text-gray-700">
-                                            <span className="flex items-center justify-end gap-1">
-                                                <Users className="size-3.5" />
-                                                Leads
-                                            </span>
-                                        </th>
-                                        <th className="hidden px-4 py-3 text-left font-medium text-gray-700 md:table-cell">
+                        <Table flush>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>
+                                            {t('centerTable.center')}
+                                        </TableHead>
+                                        <TableHead className="text-end">{t('centerTable.leads')}</TableHead>
+                                        <TableHead className="hidden md:table-cell">
                                             <span className="flex items-center gap-1">
-                                                Share of leads
-                                                <InfoHint text="Each center's share of all Facebook leads = this center's leads ÷ total leads." />
+                                                {t('centerTable.shareOfLeads')}
+                                                <InfoHint text={t('centerTable.shareInfoHint')} />
                                             </span>
-                                        </th>
-                                        <th className="px-4 py-3 text-right font-medium text-gray-700">
-                                            <span className="flex items-center justify-end gap-1">
-                                                <PaperPlaneTilt className="size-3.5" />
-                                                Messaged
-                                            </span>
-                                        </th>
-                                        <th className="hidden px-4 py-3 text-right font-medium text-gray-700 sm:table-cell">
-                                            <span className="flex items-center justify-end gap-1">
-                                                <ChatCircle className="size-3.5" />
-                                                Replied
-                                            </span>
-                                        </th>
+                                        </TableHead>
+                                        <TableHead className="text-end">{t('centerTable.messaged')}</TableHead>
+                                        <TableHead className="hidden text-end sm:table-cell">{t('centerTable.replied')}</TableHead>
                                         {hasOptOuts && (
-                                            <th className="px-4 py-3 text-right font-medium text-gray-700">
-                                                <span className="flex items-center justify-end gap-1">
-                                                    <Warning className="size-3.5" />
-                                                    Opt-Outs
-                                                </span>
-                                            </th>
+                                            <TableHead className="text-end">{t('centerTable.optOuts')}</TableHead>
                                         )}
-                                        <th className="hidden px-4 py-3 text-right font-medium text-gray-700 lg:table-cell">
-                                            <span className="flex items-center justify-end gap-1">
-                                                <GraduationCap className="size-3.5" />
-                                                Converted
-                                            </span>
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody>
+                                        <TableHead className="hidden text-end lg:table-cell">{t('centerTable.converted')}</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
                                     {centerRows.map((row) => {
                                         const sharePercent =
                                             totalLeads > 0
                                                 ? ((row.leads / totalLeads) * 100).toFixed(1)
                                                 : '0';
-                                        const barWidth = Math.round(
-                                            (row.leads / maxCenterLeads) * 100
-                                        );
                                         return (
-                                            <tr key={row.center} className="border-t hover:bg-gray-50">
-                                                <td className="px-4 py-3">
+                                            <TableRow key={row.center}>
+                                                <TableCell>
                                                     <span className="font-medium text-gray-800">
-                                                        {row.center}
+                                                        {centerLabel(row.center)}
                                                     </span>
-                                                </td>
-                                                <td className="px-4 py-3 text-right font-semibold text-blue-700">
-                                                    {row.leads.toLocaleString()}
-                                                </td>
-                                                <td className="hidden px-4 py-3 md:table-cell">
+                                                </TableCell>
+                                                <TableCell className="text-end font-semibold">
+                                                    {row.leads.toLocaleString(i18n.language)}
+                                                </TableCell>
+                                                <TableCell className="hidden md:table-cell">
                                                     <div className="flex items-center gap-2">
-                                                        <div className="h-2 w-24 overflow-hidden rounded-full bg-gray-100">
-                                                            {/* dynamic share bar width */}
-                                                            <div
-                                                                className="bg-primary-500 h-full rounded-full"
-                                                                style={{ width: `${barWidth}%` }}
-                                                            />
+                                                        <div className="w-24">
+                                                            <Meter value={row.leads} max={maxCenterLeads} />
                                                         </div>
-                                                        <span className="text-xs text-gray-500">
+                                                        <span className="text-caption tabular-nums text-neutral-600">
                                                             {sharePercent}%
                                                         </span>
                                                     </div>
-                                                </td>
-                                                <td className="px-4 py-3 text-right font-medium text-indigo-700">
-                                                    {row.messaged.toLocaleString()}
-                                                </td>
-                                                <td className="hidden px-4 py-3 text-right text-emerald-700 sm:table-cell">
-                                                    {row.replied.toLocaleString()}
-                                                </td>
+                                                </TableCell>
+                                                <TableCell className="text-end font-medium">
+                                                    {row.messaged.toLocaleString(i18n.language)}
+                                                </TableCell>
+                                                <TableCell className="hidden text-end sm:table-cell">
+                                                    {row.replied.toLocaleString(i18n.language)}
+                                                </TableCell>
                                                 {hasOptOuts && (
-                                                    <td className="px-4 py-3 text-right">
+                                                    <TableCell className="text-end">
                                                         {row.optedOut > 0 ? (
-                                                            <span className="font-medium text-red-600">
-                                                                {row.optedOut.toLocaleString()}
+                                                            <span className="font-medium text-danger-600">
+                                                                {row.optedOut.toLocaleString(i18n.language)}
                                                             </span>
                                                         ) : (
-                                                            <span className="text-gray-400">0</span>
+                                                            <span className="text-neutral-500">0</span>
                                                         )}
-                                                    </td>
+                                                    </TableCell>
                                                 )}
-                                                <td className="hidden px-4 py-3 text-right font-medium text-emerald-700 lg:table-cell">
-                                                    {row.converted.toLocaleString()}
-                                                </td>
-                                            </tr>
+                                                <TableCell className="hidden text-end font-medium lg:table-cell">
+                                                    {row.converted.toLocaleString(i18n.language)}
+                                                </TableCell>
+                                            </TableRow>
                                         );
                                     })}
-                                </tbody>
-                                <tfoot className="border-t bg-gray-50">
-                                    <tr>
-                                        <td className="px-4 py-3 font-semibold text-gray-700">
-                                            Total
-                                        </td>
-                                        <td className="px-4 py-3 text-right font-bold text-blue-700">
-                                            {totalLeads.toLocaleString()}
-                                        </td>
-                                        <td className="hidden px-4 py-3 md:table-cell" />
-                                        <td className="px-4 py-3 text-right font-bold text-indigo-700">
-                                            {(funnel?.summary?.unique_recipients ?? 0).toLocaleString()}
-                                        </td>
-                                        <td className="hidden px-4 py-3 text-right font-bold text-emerald-700 sm:table-cell">
-                                            {(funnel?.summary?.replied_recipients ?? 0).toLocaleString()}
-                                        </td>
+                                </TableBody>
+                                <TableFooter>
+                                    <TableRow>
+                                        <TableCell className="font-semibold">
+                                            {t('centerTable.total')}
+                                        </TableCell>
+                                        <TableCell className="text-end font-semibold">
+                                            {totalLeads.toLocaleString(i18n.language)}
+                                        </TableCell>
+                                        <TableCell className="hidden md:table-cell" />
+                                        <TableCell className="text-end font-semibold">
+                                            {(funnel?.summary?.unique_recipients ?? 0).toLocaleString(
+                                                i18n.language
+                                            )}
+                                        </TableCell>
+                                        <TableCell className="hidden text-end font-semibold sm:table-cell">
+                                            {(funnel?.summary?.replied_recipients ?? 0).toLocaleString(
+                                                i18n.language
+                                            )}
+                                        </TableCell>
                                         {hasOptOuts && (
-                                            <td className="px-4 py-3 text-right font-bold text-red-600">
-                                                {optedOut.length.toLocaleString()}
-                                            </td>
+                                            <TableCell className="text-end font-semibold">
+                                                {optedOut.length.toLocaleString(i18n.language)}
+                                            </TableCell>
                                         )}
-                                        <td className="hidden px-4 py-3 text-right font-bold text-emerald-700 lg:table-cell">
-                                            {convertedCount.toLocaleString()}
-                                        </td>
-                                    </tr>
-                                </tfoot>
-                            </table>
-                        </div>
+                                        <TableCell className="hidden text-end font-semibold lg:table-cell">
+                                            {convertedCount.toLocaleString(i18n.language)}
+                                        </TableCell>
+                                    </TableRow>
+                                </TableFooter>
+                            </Table>
                     )}
-                </CardContent>
-            </Card>
+                </SectionCard>
                 </TabsContent>
 
                 {/* Daily Messages tab */}
@@ -609,43 +565,31 @@ export function FacebookLeads({
                 {/* Leads tab */}
                 <TabsContent value="leads">
             {/* Lead explorer */}
-            <Card className="shadow-sm">
-                <CardHeader className="pb-2">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                            <CardTitle className="text-base font-semibold">Lead Explorer</CardTitle>
-                            <p className="text-xs text-gray-500">
-                                Every Facebook lead — center, status & days messaged
-                            </p>
-                        </div>
-                        {filteredRows.length > 0 && (
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={exportToCSV}
-                                className="gap-2 self-start"
-                            >
-                                <Download className="size-4" />
-                                Export CSV
-                            </Button>
-                        )}
-                    </div>
-                </CardHeader>
-                <CardContent>
+            <SectionCard
+                title={t('leadExplorer.title')}
+                description={t('leadExplorer.subtitle')}
+                actions={filteredRows.length > 0 && (
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={exportToCSV}
+                        className="gap-2 self-start"
+                    >
+                        <Download className="size-4" />
+                        {t('leadExplorer.exportCsv')}
+                    </Button>
+                )}
+            >
                     {/* Filters */}
                     <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-                        <div className="relative w-full sm:w-64">
-                            <MagnifyingGlass className="absolute left-2.5 top-2.5 size-4 text-gray-400" />
-                            <Input
-                                placeholder="Search name, phone, center"
-                                value={search}
-                                onChange={(e) => {
+                        <SearchField
+                            placeholder={t('leadExplorer.searchPlaceholder')}
+                            value={search}
+                            onChange={(e) => {
                                     setSearch(e.target.value);
                                     setPage(0);
                                 }}
-                                className="pl-8"
-                            />
-                        </div>
+                        />
                         <Select
                             value={centerFilter}
                             onValueChange={(v) => {
@@ -653,14 +597,14 @@ export function FacebookLeads({
                                 setPage(0);
                             }}
                         >
-                            <SelectTrigger className="w-full sm:w-48">
-                                <SelectValue placeholder="Center" />
+                            <SelectTrigger aria-label={t('leadExplorer.centerPlaceholder')} className="w-full sm:w-48">
+                                <SelectValue placeholder={t('leadExplorer.centerPlaceholder')} />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="all">All centers</SelectItem>
+                                <SelectItem value="all">{t('leadExplorer.allCenters')}</SelectItem>
                                 {centerOptions.map((c) => (
                                     <SelectItem key={c} value={c}>
-                                        {c}
+                                        {centerLabel(c)}
                                     </SelectItem>
                                 ))}
                             </SelectContent>
@@ -672,60 +616,63 @@ export function FacebookLeads({
                                 setPage(0);
                             }}
                         >
-                            <SelectTrigger className="w-full sm:w-44">
-                                <SelectValue placeholder="Status" />
+                            <SelectTrigger aria-label={t('leadExplorer.statusPlaceholder')} className="w-full sm:w-44">
+                                <SelectValue placeholder={t('leadExplorer.statusPlaceholder')} />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="all">All statuses</SelectItem>
-                                <SelectItem value="ACTIVE">Active</SelectItem>
-                                <SelectItem value="CONVERTED">Converted</SelectItem>
-                                <SelectItem value="OPTED_OUT">Opted out</SelectItem>
-                                <SelectItem value="OPT_OUT_INACTIVE">Inactive</SelectItem>
+                                <SelectItem value="all">{t('leadExplorer.allStatuses')}</SelectItem>
+                                <SelectItem value="ACTIVE">{t('status.active')}</SelectItem>
+                                <SelectItem value="CONVERTED">{t('status.converted')}</SelectItem>
+                                <SelectItem value="OPTED_OUT">{t('status.optedOut')}</SelectItem>
+                                <SelectItem value="OPT_OUT_INACTIVE">
+                                    {t('status.inactive')}
+                                </SelectItem>
                             </SelectContent>
                         </Select>
                         <span className="text-xs text-gray-500 sm:ml-auto">
-                            {filteredRows.length.toLocaleString()} of {totalLeads.toLocaleString()}{' '}
-                            leads
+                            {t('leadExplorer.countSummary', {
+                                shown: filteredRows.length,
+                                count: totalLeads,
+                            })}
                         </span>
                     </div>
 
                     {filteredRows.length === 0 ? (
                         <div className="flex items-center justify-center py-10 text-center text-gray-500">
-                            No leads match the current filters.
+                            {t('leadExplorer.noResults')}
                         </div>
                     ) : (
                         <>
-                            <div className="overflow-x-auto rounded-lg border">
-                                <table className="w-full text-sm">
-                                    <thead className="bg-gray-50">
-                                        <tr>
-                                            <th className="px-4 py-3 text-left font-medium text-gray-700">
-                                                #
-                                            </th>
-                                            <th className="px-4 py-3 text-left font-medium text-gray-700">
-                                                Lead
-                                            </th>
-                                            <th className="hidden px-4 py-3 text-left font-medium text-gray-700 sm:table-cell">
-                                                Center
-                                            </th>
-                                            <th className="px-4 py-3 text-left font-medium text-gray-700">
-                                                Status
-                                            </th>
-                                            <th className="hidden px-4 py-3 text-right font-medium text-gray-700 md:table-cell">
-                                                Days Messaged
-                                            </th>
-                                            <th className="hidden px-4 py-3 text-left font-medium text-gray-700 lg:table-cell">
-                                                Submitted
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
+                            <Table flush>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>
+                                                {t('leadExplorer.index')}
+                                            </TableHead>
+                                            <TableHead>
+                                                {t('leadExplorer.lead')}
+                                            </TableHead>
+                                            <TableHead className="hidden sm:table-cell">
+                                                {t('leadExplorer.center')}
+                                            </TableHead>
+                                            <TableHead>
+                                                {t('leadExplorer.status')}
+                                            </TableHead>
+                                            <TableHead className="hidden text-end md:table-cell">
+                                                {t('leadExplorer.daysMessaged')}
+                                            </TableHead>
+                                            <TableHead className="hidden lg:table-cell">
+                                                {t('leadExplorer.submitted')}
+                                            </TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
                                         {pagedRows.map((row, index) => (
-                                            <tr key={row.id} className="border-t hover:bg-gray-50">
-                                                <td className="px-4 py-3 text-gray-500">
+                                            <TableRow key={row.id}>
+                                                <TableCell className="text-neutral-600">
                                                     {page * pageSize + index + 1}
-                                                </td>
-                                                <td className="px-4 py-3">
+                                                </TableCell>
+                                                <TableCell>
                                                     <p className="font-medium text-gray-800">
                                                         {row.name}
                                                     </p>
@@ -735,43 +682,45 @@ export function FacebookLeads({
                                                             {row.phone}
                                                         </span>
                                                     )}
-                                                </td>
-                                                <td className="hidden px-4 py-3 text-gray-600 sm:table-cell">
-                                                    {row.center}
-                                                </td>
-                                                <td className="px-4 py-3">
+                                                </TableCell>
+                                                <TableCell className="hidden text-neutral-600 sm:table-cell">
+                                                    {centerLabel(row.center)}
+                                                </TableCell>
+                                                <TableCell>
                                                     <span
-                                                        className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_CLASS[row.status]}`}
+                                                        className={`inline-flex rounded-full px-2 py-0.5 text-caption font-medium ${STATUS_CLASS[row.status]}`}
                                                     >
-                                                        {STATUS_LABEL[row.status]}
+                                                        {statusLabels[row.status]}
                                                     </span>
-                                                </td>
-                                                <td className="hidden px-4 py-3 text-right md:table-cell">
+                                                </TableCell>
+                                                <TableCell className="hidden text-end md:table-cell">
                                                     {row.daysMessaged > 0 ? (
-                                                        <span className="inline-flex items-center gap-1 rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-700">
+                                                        <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                             {row.daysMessaged}
                                                         </span>
                                                     ) : (
-                                                        <span className="text-gray-400">0</span>
+                                                        <span className="text-neutral-500">0</span>
                                                     )}
-                                                </td>
-                                                <td className="hidden px-4 py-3 text-xs text-gray-600 lg:table-cell">
+                                                </TableCell>
+                                                <TableCell className="hidden text-caption text-neutral-600 lg:table-cell">
                                                     {row.submittedAt
                                                         ? format(
                                                               new Date(row.submittedAt),
                                                               'MMM dd, yyyy'
                                                           )
-                                                        : 'N/A'}
-                                                </td>
-                                            </tr>
+                                                        : t('leadExplorer.notAvailable')}
+                                                </TableCell>
+                                            </TableRow>
                                         ))}
-                                    </tbody>
-                                </table>
-                            </div>
+                                    </TableBody>
+                                </Table>
                             {totalPages > 1 && (
                                 <div className="mt-4 flex items-center justify-between">
                                     <span className="text-sm text-gray-500">
-                                        Page {page + 1} of {totalPages}
+                                        {t('leadExplorer.page', {
+                                            page: page + 1,
+                                            total: totalPages,
+                                        })}
                                     </span>
                                     <div className="flex gap-2">
                                         <Button
@@ -780,7 +729,7 @@ export function FacebookLeads({
                                             onClick={() => setPage((p) => Math.max(0, p - 1))}
                                             disabled={page === 0}
                                         >
-                                            Previous
+                                            {t('leadExplorer.previous')}
                                         </Button>
                                         <Button
                                             variant="outline"
@@ -790,57 +739,17 @@ export function FacebookLeads({
                                             }
                                             disabled={page >= totalPages - 1}
                                         >
-                                            Next
+                                            {t('leadExplorer.next')}
                                         </Button>
                                     </div>
                                 </div>
                             )}
                         </>
                     )}
-                </CardContent>
-            </Card>
+                </SectionCard>
                 </TabsContent>
             </Tabs>
         </div>
-    );
-}
-
-// ---------- KPI card ----------
-
-interface KpiCardProps {
-    label: string;
-    value: number | string;
-    sub?: string;
-    icon: Icon;
-    color: 'blue' | 'violet' | 'indigo' | 'emerald' | 'red';
-}
-
-const KPI_BG: Record<KpiCardProps['color'], string> = {
-    blue: 'bg-blue-100 text-blue-600',
-    violet: 'bg-violet-100 text-violet-600',
-    indigo: 'bg-indigo-100 text-indigo-600',
-    emerald: 'bg-emerald-100 text-emerald-600',
-    red: 'bg-red-100 text-red-600',
-};
-
-function KpiCard({ label, value, sub, icon: Icon, color }: KpiCardProps) {
-    return (
-        <Card className="shadow-sm">
-            <CardContent className="pt-4">
-                <div className="flex items-center gap-2">
-                    <div className={`rounded-lg p-2 ${KPI_BG[color]}`}>
-                        <Icon className="size-4" weight="fill" />
-                    </div>
-                    <div className="min-w-0">
-                        <p className="truncate text-xs text-gray-500">{label}</p>
-                        <p className="text-xl font-bold text-gray-800">
-                            {typeof value === 'number' ? value.toLocaleString() : value}
-                        </p>
-                        {sub && <p className="truncate text-xs text-gray-400">{sub}</p>}
-                    </div>
-                </div>
-            </CardContent>
-        </Card>
     );
 }
 
@@ -859,6 +768,8 @@ function DailyMessageFunnel({
     rosterFilter,
     onRosterFilterChange,
 }: DailyMessageFunnelProps) {
+    const { t } = useTranslation('challengeAnalyticsFacebookLeads');
+    const isMobile = useIsMobile();
     const days = funnel?.days || [];
     const recipients = funnel?.recipients || [];
     const maxSends = Math.max(...days.map((d) => d.total_sends), 1);
@@ -870,152 +781,116 @@ function DailyMessageFunnel({
     });
 
     return (
-        <Card className="shadow-sm">
-            <CardHeader className="pb-2">
-                <div className="flex items-center gap-2">
-                    <div className="rounded-lg bg-indigo-100 p-2">
-                        <PaperPlaneTilt className="size-5 text-indigo-600" weight="fill" />
-                    </div>
-                    <div>
-                        <CardTitle className="text-base font-semibold">
-                            Daily-Message Funnel
-                        </CardTitle>
-                        <p className="text-xs text-gray-500">
-                            The 7-day WhatsApp journey — sends, recipients & replies per day
-                        </p>
-                    </div>
-                </div>
-            </CardHeader>
-            <CardContent>
+        <SectionCard
+            title={t('dailyFunnel.title')}
+            description={t('dailyFunnel.subtitle')}
+        >
                 {isLoading ? (
                     <div className="h-40 animate-pulse rounded bg-gray-100" />
                 ) : days.length === 0 ? (
                     <div className="flex items-center justify-center py-10 text-center text-gray-500">
-                        No journey messages sent in the selected date range.
+                        {t('dailyFunnel.empty')}
                     </div>
                 ) : (
                     <div className="space-y-5">
-                        {/* per-day bars */}
-                        <div className="space-y-2">
-                            {days.map((d) => {
-                                const width = Math.round((d.total_sends / maxSends) * 100);
-                                return (
-                                    <div key={d.day_number} className="flex items-center gap-3">
-                                        <span className="w-12 shrink-0 text-xs font-medium text-gray-600">
-                                            Day {d.day_number}
-                                        </span>
-                                        <div className="h-6 flex-1 overflow-hidden rounded-md bg-gray-100">
-                                            {/* dynamic funnel bar width */}
-                                            <div
-                                                className="bg-primary-500 flex h-full items-center rounded-md px-2"
-                                                style={{ width: `${Math.max(width, 6)}%` }}
-                                            >
-                                                <span className="text-xs font-semibold text-white">
-                                                    {d.total_sends}
-                                                </span>
-                                            </div>
-                                        </div>
-                                        <span className="hidden w-24 shrink-0 text-right text-xs text-gray-500 sm:inline">
-                                            {d.unique_recipients} ppl
-                                        </span>
-                                        <span className="w-20 shrink-0 text-right text-xs font-medium text-emerald-700">
-                                            {d.reply_rate}% reply
-                                        </span>
-                                    </div>
-                                );
-                            })}
+                        <div>
+                            {days.map((d) => (
+                                <BarRow
+                                    key={d.day_number}
+                                    label={t('dailyFunnel.day', { n: d.day_number })}
+                                    value={d.total_sends}
+                                    max={maxSends}
+                                    stacked={isMobile}
+                                    hint={`${t('dailyFunnel.peopleCount', {
+                                        count: d.unique_recipients,
+                                    })} · ${t('dailyFunnel.replyRatePercent', { rate: d.reply_rate })}`}
+                                />
+                            ))}
                         </div>
 
                         {/* recipient roster */}
                         <div>
                             <div className="mb-2 flex items-center justify-between">
-                                <h4 className="text-sm font-medium text-gray-700">
-                                    Who received messages
+                                <h4 className="text-body font-semibold text-neutral-900">
+                                    {t('dailyFunnel.whoReceivedMessages')}
                                 </h4>
                                 <Select value={rosterFilter} onValueChange={onRosterFilterChange}>
-                                    <SelectTrigger className="w-40">
-                                        <SelectValue placeholder="Filter" />
+                                    <SelectTrigger aria-label={t('dailyFunnel.filterPlaceholder')} className="w-40">
+                                        <SelectValue placeholder={t('dailyFunnel.filterPlaceholder')} />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="all">All recipients</SelectItem>
-                                        <SelectItem value="replied">Replied</SelectItem>
-                                        <SelectItem value="silent">Silent (no reply)</SelectItem>
+                                        <SelectItem value="all">
+                                            {t('dailyFunnel.rosterAll')}
+                                        </SelectItem>
+                                        <SelectItem value="replied">
+                                            {t('dailyFunnel.rosterReplied')}
+                                        </SelectItem>
+                                        <SelectItem value="silent">
+                                            {t('dailyFunnel.rosterSilent')}
+                                        </SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div className="max-h-96 overflow-y-auto rounded-lg border">
-                                <table className="w-full text-sm">
-                                    <thead className="sticky top-0 bg-gray-50">
-                                        <tr>
-                                            <th className="px-4 py-2 text-left font-medium text-gray-700">
-                                                Phone
-                                            </th>
-                                            <th className="hidden px-4 py-2 text-left font-medium text-gray-700 sm:table-cell">
-                                                Center
-                                            </th>
-                                            <th className="px-4 py-2 text-left font-medium text-gray-700">
-                                                Days received
-                                            </th>
-                                            <th className="hidden px-4 py-2 text-left font-medium text-gray-700 md:table-cell">
-                                                Last sent
-                                            </th>
-                                            <th className="px-4 py-2 text-center font-medium text-gray-700">
-                                                Replied
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
+                            <div className="max-h-96 overflow-y-auto rounded-xl border border-neutral-200">
+                                <Table bare>
+                                    <TableHeader className="sticky top-0 shadow-baseline">
+                                        <TableRow>
+                                            <TableHead>
+                                                {t('dailyFunnel.phone')}
+                                            </TableHead>
+                                            <TableHead className="hidden sm:table-cell">
+                                                {t('dailyFunnel.center')}
+                                            </TableHead>
+                                            <TableHead>
+                                                {t('dailyFunnel.daysReceived')}
+                                            </TableHead>
+                                            <TableHead className="hidden md:table-cell">
+                                                {t('dailyFunnel.lastSent')}
+                                            </TableHead>
+                                            <TableHead className="text-center">
+                                                {t('dailyFunnel.replied')}
+                                            </TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
                                         {filteredRoster.map((r) => (
-                                            <tr key={r.phone} className="border-t hover:bg-gray-50">
-                                                <td className="px-4 py-2 font-medium text-gray-800">
+                                            <TableRow key={r.phone}>
+                                                <TableCell className="font-medium">
                                                     {r.phone}
-                                                </td>
-                                                <td className="hidden px-4 py-2 text-gray-600 sm:table-cell">
+                                                </TableCell>
+                                                <TableCell className="hidden text-neutral-600 sm:table-cell">
                                                     {r.center || '—'}
-                                                </td>
-                                                <td className="px-4 py-2">
-                                                    <div className="flex flex-wrap gap-1">
-                                                        {r.days_received.map((day) => (
-                                                            <span
-                                                                key={day}
-                                                                className="inline-flex size-5 items-center justify-center rounded bg-indigo-100 text-xs font-medium text-indigo-700"
-                                                            >
-                                                                {day}
-                                                            </span>
-                                                        ))}
-                                                    </div>
-                                                </td>
-                                                <td className="hidden px-4 py-2 text-xs text-gray-500 md:table-cell">
+                                                </TableCell>
+                                                <TableCell>
+                                                    <span className="tabular-nums">{r.days_received.join(', ')}</span>
+                                                </TableCell>
+                                                <TableCell className="hidden text-caption text-neutral-600 md:table-cell">
                                                     {r.last_sent_at
-                                                        ? format(new Date(r.last_sent_at), 'MMM dd')
+                                                        ? formatDate(r.last_sent_at, { year: undefined })
                                                         : '—'}
-                                                </td>
-                                                <td className="px-4 py-2 text-center">
+                                                </TableCell>
+                                                <TableCell className="text-center">
                                                     {r.replied ? (
                                                         <CheckCircle
-                                                            className="mx-auto size-4 text-emerald-600"
+                                                            className="mx-auto size-4 text-success-600"
                                                             weight="fill"
+                                                            aria-label={t('dailyFunnel.rosterReplied')}
                                                         />
                                                     ) : (
-                                                        <Clock className="mx-auto size-4 text-amber-500" />
+                                                        <span className="text-neutral-500">—</span>
                                                     )}
-                                                </td>
-                                            </tr>
+                                                </TableCell>
+                                            </TableRow>
                                         ))}
-                                    </tbody>
-                                </table>
+                                    </TableBody>
+                                </Table>
                             </div>
                             {funnel?.recipients_truncated && (
-                                <p className="mt-2 flex items-center gap-1 text-xs text-amber-600">
-                                    <ArrowsClockwise className="size-3" />
-                                    Recipient list was capped — narrow the date range for the full
-                                    roster.
-                                </p>
+                                <p className="mt-2 text-caption text-neutral-600">{t('dailyFunnel.truncatedWarning')}</p>
                             )}
                         </div>
                     </div>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }

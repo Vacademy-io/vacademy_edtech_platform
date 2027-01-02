@@ -1,0 +1,38 @@
+{
+    "dialogTitle": "Editar datos de la cuenta",
+    "signOutNote": "Se cerrará su sesión después de la actualización y deberá iniciar sesión de nuevo con sus nuevos datos.",
+    "username": {
+        "sectionTitle": "Nombre de usuario",
+        "label": "Nombre de usuario*",
+        "placeholder": "Ingrese su nombre de usuario",
+        "current": "Actual: {{username}}"
+    },
+    "password": {
+        "sectionTitle": "Cambiar contraseña",
+        "newLabel": "Nueva contraseña*",
+        "newPlaceholder": "Ingrese su nueva contraseña",
+        "confirmLabel": "Confirmar nueva contraseña*",
+        "confirmPlaceholder": "Confirme su nueva contraseña",
+        "minLengthHint": "Al menos 4 caracteres",
+        "match": "Las contraseñas coinciden",
+        "mismatch": "Las contraseñas no coinciden"
+    },
+    "validation": {
+        "usernameMin": "El nombre de usuario debe tener al menos 3 caracteres",
+        "usernameMax": "El nombre de usuario debe tener menos de 50 caracteres",
+        "newPasswordMin": "La nueva contraseña debe tener al menos 4 caracteres",
+        "confirmPasswordRequired": "Confirme su contraseña"
+    },
+    "toast": {
+        "loadUserFailed": "No se pudieron cargar los datos del usuario",
+        "userIdMissing": "No se encontró el ID de usuario. Inténtelo de nuevo.",
+        "updateSuccess": "¡Datos de la cuenta actualizados correctamente!",
+        "usernameExists": "El nombre de usuario ya existe. Elija un nombre de usuario diferente.",
+        "updateFailed": "No se pudieron actualizar los datos de la cuenta. Inténtelo de nuevo."
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "update": "Actualizar datos",
+        "updating": "Actualizando..."
+    }
+}

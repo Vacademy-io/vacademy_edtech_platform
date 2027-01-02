@@ -1,0 +1,168 @@
+/* Layout for the dev-only GameThemeDemo. Not imported by any production component.
+ * SYNCED FILE (see themes.ts header). */
+
+.gtd-page {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding: 16px;
+}
+
+.gtd-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 2px solid var(--gt-border);
+}
+
+.gtd-section {
+    display: block;
+}
+
+.gtd-theme {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 40px 44px;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.gtd-theme.gtd-phone {
+    max-width: 420px;
+    padding: 28px 18px;
+}
+
+.gtd-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.gtd-h2 {
+    margin: 0;
+    font-size: 2rem;
+}
+
+.gtd-h3 {
+    margin: 0 0 4px;
+    font-size: 1.25rem;
+}
+
+.gtd-question {
+    margin: 0 0 16px;
+    font-size: 1.6rem;
+}
+
+.gtd-card {
+    padding: 20px;
+}
+
+.gtd-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    font-size: 1.15rem;
+}
+
+.gtd-phone .gtd-tiles {
+    grid-template-columns: minmax(0, 1fr);
+    font-size: 1rem;
+}
+
+.gtd-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.gtd-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.gtd-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.gtd-cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 24px;
+    align-items: end;
+}
+
+.gtd-timers {
+    gap: 24px;
+}
+
+.gtd-timer-bar-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1 1 240px;
+    min-width: 200px;
+}
+
+.gtd-timers .gt-count-big {
+    font-size: 5rem;
+}
+
+.gtd-small {
+    margin: 0;
+    font-size: 0.85rem;
+}
+
+.gtd-btn-sm {
+    min-height: 2.25em;
+    padding: 0.3em 0.9em;
+    font-size: 0.85rem;
+}
+
+.gtd-chip-btn {
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.gtd-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.85rem;
+}
+
+.gtd-avatar-btn {
+    padding: 2px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.gtd-avatar-btn:focus-visible {
+    outline: 3px solid var(--gt-focus);
+}
+
+.gtd-file {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}

@@ -1,0 +1,23 @@
+{
+    "errors": {
+        "formNotInitialized": "Форма инициализирована неправильно"
+    },
+    "settings": {
+        "title": "Настройки вопросов",
+        "numericalType": "Тип числа",
+        "decimalPrecisionPlaceholder": "Точность (знаки после запятой)"
+    },
+    "comprehensionText": "Текст для понимания",
+    "question": {
+        "label": "Вопрос"
+    },
+    "defaults": {
+        "answer": "Ответ:",
+        "explanation": "Объяснение:"
+    },
+    "tolerance": {
+        "label": "Принимать ответы в пределах ±",
+        "hint": "Оставьте пустым или 0 для точного совпадения.",
+        "badge": "± {{value}}"
+    }
+}

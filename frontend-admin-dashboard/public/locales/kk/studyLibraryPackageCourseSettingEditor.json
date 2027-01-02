@@ -1,0 +1,36 @@
+{
+    "advancedSettingsTitle": "Кеңейтілген параметрлер (JSON)",
+    "actions": {
+        "format": "Пішімдеу",
+        "reset": "Қалпына келтіру",
+        "save": "Сақтау",
+        "saving": "Сақталуда..."
+    },
+    "description": "Бұл параметрлер осы курста сақталады және жұмыс процестері оларды оқиды (LMS конфигурациясы, ұстап қалу, аяқтау шектері және т.б.). Төмендегі бастапқы JSON-ды өңдеңіз — ол <1>{ \"setting\": { ... } }</1> қабығының ішінде қалуы тиіс.",
+    "insertTemplate": "Үлгіні кірістіру",
+    "loading": "Жүктелуде…",
+    "invalidJson": "Жарамсыз JSON: {{message}}",
+    "validJson": "Жарамды JSON",
+    "saveSuccess": "Курс параметрлерінің JSON-ы сақталды",
+    "errors": {
+        "loadFailed": "Курс параметрлерін жүктеу мүмкін болмады",
+        "invalidJson": "Жарамсыз JSON",
+        "formatFailed": "Пішімдеу мүмкін емес — алдымен JSON қатесін түзетіңіз",
+        "saveFailed": "Курс параметрлерін сақтау мүмкін болмады"
+    },
+    "confirmDialog": {
+        "title": "Курс параметрлерінің JSON-ын қайта жазу керек пе?",
+        "description": "Бұл осы курстың жұмыс процестері (LMS, ұстап қалу, аяқтау және т.б.) пайдаланатын JSON параметрлерін ауыстырады. Кілттердің дұрыстығына көз жеткізіңіз — өзгеріс бірден күшіне енеді.",
+        "cancel": "Бас тарту",
+        "confirm": "Иә, сақтау",
+        "saving": "Сақталуда…"
+    },
+    "snippets": {
+        "moodleLabel": "Moodle (MOODLE_SETTING)",
+        "moodleName": "Moodle интеграция параметрлері",
+        "learnDashLabel": "LearnDash (LMS_SETTING)",
+        "learnDashName": "LMS параметрлері",
+        "courseSettingsLabel": "Курс параметрлері (COURSE_SETTING)",
+        "courseSettingsName": "Курс параметрлері"
+    }
+}

@@ -1,0 +1,23 @@
+{
+    "header": {
+        "title": "Protección de contenido",
+        "description": "Controla, por rol, qué tipos de diapositivas se pueden descargar y si se bloquean el clic derecho, copiar y ver código fuente en las diapositivas. Son medidas disuasorias del lado del cliente, sin garantía total: ocultan nuestros propios controles y no pueden impedir todos los guardados a nivel de navegador."
+    },
+    "actions": {
+        "roleLabel": "Rol"
+    },
+    "roles": {
+        "admin": {
+            "label": "Administrador",
+            "cardLabel": "administradores"
+        },
+        "teacher": {
+            "label": "Docente",
+            "cardLabel": "docentes"
+        },
+        "learner": {
+            "label": "Estudiante",
+            "cardLabel": "estudiantes"
+        }
+    }
+}

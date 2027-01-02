@@ -1,0 +1,17 @@
+{
+    "warnings": {
+        "title": "Проверьте перед подачей"
+    },
+    "skipped": {
+        "defaultNoun": "сотрудников",
+        "excludedCount_one": "Исключено из этого файла: {{count}} ({{noun}})",
+        "excludedCount_few": "Исключено из этого файла: {{count}} ({{noun}})",
+        "excludedCount_many": "Исключено из этого файла: {{count}} ({{noun}})",
+        "excludedCount_other": "Исключено из этого файла: {{count}} ({{noun}})",
+        "fixHint": "Устраните причину ниже и создайте файл заново — в текущем файле их нет.",
+        "table": {
+            "employee": "Сотрудник",
+            "reason": "Причина"
+        }
+    }
+}

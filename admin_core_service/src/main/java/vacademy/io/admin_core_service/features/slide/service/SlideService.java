@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.slide.service;
 
+import vacademy.io.admin_core_service.features.content_scope.service.ContentScopeGuard;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.transaction.Transactional;
@@ -16,6 +17,7 @@ import vacademy.io.admin_core_service.features.chapter.repository.ChapterReposit
 import vacademy.io.admin_core_service.features.chapter.repository.ChapterToSlidesRepository;
 import vacademy.io.admin_core_service.features.common.entity.RichTextData;
 import vacademy.io.admin_core_service.features.common.enums.StatusEnum;
+import vacademy.io.admin_core_service.features.course_knowledge.service.ContentIndexMarker;
 import vacademy.io.admin_core_service.features.learner_offline.service.OfflineManifestVersionService;
 import vacademy.io.admin_core_service.features.learner_tracking.service.LearnerTrackingAsyncService;
 import vacademy.io.admin_core_service.features.common.constants.ValidStatusListConstants;
@@ -25,6 +27,7 @@ import vacademy.io.admin_core_service.features.slide.enums.QuestionStatusEnum;
 import vacademy.io.admin_core_service.features.slide.enums.SlideStatus;
 import vacademy.io.admin_core_service.features.slide.enums.SlideTypeEnum;
 import vacademy.io.admin_core_service.features.slide.repository.*;
+import vacademy.io.admin_core_service.features.slide_simulation.SimulationSlideGuard;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
 
@@ -53,9 +56,11 @@ public class SlideService {
     private final QuestionSlideRepository questionSlideRepository;
     private final AssignmentSlideRepository assignmentSlideRepository;
     private final QuizSlideRepository quizSlideRepository;
+    private final TeachingPlanStaleMarker teachingPlanStaleMarker;
     private final VideoSlideQuestionRepository videoSlideQuestionRepository;
     private final HtmlVideoSlideRepository htmlVideoSlideRepository;
     private final ScormSlideRepository scormSlideRepository;
+    private final ScormTrackingService scormTrackingService;
     private final AudioSlideRepository audioSlideRepository;
     private final QuizSlideQuestionRepository quizSlideQuestionRepository;
     private final AssessmentSlideRepository assessmentSlideRepository;
@@ -66,6 +71,9 @@ public class SlideService {
     private final CopiedSlideStatusResolver copiedSlideStatusResolver;
     private final ChapterPackageSessionMappingRepository chapterPackageSessionMappingRepository;
     private final OfflineManifestVersionService offlineManifestVersionService;
+    private final ContentIndexMarker contentIndexMarker;
+    private final ContentScopeGuard contentScopeGuard;
+    private final SimulationSlideGuard simulationSlideGuard;
 
     @Transactional
     public String addOrUpdateDocumentSlide(AddDocumentSlideDTO addDocumentSlideDTO,
@@ -73,19 +81,27 @@ public class SlideService {
             String moduleId,
             String subjectId,
             String packageSessionId,
-            String instituteId) {
+            String instituteId,
+            CustomUserDetails user) {
+        // Branch lectures: a branch-scoped caller may write slides only in their own chapters.
+        contentScopeGuard.requireSlideEdit(user, chapterId, addDocumentSlideDTO.getId(),
+                addDocumentSlideDTO.getDocumentSlide() == null ? null
+                        : addDocumentSlideDTO.getDocumentSlide().getId());
         String slideId = addDocumentSlideDTO.getId();
         if (addDocumentSlideDTO.isNewSlide()) {
             return addDocumentSlide(addDocumentSlideDTO, chapterId, instituteId);
         } else {
             chapterToSlidesRepository.findByChapterIdAndSlideId(chapterId, addDocumentSlideDTO.getId())
                     .map(chapterToSlides -> {
+                        // The simulation rules ask whether learners could see the slide before this save.
+                        String slideStatusBefore = chapterToSlides.getSlide().getStatus();
                         updateChapterToSlides(addDocumentSlideDTO.getSlideOrder(), addDocumentSlideDTO.getStatus(),
                                 chapterToSlides);
                         updateSlide(addDocumentSlideDTO.getDescription(), addDocumentSlideDTO.getTitle(),
                                 addDocumentSlideDTO.getImageFileId(), addDocumentSlideDTO.getStatus(),
                                 chapterToSlides.getSlide());
-                        updateDocument(addDocumentSlideDTO.getDocumentSlide(), addDocumentSlideDTO.getStatus());
+                        updateDocument(addDocumentSlideDTO.getDocumentSlide(), addDocumentSlideDTO.getStatus(),
+                                slideStatusBefore);
                         notifyIfPublished(addDocumentSlideDTO.getStatus(), addDocumentSlideDTO.isNotify(), instituteId,
                                 chapterToSlides);
                         return "Slide updated successfully";
@@ -94,6 +110,8 @@ public class SlideService {
         }
         learnerTrackingAsyncService.updateLearnerOperationsForBatch("SLIDE", slideId, SlideTypeEnum.DOCUMENT.name(),
                 chapterId, moduleId, subjectId, packageSessionId);
+        teachingPlanStaleMarker.markStaleIfPublished(slideId, addDocumentSlideDTO.getStatus());
+        contentIndexMarker.mark(slideId, chapterId, "SLIDE_UPDATED_DOCUMENT");
         bumpOfflineManifest(chapterId, addDocumentSlideDTO.getStatus(), "SLIDE_UPDATED_DOCUMENT");
         return slideId;
     }
@@ -104,7 +122,10 @@ public class SlideService {
             String moduleId,
             String subjectId,
             String packageSessionId,
-            String instituteId) {
+            String instituteId,
+            CustomUserDetails user) {
+        contentScopeGuard.requireSlideEdit(user, chapterId, addVideoSlideDTO.getId(),
+                addVideoSlideDTO.getVideoSlide() == null ? null : addVideoSlideDTO.getVideoSlide().getId());
         String slideId = addVideoSlideDTO.getId();
         if (addVideoSlideDTO.isNewSlide()) {
             return addVideoSlide(addVideoSlideDTO, chapterId, instituteId);
@@ -125,6 +146,8 @@ public class SlideService {
         }
         learnerTrackingAsyncService.updateLearnerOperationsForBatch("SLIDE", slideId, SlideTypeEnum.VIDEO.name(),
                 chapterId, moduleId, subjectId, packageSessionId);
+        teachingPlanStaleMarker.markStaleIfPublished(slideId, addVideoSlideDTO.getStatus());
+        contentIndexMarker.mark(slideId, chapterId, "SLIDE_UPDATED_VIDEO");
         bumpOfflineManifest(chapterId, addVideoSlideDTO.getStatus(), "SLIDE_UPDATED_VIDEO");
         return slideId;
     }
@@ -169,14 +192,17 @@ public class SlideService {
         slideRepository.save(slide);
     }
 
-    private void updateDocument(DocumentSlideDTO documentSlideDTO, String status) {
+    private void updateDocument(DocumentSlideDTO documentSlideDTO, String status, String slideStatusBefore) {
         DocumentSlide documentSlide = documentSlideRepository.findById(documentSlideDTO.getId())
                 .orElseThrow(() -> new VacademyException("Document slide not found"));
 
+        // Before the request's kind is copied onto the row: a simulation keeps its kind and its own content rules.
+        simulationSlideGuard.beforeUpdate(documentSlide, documentSlideDTO, status, slideStatusBefore);
         Optional.ofNullable(documentSlideDTO.getType()).filter(t -> !t.isEmpty()).ifPresent(documentSlide::setType);
         Optional.ofNullable(documentSlideDTO.getTitle()).filter(t -> !t.isEmpty()).ifPresent(documentSlide::setTitle);
         Optional.ofNullable(documentSlideDTO.getCoverFileId()).filter(c -> !c.isEmpty())
                 .ifPresent(documentSlide::setCoverFileId);
+        guardFileBackedDocumentReference(documentSlide.getType(), documentSlideDTO);
         if (status.equalsIgnoreCase(SlideStatus.PUBLISHED.name())) {
             handlePublishedDocumentSlide(documentSlide, documentSlideDTO);
         } else if (status.equalsIgnoreCase(SlideStatus.DRAFT.name())) {
@@ -184,12 +210,15 @@ public class SlideService {
         } else {
             handleUnsyncDocumentSlide(documentSlide, documentSlideDTO);
         }
+        simulationSlideGuard.beforeSave(documentSlide);
         documentSlideRepository.save(documentSlide);
     }
 
     public String addDocumentSlide(AddDocumentSlideDTO addDocumentSlideDTO, String chapterId, String instituteId) {
         Chapter chapter = chapterRepository.findById(chapterId)
                 .orElseThrow(() -> new VacademyException("Chapter not found"));
+        // The rows are built from the ids in the request: an id in use must not overwrite a simulation.
+        simulationSlideGuard.beforeAdd(addDocumentSlideDTO);
         DocumentSlide documentSlide = documentSlideRepository
                 .save(new DocumentSlide(addDocumentSlideDTO.getDocumentSlide(), addDocumentSlideDTO.getStatus()));
         Slide slide = slideRepository.save(new Slide(addDocumentSlideDTO, documentSlide.getId(),
@@ -201,6 +230,7 @@ public class SlideService {
         // Adds here persist straight through the repositories rather than saveSlide(),
         // so this path needs its own bump.
         bumpOfflineManifest(chapterId, addDocumentSlideDTO.getStatus(), "SLIDE_ADDED_DOCUMENT");
+        contentIndexMarker.mark(slide.getId(), chapterId, "SLIDE_ADDED_DOCUMENT");
         return slide.getId();
     }
 
@@ -215,6 +245,7 @@ public class SlideService {
                 new ChapterToSlides(chapter, slide, addVideoSlideDTO.getSlideOrder(), addVideoSlideDTO.getStatus()));
         notifyIfPublished(addVideoSlideDTO.getStatus(), addVideoSlideDTO.isNotify(), instituteId, chapterToSlides);
         bumpOfflineManifest(chapterId, addVideoSlideDTO.getStatus(), "SLIDE_ADDED_VIDEO");
+        contentIndexMarker.mark(slide.getId(), chapterId, "SLIDE_ADDED_VIDEO");
         return slide.getId();
     }
 
@@ -224,7 +255,10 @@ public class SlideService {
             String moduleId,
             String subjectId,
             String packageSessionId,
-            String instituteId) {
+            String instituteId,
+            CustomUserDetails user) {
+        contentScopeGuard.requireSlideEdit(user, chapterId, addScormSlideDTO.getId(),
+                addScormSlideDTO.getScormSlide() == null ? null : addScormSlideDTO.getScormSlide().getId());
         String slideId = addScormSlideDTO.getId();
         if (addScormSlideDTO.isNewSlide()) {
             return addScormSlide(addScormSlideDTO, chapterId, instituteId);
@@ -233,13 +267,19 @@ public class SlideService {
                     .map(chapterToSlides -> {
                         updateChapterToSlides(addScormSlideDTO.getSlideOrder(), addScormSlideDTO.getStatus(),
                                 chapterToSlides);
+                        // A package is never edited in place (a teacher's copy of a course shares it).
+                        // "Replace file" uploads a new one and points this slide at it, so the slide
+                        // keeps its id, place, rules and learner history.
+                        boolean packageReplaced = addScormSlideDTO.isReplacePackage()
+                                && pointSlideAtNewScormPackage(chapterToSlides.getSlide(),
+                                        addScormSlideDTO.getScormSlide());
                         updateSlide(addScormSlideDTO.getDescription(), addScormSlideDTO.getTitle(),
                                 addScormSlideDTO.getImageFileId(), addScormSlideDTO.getStatus(),
                                 chapterToSlides.getSlide());
-                        // No specific update for ScormSlide details as they are immutable after upload
-                        // usually,
-                        // but if needed, we could implement
-                        // updateScormSlide(addScormSlideDTO.getScormSlide(), ...)
+                        if (packageReplaced) {
+                            scormTrackingService.startNewAttemptsForReplacedPackage(slideId);
+                            bumpOfflineManifest(chapterId, addScormSlideDTO.getStatus(), "SLIDE_UPDATED_SCORM");
+                        }
                         notifyIfPublished(addScormSlideDTO.getStatus(), addScormSlideDTO.isNotify(), instituteId,
                                 chapterToSlides);
                         return "Slide updated successfully";
@@ -248,7 +288,24 @@ public class SlideService {
         }
         learnerTrackingAsyncService.updateLearnerOperationsForBatch("SLIDE", slideId, SlideTypeEnum.SCORM.name(),
                 chapterId, moduleId, subjectId, packageSessionId);
+        contentIndexMarker.mark(slideId, chapterId, "SLIDE_UPDATED_SCORM");
         return slideId;
+    }
+
+    /** @return true when the slide now uses a different package than before. */
+    private boolean pointSlideAtNewScormPackage(Slide slide, ScormSlideDTO scormSlideDTO) {
+        String newPackageId = scormSlideDTO == null ? null : scormSlideDTO.getId();
+        if (!StringUtils.hasText(newPackageId)) {
+            throw new VacademyException(HttpStatus.BAD_REQUEST, "Upload the new SCORM package first");
+        }
+        if (newPackageId.equals(slide.getSourceId())) {
+            return false;
+        }
+        if (!scormSlideRepository.existsById(newPackageId)) {
+            throw new VacademyException(HttpStatus.BAD_REQUEST, "SCORM package not found: " + newPackageId);
+        }
+        slide.setSourceId(newPackageId);
+        return true;
     }
 
     public String addScormSlide(AddScormSlideDTO addScormSlideDTO, String chapterId, String instituteId) {
@@ -274,6 +331,7 @@ public class SlideService {
         ChapterToSlides chapterToSlides = chapterToSlidesRepository.save(
                 new ChapterToSlides(chapter, slide, addScormSlideDTO.getSlideOrder(), addScormSlideDTO.getStatus()));
         notifyIfPublished(addScormSlideDTO.getStatus(), addScormSlideDTO.isNotify(), instituteId, chapterToSlides);
+        contentIndexMarker.mark(slide.getId(), chapterId, "SLIDE_ADDED_SCORM");
         return slide.getId();
     }
 
@@ -306,6 +364,14 @@ public class SlideService {
         videoSlideRepository.save(videoSlide);
     }
 
+    /** Publish / unpublish / delete from an end user: the branch-lectures check, then the change. */
+    public String updateSlideStatus(String instituteId, String chapterId, String slideId, String status,
+            CustomUserDetails user) {
+        contentScopeGuard.requireSlideEdit(user, chapterId, slideId);
+        return updateSlideStatus(instituteId, chapterId, slideId, status);
+    }
+
+    /** The status change itself, with no caller check: for callers that have already made one. */
     public String updateSlideStatus(String instituteId, String chapterId, String slideId, String status) {
         ChapterToSlides chapterToSlides = chapterToSlidesRepository.findByChapterIdAndSlideId(chapterId, slideId)
                 .orElseThrow(() -> new VacademyException("Slide not found for the given chapter"));
@@ -317,13 +383,21 @@ public class SlideService {
         slideRepository.save(slide);
 
         if (SlideStatus.PUBLISHED.name().equals(status)) {
-            slideNotificationService.sendNotificationForAddingSlide(instituteId, chapterToSlides.getChapter(), slide);
+            // Same guard as notifyIfPublished: an email failure must not fail (or roll back) the status change.
+            try {
+                slideNotificationService.sendNotificationForAddingSlide(instituteId, chapterToSlides.getChapter(), slide);
+            } catch (Exception e) {
+                log.error("Slide status set to PUBLISHED but 'notify learners' email failed for slide {} in chapter {}: {}",
+                        slideId, chapterId, e.getMessage(), e);
+            }
         }
 
         // Offline plan Part A2 bump hook: PUBLISHED/DELETED transitions change
         // what a learner's offline manifest should contain for every package
         // session this chapter belongs to.
         bumpOfflineManifest(chapterId, status, "SLIDE_STATUS_" + status);
+        // Publish, unpublish and delete all change what course knowledge may answer from.
+        contentIndexMarker.mark(slideId, chapterId, "SLIDE_STATUS_" + status);
         return "Slide status updated successfully";
     }
 
@@ -361,6 +435,8 @@ public class SlideService {
     @Transactional
     public String updateSlideOrder(List<UpdateSlideOrderDTO> updateSlideOrderDTOs, String chapterId,
             CustomUserDetails user) {
+        // Only this chapter's placements are rewritten, so the chapter decides.
+        contentScopeGuard.requireChapterWrite(user, chapterId);
         List<String> slideIds = extractDistinctSlideIds(updateSlideOrderDTOs);
         List<ChapterToSlides> chapterToSlides = fetchMappings(chapterId, slideIds);
         Map<String, UpdateSlideOrderDTO> updateMap = mapUpdates(updateSlideOrderDTOs);
@@ -403,6 +479,9 @@ public class SlideService {
             String requestedStatus,
             String position,
             CustomUserDetails user) {
+        // Branch lectures: a copy is a new slide, so only the chapter it lands in must be own;
+        // copying out of a shared lecture into an own one is allowed.
+        contentScopeGuard.requireChapterWrite(user, newChapterId);
         Slide slide = getSlideById(slideId);
         Chapter chapter = getChapterById(newChapterId);
 
@@ -429,6 +508,7 @@ public class SlideService {
 
         chapterToSlidesRepository
                 .save(new ChapterToSlides(chapter, newSlide, resolveSlideOrder(newChapterId, position), copiedStatus));
+        contentIndexMarker.mark(newSlide.getId(), newChapterId, "SLIDE_COPIED");
 
         // A copied ASSESSMENT slide keeps the same assessmentId but lands in a new
         // batch. Register that assessment to the target batch so it shows up for
@@ -566,6 +646,9 @@ public class SlideService {
             String requestedStatus,
             String position,
             CustomUserDetails user) {
+        // Branch lectures: a move takes the slide out of one chapter and puts it in another, so both must be own.
+        contentScopeGuard.requireSlideEdit(user, oldChapterId, slideId);
+        contentScopeGuard.requireChapterWrite(user, newChapterId);
         ChapterToSlides existingMapping = getChapterToSlides(oldChapterId, slideId);
         Chapter newChapter = getChapterById(newChapterId);
 
@@ -587,6 +670,9 @@ public class SlideService {
         chapterToSlidesRepository.save(newMapping);
 
         deleteMapping(slideId, oldChapterId);
+        // Both chapters: the new one may sit in another course, and the old mapping is DELETED now.
+        contentIndexMarker.mark(slideId, newChapterId, "SLIDE_MOVED");
+        contentIndexMarker.mark(slideId, oldChapterId, "SLIDE_MOVED");
 
         // A moved ASSESSMENT slide now lives in a new batch. Register its assessment
         // to the target batch so it appears for those learners / in that course's
@@ -612,6 +698,7 @@ public class SlideService {
         ChapterToSlides chapterToSlides = getChapterToSlides(chapterId, slideId);
         chapterToSlides.setStatus(SlideStatus.DELETED.name());
         chapterToSlidesRepository.save(chapterToSlides);
+        contentIndexMarker.mark(slideId, chapterId, "SLIDE_UNMAPPED");
         return "Slide deleted successfully.";
     }
 
@@ -648,6 +735,27 @@ public class SlideService {
     // server-side backstop that would have prevented the silent slide-wipe incidents.
     private static final int PUBLISHED_SHRINK_GUARD_MIN_CHARS = 2000;
     private static final double PUBLISHED_SHRINK_GUARD_RATIO = 0.25;
+
+    // PDF / PPT_ANIM slides store a file id / deck base URL, never HTML. An editor-based
+    // save path that misses this sends editor HTML instead (the empty-document shell, or
+    // the previous slide's text), and the wipe guards below can't see it: a URL is far
+    // under their size floor and has no blocks to lose. Refuse it outright — and not as a
+    // 409, which the publish dialog would offer to force through.
+    private static final Set<String> FILE_BACKED_DOCUMENT_TYPES = Set.of("PDF", "PPT_ANIM");
+
+    private void guardFileBackedDocumentReference(String type, DocumentSlideDTO documentSlideDTO) {
+        if (type == null || !FILE_BACKED_DOCUMENT_TYPES.contains(type.toUpperCase())) {
+            return;
+        }
+        if (looksLikeHtml(documentSlideDTO.getData()) || looksLikeHtml(documentSlideDTO.getPublishedData())) {
+            throw new VacademyException(HttpStatus.BAD_REQUEST,
+                    "A " + type + " slide must reference a file, not document content.");
+        }
+    }
+
+    private static boolean looksLikeHtml(String value) {
+        return value != null && value.stripLeading().startsWith("<");
+    }
 
     public void handlePublishedDocumentSlide(DocumentSlide documentSlide, DocumentSlideDTO documentSlideDTO) {
         String newPublishedData;
@@ -789,7 +897,14 @@ public class SlideService {
         if (videoSlide != null && videoSlideDTO.getPublishedUrl() != null
                 && videoSlideDTO.getPublishedUrl().trim().length() > 0) {
             newPublishedUrl = videoSlideDTO.getPublishedUrl();
-            newPublishedLength = videoSlide.getPublishedVideoLengthInMillis();
+            // The video already live keeps its published length. A different video going live
+            // (a draft whose file was replaced or re-linked) brings the length saved with that
+            // draft: the old length would leave learners short of, or past, 100% watched.
+            Long draftLength = videoSlide.getVideoLengthInMillis();
+            boolean draftVideoGoingLive = !newPublishedUrl.equals(videoSlide.getPublishedUrl())
+                    && newPublishedUrl.equals(videoSlide.getUrl())
+                    && draftLength != null && draftLength > 0;
+            newPublishedLength = draftVideoGoingLive ? draftLength : videoSlide.getPublishedVideoLengthInMillis();
         } else {
             newPublishedUrl = videoSlide.getUrl();
             newPublishedLength = videoSlideDTO.getVideoLengthInMillis();
@@ -889,6 +1004,7 @@ public class SlideService {
         // Update slides with source IDs and save ChapterToSlides
         slideRepository.saveAll(persistedSlides);
         chapterToSlidesRepository.saveAll(newChapterToSlides);
+        contentIndexMarker.markChapter(newChapter.getId(), "CHAPTER_COPIED");
 
         // log.info("Copied {} slides from chapter {} to chapter {}",
         // newSlides.size(), oldChapter.getId(), newChapter.getId());
@@ -1077,6 +1193,9 @@ public class SlideService {
             newQuestionSlide.setReAttemptCount(questionSlide.getReAttemptCount());
             newQuestionSlide.setPoints(questionSlide.getPoints());
             newQuestionSlide.setSourceType(questionSlide.getSourceType());
+            // CBE_RESPONSE: the solution and marking scheme live apart from auto_evaluation_json.
+            newQuestionSlide.setEvaluationSecretJson(questionSlide.getEvaluationSecretJson());
+            newQuestionSlide.setShowAnswerAfterSubmit(questionSlide.getShowAnswerAfterSubmit());
             // The question text and its options used to be dropped, so a copied
             // QUESTION slide opened blank with no answers to pick from. Same
             // treatment the QUIZ path already gives its questions.
@@ -1139,6 +1258,7 @@ public class SlideService {
             // the copy an empty assignment with only its dates.
             newAssignmentSlide.setTotalMarks(assignmentSlide.getTotalMarks());
             newAssignmentSlide.setPassingMarks(assignmentSlide.getPassingMarks());
+            newAssignmentSlide.setAiCriteriaJson(assignmentSlide.getAiCriteriaJson());
             if (assignmentSlide.getParentRichText() != null) {
                 newAssignmentSlide.setParentRichText(copyRichText(assignmentSlide.getParentRichText()));
             }
@@ -1196,7 +1316,10 @@ public class SlideService {
             newQuizSlide.setMarksPerQuestion(quizSlide.getMarksPerQuestion() != null ? quizSlide.getMarksPerQuestion() : 1.0);
             newQuizSlide.setNegativeMarking(quizSlide.getNegativeMarking() != null ? quizSlide.getNegativeMarking() : 0.0);
             newQuizSlide.setPassPercentage(quizSlide.getPassPercentage());
+            newQuizSlide.setPartialMarking(Boolean.TRUE.equals(quizSlide.getPartialMarking()));
             newQuizSlide.setReAttemptCount(quizSlide.getReAttemptCount());
+            newQuizSlide.setShowAnswerAfterEachQuestion(Boolean.TRUE.equals(quizSlide.getShowAnswerAfterEachQuestion()));
+            newQuizSlide.setShowTranslation(Boolean.TRUE.equals(quizSlide.getShowTranslation()));
             if (quizSlide.getDescriptionRichText() != null) {
                 newQuizSlide.setDescriptionRichText(copyRichText(quizSlide.getDescriptionRichText()));
             }
@@ -1215,6 +1338,8 @@ public class SlideService {
                     newQ.setQuestionType(oldQ.getQuestionType());
                     newQ.setAccessLevel(oldQ.getAccessLevel());
                     newQ.setAutoEvaluationJson(oldQ.getAutoEvaluationJson());
+                    // CBE_RESPONSE: the solution and marking scheme live apart from auto_evaluation_json.
+                    newQ.setEvaluationSecretJson(oldQ.getEvaluationSecretJson());
                     newQ.setEvaluationType(oldQ.getEvaluationType());
                     newQ.setQuestionOrder(oldQ.getQuestionOrder());
                     newQ.setCanSkip(oldQ.getCanSkip());
@@ -1249,6 +1374,7 @@ public class SlideService {
                             }
                             newOptions.add(newOpt);
                         }
+                        QuizSlideQuestionOption.numberInListOrder(newOptions);
                         newQ.setQuizSlideQuestionOptions(newOptions);
                     }
 
@@ -1426,6 +1552,7 @@ public class SlideService {
         // Every slide type's "add" path funnels through here — a new published slide
         // changes the offline manifest for this chapter.
         bumpOfflineManifest(chapterId, status, "SLIDE_ADDED");
+        contentIndexMarker.mark(slide.getId(), chapterId, "SLIDE_ADDED");
         return slide.getId();
     }
 
@@ -1478,6 +1605,10 @@ public class SlideService {
         // Shared edit path for question/quiz/assignment/audio slides — the content a
         // learner already downloaded just changed.
         bumpOfflineManifest(chapterId, status, "SLIDE_UPDATED");
+        // Quiz / HTML-video / question edits reach the tutor through this path:
+        // the compiled teaching plan (and its answer key) is now behind.
+        teachingPlanStaleMarker.markStaleIfPublished(slide.getId(), status);
+        contentIndexMarker.mark(slide.getId(), chapterId, "SLIDE_UPDATED");
         return slide;
     }
 

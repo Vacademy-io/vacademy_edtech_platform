@@ -1,0 +1,19 @@
+{
+    "heading": {
+        "title": "قائمة طلبات التسجيل"
+    },
+    "search": {
+        "placeholder": "البحث بالاسم أو رقم التسجيل..."
+    },
+    "filters": {
+        "gender": "الجنس",
+        "preferredBatch": "الدفعة المفضلة",
+        "paymentStatus": "حالة الدفع",
+        "approvalStatus": "حالة الموافقة",
+        "paymentOption": "خيار الدفع"
+    },
+    "empty": {
+        "title": "لا توجد طلبات تسجيل",
+        "description": "تظهر الطلبات الجديدة هنا فور إرسالها."
+    }
+}

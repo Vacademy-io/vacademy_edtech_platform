@@ -1,0 +1,32 @@
+{
+    "quizTitle": "Викторина {{number}}",
+    "quizQuestionVariantTitle": "Вопрос викторины",
+    "sections": {
+        "quickAccess": "Быстрый доступ",
+        "writingSkills": "Навыки письма",
+        "readingSkills": "Навыки чтения"
+    },
+    "questionTypes": {
+        "mcqSingle": "Выбор ответа (один правильный)",
+        "mcqMultiple": "Выбор ответа (несколько правильных)",
+        "numerical": "Числовой",
+        "trueFalse": "Верно/Неверно",
+        "longAnswer": "Развёрнутый ответ",
+        "singleWord": "Одно слово",
+        "comprehensionMcqSingle": "Тест на понимание текста (один правильный)",
+        "comprehensionMcqMultiple": "Тест на понимание текста (несколько правильных)",
+        "comprehensionNumeric": "Понимание текста: числовой"
+    },
+    "errors": {
+        "noQuestions": "Не указаны вопросы для создания викторины.",
+        "addFailed": "Не удалось добавить викторину",
+        "addAtLeastOneQuestion": "Перед созданием викторины добавьте хотя бы один вопрос.",
+        "questionNameRequired": "У всех вопросов должно быть название.",
+        "slideCreationFailed": "Не удалось создать слайд викторины."
+    },
+    "toasts": {
+        "quizAdded": "Викторина успешно добавлена!",
+        "quizCreated": "Викторина успешно создана!",
+        "previewUpdateIssue": "Викторина создана, но обновить предпросмотр не удалось. Обновите страницу."
+    }
+}

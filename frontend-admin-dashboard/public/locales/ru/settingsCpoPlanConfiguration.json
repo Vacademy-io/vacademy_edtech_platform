@@ -1,0 +1,97 @@
+{
+    "installmentPresets": {
+        "annual": "Ежегодно",
+        "halfYearly": "Раз в полгода",
+        "quarterly": "Ежеквартально",
+        "monthly": "Ежемесячно",
+        "custom": "Свой вариант"
+    },
+    "feeTypePresets": {
+        "tuitionFee": {
+            "label": "Плата за обучение",
+            "description": "Регулярная плата за обучение в учебном году"
+        },
+        "examFee": {
+            "label": "Экзаменационный сбор",
+            "description": "Плата за экзамены и аттестации"
+        },
+        "libraryFee": {
+            "label": "Библиотечный сбор",
+            "description": "Плата за доступ к библиотеке и ресурсам"
+        },
+        "transportFee": {
+            "label": "Транспортный сбор",
+            "description": "Плата за школьный транспорт"
+        },
+        "hostelFee": {
+            "label": "Плата за общежитие",
+            "description": "Плата за проживание в общежитии"
+        },
+        "labFee": {
+            "label": "Лабораторный сбор",
+            "description": "Плата за пользование лабораторией и материалы"
+        }
+    },
+    "feeTypeEditor": {
+        "defaultName": "Вид платы {{number}}",
+        "installmentCount_one": "{{count}} платёж",
+        "installmentCount_few": "{{count}} платежа",
+        "installmentCount_many": "{{count}} платежей",
+        "installmentCount_other": "{{count}} платежа",
+        "remove": "Удалить",
+        "feeName": {
+            "label": "Название платы",
+            "placeholder": "напр., Плата за обучение"
+        },
+        "description": {
+            "label": "Описание",
+            "placeholder": "Краткое описание"
+        },
+        "totalAmount": {
+            "label": "Общая сумма (₹)",
+            "placeholder": "напр., 50000"
+        },
+        "hasInstallments": "Оплата частями",
+        "refundable": "Возвратная",
+        "latePenalty": "Пеня за просрочку",
+        "penaltyPercentagePlaceholder": "%",
+        "paymentFrequency": "Периодичность оплаты",
+        "installmentCountPlaceholder": "Количество платежей",
+        "installmentTable": {
+            "remaining": "Осталось распределить ₹{{amount}}",
+            "exceeds": "Превышает общую сумму на ₹{{amount}}",
+            "columns": {
+                "number": "№",
+                "amount": "Сумма (₹)",
+                "startDate": "Дата начала",
+                "endDate": "Дата окончания",
+                "dueDate": "Срок оплаты"
+            },
+            "total": "Итого"
+        }
+    },
+    "classMultiSelect": {
+        "label": "Выберите класс",
+        "placeholder": "Выберите классы...",
+        "selectedCount_one": "Выбран {{count}} класс",
+        "selectedCount_few": "Выбрано {{count}} класса",
+        "selectedCount_many": "Выбрано {{count}} классов",
+        "selectedCount_other": "Выбрано {{count}} класса",
+        "searchPlaceholder": "Поиск классов...",
+        "noClassesAvailable": "Нет доступных классов",
+        "noSearchResults": "Нет классов по вашему запросу"
+    },
+    "summary": {
+        "feeTypes": "Виды платы",
+        "totalAmount": "Общая сумма"
+    },
+    "status": {
+        "label": "Статус",
+        "active": "Активный",
+        "draft": "Черновик"
+    },
+    "feeTypesSection": {
+        "title": "Виды платы",
+        "addFeeType": "Добавить вид платы"
+    }
+}

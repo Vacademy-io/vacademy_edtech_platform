@@ -22,12 +22,17 @@ export { ManageColumnsPopover } from './manage-columns-popover';
 export {
     useLeadColumnPrefs,
     buildLeadColumnToggles,
+    useColumnOrderPrefs,
+    orderColumnIds,
     type LeadColumnToggle,
 } from './use-lead-column-prefs';
+export { useLeadFieldColumns } from './use-lead-field-columns';
+export type { LeadFieldDef } from './lead-field-columns';
 export {
     LeadInlineSelect,
     LEAD_STATUS_OPTIONS,
     LEAD_TIER_OPTIONS,
+    useLeadTierOptions,
     type LeadInlineOption,
 } from './lead-inline-select';
 export { LeadRowActions } from './lead-row-actions';
@@ -43,13 +48,22 @@ export {
     BOARD_SORT_PARAMS,
     type BoardColumnSort,
 } from './lead-status-board-column';
-export { DEFAULT_BOARD_COLUMNS, type LeadBoardColumnConfig } from './lead-board-config';
+export {
+    DEFAULT_BOARD_COLUMNS,
+    buildBoardColumns,
+    type LeadBoardColumnConfig,
+} from './lead-board-config';
 export { LeadViewToggle, type LeadView } from './lead-view-toggle';
 export { useUpdateLeadTier } from './use-update-lead-tier';
 export { useUpdateLeadStatus } from './use-update-lead-status';
 export { usePlaceCall } from './use-place-call';
 export { usePlaceAiCall } from './use-place-ai-call';
-export { useAiCallButtonEnabled } from './use-ai-calling-settings';
+export {
+    useAiCallButtonEnabled,
+    useAiCallingTimezone,
+    useAiCallingShifts,
+    type AiCallingShift,
+} from './use-ai-calling-settings';
 export {
     openPostCallDisposition,
     isPostCallAutoOpenDisabled,
@@ -98,3 +112,8 @@ export {
     type CallOptionsResponse,
     type NumberChoice,
 } from './services/call-options';
+export {
+    startBackgroundExport,
+    useIsExporting,
+    type BackgroundExportSpec,
+} from './background-export';

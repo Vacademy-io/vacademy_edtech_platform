@@ -1,0 +1,14 @@
+{
+    "topic": {
+        "heading": "Tema",
+        "description": "Por ejemplo: Seleccione un conjunto de preguntas sobre los principios clave de la fotosíntesis, incluyendo el proceso, los factores que la afectan y su importancia en el ecosistema. Enfóquese en la comprensión conceptual y la aplicación"
+    },
+    "pages": {
+        "heading": "Páginas",
+        "description": "Por ejemplo: Seleccione preguntas de las páginas 5 a 10 que traten el proceso de la fotosíntesis y conceptos relacionados."
+    },
+    "questionNo": {
+        "heading": "Números de pregunta",
+        "description": "Por ejemplo: Seleccione 10 preguntas centradas en el proceso de la fotosíntesis."
+    }
+}

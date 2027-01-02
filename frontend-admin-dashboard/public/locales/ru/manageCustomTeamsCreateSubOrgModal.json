@@ -1,0 +1,102 @@
+{
+    "logo": {
+        "label": "Логотип",
+        "alt": "Логотип",
+        "ariaLabel": "Загрузить логотип",
+        "upload": "Загрузить логотип",
+        "uploading": "Загрузка...",
+        "uploadSuccess": "Логотип успешно загружен",
+        "uploadNoFileId": "При загрузке не получен ID файла",
+        "uploadFailed": "Не удалось загрузить логотип"
+    },
+    "validation": {
+        "nameRequired": "Укажите название",
+        "seatRequired": "Требуется хотя бы 1 место",
+        "validityRequired": "Срок действия должен быть не менее 1 дня",
+        "roleNameRequired": "Укажите название роли",
+        "selectPackageSession": "Выберите хотя бы одну сессию пакета",
+        "selectCpo": "Выберите структуру оплаты (CPO) для подписки «{{subOrgTerm}}»",
+        "selectPaymentOption": "Выберите способ оплаты для администратора «{{subOrgTerm}}»"
+    },
+    "toast": {
+        "createdWithSubscription": "{{subOrgTerm}}: создано с подпиской",
+        "inviteCode": "Код приглашения: {{code}}",
+        "createFailed": "Не удалось создать подорганизацию",
+        "createdSuccessfully": "{{subOrgTerm}}: успешно создано",
+        "roleCreated": "Роль успешно создана",
+        "roleCreateFailed": "Не удалось создать роль"
+    },
+    "common": {
+        "cancel": "Отмена",
+        "next": "Далее",
+        "back": "Назад"
+    },
+    "step1": {
+        "title": "Создание: {{subOrgTerm}}",
+        "description": "Шаг 1 из 3: сведения ({{subOrgTerm}})",
+        "nameLabel": "Название",
+        "namePlaceholder": "Название: {{subOrgTerm}}"
+    },
+    "location": {
+        "heading": "Адрес (необязательно)",
+        "city": "Город",
+        "state": "Регион",
+        "pincode": "Почтовый индекс"
+    },
+    "step2": {
+        "title": "Выбор сессий пакетов",
+        "description": "Шаг 2 из 3: выберите курсы для назначения",
+        "loading": "Загрузка сессий пакетов...",
+        "empty": "Сессии пакетов не найдены.",
+        "selectedCount_one": "Выбрана {{count}} сессия",
+        "selectedCount_few": "Выбрано {{count}} сессии",
+        "selectedCount_many": "Выбрано {{count}} сессий",
+        "selectedCount_other": "Выбрано {{count}} сессии",
+        "skip": "Пропустить (без подписки)"
+    },
+    "step3": {
+        "title": "Цены и места",
+        "description": "Шаг 3 из 3: настройте цены и лимит мест",
+        "paymentTypeLabel": "Тип оплаты",
+        "paymentTypeFree": "Бесплатно",
+        "paymentTypeOneTime": "Разовая",
+        "paymentTypeSubscription": "Подписка",
+        "paymentTypeCpo": "CPO (индивидуальная структура оплаты)",
+        "cpoLabel": "Структура оплаты (CPO) *",
+        "cpoDescription": "Администратор, присоединившийся по этому приглашению, оплачивает взносы по CPO. Учащиеся по связанным приглашениям не платят.",
+        "cpoLoading": "Загрузка структур оплаты...",
+        "cpoEmpty": "Активные структуры оплаты не найдены",
+        "cpoPlaceholder": "Выберите структуру оплаты",
+        "paymentOptionLabel": "Способ оплаты *",
+        "paymentOptionDescription": "Администратор «{{subOrgTerm}}» платит через этот существующий способ оплаты учебного заведения. Цена и валюта берутся из его тарифа.",
+        "paymentOptionLoading": "Загрузка способов оплаты...",
+        "paymentOptionEmpty": "Активные варианты не найдены",
+        "paymentOptionPlaceholder": "Выберите способ оплаты",
+        "paymentOptionNoneWarning": "Нет активного способа оплаты типа {{type}}. Сначала создайте его в настройках оплаты.",
+        "vendorLabel": "Платёжный провайдер",
+        "vendorNoneConfigured": "Платёжный провайдер не настроен. Сначала подключите его в настройках.",
+        "vendorPlaceholder": "Выберите платёжного провайдера",
+        "adminRolesLabel": "Роли администратора (сервис авторизации)",
+        "adminRolesDescription": "Роли, назначаемые пользователям, присоединившимся по этому приглашению",
+        "addNewRole": "Добавить",
+        "roleNamePlaceholder": "Введите название роли",
+        "createRole": "Создать",
+        "noRolesFound": "Роли не найдены",
+        "allowedTeamRolesLabel": "Разрешённые роли команды",
+        "allowedTeamRolesDescription": "Роли, которые администратор «{{subOrgTerm}}» может выбирать при добавлении участников своей команды. Оставьте пустым, чтобы разрешить любую пользовательскую роль.",
+        "adminPermissionsLabel": "Права администратора",
+        "adminPermissionsDescription": "Что может делать администратор «{{subOrgTerm}}». Оставьте пустым, чтобы дать ПОЛНЫЙ доступ (по умолчанию).",
+        "seatLimitLabel": "Лимит мест",
+        "seatLimitPlaceholder": "10",
+        "validityLabel": "Срок действия (дней)",
+        "validityPlaceholder": "365",
+        "summaryTitle": "Сводка",
+        "summaryOrganization": "Организация: {{name}}",
+        "summaryPackageSessions_one": "Сессии пакетов: выбрана {{count}}",
+        "summaryPackageSessions_few": "Сессии пакетов: выбрано {{count}}",
+        "summaryPackageSessions_many": "Сессии пакетов: выбрано {{count}}",
+        "summaryPackageSessions_other": "Сессии пакетов: выбрано {{count}}",
+        "summaryPayment": "Оплата: {{type}} | Мест: {{seats}} | Срок действия (дней): {{days}}",
+        "submit": "Создать: {{subOrgTerm}}"
+    }
+}

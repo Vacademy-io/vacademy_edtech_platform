@@ -1,0 +1,19 @@
+{
+    "errors": {
+        "formNotInitialized": "Форма инициализирована неправильно",
+        "noQuestions": "Добавьте вопрос, чтобы увидеть его подробности"
+    },
+    "settings": {
+        "title": "Настройки вопросов",
+        "numericalType": "Числовой тип",
+        "decimalPrecisionPlaceholder": "Точность (знаков после запятой)"
+    },
+    "comprehensionText": "Текст для понимания",
+    "question": {
+        "label": "Вопрос"
+    },
+    "defaults": {
+        "answer": "Ответ:",
+        "explanation": "Пояснение:"
+    }
+}

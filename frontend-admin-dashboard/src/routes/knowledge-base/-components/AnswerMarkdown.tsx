@@ -44,9 +44,7 @@ const components: Components = {
         <p className="mb-1 mt-2 text-body font-semibold text-neutral-700 first:mt-0">{children}</p>
     ),
     code: ({ children }: MdProps) => (
-        <code className="rounded bg-neutral-100 px-1 py-0.5 text-caption text-neutral-700">
-            {children}
-        </code>
+        <code className="rounded-sm bg-neutral-100 px-1 py-0.5 text-caption">{children}</code>
     ),
     pre: ({ children }: MdProps) => (
         <pre className="mb-2 overflow-x-auto rounded-md bg-neutral-100 p-2 text-caption">

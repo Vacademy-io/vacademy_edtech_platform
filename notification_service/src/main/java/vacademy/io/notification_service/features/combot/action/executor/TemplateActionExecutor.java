@@ -8,6 +8,8 @@ import vacademy.io.notification_service.features.combot.action.dto.FlowAction;
 import vacademy.io.notification_service.features.combot.action.dto.FlowContext;
 import vacademy.io.notification_service.features.combot.action.dto.TemplateAction;
 
+import vacademy.io.notification_service.features.login_link.LoginLinkStamper;
+
 import java.util.*;
 
 /**
@@ -20,6 +22,10 @@ import java.util.*;
 public class TemplateActionExecutor implements FlowActionExecutor {
 
     private final CombotMessageProvider combotMessageProvider;
+
+    /** Optional so the class can be built without it in tests. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private LoginLinkStamper loginLinkStamper;
 
     @Override
     public boolean canHandle(FlowAction action) {
@@ -48,7 +54,9 @@ public class TemplateActionExecutor implements FlowActionExecutor {
                 for (String param : params) {
                     resolvedParams.add(resolveParamValue(param, context));
                 }
-                templatePayload.put("bodyParams", resolvedParams);
+                templatePayload.put("bodyParams", loginLinkStamper == null ? resolvedParams
+                        : loginLinkStamper.stampOwnLinks(context.getInstituteId(), templateAction.getTemplateName(),
+                                "en", resolvedParams, context.getUserDetails()));
             }
 
             // Delegate to provider (handles COMBOT and META)

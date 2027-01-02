@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { Plus, X } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import {
     AlertDialog,
     AlertDialogCancel,
@@ -9,7 +10,10 @@ import {
 import { QuestionPaperUpload } from './QuestionPaperUpload';
 import { useIsMobile } from '@/hooks/use-mobile';
 import useDialogStore from '../-global-states/question-paper-dialogue-close';
-import { Dispatch, SetStateAction } from 'react';
+import { Dispatch, SetStateAction, useState } from 'react';
+import { GenerateWithAiDialog } from './GenerateWithAiDialog';
+import { useTranslation } from 'react-i18next';
+import { PageTitle } from '@/components/design-system/page-header';
 
 interface QuestionPaperHeadingInterface {
     currentQuestionIndex: number;
@@ -20,6 +24,8 @@ export const QuestionPapersHeading = ({
     currentQuestionIndex,
     setCurrentQuestionIndex,
 }: QuestionPaperHeadingInterface) => {
+    const { t } = useTranslation('assessmentQuestionPapersHeading');
+    const [generateOpen, setGenerateOpen] = useState(false);
     const isMobile = useIsMobile();
     const {
         isMainQuestionPaperAddDialogOpen,
@@ -37,35 +43,48 @@ export const QuestionPapersHeading = ({
             }`}
         >
             <div className="flex flex-col">
-                <h1 className="text-[1.25rem] font-bold text-neutral-600">
-                    Question Paper Access & Management
-                </h1>
-                <p className="text-neutral-600">
-                    Quickly access and manage all question papers across classes and subjects.
-                    Easily browse and organize papers to support smooth exam preparation.
-                </p>
+                <PageTitle>
+                    {t('heading')}
+                </PageTitle>
+                <p className="text-neutral-600">{t('description')}</p>
             </div>
             <AlertDialog
                 open={isMainQuestionPaperAddDialogOpen}
                 onOpenChange={setIsMainQuestionPaperAddDialogOpen}
             >
                 <AlertDialogTrigger>
-                    <Button className="bg-primary-500 text-white">
+                    <Button className="bg-primary-500 text-primary-foreground">
                         <Plus />
-                        Add Question Paper
+                        {t('addQuestionPaper')}
                     </Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent className="p-0">
-                    <div className="flex items-center justify-between rounded-md bg-primary-50">
-                        <h1 className="rounded-sm p-4 text-primary-500">Add Question Paper</h1>
+                    <div className="flex items-center justify-between border-b border-neutral-200">
+                        <h2 className="text-title p-4 text-neutral-900">
+                            {t('addQuestionPaper')}
+                        </h2>
                         <AlertDialogCancel
                             onClick={() => setIsMainQuestionPaperAddDialogOpen(false)}
-                            className="border-none bg-primary-50 shadow-none hover:bg-primary-50"
+                            className="border-none bg-transparent shadow-none hover:bg-neutral-100"
                         >
                             <X className="text-neutral-600" />
                         </AlertDialogCancel>
                     </div>
                     <div className="mb-6 mt-2 flex flex-col items-center justify-center gap-6">
+                        {/* Generate with AI — the Acadine-style path: pick a book or
+                            knowledge base, then configure syllabus, question mix and
+                            test details in the paper wizard. */}
+                        <Button
+                            variant="outline"
+                            className="w-40 border-primary-300 text-primary-600"
+                            onClick={() => {
+                                setIsMainQuestionPaperAddDialogOpen(false);
+                                setGenerateOpen(true);
+                            }}
+                        >
+                            <AiMark className="size-4" />
+                            {t('generateWithAi')}
+                        </Button>
                         {/* Create Manually Dialog */}
                         <AlertDialog
                             open={isManualQuestionPaperDialogOpen}
@@ -73,17 +92,17 @@ export const QuestionPapersHeading = ({
                         >
                             <AlertDialogTrigger>
                                 <Button variant="outline" className="w-40 text-neutral-600">
-                                    Create Manually
+                                    {t('createManually')}
                                 </Button>
                             </AlertDialogTrigger>
                             <AlertDialogContent className="p-0">
-                                <div className="flex items-center justify-between rounded-md bg-primary-50">
-                                    <h1 className="rounded-sm p-4 font-bold text-primary-500">
-                                        Create Question Paper Manually
-                                    </h1>
+                                <div className="flex items-center justify-between border-b border-neutral-200">
+                                    <h2 className="text-title p-4 text-neutral-900">
+                                        {t('createQuestionPaperManually')}
+                                    </h2>
                                     <AlertDialogCancel
                                         onClick={() => setIsManualQuestionPaperDialogOpen(false)}
-                                        className="border-none bg-primary-50 shadow-none hover:bg-primary-50"
+                                        className="border-none bg-transparent shadow-none hover:bg-neutral-100"
                                     >
                                         <X className="text-neutral-600" />
                                     </AlertDialogCancel>
@@ -103,17 +122,17 @@ export const QuestionPapersHeading = ({
                         >
                             <AlertDialogTrigger>
                                 <Button variant="outline" className="w-40 text-neutral-600">
-                                    Upload from Device
+                                    {t('uploadFromDevice')}
                                 </Button>
                             </AlertDialogTrigger>
                             <AlertDialogContent className="p-0">
-                                <div className="flex items-center justify-between rounded-md bg-primary-50">
-                                    <h1 className="rounded-sm p-4 font-bold text-primary-500">
-                                        Upload Question Paper From Device
-                                    </h1>
+                                <div className="flex items-center justify-between border-b border-neutral-200">
+                                    <h2 className="text-title p-4 text-neutral-900">
+                                        {t('uploadQuestionPaperFromDevice')}
+                                    </h2>
                                     <AlertDialogCancel
                                         onClick={() => setIsUploadFromDeviceDialogOpen(false)}
-                                        className="border-none bg-primary-50 shadow-none hover:bg-primary-50"
+                                        className="border-none bg-transparent shadow-none hover:bg-neutral-100"
                                     >
                                         <X className="text-neutral-600" />
                                     </AlertDialogCancel>
@@ -128,6 +147,7 @@ export const QuestionPapersHeading = ({
                     </div>
                 </AlertDialogContent>
             </AlertDialog>
+            <GenerateWithAiDialog open={generateOpen} onOpenChange={setGenerateOpen} />
         </div>
     );
 };

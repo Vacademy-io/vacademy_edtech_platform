@@ -7,9 +7,6 @@ export { EmptyDashboardImage };
 import EnrollFormUploadImage from './enroll-form-upload-image.svg';
 export { EnrollFormUploadImage };
 
-import LoginImage from './login-image.svg';
-export { LoginImage };
-
 import Class10CardImage from './class_10_card_photo.svg';
 export { Class10CardImage };
 

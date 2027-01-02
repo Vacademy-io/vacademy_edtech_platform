@@ -1,0 +1,111 @@
+{
+    "common": {
+        "cancel": "Cancelar",
+        "save": "Guardar",
+        "saving": "Guardando…",
+        "loading": "Cargando…",
+        "memberFallback": "Miembro",
+        "typeCommunity": "Comunidad",
+        "typeDirectMessage": "Mensaje directo",
+        "typeGroupMessages": "Mensajes grupales",
+        "noPermissionToPost": "No tiene permiso para publicar aquí."
+    },
+    "conversationList": {
+        "typeFallback": {
+            "batchGroup": "Grupo {{batch}}"
+        },
+        "empty": {
+            "title": "Aún no hay conversaciones",
+            "description": "Inicie una conversación nueva o abra el canal de la comunidad."
+        },
+        "noMessagesYet": "Aún no hay mensajes",
+        "unreadOverflow": "99+"
+    },
+    "thread": {
+        "loadEarlier": "Cargar mensajes anteriores",
+        "empty": "Aún no hay mensajes. Salude para iniciar la conversación.",
+        "deletedMessage": "Este mensaje fue eliminado",
+        "editMessage": "Editar mensaje",
+        "deleteMessage": "Eliminar mensaje",
+        "attachmentAltFallback": "adjunto",
+        "attachmentNameFallback": "Adjunto",
+        "failedAria": "No se pudo enviar el mensaje",
+        "retry": "Reintentar",
+        "dismissFailedAria": "Descartar mensaje fallido",
+        "sendingAria": "Enviando mensaje",
+        "sending": "Enviando…",
+        "timestampEdited": "{{time}} · editado",
+        "dayToday": "Hoy",
+        "dayYesterday": "Ayer",
+        "editDialog": {
+            "inputAria": "Texto del mensaje",
+            "notice": "Todos en la conversación verán el cambio, marcado como editado."
+        },
+        "deleteDialog": {
+            "body": "Esto elimina el mensaje para todos en la conversación. No se puede deshacer.",
+            "confirm": "Eliminar"
+        }
+    },
+    "composer": {
+        "placeholder": "Escriba un mensaje…",
+        "attachAria": "Adjuntar imagen",
+        "sendAria": "Enviar mensaje",
+        "removeAttachmentAria": "Quitar adjunto",
+        "disabledDefault": "No puede publicar en esta conversación.",
+        "imageOnlyError": "Solo se admiten imágenes como adjuntos.",
+        "uploadFailedError": "No se pudo subir la imagen. Inténtelo de nuevo."
+    },
+    "communityRules": {
+        "defaultTitle": "Normas de la comunidad",
+        "acceptNotice": "Acepte las normas para empezar a publicar en este canal.",
+        "accept": "Aceptar y continuar",
+        "accepting": "Aceptando…"
+    },
+    "newChatModal": {
+        "title": "Mensaje nuevo",
+        "searchPlaceholder": "Buscar personas por nombre…",
+        "everyone": "Todos",
+        "empty": "No se encontraron personas.",
+        "opening": "Abriendo…",
+        "startError": "No se pudo iniciar el chat. Inténtelo de nuevo."
+    },
+    "ruleRejection": {
+        "slowMode": "El modo lento está activo: espere antes de volver a enviar",
+        "blockedByModeration": "Mensaje bloqueado: contiene una palabra prohibida",
+        "rulesNotAcknowledged": "Acepte primero las normas de la comunidad",
+        "linksNotAllowed": "No se permiten enlaces aquí",
+        "attachmentsNotAllowed": "No se permiten adjuntos aquí",
+        "newMemberReadonly": "Los miembros nuevos aún no pueden publicar",
+        "chatDisabled": "El chat está desactivado para esta institución"
+    },
+    "screen": {
+        "loadThreadError": "No se pudo cargar esta conversación.",
+        "sendGenericError": "No se pudo enviar el mensaje.",
+        "deleteError": "No se pudo eliminar el mensaje. Inténtelo de nuevo.",
+        "editError": "No se pudo guardar la edición. Inténtelo de nuevo.",
+        "acknowledgeError": "No se pudieron aceptar las normas. Inténtelo de nuevo.",
+        "ackGateReason": "Acepte las normas de la comunidad de arriba para empezar a publicar.",
+        "headerGroupFallback": "Grupo",
+        "newMessage": "Mensaje nuevo",
+        "chatDisabledTitle": "Los mensajes en la aplicación están desactivados para su institución",
+        "chatDisabledDescription": "La mensajería no está disponible por ahora. Vuelva más tarde o contacte al administrador de su institución.",
+        "header": {
+            "messages": "Mensajes",
+            "refreshAria": "Actualizar",
+            "backAria": "Atrás",
+            "communitySubtitle": "Comunidad de la institución"
+        },
+        "emptySelection": {
+            "title": "Seleccione una conversación",
+            "description": "Elija una conversación de la lista, abra el canal de la comunidad o inicie un mensaje directo nuevo."
+        }
+    },
+    "batchPanel": {
+        "disabledFallback": "La mensajería está desactivada para esta institución",
+        "genericErrorTitle": "No se pudo cargar la conversación",
+        "genericErrorDescription": "Algo salió mal al abrir estos mensajes. Inténtelo más tarde."
+    },
+    "route": {
+        "openChatError": "No se pudo abrir el chat. Inténtelo de nuevo."
+    }
+}

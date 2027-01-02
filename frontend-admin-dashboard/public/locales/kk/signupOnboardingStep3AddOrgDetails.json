@@ -1,0 +1,23 @@
+{
+    "heading": "Ұйымда профиліңізді жасаңыз",
+    "fullNameLabel": "Толық аты-жөні",
+    "fullNamePlaceholder": "Толық аты-жөні (аты мен тегі)",
+    "usernameLabel": "Пайдаланушы аты",
+    "usernamePlaceholder": "Пайдаланушы атын енгізіңіз",
+    "emailLabel": "Электрондық пошта",
+    "emailPlaceholder": "Электрондық поштаны енгізіңіз",
+    "passwordLabel": "Құпиясөз",
+    "confirmPasswordLabel": "Құпиясөзді растау",
+    "finish": "Аяқтау",
+    "schema": {
+        "nameRequired": "Аты-жөні міндетті",
+        "usernameRequired": "Пайдаланушы аты міндетті",
+        "usernameNoUppercase": "Пайдаланушы атында бас әріптер болмауы тиіс",
+        "emailRequired": "Электрондық пошта міндетті",
+        "emailInvalid": "Электрондық пошта пішімі жарамсыз",
+        "passwordMinLength": "Құпиясөз кемінде 6 таңбадан тұруы тиіс",
+        "confirmPasswordRequired": "Құпиясөзді растау міндетті",
+        "roleTypeRequired": "Кемінде бір рөл түрі қажет",
+        "passwordsMismatch": "Құпиясөздер сәйкес келмейді"
+    }
+}

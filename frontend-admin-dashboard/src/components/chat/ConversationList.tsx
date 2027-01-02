@@ -1,13 +1,6 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-import {
-    ChatCircleDots,
-    UsersThree,
-    UsersFour,
-    User as UserIcon,
-    MagnifyingGlass,
-} from '@phosphor-icons/react';
-import { Input } from '@/components/ui/input';
+import { UsersThree, UsersFour, User as UserIcon } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import {
     getTerminology,
@@ -21,6 +14,10 @@ import type {
     ChatPersonResponse,
 } from '@/services/chat/chatApi';
 import { formatClockTime, toUtcDate } from './chatTime';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SearchField } from '@/components/design-system/search-field';
+import { Segmented } from '@/components/design-system/segmented';
+import { formatDate } from '@/lib/formatters';
 
 interface ConversationListProps {
     conversations: ChatConversationResponse[];
@@ -67,6 +64,22 @@ const conversationTitle = (c: ChatConversationResponse): string => {
     return 'Direct Message';
 };
 
+type ListFilter = 'all' | 'unread' | 'groups' | 'direct';
+
+const LIST_FILTERS: { key: ListFilter; label: string }[] = [
+    { key: 'all', label: 'All' },
+    { key: 'unread', label: 'Unread' },
+    { key: 'groups', label: 'Groups' },
+    { key: 'direct', label: 'Direct' },
+];
+
+const matchesFilter = (c: ChatConversationResponse, filter: ListFilter): boolean => {
+    if (filter === 'unread') return c.unreadCount > 0;
+    if (filter === 'groups') return c.type !== 'DIRECT';
+    if (filter === 'direct') return c.type === 'DIRECT';
+    return true;
+};
+
 const formatTime = (iso?: string): string => {
     const d = toUtcDate(iso);
     if (!d) return '';
@@ -78,7 +91,7 @@ const formatTime = (iso?: string): string => {
     if (sameDay) {
         return formatClockTime(d);
     }
-    return d.toLocaleDateString(undefined, { day: '2-digit', month: 'short' });
+    return formatDate(d, { year: undefined });
 };
 
 export function ConversationList({
@@ -97,6 +110,23 @@ export function ConversationList({
     onSelectPerson,
 }: ConversationListProps) {
     const batchPlural = getTerminologyPlural(ContentTerms.Batch, SystemTerms.Batch);
+    const batchSingular = getTerminology(ContentTerms.Batch, SystemTerms.Batch);
+    // Client-side view over the already-loaded list; search results are not filtered by it.
+    const [filter, setFilter] = useState<ListFilter>('all');
+    const visible = conversations.filter((c) => matchesFilter(c, filter));
+    const sections: { key: string; label: string; items: ChatConversationResponse[] }[] = [
+        { key: 'pinned', label: 'Pinned', items: visible.filter((c) => c.type === 'COMMUNITY') },
+        {
+            key: 'groups',
+            label: `${batchSingular} groups`,
+            items: visible.filter((c) => c.type === 'BATCH_GROUP'),
+        },
+        {
+            key: 'direct',
+            label: 'Direct messages',
+            items: visible.filter((c) => c.type === 'DIRECT'),
+        },
+    ].filter((sec) => sec.items.length > 0);
     // When searching, the open conversations whose title matches still surface as quick "Chats".
     const matchingConversations = conversations.filter((c) =>
         conversationTitle(c).toLowerCase().includes(search.trim().toLowerCase())
@@ -108,27 +138,33 @@ export function ConversationList({
     );
 
     return (
-        <div className="flex h-full w-full flex-col bg-white">
+        <div className="flex size-full flex-col bg-neutral-50">
             {/* Header */}
-            <div className="shrink-0 border-b border-neutral-200 p-3">
-                <div className="mb-3 flex items-center justify-between">
-                    <h2 className="text-base font-semibold text-neutral-700">Messages</h2>
-                    <Button size="sm" onClick={onNewChat} className="bg-primary-500 hover:bg-primary-600">
+            <div className="flex shrink-0 flex-col gap-2.5 border-b border-neutral-200 bg-white p-3">
+                <div className="flex items-center justify-between">
+                    <h2 className="text-title text-neutral-900">Messages</h2>
+                    <Button
+                        size="sm"
+                        onClick={onNewChat}
+                        className="bg-primary-500 text-primary-foreground hover:opacity-90"
+                    >
                         New message
                     </Button>
                 </div>
-                <div className="relative">
-                    <MagnifyingGlass
-                        size={16}
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
+                <SearchField
+                    fill
+                    value={search}
+                    onChange={(e) => onSearchChange(e.target.value)}
+                    placeholder={`Search ${batchPlural.toLowerCase()}, people...`}
+                />
+                {!searchActive && (
+                    <Segmented
+                        size="small"
+                        value={filter}
+                        onChange={setFilter}
+                        options={LIST_FILTERS.map((f) => ({ value: f.key, label: f.label }))}
                     />
-                    <Input
-                        value={search}
-                        onChange={(e) => onSearchChange(e.target.value)}
-                        placeholder={`Search ${batchPlural.toLowerCase()}, people...`}
-                        className="pl-9"
-                    />
-                </div>
+                )}
             </div>
 
             {/* List / search results */}
@@ -155,13 +191,26 @@ export function ConversationList({
                         ))}
                     </div>
                 ) : conversations.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-                        <ChatCircleDots size={36} weight="duotone" className="mb-3 text-neutral-300" />
-                        <p className="text-sm text-neutral-500">No conversations yet.</p>
-                    </div>
+                    <EmptyState
+                        title="No conversations yet."
+                    />
+                ) : sections.length === 0 ? (
+                    <EmptyState
+                        title="No conversations in this view."
+                    />
                 ) : (
-                    conversations.map((c) => (
-                        <ConvRow key={c.id} c={c} active={c.id === activeId} onSelect={onSelect} />
+                    sections.map((sec) => (
+                        <div key={sec.key}>
+                            <SectionLabel>{sec.label}</SectionLabel>
+                            {sec.items.map((c) => (
+                                <ConvRow
+                                    key={c.id}
+                                    c={c}
+                                    active={c.id === activeId}
+                                    onSelect={onSelect}
+                                />
+                            ))}
+                        </div>
                     ))
                 )}
             </div>
@@ -184,28 +233,23 @@ function ConvRow({
             type="button"
             onClick={() => onSelect(c)}
             className={cn(
-                'flex w-full items-center gap-3 border-b border-neutral-100 px-3 py-3 text-left transition-colors hover:bg-neutral-50',
-                active && 'bg-primary-50 hover:bg-primary-50'
+                'flex w-full items-center gap-3 border-b border-neutral-100 px-3 py-3 text-start transition-colors',
+                active
+                    ? 'bg-primary-50 hover:bg-primary-50'
+                    : 'bg-white hover:bg-neutral-50'
             )}
         >
             <div
-                className={cn(
-                    'flex size-10 shrink-0 items-center justify-center rounded-full',
-                    c.type === 'COMMUNITY'
-                        ? 'bg-primary-100 text-primary-600'
-                        : c.type === 'BATCH_GROUP'
-                          ? 'bg-info-50 text-info-600'
-                          : 'bg-neutral-100 text-neutral-500'
-                )}
+                className="flex size-10 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-600"
             >
-                <Icon size={20} weight="duotone" />
+                <Icon size={20} />
             </div>
             <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                     <span className="truncate text-sm font-medium text-neutral-700">
                         {conversationTitle(c)}
                     </span>
-                    <span className="shrink-0 text-xs text-neutral-400">
+                    <span className="shrink-0 text-xs text-neutral-500">
                         {formatTime(c.lastMessageAt)}
                     </span>
                 </div>
@@ -214,7 +258,7 @@ function ConvRow({
                         {c.lastMessagePreview || 'No messages yet'}
                     </span>
                     {c.unreadCount > 0 && (
-                        <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary-500 px-1.5 text-caption font-semibold text-white">
+                        <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary-500 px-1.5 text-caption font-semibold text-primary-foreground">
                             {c.unreadCount > 99 ? '99+' : c.unreadCount}
                         </span>
                     )}
@@ -226,7 +270,7 @@ function ConvRow({
 
 function SectionLabel({ children }: { children: ReactNode }) {
     return (
-        <div className="bg-neutral-50 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-neutral-400">
+        <div className="px-3 pb-1.5 pt-3 text-caption font-medium text-neutral-400">
             {children}
         </div>
     );
@@ -278,10 +322,10 @@ function SearchResults({
                             key={b.packageSessionId}
                             type="button"
                             onClick={() => onSelectBatch(b)}
-                            className="flex w-full items-center gap-3 border-b border-neutral-100 px-3 py-3 text-left transition-colors hover:bg-neutral-50"
+                            className="flex w-full items-center gap-3 border-b border-neutral-100 bg-white p-3 text-left transition-colors hover:bg-neutral-50"
                         >
-                            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-info-50 text-info-600">
-                                <UsersThree size={20} weight="duotone" />
+                            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-600">
+                                <UsersThree size={20} />
                             </div>
                             <span className="truncate text-sm font-medium text-neutral-700">
                                 {b.name || 'Batch'}
@@ -299,7 +343,7 @@ function SearchResults({
                             key={p.userId}
                             type="button"
                             onClick={() => onSelectPerson(p)}
-                            className="flex w-full items-center gap-3 border-b border-neutral-100 px-3 py-3 text-left transition-colors hover:bg-neutral-50"
+                            className="flex w-full items-center gap-3 border-b border-neutral-100 bg-white p-3 text-left transition-colors hover:bg-neutral-50"
                         >
                             <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-xs font-semibold text-neutral-500">
                                 {initialsOf(p.fullName)}
@@ -327,10 +371,9 @@ function SearchResults({
             )}
 
             {empty && (
-                <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-                    <MagnifyingGlass size={32} weight="duotone" className="mb-3 text-neutral-300" />
-                    <p className="text-sm text-neutral-500">No matches found.</p>
-                </div>
+                <EmptyState
+                    title="No matches found."
+                />
             )}
         </div>
     );

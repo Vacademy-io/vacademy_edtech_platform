@@ -39,7 +39,7 @@ public class AuthController {
     @PostMapping("/signup-root")
     public JwtResponseDto registerUser(@RequestBody RegisterRequest registerRequest) {
 
-        return authManager.registerRootUser(registerRequest);
+        return authManager.registerPublicRootUser(registerRequest);
 
     }
 

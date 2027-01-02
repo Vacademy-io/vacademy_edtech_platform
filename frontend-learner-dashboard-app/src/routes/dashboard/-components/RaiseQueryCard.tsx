@@ -8,6 +8,7 @@ import iconHelp from '@/assets/cleaner-play/icon-help.webp';
 import { useDoubtManagementSetting } from '@/services/doubt-management-settings';
 import { useMyQueries } from '@/services/my-queries';
 import { useQueryDialogStore } from '@/stores/useQueryDialogStore';
+import { VIVID_CARD } from '@/components/design-system/play/tones';
 
 /**
  * Dashboard entry point for the general query intake. Renders only when the institute enabled the
@@ -30,16 +31,31 @@ export const RaiseQueryCard = () => {
 
     return (
         <Card
+            data-tone="sky"
+            // data-lift: the default look's hover for a card that is a link.
+            data-lift=""
             onClick={() => open(hasOpen ? 'my-queries' : 'raise')}
             className={cn(
                 'cursor-pointer transition-shadow hover:shadow-md',
                 'cp-card',
-                '[.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border-border [.ui-play_&]:shadow-play-soft-card'
+                // Play: a white card you can press (hairline + lip)
+                '[.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-lip',
+                '[.ui-play_&]:hover:shadow-play-lip [.ui-play_&]:active:translate-y-0.5 [.ui-play_&]:active:shadow-none',
+                // Play proper: a tinted card in the help hue (the press still flattens it)
+                VIVID_CARD,
+                'vivid:hover:shadow-play-lip-tone vivid:active:shadow-none'
             )}
         >
-            <CardContent className="flex items-center justify-between gap-4 p-4">
+            <CardContent className="flex items-center justify-between gap-4 p-card">
                 <div className="flex items-center gap-3">
-                    {isPlay || isCleanerPlay ? (
+                    {isPlay ? (
+                        <span
+                            aria-hidden="true"
+                            className="flex size-11 shrink-0 items-center justify-center rounded-play-card-sm bg-play-info-soft vivid:bg-white vivid:shadow-play-lip-tone-sm"
+                        >
+                            <img src={iconHelp} alt="" className="size-8 object-contain" />
+                        </span>
+                    ) : isCleanerPlay ? (
                         <img
                             src={iconHelp}
                             alt=""
@@ -61,7 +77,7 @@ export const RaiseQueryCard = () => {
                         >
                             {t('raiseQuery.title')}
                         </h3>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-xs text-muted-foreground vivid:font-bold vivid:text-play-tone-ink">
                             {hasOpen
                                 ? t('raiseQuery.openQueries', { count: openCount })
                                 : t('raiseQuery.subtitle')}
@@ -75,7 +91,7 @@ export const RaiseQueryCard = () => {
                             {openCount}
                         </span>
                     )}
-                    <CaretRight size={16} className="text-muted-foreground" />
+                    <CaretRight size={16} className="text-muted-foreground vivid:text-play-tone-ink" />
                 </div>
             </CardContent>
         </Card>

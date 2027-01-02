@@ -13,9 +13,10 @@
  *   • Audience list → Create/Edit campaign  (react-hook-form, via Controller)
  *   • Settings → Lead Settings → Forms      (plain useState, institute default)
  */
+import { sanitizeRichHtml } from '@/lib/sanitize-html';
 import { useState, type ReactNode } from 'react';
 import { CaretDown, Eye, Plus, TrashSimple } from '@phosphor-icons/react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -32,6 +33,12 @@ import {
     MAX_POST_SUBMIT_BUTTONS,
     type PostSubmitButton,
 } from '@/services/audience-post-submit-settings';
+import {
+    getTerminology,
+    getTerminologyPlural,
+} from '@/components/common/layout-container/sidebar/utils';
+import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface PostSubmitConfigurationEditorProps {
     value: AudiencePostSubmitConfiguration;
@@ -94,7 +101,12 @@ const ToggleRow = ({
             <Label className="text-sm font-semibold">{label}</Label>
             <p className="text-xs text-neutral-500">{help}</p>
         </div>
-        <Switch checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} />
+        <Switch
+            aria-label={label}
+            checked={checked}
+            onCheckedChange={onCheckedChange}
+            disabled={disabled}
+        />
     </div>
 );
 
@@ -138,7 +150,7 @@ export const PostSubmitConfigurationEditor = ({
     const controls = (
         <div className="space-y-6">
             <div>
-                <Label className="text-sm font-semibold">Heading</Label>
+                <Label>Heading</Label>
                 <Input
                     value={value.successTitle}
                     disabled={disabled}
@@ -150,7 +162,7 @@ export const PostSubmitConfigurationEditor = ({
             </div>
 
             <div>
-                <Label className="text-sm font-semibold">Message</Label>
+                <Label>Message</Label>
                 <Textarea
                     rows={3}
                     value={value.successMessage}
@@ -217,7 +229,7 @@ export const PostSubmitConfigurationEditor = ({
                             disable={disabled}
                             onClick={addButton}
                         >
-                            <Plus className="size-4" weight="bold" />
+                            <Plus className="size-4" />
                             Add button
                         </MyButton>
                     )}
@@ -226,7 +238,12 @@ export const PostSubmitConfigurationEditor = ({
                 {value.buttons.length === 0 ? (
                     <HelpText>
                         Optional. Send respondents somewhere next — a WhatsApp group, a brochure,
-                        your course catalogue.
+                        your{' '}
+                        {getTerminology(
+                            ContentTerms.Course,
+                            SystemTerms.Course
+                        ).toLocaleLowerCase()}{' '}
+                        catalogue.
                     </HelpText>
                 ) : (
                     value.buttons.map((button, index) => {
@@ -238,11 +255,11 @@ export const PostSubmitConfigurationEditor = ({
                                 className="grid grid-cols-1 gap-3 rounded-lg border border-neutral-200 p-3 sm:grid-cols-12"
                             >
                                 <div className="sm:col-span-5">
-                                    <Label className="text-xs font-semibold">Text</Label>
+                                    <Label className="text-caption text-neutral-600">Text</Label>
                                     <Input
                                         value={button.text}
                                         disabled={disabled}
-                                        placeholder="Explore Courses"
+                                        placeholder={`Explore ${getTerminologyPlural(ContentTerms.Course, SystemTerms.Course)}`}
                                         onChange={(e) =>
                                             patchButton(button.id, { text: e.target.value })
                                         }
@@ -250,7 +267,7 @@ export const PostSubmitConfigurationEditor = ({
                                     />
                                 </div>
                                 <div className="sm:col-span-5">
-                                    <Label className="text-xs font-semibold">Link</Label>
+                                    <Label className="text-caption text-neutral-600">Link</Label>
                                     <Input
                                         value={button.url}
                                         disabled={disabled}
@@ -309,7 +326,7 @@ export const PostSubmitConfigurationEditor = ({
 
             {value.allowAnotherResponse && (
                 <div>
-                    <Label className="text-xs font-semibold">Button Label</Label>
+                    <Label className="text-caption text-neutral-600">Button Label</Label>
                     <Input
                         value={value.anotherResponseText}
                         disabled={disabled}
@@ -323,7 +340,7 @@ export const PostSubmitConfigurationEditor = ({
             {/* ── Redirect ── */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div className="sm:col-span-2">
-                    <Label className="text-sm font-semibold">Redirect URL (Optional)</Label>
+                    <Label>Redirect URL (Optional)</Label>
                     <Input
                         value={value.redirectUrl}
                         disabled={disabled}
@@ -345,6 +362,7 @@ export const PostSubmitConfigurationEditor = ({
                     <Label className="text-sm font-semibold">Delay</Label>
                     <div className="mt-2 flex items-center gap-2">
                         <Input
+                            aria-label="Delay"
                             type="number"
                             min={0}
                             max={60}
@@ -399,14 +417,14 @@ export const PostSubmitConfigurationEditor = ({
                         </svg>
                     </div>
                     {previewTitle && (
-                        <p className="text-lg font-bold text-neutral-800">{previewTitle}</p>
+                        <p className="text-lg font-semibold text-neutral-800">{previewTitle}</p>
                     )}
                     {previewContent ? (
                         <div
                             className="text-sm text-neutral-600 [&_a]:text-primary-500 [&_a]:underline [&_li]:list-inside [&_ol]:list-decimal [&_ul]:list-disc"
                             // Admin-authored copy, previewed for its own author. The
                             // learner renderer sanitizes before any visitor sees it.
-                            dangerouslySetInnerHTML={{ __html: previewContent }}
+                            dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(previewContent) }}
                         />
                     ) : (
                         previewMessage && (
@@ -416,7 +434,7 @@ export const PostSubmitConfigurationEditor = ({
                         )
                     )}
                     {value.redirectUrl.trim() && (
-                        <p className="text-xs text-neutral-400">
+                        <p className="text-xs text-neutral-500">
                             {value.redirectDelaySeconds > 0
                                 ? `Redirecting in ${value.redirectDelaySeconds} seconds…`
                                 : 'Redirects immediately — respondents will not see this screen.'}
@@ -430,7 +448,7 @@ export const PostSubmitConfigurationEditor = ({
                                     className={cn(
                                         'rounded-md px-3 py-1.5 text-xs font-semibold',
                                         button.variant === 'primary'
-                                            ? 'bg-primary-500 text-white'
+                                            ? 'bg-primary-500 text-primary-foreground'
                                             : 'border border-neutral-300 text-neutral-600'
                                     )}
                                 >
@@ -470,7 +488,7 @@ export const PostSubmitConfigurationEditor = ({
                             scale="small"
                             onClick={() => setPreviewOpen(true)}
                         >
-                            <Eye className="size-4" weight="bold" />
+                            <Eye className="size-4" />
                             Preview
                         </MyButton>
                     </div>
@@ -490,15 +508,9 @@ export const PostSubmitConfigurationEditor = ({
 
     if (!collapsible) {
         return (
-            <Card className="rounded-sm bg-neutral-50/50 shadow-none">
-                <CardHeader className="border-b bg-neutral-100/50 p-4">
-                    <CardTitle className="text-base font-semibold text-neutral-800">
-                        {title}
-                    </CardTitle>
-                    <p className="text-xs text-neutral-500">{description}</p>
-                </CardHeader>
-                <CardContent className="p-4">{body}</CardContent>
-            </Card>
+            <SectionCard title={title} description={description}>
+                {body}
+            </SectionCard>
         );
     }
 
@@ -523,16 +535,15 @@ export const PostSubmitConfigurationEditor = ({
                         <div className="flex shrink-0 items-center gap-2">
                             <span
                                 className={cn(
-                                    'rounded-full px-2 py-0.5 text-xs font-semibold',
+                                    'rounded-full px-2 py-0.5 text-caption font-medium',
                                     off
-                                        ? 'bg-neutral-200 text-neutral-600'
-                                        : 'bg-primary-50 text-primary-500'
+                                        ? 'bg-neutral-100 text-neutral-700'
+                                        : 'bg-primary-50 text-primary-700'
                                 )}
                             >
                                 {off ? 'Off' : 'On'}
                             </span>
                             <CaretDown
-                                weight="bold"
                                 className={cn(
                                     'size-4 text-neutral-500 transition-transform',
                                     open && 'rotate-180'

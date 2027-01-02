@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
     CertificateGenerationSession,
     CsvValidationResult,
@@ -15,6 +16,7 @@ interface CsvUploadSectionProps {
 }
 
 export const CsvUploadSection = ({ session, onSessionUpdate }: CsvUploadSectionProps) => {
+    const { t } = useTranslation('certificateGenerationCsvUploadSection');
     const [isDragging, setIsDragging] = useState(false);
     const [isUploading, setIsUploading] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -30,7 +32,7 @@ export const CsvUploadSection = ({ session, onSessionUpdate }: CsvUploadSectionP
                 errors: [
                     {
                         row: 0,
-                        message: 'File size exceeds 1MB limit',
+                        message: t('errors.fileSizeExceeded'),
                         type: 'file_size',
                     },
                 ],
@@ -47,7 +49,7 @@ export const CsvUploadSection = ({ session, onSessionUpdate }: CsvUploadSectionP
                 errors: [
                     {
                         row: 0,
-                        message: 'Please upload a CSV file',
+                        message: t('errors.invalidFileType'),
                         type: 'invalid_data',
                     },
                 ],
@@ -70,7 +72,7 @@ export const CsvUploadSection = ({ session, onSessionUpdate }: CsvUploadSectionP
                     errors: [
                         {
                             row: 0,
-                            message: 'CSV file must contain at least a header row and one data row',
+                            message: t('errors.missingRows'),
                             type: 'invalid_data',
                         },
                     ],
@@ -89,7 +91,7 @@ export const CsvUploadSection = ({ session, onSessionUpdate }: CsvUploadSectionP
                     errors: [
                         {
                             row: 0,
-                            message: 'CSV file is empty or malformed',
+                            message: t('errors.emptyFile'),
                             type: 'invalid_data',
                         },
                     ],
@@ -143,7 +145,7 @@ export const CsvUploadSection = ({ session, onSessionUpdate }: CsvUploadSectionP
                 errors: [
                     {
                         row: 0,
-                        message: 'Failed to parse CSV file. Please check the file format.',
+                        message: t('errors.parseFailed'),
                         type: 'invalid_data',
                     },
                 ],
@@ -199,7 +201,7 @@ export const CsvUploadSection = ({ session, onSessionUpdate }: CsvUploadSectionP
     return (
         <div className="space-y-4">
             <div className="flex items-center justify-between">
-                <h3 className="text-base font-medium text-neutral-700">Dynamic Data Upload</h3>
+                <h3 className="text-base font-medium text-neutral-700">{t('heading')}</h3>
                 {isUploaded && (
                     <MyButton
                         buttonType="secondary"
@@ -208,7 +210,7 @@ export const CsvUploadSection = ({ session, onSessionUpdate }: CsvUploadSectionP
                         className="flex items-center gap-1 text-xs"
                     >
                         <X className="size-3" />
-                        Clear Upload
+                        {t('clearUpload')}
                     </MyButton>
                 )}
             </div>
@@ -218,7 +220,7 @@ export const CsvUploadSection = ({ session, onSessionUpdate }: CsvUploadSectionP
                     className={cn(
                         'relative rounded-lg border-2 border-dashed p-6 text-center transition-all duration-200',
                         isDragging
-                            ? 'border-blue-400 bg-blue-50'
+                            ? 'border-primary-300 bg-primary-50'
                             : 'border-neutral-300 bg-neutral-50 hover:border-neutral-400 hover:bg-neutral-100'
                     )}
                     onDragOver={handleDragOver}
@@ -238,29 +240,27 @@ export const CsvUploadSection = ({ session, onSessionUpdate }: CsvUploadSectionP
                         <div
                             className={cn(
                                 'rounded-full p-3 transition-colors duration-200',
-                                isDragging ? 'bg-blue-100' : 'bg-neutral-200'
+                                isDragging ? 'bg-primary-50' : 'bg-neutral-200'
                             )}
                         >
                             <Upload
                                 className={cn(
                                     'size-6 transition-colors duration-200',
-                                    isDragging ? 'text-blue-600' : 'text-neutral-500'
+                                    isDragging ? 'text-info-600' : 'text-neutral-500'
                                 )}
                             />
                         </div>
 
                         <div>
                             <p className="text-sm font-medium text-neutral-700">
-                                {isUploading ? 'Processing CSV...' : 'Upload Dynamic Data CSV'}
+                                {isUploading ? t('processing') : t('uploadPrompt')}
                             </p>
-                            <p className="mt-1 text-xs text-neutral-500">
-                                Drag and drop or click to select • Max 1MB • CSV format only
-                            </p>
+                            <p className="mt-1 text-xs text-neutral-500">{t('dropHint')}</p>
                         </div>
 
                         {!isUploading && (
                             <MyButton buttonType="primary" scale="small" className="mt-2">
-                                Select CSV File
+                                {t('selectFile')}
                             </MyButton>
                         )}
                     </div>
@@ -293,12 +293,20 @@ export const CsvUploadSection = ({ session, onSessionUpdate }: CsvUploadSectionP
                                     hasErrors ? 'text-red-700' : 'text-green-700'
                                 )}
                             >
-                                {hasErrors ? 'CSV Upload Issues Found' : 'CSV Upload Successful'}
+                                {hasErrors ? t('issuesFound') : t('uploadSuccessful')}
                             </p>
                             <p className="mt-1 text-xs text-neutral-600">
-                                {session.uploadedCsvData?.length || 0} rows processed •
-                                {session.csvHeaders?.length || 0} columns •
-                                {(session.csvHeaders?.length || 0) - 3} dynamic fields
+                                {t('rowsProcessed', {
+                                    count: session.uploadedCsvData?.length || 0,
+                                })}{' '}
+                                •{' '}
+                                {t('columnsCount', {
+                                    count: session.csvHeaders?.length || 0,
+                                })}{' '}
+                                •{' '}
+                                {t('dynamicFieldsCount', {
+                                    count: (session.csvHeaders?.length || 0) - 3,
+                                })}
                             </p>
                         </div>
                     </div>
@@ -307,7 +315,9 @@ export const CsvUploadSection = ({ session, onSessionUpdate }: CsvUploadSectionP
 
             {isUploaded && session.csvHeaders && (
                 <div className="rounded-lg border border-neutral-200 bg-white p-4">
-                    <h4 className="mb-3 text-sm font-medium text-neutral-700">Detected Columns</h4>
+                    <h4 className="mb-3 text-sm font-medium text-neutral-700">
+                        {t('detectedColumns')}
+                    </h4>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                         {session.csvHeaders.map((header, index) => (
                             <div
@@ -315,13 +325,13 @@ export const CsvUploadSection = ({ session, onSessionUpdate }: CsvUploadSectionP
                                 className={cn(
                                     'rounded-md border px-3 py-2 text-xs font-medium',
                                     index < 3
-                                        ? 'border-blue-200 bg-blue-50 text-blue-700'
+                                        ? 'border-primary-300 bg-primary-50 text-primary-700'
                                         : 'border-neutral-200 bg-neutral-50 text-neutral-700'
                                 )}
                             >
                                 {header}
                                 {index < 3 && (
-                                    <span className="ml-1 text-blue-500">(required)</span>
+                                    <span className="ms-1 text-info-700">{t('required')}</span>
                                 )}
                             </div>
                         ))}

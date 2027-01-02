@@ -8,6 +8,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import useOrganizationStore from '../-zustand-store/step1OrganizationZustand';
 import { PRESET_THEMES, getThemeShades } from '@/constants/themes/preset-themes';
+import { useTranslation } from 'react-i18next';
 
 const organizationThemeSetup = z.object({
     instituteThemeCode: z.union([z.string(), z.undefined()]),
@@ -20,6 +21,7 @@ const Step2OrganizationTheme: React.FC<OrganizationOnboardingProps> = ({
     handleCompleteCurrentStep,
     completedSteps,
 }) => {
+    const { t } = useTranslation('signupOnboardingStep2OrganizationTheme');
     const [selectedTheme, setSelectedTheme] = useState(PRESET_THEMES[0]?.code || 'primary');
     // const [customColor, setCustomColor] = useState('#ED7424');
     // const [openCustomDialog, setOpenCustomDialog] = useState(false);
@@ -52,10 +54,10 @@ const Step2OrganizationTheme: React.FC<OrganizationOnboardingProps> = ({
     // };
 
     return (
-        <div className="my-6 flex w-full max-w-3xl flex-col items-center justify-center gap-4 p-4">
-            <h1 className="mb-4 text-[1.6rem]">Set your organization theme</h1>
+        <div className="flex w-full flex-col gap-5">
+            <h1 className="text-balance text-h1 text-neutral-900">{t('heading')}</h1>
 
-            <div className="mb-20 grid w-full grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:mb-2">
+            <div className="mb-20 grid w-full grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:mb-0">
                 {PRESET_THEMES.map((theme) => {
                     const shades = getThemeShades(theme.code);
                     return (
@@ -64,18 +66,18 @@ const Step2OrganizationTheme: React.FC<OrganizationOnboardingProps> = ({
                             role="button"
                             onClick={() => handleThemeSelect(theme.code)}
                             className={cn(
-                                'overflow-hidden rounded-lg shadow-sm transition-shadow hover:shadow-md',
+                                'cursor-pointer overflow-hidden rounded-lg',
                                 selectedTheme === theme.code
                                     ? 'ring-2 ring-primary-500 ring-offset-2'
-                                    : 'ring-1 ring-gray-200'
+                                    : 'ring-1 ring-neutral-200 hover:ring-neutral-400'
                             )}
-                            aria-label={`Select ${theme.name} theme`}
+                            aria-label={t('selectThemeAriaLabel', { themeName: theme.name })}
                         >
                             <div className="flex flex-col">
                                 {shades?.map((shade, index) => (
                                     <div
                                         key={index}
-                                        className="h-7"
+                                        className="h-3.5"
                                         style={{ backgroundColor: shade }} // design-lint-ignore: data-driven palette swatch
                                     />
                                 ))}
@@ -103,9 +105,9 @@ const Step2OrganizationTheme: React.FC<OrganizationOnboardingProps> = ({
                     onClick={() => {
                         handleCompleteCurrentStep();
                     }}
-                    className="w-full max-w-sm lg:w-auto"
+                    className="h-10 w-full max-w-sm"
                 >
-                    Continue
+                    {t('continue')}
                 </MyButton>
             </div>
         </div>

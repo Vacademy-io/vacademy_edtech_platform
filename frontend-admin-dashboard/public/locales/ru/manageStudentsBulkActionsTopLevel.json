@@ -1,0 +1,13 @@
+{
+    "selectedCount_one": "Выбран",
+    "selectedCount_few": "Выбрано",
+    "selectedCount_many": "Выбрано",
+    "selectedCount_other": "Выбрано",
+    "reset": "Сбросить",
+    "bulkActions": "Массовые действия",
+    "selectAllMatching": "Выбрать всех ({{count, number}})",
+    "selecting": "Выбор…",
+    "selectingProgress": "Выбрано {{loaded}} из {{total}}…",
+    "allSelected": "Выбраны все ({{count, number}})",
+    "selectAllError": "Не удалось выбрать всех — повторите попытку."
+}

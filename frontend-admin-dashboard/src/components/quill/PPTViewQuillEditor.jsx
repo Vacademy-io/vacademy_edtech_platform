@@ -1,6 +1,7 @@
 import katex from 'katex';
 import 'katex/dist/katex.css';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
+import { sanitizeRichHtml } from '@/lib/sanitize-html';
 
 // Re-render KaTeX formulas inside the container after HTML is set.
 // Handles both TipTap (data-latex attribute) and Quill (ql-formula) formats.
@@ -40,10 +41,13 @@ const renderMathInContainer = (container) => {
 // Lightweight HTML viewer for PPT mode (presentation rendering only)
 export const PPTViewQuillEditor = ({ value, onChange, placeholder = '', className = '' }) => {
     const containerRef = useRef(null);
+    // Question text is also written by imports and AI generation, so it is cleaned
+    // before it becomes markup here.
+    const safeHtml = useMemo(() => sanitizeRichHtml(value || ''), [value]);
 
     useEffect(() => {
         renderMathInContainer(containerRef.current);
-    }, [value]);
+    }, [safeHtml]);
 
     return (
         <div className={className}>
@@ -54,7 +58,7 @@ export const PPTViewQuillEditor = ({ value, onChange, placeholder = '', classNam
                     ref={containerRef}
                     className="prose max-w-none"
                     // eslint-disable-next-line react/no-danger
-                    dangerouslySetInnerHTML={{ __html: value || '' }}
+                    dangerouslySetInnerHTML={{ __html: safeHtml }}
                     onInput={(e) => onChange?.(e.currentTarget.innerHTML)}
                     contentEditable
                     suppressContentEditableWarning

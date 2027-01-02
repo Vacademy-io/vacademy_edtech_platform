@@ -105,11 +105,22 @@ public class LiveSession {
     private Boolean requirePhoneVerification;
 
     /**
+     * Opt-in (V850): a PUBLIC session with this on is listed in the institute's course
+     * catalogue (website and Catalogue API /live-sessions). Null/false = not listed.
+     */
+    @Column(name = "publish_to_catalogue")
+    private Boolean publishToCatalogue;
+
+    /**
      * WhatsApp template used for the phone-verification OTP (V403). NULL falls
      * back to the institute/platform default OTP template.
      */
     @Column(name = "whatsapp_otp_template_name")
     private String whatsappOtpTemplateName;
+
+    /** Channel id of the institute's WhatsApp number the phone OTP goes from; null = the default number. */
+    @Column(name = "whatsapp_otp_sender")
+    private String whatsappOtpSender;
 
     /** JSON config for BBB meetings (record, muteOnStart, webcamsOnlyForModerator, guestPolicy) */
     @Column(name = "bbb_config_json", columnDefinition = "text")
@@ -120,7 +131,8 @@ public class LiveSession {
     private String feedbackConfigJson;
 
     /**
-     * Zoom provider-account id chosen for this session, and the meeting settings
+     * Provider-account id (Zoom or Google Meet, despite the column name) chosen for
+     * this session, and the meeting settings
      * JSON the admin configured. Persisted so the provisioning retry job can
      * re-create meetings for any occurrence whose up-front async provisioning was
      * interrupted (process restart / partial failure) without re-asking the UI.
@@ -164,6 +176,33 @@ public class LiveSession {
 
     @Column(name = "allow_play_pause")
     private boolean allowPlayPause;
+
+    /**
+     * Only read while the institute has LIVE_SESSION_SETTING.attendanceOnlyMode
+     * on: TRUE shows this class to learners, FALSE/NULL keeps it attendance
+     * only. See LiveSessionAttendanceOnlyModeService.
+     */
+    @Column(name = "show_to_learners")
+    private Boolean showToLearners;
+
+    /**
+     * Only read while the institute has LIVE_SESSION_SETTING.autoExtendEnabled on: FALSE means this
+     * weekly class really ends on its last date. NULL/TRUE keeps it going. See WeeklyClassExtensionService.
+     */
+    @Column(name = "auto_extend")
+    private Boolean autoExtend;
+
+    /** TRUE: ask the instructors for learner feedback after each occurrence ends. */
+    @Column(name = "tutor_feedback_enabled")
+    private Boolean tutorFeedbackEnabled;
+
+    /** IN_PERSON or BOTH (in a room and online); NULL is an online class. A single date may differ. */
+    @Column(name = "delivery_mode")
+    private String deliveryMode;
+
+    /** {@code class_venue.id} of the room. */
+    @Column(name = "venue_id")
+    private String venueId;
 
     private String timezone;
 

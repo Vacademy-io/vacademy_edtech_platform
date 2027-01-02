@@ -1,0 +1,44 @@
+{
+    "header": {
+        "title": "واجهة برمجة الفيديو",
+        "subtitle": "أنشئ مقاطع فيديو من برنامجك. أنشئ مفتاحًا هنا واستخدمه في الكود.",
+        "consoleButton": "افتح استوديو الفيديو"
+    },
+    "tabs": {
+        "keys": "مفاتيح API",
+        "docs": "التوثيق"
+    },
+    "keysTab": {
+        "empty": {
+            "title": "لا توجد مفاتيح API بعد",
+            "description": "أنشئ مفتاحًا لإنشاء مقاطع الفيديو من الكود الخاص بك.",
+            "createButton": "إنشاء مفتاح"
+        },
+        "list": {
+            "title": "مفاتيح API الخاصة بك",
+            "activeKeys_zero": "{{count}} مفتاح نشط",
+            "activeKeys_one": "مفتاح واحد نشط ({{count}})",
+            "activeKeys_two": "مفتاحان نشطان ({{count}})",
+            "activeKeys_few": "{{count}} مفاتيح نشطة",
+            "activeKeys_many": "{{count}} مفتاحًا نشطًا",
+            "activeKeys_other": "{{count}} مفتاح نشط",
+            "createButton": "إنشاء مفتاح"
+        },
+        "securityTip": {
+            "title": "نصيحة أمنية",
+            "description": "احتفظ بالمفتاح سرًا: أي شخص يملكه يمكنه إنفاق رصيدك. لا تضعه أبدًا في صفحة ويب."
+        }
+    },
+    "docsTab": {
+        "cardTitle": "واجهة برمجة تطبيقات Vacademy لتوليد المحتوى بالذكاء الاصطناعي",
+        "cardDescription": "كيفية تحويل النص إلى فيديو، خطوة بخطوة."
+    },
+    "toasts": {
+        "fetchKeysFailed": "فشل جلب مفاتيح API",
+        "instituteIdMissing": "معرف المؤسسة غير موجود",
+        "generateSuccess": "تم إنشاء مفتاح API بنجاح",
+        "generateFailed": "فشل إنشاء مفتاح API",
+        "revokeSuccess": "تم إلغاء مفتاح API بنجاح",
+        "revokeFailed": "فشل إلغاء مفتاح API"
+    }
+}

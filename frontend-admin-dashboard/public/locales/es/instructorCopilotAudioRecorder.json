@@ -1,0 +1,12 @@
+{
+    "status": {
+        "paused": "En pausa",
+        "recording": "Grabando..."
+    },
+    "startRecording": "Iniciar grabación",
+    "pause": "Pausar",
+    "resume": "Reanudar",
+    "stop": "Detener",
+    "reset": "Restablecer",
+    "transcriptionHeading": "Transcripción en tiempo real"
+}

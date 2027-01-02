@@ -1,0 +1,9 @@
+{
+    "questionNumber": "Вопрос {{number}}",
+    "questionImageAlt": "Изображение к вопросу {{number}}",
+    "marksCount_one": "{{count}} балл",
+    "marksCount_few": "{{count}} балла",
+    "marksCount_many": "{{count}} баллов",
+    "marksCount_other": "{{count}} балла",
+    "minLabel": "мин"
+}

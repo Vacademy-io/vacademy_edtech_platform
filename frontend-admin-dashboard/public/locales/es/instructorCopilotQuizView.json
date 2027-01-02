@@ -1,0 +1,13 @@
+{
+    "noQuestionsAvailable": "No hay preguntas de cuestionario disponibles.",
+    "questionNotFound": "No se encontró la pregunta.",
+    "questionsCount_one": "{{count}} pregunta",
+    "questionsCount_many": "{{count}} preguntas",
+    "questionsCount_other": "{{count}} preguntas",
+    "questionOf": "Pregunta {{current}} de {{total}}",
+    "options": "Opciones:",
+    "explanation": "Explicación",
+    "tags": "Etiquetas:",
+    "previous": "Anterior",
+    "next": "Siguiente"
+}

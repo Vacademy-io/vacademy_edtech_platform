@@ -1,7 +1,9 @@
 import { Component, ErrorInfo, ReactNode, useEffect, useState } from 'react';
 import * as Sentry from '@sentry/react';
-import { Warning, ArrowClockwise } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { DevErrorDetails } from './full-page-notice';
 import { useTheme } from '@/providers/theme/theme-provider';
 import { getCachedInstituteBranding, getPublicUrl } from '@/services/domain-routing';
 import { isVacademyOwnedDomain } from '@/utils/subdomain';
@@ -14,6 +16,28 @@ interface State {
     hasError: boolean;
     error: Error | null;
 }
+
+/** Where a part of the page stood that broke. The rest of the page goes on working. */
+const PartBroke = ({ error, onRetry }: { error: Error | null; onRetry: () => void }) => {
+    const { t } = useTranslation('designSystem');
+    return (
+        <EmptyState
+            tone="danger"
+            title={t('error.brokeTitle')}
+            description={t('error.brokeBody')}
+            action={
+                <>
+                    <MyButton onClick={onRetry}>{t('error.retry')}</MyButton>
+                    <MyButton buttonType="secondary" onClick={() => window.location.reload()}>
+                        {t('error.reload')}
+                    </MyButton>
+                </>
+            }
+        >
+            <DevErrorDetails error={error?.stack} />
+        </EmptyState>
+    );
+};
 
 export class ErrorBoundary extends Component<Props, State> {
     public state: State = {
@@ -39,53 +63,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
     public render() {
         if (this.state.hasError) {
-            return (
-                <div className="flex min-h-[400px] flex-col items-center justify-center rounded-xl border border-red-200 bg-gradient-to-br from-red-50 to-orange-50 px-6 py-12 text-center">
-                    <div className="mb-6 rounded-full bg-red-100 p-4">
-                        <Warning className="size-12 text-red-600" />
-                    </div>
-
-                    <h2 className="mb-3 text-xl font-semibold text-neutral-800">
-                        Something went wrong
-                    </h2>
-
-                    <p className="mb-6 max-w-md text-sm leading-relaxed text-neutral-600">
-                        We encountered an unexpected error while loading this content. This might be
-                        due to a temporary issue or insufficient permissions.
-                    </p>
-
-                    <div className="flex flex-col items-center gap-3 sm:flex-row">
-                        <MyButton
-                            onClick={this.handleReset}
-                            buttonType="primary"
-                            scale="medium"
-                            className="flex items-center gap-2"
-                        >
-                            <ArrowClockwise className="size-4" />
-                            Try Again
-                        </MyButton>
-
-                        <MyButton
-                            onClick={() => window.location.reload()}
-                            buttonType="secondary"
-                            scale="medium"
-                        >
-                            Reload Page
-                        </MyButton>
-                    </div>
-
-                    {process.env.NODE_ENV === 'development' && this.state.error && (
-                        <details className="mt-6 max-w-full overflow-auto rounded-lg bg-red-100 p-4 text-left">
-                            <summary className="mb-2 cursor-pointer text-sm font-medium text-red-800">
-                                Error Details (Development)
-                            </summary>
-                            <pre className="whitespace-pre-wrap break-words text-xs text-red-700">
-                                {this.state.error.stack}
-                            </pre>
-                        </details>
-                    )}
-                </div>
-            );
+            return <PartBroke error={this.state.error} onRetry={this.handleReset} />;
         }
 
         return this.props.children;
@@ -199,18 +177,15 @@ export const DashboardLoader = ({
     size?: number;
     fullscreen?: boolean;
 }) => {
-    const { getPrimaryColorCode } = useTheme();
-    const [loaderColor, setLoaderColor] = useState<string>(getPrimaryColorCode());
+    const { getBrandHex } = useTheme();
+    const [loaderColor, setLoaderColor] = useState<string>(getBrandHex());
     const containerMinHeight = height || '100%';
 
     useEffect(() => {
-        const cachedBranding = getCachedInstituteBranding();
-        if (cachedBranding?.instituteThemeCode) {
-            setLoaderColor(cachedBranding.instituteThemeCode);
-        } else {
-            setLoaderColor(getPrimaryColorCode());
-        }
-    }, [getPrimaryColorCode]);
+        // The colour itself, never the theme's code: 'amber' or 'primary' is not a CSS colour.
+        // The provider already starts on the code of an institute's own address.
+        setLoaderColor(getBrandHex());
+    }, [getBrandHex]);
 
     return (
         <div

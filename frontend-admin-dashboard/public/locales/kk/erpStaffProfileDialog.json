@@ -1,0 +1,23 @@
+{
+    "heading": "HR профилін жасау",
+    "cancel": "Болдырмау",
+    "createProfile": "Профиль жасау",
+    "creating": "Жасалуда…",
+    "noDepartment": "Бөлім жоқ",
+    "noDesignation": "Лауазым жоқ",
+    "thisPerson": "бұл адам",
+    "fields": {
+        "employeeCodeLabel": "Қызметкер коды",
+        "employeeCodePlaceholder": "HR тағайындауы үшін бос қалдырыңыз",
+        "joinDateLabel": "Жұмысқа кіру күні",
+        "departmentLabel": "Бөлім",
+        "designationLabel": "Лауазым"
+    },
+    "toasts": {
+        "created": "{{name}} үшін HR профилі жасалды"
+    },
+    "errors": {
+        "joinDateRequired": "Жұмысқа кіру күнін таңдаңыз",
+        "createFailed": "{{name}} үшін HR профилін жасау мүмкін болмады"
+    }
+}

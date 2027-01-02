@@ -1,0 +1,36 @@
+{
+    "header": {
+        "title": "Участники аттестации"
+    },
+    "internalParticipants": {
+        "count_one": "{{count}} участник (внутренний)",
+        "count_few": "{{count}} участника (внутренних)",
+        "count_many": "{{count}} участников (внутренних)",
+        "count_other": "{{count}} участника (внутренних)"
+    },
+    "joinLink": {
+        "title": "Ссылка для присоединения",
+        "privateWarning": "Эта ссылка работает, только пока аттестация публичная. Перед отправкой выберите «Публичная» на шаге 3."
+    },
+    "qrCode": {
+        "title": "QR-код"
+    },
+    "notifications": {
+        "title": "Уведомлять участников по эл. почте:",
+        "whenCreated": "Когда аттестация создана:",
+        "beforeLive": "До начала аттестации:",
+        "minutesBeforeLive_one": "{{count}} мин",
+        "minutesBeforeLive_few": "{{count}} мин",
+        "minutesBeforeLive_many": "{{count}} мин",
+        "minutesBeforeLive_other": "{{count}} мин",
+        "whenLive": "Когда аттестация начинается:",
+        "whenReportsGenerated": "Когда сформированы отчёты по аттестации:"
+    },
+    "externalParticipants": {
+        "count_one": "{{count}} участник (внешний – открытая регистрация)",
+        "count_few": "{{count}} участника (внешних – открытая регистрация)",
+        "count_many": "{{count}} участников (внешних – открытая регистрация)",
+        "count_other": "{{count}} участника (внешних – открытая регистрация)"
+    },
+    "empty": "Участников пока нет. Здесь появятся учащиеся, зарегистрировавшиеся по ссылке ниже."
+}

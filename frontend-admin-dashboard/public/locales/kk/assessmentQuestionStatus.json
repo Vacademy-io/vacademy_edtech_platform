@@ -1,0 +1,10 @@
+{
+    "tabs": {
+        "internalParticipants": "Ішкі қатысушылар",
+        "externalParticipants": "Сыртқы қатысушылар"
+    },
+    "toasts": {
+        "pdfExportSuccess": "Оқушы респонденттері тізімінің деректері PDF-ке сәтті экспортталды",
+        "csvExportSuccess": "Оқушы респонденттері тізімінің деректері CSV-ге сәтті экспортталды"
+    }
+}

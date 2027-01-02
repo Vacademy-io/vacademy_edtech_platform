@@ -9,13 +9,23 @@
  *   (a) physical-direction Tailwind utilities (ml- mr- pl- pr-, left- right-,
  *       text-left, text-right, space-x-) — use logical utilities instead
  *       (ms- me- ps- pe- start- end- text-start text-end gap-x-) so RTL
- *       locales mirror for free. rtl: and ltr: prefixed classes are allowed
- *       (they are deliberate per-direction overrides).
+ *       locales mirror for free. Allowed: rtl: and ltr: prefixed classes
+ *       (deliberate per-direction overrides), the names of the slide
+ *       animations (slide-in-from-left-2: there is no logical one), and
+ *       left-1/2, which centres something together with -translate-x-1/2
+ *       and would go off centre as start-1/2. space-x-* passes with
+ *       rtl:space-x-reverse on the same line.
  *   (b) locale-less .toLocaleString()/.toLocaleDateString()/
  *       .toLocaleTimeString() calls — these silently format in the
- *       browser's locale instead of the user's chosen locale.
+ *       browser's locale instead of the user's chosen locale. The same
+ *       calls with an explicit `undefined` locale
+ *       (.toLocaleDateString(undefined, {...})) are flagged too — identical
+ *       browser-locale fallback.
  *   (c) literal 'Asia/Kolkata' — hardcoded timezone; use the user/institute
  *       timezone setting.
+ *
+ * A line that has to stay physical (a handle whose position is counted in
+ * pixels from the left) carries a comment: i18n-lint-ignore: <why>
  *
  * Usage:
  *   node scripts/i18n-lint.mjs <file> [<file> ...]  # from .husky/pre-commit
@@ -37,7 +47,9 @@ const FRONTEND_FILE = /^frontend-(admin-dashboard|learner-dashboard-app)\/src\/.
 const RULES = [
   {
     id: 'physical-direction-utility',
-    appliesTo: /\.(tsx|ts|css)$/,
+    // Not the classroom panel app: it targets Chrome 66 WebViews, which lack the CSS logical
+    // properties (margin-inline-start, inset-inline-start) the logical utilities compile to.
+    appliesTo: /^(?!frontend-admin-dashboard\/src\/panel\/).*\.(tsx|ts|css)$/,
     test: /(?<!\w)(?:ml|mr|pl|pr)-\d|(?<!\w)(?:left|right)-\d|(?<!\w)text-(?:left|right)(?![\w-])|(?<!\w)space-x-\d/g,
     hint(match) {
       const swaps = { ml: 'ms', mr: 'me', pl: 'ps', pr: 'pe' };
@@ -64,6 +76,18 @@ const RULES = [
     },
   },
   {
+    // `.toLocaleDateString(undefined, { ... })` is the same browser-locale
+    // fallback as the no-arg call, just spelled out — it slips past the rule
+    // above because it has arguments.
+    id: 'undefined-locale-toLocale',
+    appliesTo: /\.(tsx|ts)$/,
+    test: /\.toLocale(?:Date|Time)?String\(\s*undefined\s*[,)]/g,
+    hint(match) {
+      const fn = match.slice(1, match.indexOf('('));
+      return `replace the undefined locale with the active one, e.g. .${fn}(locale, { ... }) — undefined means "browser locale"`;
+    },
+  },
+  {
     id: 'hardcoded-asia-kolkata',
     appliesTo: /\.(tsx|ts)$/,
     test: /(['"`])Asia\/Kolkata\1/g,
@@ -79,6 +103,15 @@ function isDirectionVariant(line, matchIndex) {
   let start = matchIndex;
   while (start > 0 && !/[\s'"`{(,]/.test(line[start - 1])) start--;
   return /(?:^|:)(rtl|ltr):/.test(line.slice(start, matchIndex));
+}
+
+const IGNORE_LINE = /i18n-lint-ignore/;
+
+// slide-in-from-left-2 names an animation, left-1/2 centres: neither has a logical twin.
+function needsNoSwap(line, matchIndex, match) {
+  if (match.startsWith('space-x-') && /rtl:(?:[a-z]+:)*space-x-reverse/.test(line)) return true;
+  if (/slide-(?:in-from|out-to)-$/.test(line.slice(0, matchIndex))) return true;
+  return match === 'left-1' && line.startsWith('/2', matchIndex + match.length);
 }
 
 function git(args) {
@@ -109,22 +142,32 @@ function addedLines(diffText) {
   return out;
 }
 
-function scanFile(file) {
-  let diff;
-  try {
-    diff = git(['diff', '--cached', '-U0', '--', file]);
-  } catch {
-    return []; // deleted/binary/odd input — never block the hook on it
+/** { file: its part of the staged diff }, from one git call: a commit can hold 2,000 files. */
+function stagedDiffs() {
+  const text = git([
+    '-c', 'core.quotepath=off', 'diff', '--cached', '-U0', '--no-color', '--no-ext-diff',
+    '--no-renames', '--', 'frontend-admin-dashboard/src', 'frontend-learner-dashboard-app/src',
+  ]);
+  const byFile = new Map();
+  for (const part of text.split(/^diff --git /m).slice(1)) {
+    const name = part.match(/^\+\+\+ b\/(.+?)\t?$/m);
+    if (name) byFile.set(name[1], part);
   }
+  return byFile;
+}
+
+function scanFile(file, diff) {
   const violations = [];
   for (const { line, text } of addedLines(diff)) {
+    if (IGNORE_LINE.test(text)) continue;
     for (const rule of RULES) {
       if (!rule.appliesTo.test(file)) continue;
       const re = new RegExp(rule.test.source, rule.test.flags);
       let m;
       while ((m = re.exec(text)) !== null) {
         const allowed =
-          rule.id === 'physical-direction-utility' && isDirectionVariant(text, m.index);
+          rule.id === 'physical-direction-utility' &&
+          (isDirectionVariant(text, m.index) || needsNoSwap(text, m.index, m[0]));
         if (!allowed) {
           violations.push({ file, line, id: rule.id, match: m[0], hint: rule.hint(m[0]) });
         }
@@ -153,8 +196,14 @@ function main() {
   files = files.filter((f) => FRONTEND_FILE.test(f));
   if (files.length === 0) process.exit(0); // nothing staged that we police
 
+  let diffs;
+  try {
+    diffs = stagedDiffs();
+  } catch {
+    process.exit(0); // odd input — never block the hook on it
+  }
   const all = [];
-  for (const f of files) all.push(...scanFile(f));
+  for (const f of files) if (diffs.has(f)) all.push(...scanFile(f, diffs.get(f)));
 
   if (all.length === 0) {
     console.log('i18n-lint: clean ✓');

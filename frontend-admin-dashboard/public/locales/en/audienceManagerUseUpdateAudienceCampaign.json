@@ -1,0 +1,8 @@
+{
+    "success": {
+        "updateCampaign": "Lead list updated"
+    },
+    "errors": {
+        "updateCampaign": "Failed to update campaign"
+    }
+}

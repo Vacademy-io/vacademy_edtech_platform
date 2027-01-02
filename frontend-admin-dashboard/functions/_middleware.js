@@ -93,13 +93,13 @@ async function fetchBranding(domain, subdomain, backendBase) {
   return null;
 }
 
-// e.g. admin.shikshanation.com -> domain=shikshanation.com, subdomain=admin
+// e.g. admin.example.com -> domain=example.com, subdomain=admin
 function parseDomainParts(hostname) {
   const parts = hostname.split(".");
   if (parts.length >= 3) {
     return { subdomain: parts[0], domain: parts.slice(1).join(".") };
   }
-  // Two-part domain like shikshanation.com -> no subdomain.
+  // Two-part domain like example.com -> no subdomain.
   return { domain: hostname, subdomain: "" };
 }
 

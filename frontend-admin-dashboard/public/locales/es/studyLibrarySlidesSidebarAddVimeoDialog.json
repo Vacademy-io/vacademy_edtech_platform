@@ -1,0 +1,23 @@
+{
+    "validation": {
+        "urlRequired": "La URL es obligatoria",
+        "enterValidUrl": "Introduce una URL válida",
+        "enterValidVimeoUrl": "Introduce una URL de Vimeo válida"
+    },
+    "defaultVideoName": "Video de Vimeo",
+    "urlPlaceholder": "https://vimeo.com/...",
+    "videoThumbnailAlt": "Miniatura del video",
+    "updatingLink": "Actualizando enlace...",
+    "addingVideo": "Añadiendo video...",
+    "updateVimeoLink": "Actualizar enlace de Vimeo",
+    "addVimeoVideo": "Añadir video de Vimeo",
+    "toast": {
+        "invalidVimeoUrl": "URL de Vimeo no válida",
+        "durationReadFailed": "No se pudo leer la duración del video desde Vimeo. Puede que el video sea privado o que oEmbed haya fallado. Inténtalo de nuevo.",
+        "linkUpdated": "¡Enlace de Vimeo actualizado correctamente!",
+        "videoAdded": "¡Video de Vimeo añadido correctamente!",
+        "updateLinkFailed": "No se pudo actualizar el enlace",
+        "addVideoFailed": "No se pudo añadir el video",
+        "reorderFailed": "La diapositiva se creó, pero falló la reordenación"
+    }
+}

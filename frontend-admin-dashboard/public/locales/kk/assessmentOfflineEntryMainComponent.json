@@ -1,0 +1,37 @@
+{
+    "navHeading": "Офлайн деректерді енгізу",
+    "defaults": {
+        "assessmentName": "Бағалау"
+    },
+    "selectStudent": {
+        "subtitle": "Офлайн деректерді енгізу — бастау үшін студентті таңдаңыз",
+        "bulkImport": "Жаппай импорт"
+    },
+    "completed": {
+        "title": "Жіберу аяқталды",
+        "summaryPrefix": "Офлайн жауаптар: ",
+        "summarySuffix": " жіберілді және бағаланды.",
+        "enterAnotherStudent": "Басқа студентті енгізу",
+        "backToAssessments": "Бағалауларға оралу"
+    },
+    "responses": {
+        "back": "Артқа",
+        "viewMode": {
+            "table": "Кесте",
+            "preview": "Алдын ала қарау"
+        },
+        "scoringMode": {
+            "auto": "Авто",
+            "directMarks": "Тікелей баллдар"
+        },
+        "submitAll": "Барлық жауаптарды жіберу",
+        "noQuestionsInSection": "Бұл бөлімде сұрақтар жоқ."
+    },
+    "toasts": {
+        "submitSuccess": "Офлайн жауаптар сәтті жіберілді"
+    },
+    "errors": {
+        "uploadFailed": "«{{fileName}}» жүктеу мүмкін болмады",
+        "submitFailed": "Офлайн жауаптарды жіберу сәтсіз аяқталды"
+    }
+}

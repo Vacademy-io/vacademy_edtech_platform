@@ -1,0 +1,24 @@
+{
+    "menu": {
+        "shareCredentials": "Compartir credenciales",
+        "sendWhatsappMessage": "Enviar mensaje de WhatsApp",
+        "sendEmail": "Enviar correo",
+        "acceptRequest": "Aceptar solicitud",
+        "declineRequest": "Rechazar solicitud"
+    },
+    "actionInfo": {
+        "selectedStudents_one": "{{count}} alumno",
+        "selectedStudents_many": "{{count}} de alumnos",
+        "selectedStudents_other": "{{count}} alumnos"
+    },
+    "errors": {
+        "noneEnrolled": "Ninguno de los contactos seleccionados está inscrito en un lote, por lo que esta acción no se puede ejecutar con ellos.",
+        "noneActionable": "Ninguno de los contactos seleccionados tiene aún una cuenta de usuario, por lo que no se les puede enviar nada.",
+        "someNotEnrolled_one": "Se excluyó 1 contacto seleccionado: no está inscrito en un lote.",
+        "someNotEnrolled_many": "Se excluyeron {{count}} de contactos seleccionados: no están inscritos en un lote.",
+        "someNotEnrolled_other": "Se excluyeron {{count}} contactos seleccionados: no están inscritos en un lote.",
+        "someNoAccount_one": "Se excluyó 1 contacto seleccionado: aún no tiene cuenta de usuario.",
+        "someNoAccount_many": "Se excluyeron {{count}} de contactos seleccionados: aún no tienen cuenta de usuario.",
+        "someNoAccount_other": "Se excluyeron {{count}} contactos seleccionados: aún no tienen cuentas de usuario."
+    }
+}

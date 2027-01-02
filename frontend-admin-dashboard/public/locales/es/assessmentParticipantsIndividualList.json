@@ -1,0 +1,31 @@
+{
+    "trigger": {
+        "viewList": "Ver lista"
+    },
+    "dialog": {
+        "title": "Lista individual de estudiantes"
+    },
+    "titles": {
+        "internal": "Participantes internos",
+        "external": "Participantes externos (registro abierto)"
+    },
+    "columns": {
+        "name": "Nombre",
+        "email": "Correo electrónico",
+        "phone": "Número de teléfono",
+        "registeredOn": "Fecha de registro",
+        "status": "Estado",
+        "details": "Respuestas del formulario"
+    },
+    "actions": {
+        "viewResponses": "Ver",
+        "hideResponses": "Ocultar"
+    },
+    "empty": {
+        "internal": "Aún no hay participantes internos.",
+        "external": "Nadie se ha registrado todavía a través del enlace de acceso."
+    },
+    "states": {
+        "loadError": "No se pudieron cargar los participantes."
+    }
+}

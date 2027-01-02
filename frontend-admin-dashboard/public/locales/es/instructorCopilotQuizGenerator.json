@@ -1,0 +1,12 @@
+{
+    "defaultTitle": "Cuestionario",
+    "assessmentPaperSuffix": "{{title}} (Hoja de evaluación)",
+    "totalQuestions_one": "Total de preguntas: {{count}}",
+    "totalQuestions_many": "Total de preguntas: {{count}}",
+    "totalQuestions_other": "Total de preguntas: {{count}}",
+    "difficultySuffix": " | Dificultad: {{difficulty}}",
+    "assessmentInstructions": "Instrucciones: Responda todas las preguntas. Escriba sus respuestas con claridad.",
+    "questionNumber": "Pregunta {{number}}",
+    "answerLabel": "Respuesta:",
+    "explanationLabel": "Explicación:"
+}

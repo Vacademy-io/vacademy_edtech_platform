@@ -1,0 +1,59 @@
+{
+    "title": "बकाया फ़ीस",
+    "subtitle": "बिना भुगतान वाली फ़ीस: जो समय से पीछे हैं और जो आज देय हैं।",
+    "tab": {
+        "overdue": "समय से पीछे ({{count}})",
+        "due_today": "आज देय ({{count}})"
+    },
+    "search": "नाम, ईमेल, मोबाइल या इनवॉइस नंबर से खोजें",
+    "refresh": "रीफ़्रेश करें",
+    "retry": "फिर कोशिश करें",
+    "loadFailed": "बकाया फ़ीस लोड नहीं हो सकी।",
+    "noMatch": "आपकी खोज से कोई फ़ीस मेल नहीं खाती।",
+    "empty": {
+        "overdue": "कोई फ़ीस समय से पीछे नहीं है",
+        "due_today": "आज कुछ भी देय नहीं है"
+    },
+    "summary": {
+        "overdue_one": "{{count}} फ़ीस समय से पीछे · {{total}}",
+        "overdue_other": "{{count}} फ़ीस समय से पीछे · {{total}}",
+        "due_today_one": "{{count}} फ़ीस आज देय · {{total}}",
+        "due_today_other": "{{count}} फ़ीस आज देय · {{total}}"
+    },
+    "membership": "सदस्यता",
+    "days_one": "{{count}} दिन",
+    "days_other": "{{count}} दिन",
+    "heldUntil": "{{date}} तक रुके हुए",
+    "heldUntilEnded": "रोक हटने तक रुके हुए",
+    "col": {
+        "student": "छात्र",
+        "invoice": "इनवॉइस नं.",
+        "amount": "राशि",
+        "dueDate": "देय तिथि",
+        "daysOverdue": "कितने दिन देर",
+        "reminders": "रिमाइंडर"
+    },
+    "csv": {
+        "student": "छात्र",
+        "email": "ईमेल",
+        "mobile": "मोबाइल",
+        "invoiceNumber": "इनवॉइस नंबर",
+        "description": "विवरण",
+        "amount": "राशि",
+        "currency": "मुद्रा",
+        "dueDate": "देय तिथि",
+        "daysOverdue": "कितने दिन देर",
+        "heldUntil": "रिमाइंडर इस तारीख तक रुके",
+        "heldUntilEnded": "रोक हटने तक"
+    },
+    "export": {
+        "button": "CSV निर्यात करें",
+        "none": "निर्यात करने के लिए कुछ नहीं है।",
+        "done_one": "{{count}} फ़ीस निर्यात की गई।",
+        "done_other": "{{count}} फ़ीस निर्यात की गईं।"
+    },
+    "noAccess": {
+        "title": "आपकी भूमिका के लिए बकाया फ़ीस चालू नहीं है",
+        "text": "किसी एडमिन से अपनी भूमिका के लिए छात्रों की फ़ीस चालू करने को कहें।"
+    }
+}

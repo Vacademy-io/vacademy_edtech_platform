@@ -1,0 +1,19 @@
+/* AI class: the room's reactions drifting up beside the board. */
+.ai-class-float {
+    animation: ai-class-float 2.8s cubic-bezier(0.2, 0.6, 0.35, 1) both;
+}
+.ai-class-float:nth-child(3n + 2) {
+    animation-delay: 0.18s;
+}
+.ai-class-float:nth-child(3n) {
+    animation-delay: 0.36s;
+}
+@keyframes ai-class-float {
+    0% { opacity: 0; transform: translateY(0) scale(0.7); }
+    15% { opacity: 1; transform: translateY(-1.5rem) scale(1.1); }
+    70% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(-11rem) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ai-class-float { display: none; }
+}

@@ -1,0 +1,51 @@
+{
+    "unknownDate": "Неизвестно",
+    "noDescription": "Описание отсутствует",
+    "type": "Тип:",
+    "schedules": "Расписания",
+    "cronBadge": "CRON",
+    "lastRun": "последний: {{time}}",
+    "nextRun": "следующий: {{time}}",
+    "andMore_one": "и ещё {{count}}…",
+    "andMore_few": "и ещё {{count}}…",
+    "andMore_many": "и ещё {{count}}…",
+    "andMore_other": "и ещё {{count}}…",
+    "noScheduleAdded": "Расписание не добавлено",
+    "trigger": "Триггер",
+    "appliesTo": "Применяется к: {{type}}",
+    "noTriggerDetails": "Нет сведений о триггере",
+    "created": "Создано {{time}}",
+    "updated": "Обновлено {{time}}",
+    "cron": {
+        "am": "AM",
+        "pm": "PM",
+        "everyDayAt": "Каждый день в {{time}}",
+        "everyDaysAt": "Дни: {{days}}, в {{time}}",
+        "onDayOfEveryMonthAt": "{{day}}-го числа каждого месяца в {{time}}",
+        "onDayOfMonthsAt": "{{day}}-го числа (месяцы: {{months}}) в {{time}}",
+        "everyDayOfMonthsAt": "Каждый день (месяцы: {{months}}) в {{time}}",
+        "days": {
+            "sunday": "Воскресенье",
+            "monday": "Понедельник",
+            "tuesday": "Вторник",
+            "wednesday": "Среда",
+            "thursday": "Четверг",
+            "friday": "Пятница",
+            "saturday": "Суббота"
+        },
+        "months": {
+            "january": "Январь",
+            "february": "Февраль",
+            "march": "Март",
+            "april": "Апрель",
+            "may": "Май",
+            "june": "Июнь",
+            "july": "Июль",
+            "august": "Август",
+            "september": "Сентябрь",
+            "october": "Октябрь",
+            "november": "Ноябрь",
+            "december": "Декабрь"
+        }
+    }
+}

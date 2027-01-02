@@ -1,0 +1,25 @@
+{
+    "dialogTitle": {
+        "update": "{{term}} сілтемесін жаңарту",
+        "create": "{{term}} сілтемесін жасау"
+    },
+    "inviteLink": {
+        "copyTitle": "Шақыру сілтемесін көшіру",
+        "copiedToast": "Шақыру сілтемесі алмасу буферіне көшірілді"
+    },
+    "toast": {
+        "updateSuccess": "Шақыру сілтемеңіз сәтті жаңартылды!",
+        "createSuccess": "Шақыру сілтемеңіз сәтті жасалды!",
+        "saveError": "Шақыру сілтемесін сақтау сәтсіз аяқталды",
+        "unexpectedError": "Күтпеген қате орын алды",
+        "validationFailed": "Тексеру мына өрістерде өтпеді: {{fields}}"
+    },
+    "actions": {
+        "close": "Жабу",
+        "updating": "Жаңартылуда...",
+        "creating": "Жасалуда..."
+    },
+    "customField": {
+        "defaultOptionLabel": "{{number}}-нұсқа"
+    }
+}

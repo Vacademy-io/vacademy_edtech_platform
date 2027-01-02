@@ -1,0 +1,15 @@
+{
+    "addedToChapters_one": "Добавлено в {{count}} главу",
+    "addedToChapters_few": "Добавлено в {{count}} главы",
+    "addedToChapters_many": "Добавлено в {{count}} глав",
+    "addedToChapters_other": "Добавлено в {{count}} глав",
+    "sharedChapterDeduped_one": "{{count}} общая глава (без дублей)",
+    "sharedChapterDeduped_few": "{{count}} общие главы (без дублей)",
+    "sharedChapterDeduped_many": "{{count}} общих глав (без дублей)",
+    "sharedChapterDeduped_other": "{{count}} общих глав (без дублей)",
+    "alreadyLinked_one": "{{count}} уже привязана",
+    "alreadyLinked_few": "{{count}} уже привязаны",
+    "alreadyLinked_many": "{{count}} уже привязаны",
+    "alreadyLinked_other": "{{count}} уже привязаны",
+    "noChangesMade": "Изменений нет"
+}

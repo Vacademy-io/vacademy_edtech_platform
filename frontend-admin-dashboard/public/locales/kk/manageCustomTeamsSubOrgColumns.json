@@ -1,0 +1,46 @@
+{
+    "columns": {
+        "name": "Институт атауы",
+        "email": "Электрондық пошта",
+        "phone": "Телефон",
+        "address": "Мекенжай",
+        "city": "Қала",
+        "state": "Штат",
+        "pincode": "Пошта индексі",
+        "status": "Күйі",
+        "learners": "Оқушылар",
+        "seats": "Орындар",
+        "createdOn": "Жасалған күні",
+        "actions": "Әрекеттер"
+    },
+    "csv": {
+        "name": "Атауы",
+        "admin": "Әкімші",
+        "email": "Электрондық пошта",
+        "phone": "Телефон",
+        "address": "Мекенжай",
+        "city": "Қала",
+        "state": "Штат",
+        "pincode": "Пошта индексі",
+        "status": "Күйі",
+        "learners": "Оқушылар",
+        "seatsUsed": "Пайдаланылған орындар",
+        "seatsTotal": "Барлық орындар",
+        "inviteCode": "Шақыру коды",
+        "createdOn": "Жасалған күні"
+    },
+    "fallback": {
+        "unknown": "Белгісіз"
+    },
+    "seats": {
+        "percentUsedAriaLabel_one": "Орындардың {{percent}}% пайдаланылған",
+        "percentUsedAriaLabel_other": "Орындардың {{percent}}% пайдаланылған"
+    },
+    "actions": {
+        "ariaLabel": "{{name}} үшін әрекеттер",
+        "thisRow": "осы жол",
+        "openDetails": "Мәліметтерді ашу",
+        "copyInviteLink": "Шақыру сілтемесін көшіру",
+        "shareCredentials": "Тіркелгі деректерімен бөлісу"
+    }
+}

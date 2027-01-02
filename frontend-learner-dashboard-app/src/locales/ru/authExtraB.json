@@ -1,0 +1,108 @@
+{
+    "common": {
+        "emailInvalid": "Введите корректный адрес электронной почты",
+        "fullNameMinLength": "Полное имя должно содержать не менее 2 символов",
+        "usernameMinLength": "Имя пользователя должно содержать не менее 3 символов",
+        "passwordMinLength": "Пароль должен содержать не менее 8 символов",
+        "passwordsDontMatch": "Пароли не совпадают",
+        "registerFailed": "Не удалось зарегистрировать пользователя",
+        "creatingAccount": "Создание аккаунта...",
+        "createAccount": "Создать аккаунт",
+        "back": "Назад",
+        "verifyContinue": "Подтвердить и продолжить",
+        "completeYourProfileTitle": "Заполните профиль",
+        "fullNameLabel": "Полное имя",
+        "fullNamePlaceholder": "Ваше полное имя",
+        "usernameLabel": "Имя пользователя *",
+        "usernamePlaceholder": "Придумайте имя пользователя",
+        "passwordLabel": "Пароль *",
+        "passwordPlaceholder": "Придумайте пароль",
+        "confirmPasswordLabel": "Подтвердите пароль *",
+        "confirmPasswordPlaceholder": "Повторите пароль",
+        "resendSuccessToast": "Код подтверждения отправлен повторно!",
+        "resendFailedToast": "Не удалось повторно отправить код подтверждения",
+        "invalidOtpToast": "Неверный код подтверждения"
+    },
+    "validation": {
+        "usernameMaxLength": "Имя пользователя должно быть короче 30 символов",
+        "fullNameMaxLength": "Полное имя должно быть короче 100 символов",
+        "passwordComplexity": "Пароль должен содержать хотя бы одну заглавную букву, одну строчную букву и одну цифру",
+        "instituteIdInvalid": "Недопустимый ID учебного заведения",
+        "emailFormatError": "Недопустимый формат электронной почты",
+        "usernameFormatError": "Недопустимый формат имени пользователя",
+        "fullNameFormatError": "Недопустимый формат полного имени",
+        "passwordFormatError": "Недопустимый формат пароля",
+        "instituteIdFormatError": "Недопустимый формат ID учебного заведения",
+        "generalFailed": "Проверка не пройдена"
+    },
+    "emailOtpSignup": {
+        "toast": {
+            "alreadyEnrolled": "Пользователь уже зарегистрирован. Войдите в аккаунт.",
+            "otpIncomplete": "Введите 6-значный код полностью",
+            "emailVerified": "Электронная почта подтверждена!",
+            "accountCreated": "Аккаунт создан!",
+            "accountCreateFailed": "Не удалось создать аккаунт"
+        },
+        "otpStep": {
+            "checkEmail": "Проверьте почту",
+            "codeSentTo": "Мы отправили 6-значный код на",
+            "backToEmail": "Назад к вводу почты",
+            "resendIn": "Повторить через {{seconds}} с",
+            "resendCode": "Отправить код ещё раз",
+            "verifying": "Проверка...",
+            "verifyOtp": "Подтвердить код"
+        },
+        "finalStep": {
+            "subtitle": "Укажите свои данные, чтобы завершить регистрацию",
+            "fullNameLabelRequired": "Полное имя *",
+            "fullNamePlaceholderEnter": "Введите полное имя",
+            "showPassword": "Показать пароль",
+            "hidePassword": "Скрыть пароль",
+            "showConfirmPassword": "Показать подтверждение пароля",
+            "hideConfirmPassword": "Скрыть подтверждение пароля"
+        },
+        "successStep": {
+            "title": "Аккаунт создан!",
+            "subtitle": "Добро пожаловать на нашу платформу"
+        }
+    },
+    "githubSignup": {
+        "otpLengthError": "Код должен состоять из 6 цифр",
+        "toast": {
+            "oauthFailed": "Не удалось пройти аутентификацию через GitHub",
+            "otpSent": "Код подтверждения отправлен на вашу почту!",
+            "sendOtpFailed": "Не удалось отправить код подтверждения"
+        },
+        "processing": "Обработка...",
+        "otpVerification": {
+            "title": "Подтвердите почту",
+            "subtitleSentTo": "Мы отправили код подтверждения на",
+            "codeLabel": "Код подтверждения",
+            "codePlaceholder": "Введите 6-значный код",
+            "resendIn": "Отправить код ещё раз через {{seconds}} с",
+            "resendPrompt": "Не получили код? Отправить ещё раз"
+        },
+        "credentialsStep": {
+            "subtitle": "Мы получили ваше имя из GitHub. Задайте имя пользователя и пароль."
+        },
+        "emailOtpStep": {
+            "title": "Требуется подтверждение почты",
+            "subtitle": "Ваша почта в GitHub скрыта. Укажите адрес электронной почты, чтобы продолжить.",
+            "emailLabel": "Адрес электронной почты *",
+            "emailPlaceholder": "Введите адрес электронной почты"
+        },
+        "button": "Продолжить через GitHub"
+    },
+    "googleSignup": {
+        "toast": {
+            "oauthFailed": "Не удалось пройти аутентификацию через Google"
+        },
+        "connecting": "Подключение к Google...",
+        "credentialsStep": {
+            "subtitle": "Мы получили ваше имя из Google. Задайте имя пользователя и пароль."
+        },
+        "button": "Продолжить через Google",
+        "testButton": "🧪 Тест прямой регистрации",
+        "backToOptions": "← Назад к вариантам"
+    }
+}

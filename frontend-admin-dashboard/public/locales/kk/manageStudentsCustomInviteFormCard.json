@@ -1,0 +1,33 @@
+{
+    "header": {
+        "title": "Шақыру пішінін баптау",
+        "subtitle": "Білім алушылар толтыратын өрістерді баптаңыз"
+    },
+    "quickAddButtons": {
+        "gender": "Жынысын қосу",
+        "state": "Облысты қосу",
+        "city": "Қаланы қосу",
+        "schoolCollege": "Мектеп/колледж қосу"
+    },
+    "customFieldDialog": {
+        "triggerButton": "Арнаулы өріс қосу",
+        "title": "Арнаулы өріс қосу",
+        "typePrompt": "Қосқыңыз келетін арнаулы өрістің түрін таңдаңыз:",
+        "fieldTypeOptions": {
+            "textField": "Мәтін өрісі",
+            "dropdown": "Ашылмалы тізім"
+        },
+        "textFieldNameLabel": "Мәтін өрісінің атауы",
+        "dropdownNameLabel": "Ашылмалы тізімнің атауы",
+        "dropdownOptionsLabel": "Ашылмалы тізім нұсқалары",
+        "addOptionButton": "Қосу",
+        "doneButton": "Дайын"
+    },
+    "placeholders": {
+        "typeHere": "Осында теріңіз"
+    },
+    "previewDialog": {
+        "triggerButton": "Тіркелу пішінін алдын ала қарау",
+        "title": "Тіркелу пішінін алдын ала қарау"
+    }
+}

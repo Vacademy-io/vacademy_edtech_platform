@@ -1,7 +1,7 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { setToStorage } from "@/components/common/auth/login/forms/page/login-form";
+import { setToStorage } from "@/lib/auth/capacitor-preferences";
 import {
   getTokenDecodedData,
   setTokenInStorage,
@@ -12,8 +12,15 @@ import { fetchAndStoreStudentDetails } from "@/services/studentDetails";
 import { useTheme } from "@/providers/theme/theme-provider";
 import { DashboardLoader } from "@/components/core/dashboard-loader";
 import { createFileRoute } from "@tanstack/react-router";
+import { readArrivalTokens } from "@/lib/auth/arrival-tokens";
 import { getStudentDisplaySettings } from "@/services/student-display-settings";
 import { identifyUser } from "@/lib/analytics";
+import {
+  addressWithoutChallenge,
+  challengeFromAddress,
+  type SignInTokens,
+} from "@/lib/auth/sign-in-step";
+import { SecondStepForm } from "@/components/common/auth/login/components/SecondStepForm";
 
 export const Route = createFileRoute("/login/oauth/learner")({
   component: OAuthRedirectHandler,
@@ -23,19 +30,58 @@ function OAuthRedirectHandler() {
   const navigate = useNavigate();
   const { setPrimaryColor } = useTheme();
   const hasProcessed = useRef(false);
+  // A GitHub sign-in of a staff account may come back with the second step to finish (the
+  // challenge in the fragment, no tokens). Read it once, then take it off the address.
+  const [secondStep] = useState(() => {
+    const found = challengeFromAddress(window.location);
+    if (found) {
+      window.history.replaceState(window.history.state, "", addressWithoutChallenge(window.location));
+    }
+    return found;
+  });
+  const [finishing, setFinishing] = useState(false);
 
   useEffect(() => {
-    if (hasProcessed.current) return;
+    if (secondStep || hasProcessed.current) return;
     hasProcessed.current = true;
     
     handleOAuthCallback(
       navigate,
       setPrimaryColor
     );
-  }, [navigate, setPrimaryColor]);
+  }, [navigate, setPrimaryColor, secondStep]);
+
+  const finishSecondStep = async (tokens: SignInTokens) => {
+    setFinishing(true);
+    try {
+      await setToStorage("accessToken", tokens.accessToken);
+      await setToStorage("refreshToken", tokens.refreshToken);
+      await setTokenInStorage(TokenKey.accessToken, tokens.accessToken);
+      await setTokenInStorage(TokenKey.refreshToken, tokens.refreshToken);
+    } catch {
+      toast.error("Failed to store authentication tokens. Please try again.");
+      navigate({ to: "/login" });
+      return;
+    }
+    await handleSuccessfulLogin(tokens.accessToken, tokens.refreshToken, navigate, setPrimaryColor);
+  };
+
+  if (secondStep && !finishing) {
+    return (
+      <div className="flex min-h-screen w-full items-center justify-center bg-neutral-50 px-4 py-6">
+        <div className="w-full max-w-md rounded-xl border border-neutral-200 bg-white p-6 sm:p-8">
+          <SecondStepForm
+            challenge={secondStep}
+            onSignedIn={finishSecondStep}
+            onBack={() => navigate({ to: "/login" })}
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-gradient-to-br from-emerald-50 via-white to-teal-50">
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-gradient-to-br from-success-50 via-white to-teal-50">
       <DashboardLoader />
     </div>
   );
@@ -50,7 +96,7 @@ function sendOAuthSuccessToParent(accessToken: string, refreshToken: string) {
     if (window.opener && !window.opener.closed) {
       window.opener.postMessage(
         { type: 'oauth_success', data: { accessToken, refreshToken }, isModalLogin: true },
-        '*'
+        window.location.origin
       );
     }
   } catch {
@@ -82,7 +128,7 @@ function sendOAuthErrorToParent(message: string) {
     if (window.opener && !window.opener.closed) {
       window.opener.postMessage(
         { type: 'oauth_error', data: { message } },
-        '*'
+        window.location.origin
       );
     }
   } catch {
@@ -110,8 +156,7 @@ const handleOAuthCallback = async (
   setPrimaryColor: (color: string) => void
 ) => {
   const urlParams = new URLSearchParams(window.location.search);
-  const accessToken = urlParams.get("accessToken");
-  const refreshToken = urlParams.get("refreshToken");
+  const { accessToken, refreshToken } = readArrivalTokens();
   const error = urlParams.get("error");
   const state = urlParams.get("state");
    

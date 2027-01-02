@@ -1,0 +1,52 @@
+{
+    "navHeading": "Biblioteca",
+    "pageTitle": "{{title}} — Biblioteca",
+    "toast": {
+        "alreadyOwned": "Ya tiene esta biblioteca",
+        "unlocked": "{{title}} ya es suya. No se le volverá a cobrar.",
+        "unlockFailed": "No se pudo desbloquear esta biblioteca"
+    },
+    "notFound": {
+        "message": "Esta biblioteca no está disponible",
+        "back": "Volver a la base de conocimiento"
+    },
+    "backButton": "Biblioteca",
+    "facts": {
+        "sources_one": "{{formatted}} fuente",
+        "sources_many": "{{formatted}} de fuentes",
+        "sources_other": "{{formatted}} fuentes",
+        "pages_one": "{{formatted}} página",
+        "pages_many": "{{formatted}} de páginas",
+        "pages_other": "{{formatted}} páginas"
+    },
+    "unlocked": {
+        "chip": "Desbloqueada",
+        "heading": "Lista para usar",
+        "description": "Esta biblioteca está disponible dondequiera que cree exámenes o evaluaciones.",
+        "createPaper": "Crear un examen"
+    },
+    "locked": {
+        "credits_one": "{{count}} crédito",
+        "credits_many": "{{count}} de créditos",
+        "credits_other": "{{count}} créditos",
+        "description": "Pago único. Suya para siempre, incluido el material que agreguemos después a esta biblioteca.",
+        "unlockButton": "Desbloquear esta biblioteca",
+        "unlocking": "Desbloqueando…",
+        "creditNote": "La generación de exámenes consume créditos como de costumbre, además de este."
+    },
+    "about": {
+        "heading": "Acerca de esta biblioteca"
+    },
+    "topics": {
+        "heading": "Qué contiene",
+        "description": "Todos los temas que abarca esta biblioteca. Las preguntas se redactan a partir de ellos y cada una cita la página de origen.",
+        "preparing": "Los temas de esta biblioteca aún se están preparando."
+    },
+    "capabilities": {
+        "heading": "Qué puede crear",
+        "questionPapers": "Exámenes",
+        "assessmentSections": "Secciones de evaluación",
+        "courses": "Cursos",
+        "comingSoon": "Próximamente"
+    }
+}

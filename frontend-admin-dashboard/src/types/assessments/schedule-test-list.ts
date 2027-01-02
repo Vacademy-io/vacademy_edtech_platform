@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 export interface TestContent {
     join_link: string;
     assessment_id: string;
@@ -22,6 +24,8 @@ export interface TestContent {
     created_at: string;
     updated_at: string;
     is_homework?: boolean;
+    /** 'API' for exams created through the AI Evaluation API; NULL/other = dashboard. */
+    source?: string | null;
 }
 
 export interface ScheduleTestTab {
@@ -43,4 +47,8 @@ export interface ScheduleTestListsProps {
     handlePageChange: (page: number) => void;
     selectedTab: string;
     handleRefetchData: () => void;
+    /** Source filter values ('DASHBOARD' | 'API'), applied to the loaded page. Empty = all. */
+    sourceFilter?: string[];
+    /** Shown under an empty tab: the way to the first tab that has tests. */
+    emptyAction?: ReactNode;
 }

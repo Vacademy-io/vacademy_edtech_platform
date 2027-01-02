@@ -1,0 +1,25 @@
+{
+    "tabs": {
+        "attempted": "Attempted",
+        "ongoing": "Ongoing",
+        "pending": "Pending"
+    },
+    "participantsTabs": {
+        "internal": "Internal Participants",
+        "external": "External Participants"
+    },
+    "batchSelectionTabs": {
+        "batch": "Batch Selection",
+        "individual": "Individual Selection"
+    },
+    "actions": {
+        "revaluate": "Revaluate"
+    },
+    "dialogs": {
+        "revaluateResultTitle": "Revaluate Result"
+    },
+    "toasts": {
+        "exportPdfSuccess": "PDF downloaded",
+        "exportCsvSuccess": "CSV downloaded"
+    }
+}

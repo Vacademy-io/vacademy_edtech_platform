@@ -1,0 +1,46 @@
+{
+    "trigger": {
+        "createBatch": "Crear {{term}}"
+    },
+    "toast": {
+        "studyMaterialCopiedSuccess": "Material de estudio copiado correctamente",
+        "studyMaterialCopyFailed": "No se pudo copiar el material de estudio",
+        "batchCreatedSuccess": "Grupo creado correctamente",
+        "batchCreateFailed": "No se pudo crear el grupo"
+    },
+    "button": {
+        "back": "Atrás",
+        "nextStep": "Siguiente paso",
+        "cancel": "Cancelar",
+        "close": "Cerrar",
+        "creating": "Creando…"
+    },
+    "step": {
+        "selectTerm": "Seleccionar {{term}}",
+        "review": "Revisar y crear"
+    },
+    "dialog": {
+        "heading": "Crear {{batchTerm}} - Paso {{step}}: {{title}}",
+        "title": "Crear {{batchTerm}}",
+        "subtitle": "Configure un nuevo {{batchTerm}} para sus estudiantes en unos sencillos pasos."
+    },
+    "review": {
+        "title": "Revisar y crear",
+        "subtitle": "Compruebe los detalles a continuación y luego cree el grupo.",
+        "new": "Nuevo",
+        "startsOn": "Comienza el {{date}}",
+        "duration_one": "{{count}} día",
+        "duration_many": "{{count}} días",
+        "duration_other": "{{count}} días",
+        "copyFrom": "Copiar material de estudio de",
+        "inviteNote": "Se crea un enlace de invitación junto con el grupo, así que puede empezar a inscribir de inmediato.",
+        "batchName": "Nombre de {{batchTerm}}",
+        "batchNameHint": "Opcional. Déjelo en blanco para mostrar el nombre del nivel y del curso.",
+        "defaultValue": "Predeterminado"
+    },
+    "validation": {
+        "createCourseFirst": "Cree primero el curso: se selecciona aquí una vez guardado.",
+        "sessionDetails": "Ingrese un nombre y una fecha de inicio para la nueva sesión.",
+        "levelName": "Ingrese un nombre para el nuevo nivel."
+    }
+}

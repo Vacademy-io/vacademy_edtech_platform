@@ -1,0 +1,12 @@
+{
+    "addNodes": "Добавить узлы",
+    "searchPlaceholder": "Поиск узлов...",
+    "categories": {
+        "Triggers": "Триггеры",
+        "Data": "Данные",
+        "Actions": "Действия",
+        "Notifications": "Уведомления",
+        "Integrations": "Интеграции",
+        "Logic": "Логика"
+    }
+}

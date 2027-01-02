@@ -1,0 +1,38 @@
+{
+    "status": {
+        "calculated": "Calculado",
+        "held": "Retenido",
+        "paid": "Pagado"
+    },
+    "table": {
+        "showBreakdown": "Mostrar desglose",
+        "hideBreakdown": "Ocultar desglose",
+        "columns": {
+            "employee": "Empleado",
+            "working": "Laborables",
+            "present": "Presente",
+            "absent": "Ausente",
+            "leave": "Permiso",
+            "gross": "Bruto",
+            "deductions": "Deducciones",
+            "netPay": "Pago neto",
+            "status": "Estado"
+        }
+    },
+    "actions": {
+        "release": "Liberar",
+        "releasing": "Liberando…",
+        "hold": "Retener"
+    },
+    "errors": {
+        "loadFailed": "No se pudieron cargar las entradas de nómina de esta ejecución."
+    },
+    "empty": {
+        "title": "Aún no hay entradas",
+        "description": "Las entradas aparecen cuando se procesa la ejecución. Si ya está procesada y sigue vacía, falló todo el personal: revise la pestaña Errores."
+    },
+    "description": {
+        "base": "Expanda una fila para ver el recibo: ingresos, deducciones y aportes del empleador con subtotales.",
+        "holdHint": " Retener a un empleado quita su pago neto del total de la ejecución hasta que se libere."
+    }
+}

@@ -1,0 +1,154 @@
+{
+    "student": {
+        "fallbackName": "учащийся"
+    },
+    "masthead": {
+        "instituteFallback": "Институт",
+        "progressReportFallback": "Отчёт об успеваемости"
+    },
+    "verdict": {
+        "studentFallback": "Учащийся",
+        "rollLabel": "Номер в списке {{roll}}",
+        "enrolmentLabel": "Зачисление {{no}}",
+        "generatedLabel": "Сформирован {{date}}"
+    },
+    "common": {
+        "stats": {
+            "present": "Присутствовал",
+            "absent": "Отсутствовал",
+            "late": "Опоздал",
+            "attended": "Посещено",
+            "missed": "Пропущено",
+            "attendance": "Посещаемость",
+            "totalSessions": "Всего занятий",
+            "totalClasses": "Всего уроков",
+            "assigned": "Назначено",
+            "submitted": "Сдано",
+            "onTime": "Вовремя",
+            "pending": "Ожидает",
+            "avgScore": "Средний балл",
+            "resolved": "Решено"
+        },
+        "headings": {
+            "attendance": "Посещаемость",
+            "strengths": "Сильные стороны",
+            "areasToImprove": "Что улучшить",
+            "liveClasses": "Онлайн-занятия",
+            "assignments": "Задания",
+            "achievements": "Достижения",
+            "courseProgress": "Прогресс по курсу",
+            "studyHabits": "Учебные привычки"
+        }
+    },
+    "attendance": {
+        "vsLastPeriod": "к прошлому периоду"
+    },
+    "thinking": {
+        "heading": "Как мыслит {{name}}",
+        "fromAnalysis_one": "по ИИ-анализу {{count}} недавней попытки",
+        "fromAnalysis_few": "по ИИ-анализу {{count}} недавних попыток",
+        "fromAnalysis_many": "по ИИ-анализу {{count}} недавних попыток",
+        "fromAnalysis_other": "по ИИ-анализу {{count}} недавней попытки",
+        "profileTitle": "Профиль навыков мышления",
+        "profileCaption": "Точность по когнитивным уровням (таксономия Блума)",
+        "confidenceTitle": "Знает или угадывает",
+        "confidenceCaption": "Калибровка уверенности по отвеченным вопросам",
+        "confidentlyRight": "Уверенно и верно",
+        "rightButUnsure": "Верно, но неуверенно",
+        "confidentlyWrong": "Уверенно, но неверно",
+        "confidenceLabel": "уверенность",
+        "radarAriaLabel": "Лепестковая диаграмма навыков мышления",
+        "donutAriaLabel": "Кольцевая диаграмма калибровки уверенности"
+    },
+    "bloomLevels": {
+        "remember": "Запоминание",
+        "understand": "Понимание",
+        "apply": "Применение",
+        "analyze": "Анализ",
+        "evaluate": "Оценка",
+        "create": "Создание"
+    },
+    "topicMastery": {
+        "title": "Освоение тем",
+        "caption": "точность по темам, все попытки за период"
+    },
+    "subjects": {
+        "title": "Баллы по предметам",
+        "caption": "по тестированиям, заданиям, викторинам и вопросам",
+        "vsClassCaption": "Результаты по предметам в сравнении со средними по классу",
+        "vsClassSuffix": "кл. {{value}}%"
+    },
+    "assessments": {
+        "title": "Тестирования",
+        "caption": "За этот период: {{count}}",
+        "rank": "Место {{rank}}"
+    },
+    "trend": {
+        "title": "Динамика баллов",
+        "classAverage": "Среднее по классу",
+        "ariaLabel": "Балл за каждое тестирование в сравнении со средним по классу"
+    },
+    "gradeMix": {
+        "title": "Полученные оценки",
+        "summary_one": "{{good}} из {{total}} теста с оценкой B и выше",
+        "summary_few": "{{good}} из {{total}} тестов с оценкой B и выше",
+        "summary_many": "{{good}} из {{total}} тестов с оценкой B и выше",
+        "summary_other": "{{good}} из {{total}} тестов с оценкой B и выше",
+        "testCount_one": "{{count}} тест",
+        "testCount_few": "{{count}} теста",
+        "testCount_many": "{{count}} тестов",
+        "testCount_other": "{{count}} теста",
+        "range": {
+            "ap": "90% и выше",
+            "a": "80–89%",
+            "bp": "70–79%",
+            "b": "60–69%",
+            "c": "50–59%",
+            "d": "ниже 50%"
+        }
+    },
+    "misconceptions": {
+        "title": "Над чем работать дальше",
+        "caption": "конкретные заблуждения и как их исправить"
+    },
+    "habits": {
+        "caption": "Минуты учёбы по дням за этот период",
+        "longestStreak": "Самая длинная серия",
+        "streakDay_one": "день",
+        "streakDay_few": "дня",
+        "streakDay_many": "дней",
+        "streakDay_other": "дня",
+        "consistency": "Регулярность",
+        "activeDaysOf": "Активные дни / {{total}}"
+    },
+    "achievements": {
+        "caption": "Полученные значки и сертификаты"
+    },
+    "courseProgress": {
+        "percentComplete": "Всего пройдено {{percentage}}%"
+    },
+    "doubts": {
+        "title": "Вопросы и вовлечённость",
+        "questionsAsked": "Задано вопросов",
+        "avgResolutionTime": "Среднее время решения",
+        "hoursSuffix": "ч"
+    },
+    "aiInsights": {
+        "whatWeNoticed": "Что мы заметили",
+        "recommendedNextSteps": "Рекомендуемые следующие шаги",
+        "priorityMedium": "Средний",
+        "summary": "Сводка ИИ"
+    },
+    "narrative": {
+        "detailedAnalysis": "Подробный анализ",
+        "learningFrequency": "Частота занятий",
+        "progress": "Прогресс",
+        "effortVsOutput": "Усилия и результат",
+        "topicsImproving": "Темы с улучшением",
+        "topicsNeedingAttention": "Темы, требующие внимания",
+        "actionChecklist": "Список действий"
+    },
+    "sparkline": {
+        "minutesTooltip": "{{minutes}} мин"
+    }
+}

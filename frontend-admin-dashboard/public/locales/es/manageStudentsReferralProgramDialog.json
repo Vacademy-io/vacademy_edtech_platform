@@ -1,0 +1,30 @@
+{
+    "dialog": {
+        "title": "Seleccionar programa de referidos",
+        "description": "Elige un programa de referidos para este curso"
+    },
+    "badge": {
+        "default": "Predeterminado"
+    },
+    "refereeBenefit": {
+        "label": "Beneficio del referido:",
+        "freeDays_one": "{{count}} día gratis",
+        "freeDays_many": "{{count}} días gratis",
+        "freeDays_other": "{{count}} días gratis",
+        "bonusContent": "Contenido adicional",
+        "genericOff": "{{value}} de descuento"
+    },
+    "referrerTiers": {
+        "label": "Niveles de quien refiere:"
+    },
+    "programSettings": {
+        "label": "Configuración del programa:",
+        "vestingPeriod": "Periodo de adquisición",
+        "combineOffers": "Combinar ofertas",
+        "yes": "Sí",
+        "no": "No"
+    },
+    "actions": {
+        "addNewReferral": "+ Añadir nuevo programa de referidos"
+    }
+}

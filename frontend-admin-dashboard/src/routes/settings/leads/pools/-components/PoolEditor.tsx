@@ -6,6 +6,7 @@
  *   - Counselors  add/remove + status + backup
  *   - Order       rotation order editor       (ROUND_ROBIN and TIME_BASED)
  *   - Schedule    weekly shift editor         (only when mode = TIME_BASED)
+ *   - Notifications  email / WhatsApp to the counsellor on assignment
  *
  * Order is shown for both rotation modes because the routing engine sorts
  * candidate counsellors by display_order in both: for ROUND_ROBIN it drives
@@ -16,15 +17,22 @@
 
 import { useNavigate } from '@tanstack/react-router';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { MyButton } from '@/components/design-system/button';
 import { useCounselorPool } from '@/services/counselor-pool';
 import OverviewTab from './OverviewTab';
 import AudiencesTab from './AudiencesTab';
 import CounselorsTab from './CounselorsTab';
 import OrderTab from './OrderTab';
 import ScheduleTab from './ScheduleTab';
+import NotificationsTab from './NotificationsTab';
+import { PageHeader } from '@/components/design-system/page-header';
 
-type EditorTab = 'overview' | 'audiences' | 'counselors' | 'order' | 'schedule';
+type EditorTab =
+    | 'overview'
+    | 'audiences'
+    | 'counselors'
+    | 'order'
+    | 'schedule'
+    | 'notifications';
 
 interface PoolEditorProps {
     /** null when creating a new pool. */
@@ -41,7 +49,7 @@ export default function PoolEditor({ poolId, initialTab }: PoolEditorProps) {
         navigate({ to: '/settings', search: { selectedTab: 'leadSettings' } });
 
     if (poolId && isLoading) {
-        return <div className="p-6 text-sm text-muted-foreground">Loading pool…</div>;
+        return <div className="text-sm text-muted-foreground">Loading pool…</div>;
     }
 
     const isCreating = poolId === null;
@@ -63,18 +71,11 @@ export default function PoolEditor({ poolId, initialTab }: PoolEditorProps) {
     if (landingTab === 'schedule' && !scheduleVisible) landingTab = 'overview';
 
     return (
-        <div className="p-6">
-            <div className="mb-4 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                    <MyButton buttonType="secondary" scale="small" onClick={goBack}>
-                        ← Back
-                    </MyButton>
-                    <h1 className="text-xl font-semibold">{headerTitle}</h1>
-                </div>
-            </div>
+        <div>
+            <PageHeader title={headerTitle} onBack={goBack} className="mb-4" />
 
             <Tabs defaultValue={landingTab} className="w-full">
-                <TabsList className="mb-4">
+                <TabsList variant="line" className="mb-5">
                     <TabsTrigger value="overview">Overview</TabsTrigger>
                     <TabsTrigger value="audiences" disabled={isCreating}>
                         Audiences
@@ -90,6 +91,9 @@ export default function PoolEditor({ poolId, initialTab }: PoolEditorProps) {
                     {!isCreating && scheduleVisible && (
                         <TabsTrigger value="schedule">Schedule</TabsTrigger>
                     )}
+                    <TabsTrigger value="notifications" disabled={isCreating}>
+                        Notifications
+                    </TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="overview">
@@ -114,6 +118,9 @@ export default function PoolEditor({ poolId, initialTab }: PoolEditorProps) {
                                 <ScheduleTab pool={pool} />
                             </TabsContent>
                         )}
+                        <TabsContent value="notifications">
+                            <NotificationsTab pool={pool} />
+                        </TabsContent>
                     </>
                 )}
             </Tabs>

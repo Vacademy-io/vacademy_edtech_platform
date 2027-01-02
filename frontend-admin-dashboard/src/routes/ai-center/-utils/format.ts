@@ -1,4 +1,7 @@
+import type { StatusTone } from '@/components/design-system/status-chips';
+import type { TFunction } from 'i18next';
 import { AITaskIndividualListInterface } from '@/types/ai/generate-assessment/generate-complete-assessment';
+import { formatDate } from '@/lib/formatters';
 
 export type FileFamily = 'pdf' | 'audio' | 'image' | 'doc' | 'none';
 
@@ -32,13 +35,17 @@ export const classifyFile = (mime: string | undefined): FileFamily => {
     return 'doc';
 };
 
-export const sourceLabel: Record<FileFamily, string> = {
-    pdf: 'From a PDF',
-    audio: 'From audio',
-    image: 'From a photo',
-    doc: 'From a document',
-    none: 'From a topic',
-};
+// Namespace: aiCenterFormat. Called `buildXxx(t)` (rather than a fixed
+// Record) since the labels must be resolved against the caller's active
+// language — see the `buildStatusFilters`/`buildSourceFilters` precedent in
+// AITasksList.tsx / RecentWorkDialog.tsx.
+export const buildSourceLabel = (t: TFunction): Record<FileFamily, string> => ({
+    pdf: t('source.pdf'),
+    audio: t('source.audio'),
+    image: t('source.image'),
+    doc: t('source.doc'),
+    none: t('source.none'),
+});
 
 export const routeForFamily: Record<FileFamily, string> = {
     pdf: '/ai-center/ai-tools/vsmart-upload',
@@ -65,59 +72,84 @@ const titleFromResultJson = (raw: unknown): string | null => {
     return null;
 };
 
+// `fallback`, when provided by the caller, wins over the translated default
+// (callers pass their own contextual fallback, e.g. a source label or a
+// tool-specific placeholder — see RecentWorkDialog.tsx / RecentFilesPanel.tsx).
 export const taskDisplayName = (
     task: AITaskIndividualListInterface,
-    fallback = 'Untitled draft'
+    t: TFunction,
+    fallback?: string
 ): string => {
     const generatedTitle = titleFromResultJson(task.result_json);
     if (generatedTitle) return generatedTitle;
     if (task.file_detail?.file_name) return stripExtension(task.file_detail.file_name);
     if (task.task_name && !/^Task_\d/.test(task.task_name)) return task.task_name;
-    return fallback;
+    return fallback ?? t('taskDisplayName.untitledDraft');
 };
 
-export const relativeTime = (iso: string): string => {
-    const t = new Date(iso).getTime();
-    if (Number.isNaN(t)) return '';
-    const diff = Math.round((Date.now() - t) / 1000);
-    if (diff < 60) return 'just now';
-    if (diff < 3600) return `${Math.floor(diff / 60)} min ago`;
-    if (diff < 86400) return `${Math.floor(diff / 3600)} hr ago`;
-    if (diff < 7 * 86400) return `${Math.floor(diff / 86400)} d ago`;
-    return new Date(iso).toLocaleDateString();
+export const relativeTime = (iso: string, t: TFunction): string => {
+    const time = new Date(iso).getTime();
+    if (Number.isNaN(time)) return '';
+    const diff = Math.round((Date.now() - time) / 1000);
+    if (diff < 60) return t('relativeTime.justNow');
+    if (diff < 3600) return t('relativeTime.minutesAgo', { count: Math.floor(diff / 60) });
+    if (diff < 86400) return t('relativeTime.hoursAgo', { count: Math.floor(diff / 3600) });
+    if (diff < 7 * 86400) return t('relativeTime.daysAgo', { count: Math.floor(diff / 86400) });
+    return formatDate(iso);
 };
 
-export const statusStyles = (status: string): string => {
-    if (status === 'COMPLETED') return 'bg-green-50 text-green-700 ring-green-600/20';
-    if (status === 'FAILED') return 'bg-red-50 text-red-700 ring-red-600/20';
-    return 'bg-blue-50 text-blue-700 ring-blue-600/20';
+export const statusTone = (status: string): StatusTone => {
+    if (status === 'COMPLETED') return 'success';
+    if (status === 'FAILED') return 'danger';
+    return 'info';
 };
 
-export const statusLabel = (status: string): string => {
-    if (status === 'COMPLETED') return 'Ready';
-    if (status === 'FAILED') return 'Failed';
-    if (status === 'PROGRESS') return 'In progress';
+// The default branch reformats whatever raw enum value the backend sent
+// (e.g. a status this catalog doesn't know about yet) rather than translating
+// it, since there's no fixed key to look up.
+export const statusLabel = (status: string, t: TFunction): string => {
+    if (status === 'COMPLETED') return t('status.completed');
+    if (status === 'FAILED') return t('status.failed');
+    if (status === 'PROGRESS') return t('status.inProgress');
     return status.charAt(0) + status.slice(1).toLowerCase();
 };
 
-const FRIENDLY_HEADINGS: Record<string, string> = {
-    'Vsmart Upload': 'Your question papers',
-    'Vsmart Extract': 'Your extractions',
-    'Vsmart Image': 'Your extractions',
-    'Vsmart Audio': 'Your audio-based papers',
-    'Vsmart Topics': 'Your topic-based papers',
-    'Vsmart Chat': 'Your chat sessions',
-    'Vsmart Organizer': 'Your sorted sets',
-    'Vsmart Sorter': 'Your sorted sets',
-    'Vsmart Lecturer': 'Your lesson plans',
-    'Vsmart Feedback': 'Your lecture reviews',
+/** The ten AI tools, named after their address (/ai-center/ai-tools/vsmart-<tool>). Never shown. */
+export type AiTool =
+    | 'upload'
+    | 'extract'
+    | 'image'
+    | 'audio'
+    | 'prompt'
+    | 'chat'
+    | 'organizer'
+    | 'sorter'
+    | 'lecture'
+    | 'feedback';
+
+/** The AiTaskType the server keeps each tool's work under. */
+export const TASK_TYPE_BY_TOOL: Record<AiTool, string> = {
+    upload: 'PDF_TO_QUESTIONS',
+    extract: 'PDF_TO_QUESTIONS',
+    image: 'IMAGE_TO_QUESTIONS',
+    audio: 'AUDIO_TO_QUESTIONS',
+    prompt: 'TEXT_TO_QUESTIONS',
+    chat: 'CHAT_WITH_PDF',
+    organizer: 'PDF_TO_QUESTIONS_WITH_TOPIC',
+    sorter: 'SORT_QUESTIONS_TOPIC_WISE',
+    lecture: 'LECTURE_PLANNER',
+    feedback: 'LECTURE_FEEDBACK',
 };
 
-export const friendlyHeading = (rawHeading: string): string => {
-    return FRIENDLY_HEADINGS[rawHeading] ?? rawHeading;
-};
+/** Title of the list of a tool's earlier work, such as "Your recordings". */
+export const taskListTitle = (tool: AiTool, t: TFunction): string => t(`taskListTitle.${tool}`);
 
-// input_type values that produce questions viewable via AIQuestionsPreview.
+// The task's AiTaskType. `input_type` is NOT it — that field only ever holds
+// PROMPT_ID/PDF_ID/IMAGE_ID/AUDIO_ID, which a topic-question task and a lecture
+// plan share — so anything keyed off the tool must read `type`.
+export const taskType = (task: AITaskIndividualListInterface): string => task.type ?? '';
+
+// Task types that produce questions viewable via AIQuestionsPreview.
 // Chat, lecture-plan, and lecture-review tasks use their own preview components.
 export const QUESTION_TASK_TYPES = new Set<string>([
     'PDF_TO_QUESTIONS',
@@ -128,16 +160,38 @@ export const QUESTION_TASK_TYPES = new Set<string>([
 ]);
 
 export const isQuestionTask = (task: AITaskIndividualListInterface): boolean =>
-    QUESTION_TASK_TYPES.has(task.input_type);
+    QUESTION_TASK_TYPES.has(taskType(task));
 
-// Map input_type → display heading for AIQuestionsPreview's export filename.
-const QUESTION_HEADING_BY_TYPE: Record<string, string> = {
-    PDF_TO_QUESTIONS: 'Vsmart Upload',
-    PDF_TO_QUESTIONS_WITH_TOPIC: 'Vsmart Organizer',
-    IMAGE_TO_QUESTIONS: 'Vsmart Image',
-    AUDIO_TO_QUESTIONS: 'Vsmart Audio',
-    TEXT_TO_QUESTIONS: 'Vsmart Topics',
+// Task types worth surfacing in the aggregated history. The task table also
+// carries background rows (translation, KB ingestion, per-turn chat) that are
+// not a piece of work the user can reopen from here.
+const HISTORY_TASK_TYPES = new Set<string>([
+    ...QUESTION_TASK_TYPES,
+    'SORT_QUESTIONS_TOPIC_WISE',
+    'LECTURE_PLANNER',
+    'LECTURE_FEEDBACK',
+    'KB_PAPER_GENERATE',
+]);
+
+// Rows from before ai_service started sending `type` have no type at all; they
+// stay listed (they were listed before) rather than silently vanishing.
+export const isHistoryTask = (task: AITaskIndividualListInterface): boolean =>
+    !task.type || HISTORY_TASK_TYPES.has(task.type);
+
+// Where a task that can't be previewed inline should send the user. Keyed by
+// task type first (the tool that made it); the file family is only a fallback
+// for rows with no type.
+const ROUTE_BY_TASK_TYPE: Record<string, string> = {
+    TEXT_TO_QUESTIONS: '/ai-center/ai-tools/vsmart-prompt',
+    PDF_TO_QUESTIONS: '/ai-center/ai-tools/vsmart-upload',
+    PDF_TO_QUESTIONS_WITH_TOPIC: '/ai-center/ai-tools/vsmart-organizer',
+    IMAGE_TO_QUESTIONS: '/ai-center/ai-tools/vsmart-image',
+    AUDIO_TO_QUESTIONS: '/ai-center/ai-tools/vsmart-audio',
+    SORT_QUESTIONS_TOPIC_WISE: '/ai-center/ai-tools/vsmart-sorter',
+    LECTURE_PLANNER: '/ai-center/ai-tools/vsmart-lecture',
+    LECTURE_FEEDBACK: '/ai-center/ai-tools/vsmart-feedback',
+    CHAT_WITH_PDF: '/ai-center/ai-tools/vsmart-chat',
 };
 
-export const headingForQuestionTask = (task: AITaskIndividualListInterface): string =>
-    QUESTION_HEADING_BY_TYPE[task.input_type] ?? 'Vsmart';
+export const routeForTask = (task: AITaskIndividualListInterface): string =>
+    ROUTE_BY_TASK_TYPE[taskType(task)] ?? routeForFamily[classifyFile(task.file_detail?.file_type)];

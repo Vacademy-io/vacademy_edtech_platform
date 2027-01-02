@@ -1,0 +1,26 @@
+{
+    "title": "Membresía y comportamiento de pago",
+    "description": "Interruptores de todo el instituto sobre cómo se renuevan las membresías y si los miembros pueden cambiar de plan. Ambos están desactivados por defecto.",
+    "loading": "Cargando configuración de pagos…",
+    "toggle": {
+        "enabled": "Programador de renovaciones activado",
+        "disabled": "Programador de renovaciones desactivado"
+    },
+    "button": {
+        "save": "Guardar",
+        "saving": "Guardando…"
+    },
+    "toasts": {
+        "saveSuccess": "Configuración de pagos guardada",
+        "saveError": "No se pudo guardar la configuración de pagos"
+    },
+    "renewal": {
+        "hint": "Ejecuta un análisis diario de los planes de membresía de este instituto y aplica la política de inscripción de cada lote: recordatorios previos al vencimiento, el período de espera posterior al vencimiento y el vencimiento final. Desactivado por defecto: mientras esté desactivado, el programador nunca procesa ningún plan de este instituto."
+    },
+    "planChange": {
+        "enabled": "El cambio de plan está activado",
+        "disabled": "El cambio de plan está desactivado",
+        "hintOn": "Los miembros pueden pasar entre los planes que hayas marcado como intercambiables en las opciones de pago de abajo. Las mejoras cobran la diferencia prorrateada; las reducciones se aplican al final de su ciclo pagado.",
+        "hintOff": "Los miembros nunca ven una opción de \"cambiar de plan\". Actívalo para mostrarla y luego elige a qué opciones de pago y planes pueden cambiar."
+    }
+}

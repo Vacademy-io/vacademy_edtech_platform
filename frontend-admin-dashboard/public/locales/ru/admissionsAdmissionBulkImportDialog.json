@@ -1,0 +1,85 @@
+{
+    "dialog": {
+        "title": "Массовый импорт зачислений",
+        "description": "Загрузите CSV, при необходимости выберите класс, просмотрите данные и подтвердите импорт"
+    },
+    "steps": {
+        "label": "Шаг {{number}}"
+    },
+    "upload": {
+        "templateHint": "Скачайте шаблон CSV и загрузите заполненные ответы учащихся",
+        "downloadTemplateButton": "Скачать шаблон",
+        "clickToUpload": "Нажмите, чтобы загрузить файл `.csv`",
+        "rowsSummary": "Корректных строк: {{validCount}} | Пропущенных строк: {{skippedCount}}"
+    },
+    "classStep": {
+        "description": "Выберите класс/группу, необходимые для отправки зачислений. Если пропустить, будет использован первый доступный вариант.",
+        "noClassOption": "Класс не выбран"
+    },
+    "preview": {
+        "summary_one": "Просмотр {{count}} корректной строки",
+        "summary_few": "Просмотр {{count}} корректных строк",
+        "summary_many": "Просмотр {{count}} корректных строк",
+        "summary_other": "Просмотр {{count}} корректных строки",
+        "columns": {
+            "studentName": "Имя ученика",
+            "gender": "Пол",
+            "dateOfBirth": "Дата рождения",
+            "fatherName": "Имя отца",
+            "fatherEmail": "Эл. почта отца",
+            "fatherMobile": "Телефон отца",
+            "motherName": "Имя матери",
+            "motherEmail": "Эл. почта матери",
+            "motherMobile": "Телефон матери",
+            "guardianName": "Имя опекуна",
+            "guardianMobile": "Телефон опекуна",
+            "status": "Статус",
+            "source": "Источник"
+        }
+    },
+    "actions": {
+        "back": "Назад",
+        "cancel": "Отмена",
+        "next": "Далее",
+        "confirmImport": "Подтвердить импорт",
+        "importing": "Импорт..."
+    },
+    "errors": {
+        "onlyCsvSupported": "Поддерживаются только файлы .csv",
+        "missingColumns": "Отсутствуют обязательные столбцы: {{columns}}",
+        "failedToParseCsv": "Не удалось разобрать CSV",
+        "instituteNotLoaded": "Данные учебного заведения не загружены",
+        "sessionRequired": "Необходимо выбрать сессию",
+        "selectClassRequired": "Выберите класс/группу"
+    },
+    "toast": {
+        "importSuccess_one": "Импортировано {{count}} зачисление (с ошибкой: {{failedCount}})",
+        "importSuccess_few": "Импортировано {{count}} зачисления (с ошибкой: {{failedCount}})",
+        "importSuccess_many": "Импортировано {{count}} зачислений (с ошибкой: {{failedCount}})",
+        "importSuccess_other": "Импортировано {{count}} зачисления (с ошибкой: {{failedCount}})",
+        "importError": "Не удалось импортировать зачисления"
+    },
+    "genderLabel": {
+        "MALE": "Мужской",
+        "FEMALE": "Женский",
+        "OTHER": "Другой"
+    },
+    "statusLabel": {
+        "NEW": "Новый",
+        "CONTACTED": "Связались",
+        "QUALIFIED": "Квалифицирован",
+        "NOT_ELIGIBLE": "Не подходит",
+        "FOLLOW_UP": "Повторный контакт",
+        "CLOSED": "Закрыт",
+        "CONVERTED": "Конвертирован",
+        "ADMITTED": "Зачислен"
+    },
+    "sourceLabel": {
+        "WEBSITE": "Сайт",
+        "GOOGLE_ADS": "Google Ads",
+        "FACEBOOK": "Facebook",
+        "INSTAGRAM": "Instagram",
+        "REFERRAL": "Рекомендация",
+        "OTHER": "Другое"
+    }
+}

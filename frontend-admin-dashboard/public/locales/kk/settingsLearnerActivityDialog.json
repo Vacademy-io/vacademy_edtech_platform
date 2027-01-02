@@ -1,0 +1,40 @@
+{
+    "header": {
+        "credits_one": "{{value}} кредит",
+        "credits_other": "{{value}} кредит",
+        "requests_one": "{{count}} сұраныс",
+        "requests_other": "{{count}} сұраныс"
+    },
+    "toolLabel": {
+        "usedTool": "Қолданылған құрал: {{name}}",
+        "usedToolGeneric": "AI құрал қолданды",
+        "toolResult": "{{name}} нәтижесі",
+        "toolResultGeneric": "Құрал нәтижесі"
+    },
+    "transcript": {
+        "selectConversation": "Толық стенограмманы оқу үшін әңгімені таңдаңыз.",
+        "loading": "Стенограмма жүктелуде…",
+        "loadError": "Бұл стенограмманы жүктеу мүмкін болмады.",
+        "empty": "Бұл әңгімеде хабарламалар жоқ."
+    },
+    "conversations": {
+        "loading": "Әңгімелер жүктелуде…",
+        "emptyTitle": "Әзірге AI әңгімелері жоқ",
+        "emptyDescription": "{{name}} таңдалған күндер аралығында Student-AI репетиторымен сөйлеспеген. Көбірек көру үшін күндер аралығын кеңейтіп көріңіз.",
+        "thisMember": "Бұл қатысушы",
+        "noMessagePreview": "Білім алушы хабарламасы жоқ"
+    },
+    "activity": {
+        "columns": {
+            "when": "Қашан",
+            "tool": "Құрал",
+            "model": "Модель",
+            "credits": "Кредиттер"
+        },
+        "description": "Таңдалған кезеңдегі барлық AI құралдары бойынша әр кредит шегерімі."
+    },
+    "tabs": {
+        "conversations": "Әңгімелер",
+        "creditActivity": "Кредит қозғалысы"
+    }
+}

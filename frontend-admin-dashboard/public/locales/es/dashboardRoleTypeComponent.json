@@ -1,0 +1,14 @@
+{
+    "dialog": {
+        "triggerButton": "Administrar usuarios",
+        "title": "Administrar usuarios por tipo de rol"
+    },
+    "tabs": {
+        "instituteUsers": "Usuarios de la institución",
+        "invites": "Invitaciones"
+    },
+    "filters": {
+        "roleTypeLabel": "Tipo de rol",
+        "statusLabel": "Estado"
+    }
+}

@@ -7,9 +7,14 @@ import java.util.*;
 
 public class EvaluationJsonToMapConverter {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(EvaluationJsonToMapConverter.class);
+    private static final ObjectMapper objectMapper = new ObjectMapper();
+
     public static Map<String, Object> convertJsonToMap(String jsonString) {
         Map<String, Object> result = new HashMap<>();
-        ObjectMapper objectMapper = new ObjectMapper();
+        if (jsonString == null || jsonString.isBlank()) {
+            return result; // e.g. a free-text question without a key
+        }
 
         try {
             JsonNode rootNode = objectMapper.readTree(jsonString);
@@ -28,7 +33,7 @@ public class EvaluationJsonToMapConverter {
                     break;
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            log.debug("Could not read evaluation JSON: {}", e.getMessage());
         }
 
         return result;

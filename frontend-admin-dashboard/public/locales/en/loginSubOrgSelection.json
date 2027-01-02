@@ -1,0 +1,17 @@
+{
+    "noSubOrgsFound": "No sub-organizations found",
+    "pleaseSelectASubOrg": "Please select a sub-organization",
+    "loadingSubOrgs": "Loading sub-organizations…",
+    "logoAlt": "Logo",
+    "selectSubOrg": "Choose your sub-organization",
+    "pleaseChooseSubOrgToAccess": "Which one do you want to open?",
+    "availableSubOrgs": "Sub-organizations",
+    "subOrgFallbackName": "Sub-Org {{subOrgId}}",
+    "chooseASubOrg": "Choose a sub-organization",
+    "idLabel": "ID: {{idPrefix}}...",
+    "continueToPortal": "Continue",
+    "selectASubOrg": "Select a Sub-Organization",
+    "backToLogin": "Back to sign in",
+    "searchByName": "Search by name",
+    "noMatch": "No sub-organization with this name."
+}

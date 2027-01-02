@@ -3,6 +3,8 @@ import { ChevronRight } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { ComponentStyle, AnimationEntrance } from '../-types/editor-types';
+import { Segmented } from '@/components/design-system/segmented';
+import { X } from '@phosphor-icons/react';
 
 // ─── buildComponentStyle — shared helper used by canvas + learner renderer ────
 
@@ -136,28 +138,14 @@ const SpacingPresets = ({
 
     return (
         <div className="space-y-1.5">
-            <Label className="block text-[10px] text-neutral-400">{label}</Label>
-            <div className="flex flex-wrap gap-1">
-                {presets.map((p) => {
-                    const isActive = p.value === undefined ? !active : active === p.value;
-                    return (
-                        <button
-                            key={p.label}
-                            type="button"
-                            onClick={() => p.value === undefined ? onClear() : onSelect(p.value)}
-                            className={`rounded border px-2 py-0.5 text-[10px] font-medium transition-colors ${
-                                isActive
-                                    ? 'border-primary-400 bg-primary-50 text-primary-600'
-                                    : 'border-neutral-200 text-neutral-500 hover:border-neutral-300'
-                            }`}
-                        >
-                            {p.label}
-                        </button>
-                    );
-                })}
-            </div>
+            <Label className="block text-caption text-neutral-600">{label}</Label>
+            <Segmented
+                value={active}
+                onChange={(value) => value === undefined ? onClear() : onSelect(value)}
+                options={presets.map((p) => ({ value: p.value, label: p.label }))}
+            />
             {active && (
-                <p className="text-[9px] text-neutral-400">Applied: {active} on all sides</p>
+                <p className="text-[9px] text-neutral-500">Applied: {active} on all sides</p>
             )}
         </div>
     );
@@ -199,7 +187,7 @@ const ColorPicker = ({ label, value, onChange }: {
             className="h-7 flex-1 font-mono text-xs"
         />
         {value && (
-            <button type="button" onClick={() => onChange('')} className="shrink-0 text-[10px] text-neutral-400 hover:text-neutral-600">✕</button>
+            <button type="button" onClick={() => onChange('')} aria-label="Clear" className="shrink-0 rounded p-0.5 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-800"><X size={12} /></button>
         )}
     </div>
 );
@@ -259,7 +247,7 @@ export const ComponentDesignPanel: React.FC<ComponentDesignPanelProps> = ({ styl
             {/* BORDER & SHADOW */}
             <Section label="BORDER & SHADOW">
                 <div className="space-y-1">
-                    <Label className="text-[10px] text-neutral-400">Style</Label>
+                    <Label className="text-caption text-neutral-600">Style</Label>
                     <select
                         value={style.borderStyle || 'none'}
                         onChange={(e) => update({ borderStyle: e.target.value as ComponentStyle['borderStyle'] })}
@@ -274,34 +262,30 @@ export const ComponentDesignPanel: React.FC<ComponentDesignPanelProps> = ({ styl
                 {style.borderStyle && style.borderStyle !== 'none' && (
                     <>
                         <div className="space-y-1">
-                            <Label className="text-[10px] text-neutral-400">Width</Label>
-                            <div className="flex gap-1">
-                                {(['1px', '2px', '4px', '8px'] as const).map((w) => (
-                                    <button key={w} type="button"
-                                        onClick={() => update({ borderWidth: w })}
-                                        className={`flex-1 rounded border py-0.5 text-[10px] font-medium transition-colors ${style.borderWidth === w ? 'border-primary-400 bg-primary-50 text-primary-600' : 'border-neutral-200 text-neutral-500 hover:border-neutral-300'}`}>
-                                        {w}
-                                    </button>
-                                ))}
-                            </div>
+                            <Label className="text-caption text-neutral-600">Width</Label>
+                            <Segmented
+                                value={style.borderWidth}
+                                onChange={(w) => update({ borderWidth: w })}
+                                options={(['1px', '2px', '4px', '8px'] as const).map((w) => ({ value: w, label: w }))}
+                            />
                         </div>
                         <ColorPicker label="Border color" value={style.borderColor} onChange={(v) => update({ borderColor: v || undefined })} />
                     </>
                 )}
                 <div className="space-y-1">
-                    <Label className="text-[10px] text-neutral-400">Radius</Label>
+                    <Label className="text-[10px] text-neutral-500">Radius</Label>
                     <div className="flex gap-1">
                         {([['None', undefined], ['S', '4px'], ['M', '8px'], ['L', '12px'], ['XL', '9999px']] as const).map(([lbl, val]) => (
                             <button key={lbl} type="button"
                                 onClick={() => update({ borderRadius: val })}
-                                className={`flex-1 rounded border py-0.5 text-[10px] font-medium transition-colors ${(style.borderRadius ?? undefined) === val ? 'border-primary-400 bg-primary-50 text-primary-600' : 'border-neutral-200 text-neutral-500 hover:border-neutral-300'}`}>
+                                className={`flex-1 rounded border py-0.5 text-[10px] font-medium transition-colors ${(style.borderRadius ?? undefined) === val ? 'border-primary-300 bg-primary-50 text-primary-700' : 'border-neutral-200 text-neutral-500 hover:border-neutral-300'}`}>
                                 {lbl}
                             </button>
                         ))}
                     </div>
                 </div>
                 <div className="space-y-1">
-                    <Label className="text-[10px] text-neutral-400">Shadow</Label>
+                    <Label className="text-[10px] text-neutral-500">Shadow</Label>
                     <div className="flex flex-wrap gap-1">
                         {(['none', 'sm', 'md', 'lg', 'xl', '2xl'] as const).map((s) => (
                             <button
@@ -310,7 +294,7 @@ export const ComponentDesignPanel: React.FC<ComponentDesignPanelProps> = ({ styl
                                 onClick={() => update({ boxShadow: s === 'none' ? undefined : s })}
                                 className={`rounded border px-2 py-0.5 text-[10px] font-medium transition-colors ${
                                     (style.boxShadow ?? 'none') === s
-                                        ? 'border-primary-400 bg-primary-50 text-primary-600'
+                                        ? 'border-primary-300 bg-primary-50 text-primary-700'
                                         : 'border-neutral-200 text-neutral-500 hover:border-neutral-300'
                                 }`}
                             >
@@ -325,7 +309,7 @@ export const ComponentDesignPanel: React.FC<ComponentDesignPanelProps> = ({ styl
             <Section label="EFFECTS">
                 <div className="space-y-1">
                     <div className="flex items-center justify-between">
-                        <Label className="text-[10px] text-neutral-400">Opacity</Label>
+                        <Label className="text-[10px] text-neutral-500">Opacity</Label>
                         <span className="font-mono text-[10px] text-neutral-500">
                             {Math.round((style.opacity ?? 1) * 100)}%
                         </span>
@@ -346,7 +330,7 @@ export const ComponentDesignPanel: React.FC<ComponentDesignPanelProps> = ({ styl
             <Section label="TYPOGRAPHY">
                 <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1">
-                        <Label className="text-[10px] text-neutral-400">Font size</Label>
+                        <Label className="text-caption text-neutral-600">Font size</Label>
                         <Input
                             value={style.typography?.fontSize || ''}
                             onChange={(e) => updateTypo({ fontSize: e.target.value || undefined })}
@@ -355,7 +339,7 @@ export const ComponentDesignPanel: React.FC<ComponentDesignPanelProps> = ({ styl
                         />
                     </div>
                     <div className="space-y-1">
-                        <Label className="text-[10px] text-neutral-400">Weight</Label>
+                        <Label className="text-caption text-neutral-600">Weight</Label>
                         <select
                             value={style.typography?.fontWeight || ''}
                             onChange={(e) => updateTypo({ fontWeight: (e.target.value as NonNullable<ComponentStyle['typography']>['fontWeight']) || undefined })}
@@ -372,7 +356,7 @@ export const ComponentDesignPanel: React.FC<ComponentDesignPanelProps> = ({ styl
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1">
-                        <Label className="text-[10px] text-neutral-400">Letter spacing</Label>
+                        <Label className="text-caption text-neutral-600">Letter spacing</Label>
                         <Input
                             value={style.typography?.letterSpacing || ''}
                             onChange={(e) => updateTypo({ letterSpacing: e.target.value || undefined })}
@@ -381,7 +365,7 @@ export const ComponentDesignPanel: React.FC<ComponentDesignPanelProps> = ({ styl
                         />
                     </div>
                     <div className="space-y-1">
-                        <Label className="text-[10px] text-neutral-400">Line height</Label>
+                        <Label className="text-caption text-neutral-600">Line height</Label>
                         <Input
                             value={style.typography?.lineHeight || ''}
                             onChange={(e) => updateTypo({ lineHeight: e.target.value || undefined })}
@@ -391,7 +375,7 @@ export const ComponentDesignPanel: React.FC<ComponentDesignPanelProps> = ({ styl
                     </div>
                 </div>
                 <div className="space-y-1">
-                    <Label className="text-[10px] text-neutral-400">Text color</Label>
+                    <Label className="text-caption text-neutral-600">Text color</Label>
                     <ColorPicker
                         label="Color"
                         value={style.typography?.textColor}
@@ -399,7 +383,7 @@ export const ComponentDesignPanel: React.FC<ComponentDesignPanelProps> = ({ styl
                     />
                 </div>
                 <div className="space-y-1">
-                    <Label className="text-[10px] text-neutral-400">Alignment</Label>
+                    <Label className="text-[10px] text-neutral-500">Alignment</Label>
                     <div className="flex gap-1">
                         {(['left', 'center', 'right'] as const).map((a) => (
                             <button
@@ -408,7 +392,7 @@ export const ComponentDesignPanel: React.FC<ComponentDesignPanelProps> = ({ styl
                                 onClick={() => updateTypo({ textAlign: a })}
                                 className={`flex-1 rounded border py-1 text-xs capitalize transition-colors ${
                                     (style.typography?.textAlign ?? 'left') === a
-                                        ? 'border-primary-400 bg-primary-50 text-primary-600'
+                                        ? 'border-primary-300 bg-primary-50 text-primary-700'
                                         : 'border-neutral-200 text-neutral-500 hover:border-neutral-300'
                                 }`}
                             >
@@ -422,7 +406,7 @@ export const ComponentDesignPanel: React.FC<ComponentDesignPanelProps> = ({ styl
             {/* ANIMATION */}
             <Section label="ANIMATION">
                 <div className="space-y-1">
-                    <Label className="text-[10px] text-neutral-400">Entrance effect</Label>
+                    <Label className="text-caption text-neutral-600">Entrance effect</Label>
                     <select
                         value={style.animation?.entrance?.type || 'none'}
                         onChange={(e) => updateEntrance({ type: e.target.value as AnimationEntrance['type'] })}
@@ -441,8 +425,8 @@ export const ComponentDesignPanel: React.FC<ComponentDesignPanelProps> = ({ styl
                 {hasAnimation && (
                     <div className="grid grid-cols-2 gap-2">
                         <div className="space-y-1">
-                            <Label className="text-[10px] text-neutral-400">Duration (ms)</Label>
-                            <Input
+                            <Label className="text-caption text-neutral-600">Duration (ms)</Label>
+                            <Input aria-label="Duration (ms)"
                                 type="number"
                                 min={100}
                                 max={3000}
@@ -453,8 +437,8 @@ export const ComponentDesignPanel: React.FC<ComponentDesignPanelProps> = ({ styl
                             />
                         </div>
                         <div className="space-y-1">
-                            <Label className="text-[10px] text-neutral-400">Delay (ms)</Label>
-                            <Input
+                            <Label className="text-caption text-neutral-600">Delay (ms)</Label>
+                            <Input aria-label="Delay (ms)"
                                 type="number"
                                 min={0}
                                 max={2000}
@@ -468,7 +452,7 @@ export const ComponentDesignPanel: React.FC<ComponentDesignPanelProps> = ({ styl
                 )}
                 {hasAnimation && (
                     <div className="space-y-1">
-                        <Label className="text-[10px] text-neutral-400">Easing</Label>
+                        <Label className="text-caption text-neutral-600">Easing</Label>
                         <select
                             value={style.animation?.entrance?.easing || 'ease-out'}
                             onChange={(e) => updateEntrance({ easing: e.target.value as AnimationEntrance['easing'] })}
@@ -499,7 +483,7 @@ export const ComponentDesignPanel: React.FC<ComponentDesignPanelProps> = ({ styl
                             />
                         </label>
                     ))}
-                    <p className="text-[10px] text-neutral-400">Uncheck to hide on that screen size.</p>
+                    <p className="text-[10px] text-neutral-500">Uncheck to hide on that screen size.</p>
                 </div>
             </Section>
         </div>

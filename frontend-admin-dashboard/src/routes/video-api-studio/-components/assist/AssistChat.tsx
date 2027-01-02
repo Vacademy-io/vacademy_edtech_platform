@@ -1,21 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-    Sparkle,
-    Check,
-    CheckCircle,
-    PaperPlaneRight,
-    Robot,
-    User as UserIcon,
-    CircleNotch,
-    SidebarSimple,
-    PencilSimple,
-    Stop,
-    Clock,
-    WarningCircle,
-    UsersThree,
-} from '@phosphor-icons/react';
+import { Check, CheckCircle, PaperPlaneRight, User as UserIcon, CircleNotch, SidebarSimple, PencilSimple, Stop, Clock, WarningCircle, UsersThree } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import type { StageRow } from './-utils/stage-rows';
 import { cn } from '@/lib/utils';
 import { AIContentPlayer } from '@/components/ai-video-player/AIContentPlayer';
@@ -24,7 +12,7 @@ import type {
     DecisionAnswer,
     DecisionRequest,
 } from '../../-services/video-generation';
-import { GATE_META, gateTitle } from './-utils/decision-copy';
+import { buildGateMeta, gateTitle } from './-utils/decision-copy';
 import { NarrationDecision } from './gates/NarrationDecision';
 import { ShotPlanDecision } from './gates/ShotPlanDecision';
 import { VisualCastingDecision } from './gates/VisualCastingDecision';
@@ -34,6 +22,7 @@ import { AssetRequestDecision } from './gates/AssetRequestDecision';
 import { CastDecision } from './gates/CastDecision';
 import { DailiesDecision } from './gates/DailiesDecision';
 import { StyleframeDecision } from './gates/StyleframeDecision';
+import { actionName } from '@/lib/action-names';
 
 interface AssistChatProps {
     /** The original prompt — rendered as the opening user message. */
@@ -91,8 +80,8 @@ function Bubble({ side, children }: { side: 'agent' | 'user'; children: ReactNod
     return (
         <div className={cn('flex gap-2.5', isAgent ? 'justify-start' : 'justify-end')}>
             {isAgent && (
-                <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-violet-100 dark:bg-violet-900/30">
-                    <Robot className="size-4 text-violet-600" />
+                <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-600">
+                    <AiMark className="size-4" />
                 </span>
             )}
             <div
@@ -106,8 +95,8 @@ function Bubble({ side, children }: { side: 'agent' | 'user'; children: ReactNod
                 {children}
             </div>
             {!isAgent && (
-                <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-violet-600/10">
-                    <UserIcon className="size-4 text-violet-600" />
+                <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-600">
+                    <UserIcon className="size-4" />
                 </span>
             )}
         </div>
@@ -156,16 +145,17 @@ function StatusBubble({
     shotsTotal?: number;
     stages?: StageRow[];
 }) {
+    const { t } = useTranslation('videoApiStudioAssistChat');
     const pct = Math.max(0, Math.min(100, Math.round(percentage ?? 0)));
     return (
         <div className="flex gap-2.5">
-            <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-violet-100 dark:bg-violet-900/30">
-                <Robot className="size-4 text-violet-600" />
+            <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-600">
+                <AiMark className="size-4" />
             </span>
             <div className="w-full max-w-md rounded-2xl rounded-tl-sm bg-muted px-3.5 py-2.5 text-sm">
                 <div className="flex items-center gap-2 text-foreground">
                     <CircleNotch className="size-4 shrink-0 animate-spin text-violet-600" />
-                    <span className="truncate">{message || 'Working on it…'}</span>
+                    <span className="truncate">{message || t('statusBubble.workingOnIt')}</span>
                 </div>
 
                 {stages && stages.length > 0 && (
@@ -185,7 +175,10 @@ function StatusBubble({
                 </div>
                 {typeof shotsTotal === 'number' && shotsTotal > 0 && (
                     <div className="mt-1 text-xs text-muted-foreground">
-                        Shot {Math.min(shotsCompleted ?? 0, shotsTotal)} / {shotsTotal}
+                        {t('statusBubble.shotProgress', {
+                            completed: Math.min(shotsCompleted ?? 0, shotsTotal),
+                            total: shotsTotal,
+                        })}
                     </div>
                 )}
             </div>
@@ -203,9 +196,10 @@ function GenericDecision({
     isSubmitting?: boolean;
     onSubmit: (answer: DecisionAnswer) => void;
 }) {
+    const { t } = useTranslation('videoApiStudioAssistChat');
     const concept = decision.payload?.concept as Record<string, unknown> | undefined;
     return (
-        <div className="rounded-xl border bg-white p-4 shadow-sm dark:bg-card">
+        <div className="rounded-xl border bg-white p-4 dark:bg-card">
             {concept && (
                 <dl className="mb-3 space-y-1.5 text-xs">
                     {Object.entries(concept).map(([k, v]) =>
@@ -231,7 +225,9 @@ function GenericDecision({
                             onClick={() => onSubmit({ kind: 'choose_option', option_id: o.option_id })}
                         >
                             {o.label}
-                            {o.is_recommended && <span className="ml-1 text-xs text-violet-600">★</span>}
+                            {o.is_recommended && (
+                                <span className="ms-1 text-caption font-normal text-neutral-500">Recommended</span>
+                            )}
                         </Button>
                     ))}
                 </div>
@@ -244,17 +240,17 @@ function GenericDecision({
                     onClick={() => onSubmit({ kind: 'auto' })}
                     className="gap-1.5 text-muted-foreground"
                 >
-                    <Sparkle className="size-3.5" />
-                    Let AI decide
+                    <AiMark className="size-3.5" />
+                    {t('genericDecision.letAiDecide')}
                 </Button>
                 <Button
                     size="sm"
                     disabled={isSubmitting}
                     onClick={() => onSubmit({ kind: 'accept_recommended' })}
-                    className="gap-1.5 bg-gradient-to-r from-violet-600 to-indigo-600 text-white hover:from-violet-700 hover:to-indigo-700"
+                    className="gap-1.5 bg-primary-500 hover:bg-primary-solid-hover text-primary-foreground"
                 >
                     <Check className="size-4" />
-                    Approve
+                    {t('genericDecision.approve')}
                 </Button>
             </div>
         </div>
@@ -371,6 +367,7 @@ function CompletionCard({
      *  the timeline fetch cache so the updated frame shows. */
     reloadKey?: number;
 }) {
+    const { t } = useTranslation('videoApiStudioAssistChat');
     const isPortrait = orientation === 'portrait';
     const effectiveTimelineUrl =
         timelineUrl && reloadKey
@@ -381,7 +378,7 @@ function CompletionCard({
             <Bubble side="agent">
                 <span className="flex items-center gap-2 font-medium text-foreground">
                     <CheckCircle weight="fill" className="size-4 text-emerald-600" />
-                    Your video is ready.
+                    {t('completion.videoReady')}
                 </span>
             </Bubble>
             <div className="overflow-hidden rounded-xl border bg-black shadow-sm">
@@ -397,7 +394,7 @@ function CompletionCard({
                         />
                     </div>
                 ) : (
-                    <div className="p-8 text-center text-sm text-white/70">Preparing preview…</div>
+                    <div className="p-8 text-center text-sm text-white/70">{t('completion.preparingPreview')}</div>
                 )}
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -405,22 +402,22 @@ function CompletionCard({
                     <Button
                         size="sm"
                         onClick={onEdit}
-                        className="gap-1.5 bg-gradient-to-r from-violet-600 to-indigo-600 text-white hover:from-violet-700 hover:to-indigo-700"
+                        className="gap-1.5 bg-primary-500 hover:bg-primary-solid-hover text-primary-foreground"
                     >
                         <PencilSimple className="size-4" />
-                        Edit video
+                        {t('completion.editVideo')}
                     </Button>
                 )}
                 {onShowProgress && (
                     <Button variant="outline" size="sm" onClick={onShowProgress} className="gap-1.5">
                         <SidebarSimple className="size-3.5" />
-                        Details & download
+                        {t('completion.detailsAndDownload')}
                     </Button>
                 )}
                 {onSaveCast && (
                     <Button variant="outline" size="sm" onClick={onSaveCast} className="gap-1.5">
                         <UsersThree className="size-3.5" />
-                        Save cast
+                        {t('completion.saveCast')}
                     </Button>
                 )}
             </div>
@@ -460,6 +457,7 @@ export function AssistChat({
     postEdits,
     playerReloadKey,
 }: AssistChatProps) {
+    const { t } = useTranslation('videoApiStudioAssistChat');
     const bottomRef = useRef<HTMLDivElement | null>(null);
     const [steer, setSteer] = useState('');
 
@@ -499,10 +497,7 @@ export function AssistChat({
             {/* Header */}
             <div className="flex items-center justify-between border-b px-4 py-3">
                 <div className="flex items-center gap-2">
-                    <span className="flex size-7 items-center justify-center rounded-md bg-violet-100 dark:bg-violet-900/30">
-                        <Sparkle className="size-4 text-violet-600" />
-                    </span>
-                    <div className="text-sm font-semibold text-foreground">Assist</div>
+                    <div className="text-sm font-semibold text-foreground">{t('header.title')}</div>
                 </div>
                 <div className="flex items-center gap-2">
                     {working && onAbort && (
@@ -513,13 +508,13 @@ export function AssistChat({
                             className="gap-1.5 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
                         >
                             <Stop className="size-3.5" />
-                            Stop
+                            {t('header.stop')}
                         </Button>
                     )}
                     {onShowProgress && (
                         <Button variant="outline" size="sm" onClick={onShowProgress} className="gap-1.5">
                             <SidebarSimple className="size-3.5" />
-                            Show progress
+                            {t('header.showProgress')}
                         </Button>
                     )}
                 </div>
@@ -529,20 +524,20 @@ export function AssistChat({
             <div className="flex-1 space-y-4 overflow-y-auto p-4">
                 <Bubble side="user">{prompt}</Bubble>
 
-                {transcript.map((t) => (
-                    <div key={t.decision_id} className="space-y-2">
-                        <Bubble side="agent">{t.prompt}</Bubble>
-                        <Bubble side="user">{t.answer_summary}</Bubble>
+                {transcript.map((turn) => (
+                    <div key={turn.decision_id} className="space-y-2">
+                        <Bubble side="agent">{turn.prompt}</Bubble>
+                        <Bubble side="user">{turn.answer_summary}</Bubble>
                     </div>
                 ))}
 
                 {pending ? (
                     <div className="space-y-3">
                         <Bubble side="agent">
-                            <div className="font-medium">{gateTitle(pending.gate_type)}</div>
+                            <div className="font-medium">{gateTitle(pending.gate_type, t)}</div>
                             <div className="mt-0.5 text-muted-foreground">{pending.prompt}</div>
                             <div className="mt-0.5 text-xs text-muted-foreground/70">
-                                {GATE_META[pending.gate_type]?.blurb}
+                                {buildGateMeta(t)[pending.gate_type]?.blurb}
                             </div>
                         </Bubble>
                         <DecisionCard
@@ -572,7 +567,7 @@ export function AssistChat({
                                     {p.busy ? (
                                         <span className="flex items-center gap-2 text-muted-foreground">
                                             <CircleNotch className="size-3.5 animate-spin" />
-                                            Updating the shot…
+                                            {t('postEdit.updating')}
                                         </span>
                                     ) : (
                                         p.reply
@@ -613,14 +608,14 @@ export function AssistChat({
                             }}
                             placeholder={
                                 isComplete
-                                    ? 'Edit the video — e.g. “redo shot 3 — bigger headline, real screenshot”'
+                                    ? t('input.placeholderEdit')
                                     : pending
-                                      ? 'Steer it — e.g. “make shot 3 funnier and shorter”'
-                                      : 'Working…'
+                                      ? t('input.placeholderSteer')
+                                      : t('input.placeholderWorking')
                             }
                             className="h-9"
                         />
-                        <Button
+                        <Button title={actionName('send')}
                             size="sm"
                             disabled={
                                 !steer.trim() ||

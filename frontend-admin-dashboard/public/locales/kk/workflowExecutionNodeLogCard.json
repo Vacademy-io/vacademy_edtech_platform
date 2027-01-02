@@ -1,0 +1,13 @@
+{
+    "status": {
+        "SUCCESS": "Сәтті",
+        "FAILED": "Сәтсіз",
+        "PARTIAL_SUCCESS": "Ішінара",
+        "SKIPPED": "Өткізілді",
+        "RUNNING": "Орындалуда"
+    },
+    "error": "Қате: ",
+    "details": "Мәліметтер",
+    "started": "Басталды: ",
+    "completed": "Аяқталды: "
+}

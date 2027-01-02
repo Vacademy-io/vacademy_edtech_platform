@@ -1,0 +1,14 @@
+{
+    "errors": {
+        "canvasContextFailed": "Canvas 2D контекстін алу мүмкін болмады",
+        "imageLoadFailed": "Суретті жүктеу мүмкін болмады",
+        "certificateGenerationFailed": "{{name}} үшін сертификат жасау мүмкін болмады: {{message}}",
+        "previewGenerationFailed": "Алдын ала қарауды жасау мүмкін болмады: {{message}}",
+        "unknownError": "Белгісіз қате"
+    },
+    "defaults": {
+        "instituteName": "University of Technology",
+        "sampleValue": "Үлгі {{field}}",
+        "sampleText": "Үлгі мәтін"
+    }
+}

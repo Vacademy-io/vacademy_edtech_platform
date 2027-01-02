@@ -1,0 +1,104 @@
+{
+    "heading": {
+        "title": "Numeración de certificados",
+        "description": "Los números provienen de un contador de este instituto, por lo que son secuenciales y nunca se repiten. Elige abajo el formato y desde dónde empieza la cuenta."
+    },
+    "presets": {
+        "label": "Empezar con un formato común",
+        "options": {
+            "standard": "EDU2026001",
+            "dashed": "EDU-2026-0001",
+            "slash": "EDU/26/001",
+            "compact": "EDU0001"
+        }
+    },
+    "format": {
+        "label": "Formato",
+        "hint": "Todo lo que esté fuera de { } se imprime tal cual. Haz clic en un valor de abajo para añadirlo."
+    },
+    "prefix": {
+        "label": "Prefijo",
+        "hintBefore": "Si se deja en blanco se usa ",
+        "hintAfter": ", a partir del nombre de tu instituto."
+    },
+    "padding": {
+        "label": "Ancho del número",
+        "hint": "Dígitos en un <1>{SEQ}</1> simple. Al superar este ancho los números se alargan en lugar de reiniciarse."
+    },
+    "suffix": {
+        "label": "Sufijo (opcional)",
+        "hint": "Solo se imprime donde tu formato incluye <1>{SUFFIX}</1>."
+    },
+    "tokens": {
+        "label": "Añadir un valor",
+        "seq": {
+            "label": "Número",
+            "hint": "El contador: 001, 002, 003. Obligatorio."
+        },
+        "seqPadded": {
+            "label": "Número (4 dígitos)",
+            "hint": "0001, 0002: define tú el ancho"
+        },
+        "prefix": {
+            "label": "Prefijo",
+            "hint": "El prefijo definido junto a este campo"
+        },
+        "year": {
+            "label": "Año",
+            "hint": "2026"
+        },
+        "yearShort": {
+            "label": "Año (2 dígitos)",
+            "hint": "26"
+        },
+        "suffix": {
+            "label": "Sufijo",
+            "hint": "El sufijo definido junto a este campo"
+        },
+        "courseCode": {
+            "label": "Código del curso",
+            "hint": "En blanco para los cursos sin código"
+        }
+    },
+    "seriesStart": {
+        "title": "Dónde empieza la serie",
+        "issuedInfo": "Este instituto ha emitido hasta el n.º {{issued}}. El próximo certificado tomará el n.º {{next}}.",
+        "noneIssued": "Aún no se ha emitido ningún certificado con este contador.",
+        "startField": {
+            "label": "Empezar a numerar desde",
+            "placeholder": "Déjalo en blanco para continuar",
+            "hint": "Define esto si tus certificados continúan desde registros en papel u otro sistema: introduce 1500 y el siguiente emitido será el n.º 1500."
+        },
+        "resetField": {
+            "label": "Reiniciar la cuenta cada año",
+            "on": "Vuelve al principio cada 1 de enero",
+            "off": "Una serie continua a lo largo de los años",
+            "hint": "Si está desactivado, la cuenta continúa: al n.º 1500 de {{year}} le sigue el n.º 1501 el próximo año."
+        }
+    },
+    "warnings": {
+        "startFromIgnored": {
+            "title": "El n.º {{start}} ya se ha emitido, por lo que este número inicial se ignora.",
+            "body": "La numeración continúa desde el n.º {{next}}. Los números nunca se reutilizan: el n.º {{start}} figura en un certificado que alguien ya tiene. Elige un número superior al n.º {{issued}} para avanzar la serie."
+        },
+        "noYearToken": {
+            "title": "Este formato no incluye el año, pero la cuenta se reinicia cada año.",
+            "body": "El primer certificado de enero repetiría un número ya emitido. Añade <1>{YYYY}</1> al formato o desactiva el reinicio anual."
+        },
+        "noSequence": {
+            "title": "Este formato no tiene contador, por lo que todos los certificados recibirían el mismo número.",
+            "body": "Añade <1>{SEQ}</1> donde deba ir el número: si escribes dígitos tú mismo, se imprimirán esos mismos dígitos siempre. Hasta entonces, el contador se añade al final para que los números sigan siendo únicos."
+        }
+    },
+    "info": {
+        "resetRestart": "La cuenta se reinicia cada enero, por lo que volverá a empezar en el n.º {{start}} el próximo año. Desactiva el reinicio anual para tener una serie continua.",
+        "footer": "Cambiar el formato afecta a los certificados emitidos a partir de ahora. El contador solo avanza: los números ya emitidos nunca se reutilizan, por eso un número inicial inferior al n.º {{min}} no tiene efecto."
+    },
+    "preview": {
+        "title": "Los próximos tres certificados",
+        "startingAt": "empezando en el n.º {{next}}",
+        "emptySample": "—",
+        "usingDefaultBefore": "Usando el formato predeterminado, ",
+        "usingDefaultAfter": "."
+    }
+}

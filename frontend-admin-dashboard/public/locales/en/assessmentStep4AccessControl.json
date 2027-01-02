@@ -1,0 +1,43 @@
+{
+    "header": {
+        "title": "Access Control",
+        "description": "Control who can manage, view results, and evaluate this assessment.",
+        "update": "Update",
+        "save": "Save",
+        "publish": "Publish"
+    },
+    "sections": {
+        "creationAccess": "Assessment Creation Access",
+        "creationAccessSurvey": "Survey Creation Access",
+        "liveNotification": "Live Assessment Notification",
+        "liveNotificationSurvey": "Live Survey Notification",
+        "submissionReportAccess": "Assessment Submission & Report Access",
+        "submissionReportAccessSurvey": "Survey Submission & Report Access",
+        "evaluationProcess": "Evaluation Process"
+    },
+    "toasts": {
+        "updateSuccess": "Assessment updated",
+        "saveSuccess": "Assessment saved",
+        "updatePublishSuccess": "Assessment updated and published",
+        "publishSuccess": "Assessment published",
+        "cancelInviteSuccess": "Invitation cancelled"
+    },
+    "errors": {
+        "saveFailed": "Failed to save access control.",
+        "publishFailed": "Failed to publish assessment."
+    },
+    "card": {
+        "addButton": "Add",
+        "addUserTitle": "Add User",
+        "roleTypeLabel": "Role Type",
+        "selectAll": "Select All",
+        "cancelInvitation": "Cancel Invitation",
+        "attention": "Attention",
+        "confirmCancel": {
+            "prefix": "Are you sure you want to cancel invitation for",
+            "suffix": "?"
+        },
+        "yes": "Yes",
+        "done": "Done"
+    }
+}

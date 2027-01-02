@@ -1,0 +1,128 @@
+{
+    "mediaTypes": {
+        "video": "Video",
+        "audio": "Audio",
+        "pdf": "Documento PDF",
+        "doc": "Documento de Word",
+        "image": "Imagen",
+        "note": "Nota",
+        "other": "Otro"
+    },
+    "fileTypes": {
+        "file": "Archivo",
+        "url": "Enlace",
+        "note": "Nota"
+    },
+    "folders": {
+        "uncategorized": "Sin categoría",
+        "addToFolder": "Añadir a carpeta",
+        "fileCount_one": "{{count}} archivo",
+        "fileCount_many": "{{count}} archivos",
+        "fileCount_other": "{{count}} archivos"
+    },
+    "row": {
+        "viewNote": "Ver nota",
+        "download": "Descargar",
+        "openLink": "Abrir enlace",
+        "manageAccess": "Gestionar acceso",
+        "delete": "Eliminar"
+    },
+    "toasts": {
+        "loadFilesFailed": "No se pudieron cargar los archivos del estudiante",
+        "noStudentSelected": "Ningún estudiante seleccionado",
+        "enterFileName": "Introduce un nombre de archivo",
+        "selectFile": "Selecciona un archivo",
+        "fileUploaded": "Archivo subido correctamente",
+        "enterUrl": "Introduce una URL",
+        "urlAdded": "URL añadida correctamente",
+        "enterNoteContent": "Introduce el contenido de la nota",
+        "noteCreated": "Nota creada correctamente",
+        "addFileFailed": "No se pudo añadir el archivo",
+        "fileDeleted": "Archivo eliminado correctamente",
+        "deleteFileFailed": "No se pudo eliminar el archivo",
+        "filesRefreshed": "Archivos actualizados",
+        "loadAccessFailed": "No se pudieron cargar los detalles de acceso al archivo",
+        "viewAccessRevoked": "Acceso de visualización revocado",
+        "viewAccessGranted": "Acceso de visualización concedido",
+        "updateViewAccessFailed": "No se pudo actualizar el acceso de visualización",
+        "editAccessRevoked": "Acceso de edición revocado",
+        "editAccessGranted": "Acceso de edición concedido",
+        "updateEditAccessFailed": "No se pudo actualizar el acceso de edición",
+        "getFileUrlFailed": "No se pudo obtener la URL del archivo",
+        "openFileFailed": "No se pudo abrir el archivo"
+    },
+    "empty": {
+        "title": "Aún no hay archivos",
+        "hint": "Sube un archivo, añade una URL o crea una nota para este estudiante.",
+        "addFirstFile": "Añadir primer archivo"
+    },
+    "error": {
+        "title": "No se pudieron cargar los archivos",
+        "hint": "Algo salió mal al obtener los archivos del estudiante."
+    },
+    "heroStats": {
+        "totalFiles": "Total de archivos",
+        "folders": "Carpetas",
+        "recent": "Recientes (7 d)"
+    },
+    "actionBar": {
+        "uploadFile": "Subir archivo",
+        "addLink": "Añadir enlace",
+        "addNote": "Añadir nota",
+        "refreshFiles": "Actualizar archivos"
+    },
+    "addDialog": {
+        "titleFor": "Añadir archivo para {{term}}",
+        "descriptionFor": "Sube un archivo, añade una URL o crea una nota para este {{term}}",
+        "tabs": {
+            "file": "Archivo",
+            "url": "URL",
+            "note": "Nota"
+        },
+        "selectFileLabel": "Seleccionar archivo *",
+        "selected": "Seleccionado: {{name}} ({{size}} MB)",
+        "mediaTypeLabel": "Tipo de medio *",
+        "urlLabel": "URL *",
+        "urlPlaceholder": "https://example.com/resource",
+        "urlHint": "Introduce una URL válida de un recurso externo",
+        "noteContentLabel": "Contenido de la nota *",
+        "notePlaceholder": "Escribe tu nota aquí...",
+        "noteHint": "Crea una nota de texto enriquecido para este estudiante",
+        "fileNameLabel": "Nombre del archivo *",
+        "fileNamePlaceholder": "p. ej., Video tutorial - Fundamentos de React",
+        "folderNameLabel": "Nombre de la carpeta",
+        "folderNamePreselected": "Preseleccionada",
+        "folderNamePlaceholder": "p. ej., Tareas, Certificados, Recursos",
+        "folderNameHintPreselected": "Se añadirá el archivo a la carpeta seleccionada",
+        "folderNameHintDefault": "Opcional: organiza los archivos en carpetas (sin distinguir mayúsculas)",
+        "grantEditAccessLabel": "Conceder también acceso de edición al estudiante",
+        "cancel": "Cancelar",
+        "uploading": "Subiendo...",
+        "adding": "Añadiendo...",
+        "addSubmit": "Añadir {{type}}"
+    },
+    "viewNoteDialog": {
+        "titleFallback": "Ver nota",
+        "description": "Ver el contenido de la nota de este estudiante",
+        "noContent": "No hay contenido disponible",
+        "close": "Cerrar"
+    },
+    "deleteDialog": {
+        "title": "Eliminar archivo",
+        "description": "¿Seguro que quieres eliminar este archivo? Esta acción no se puede deshacer.",
+        "cancel": "Cancelar",
+        "confirm": "Eliminar"
+    },
+    "accessDialog": {
+        "titleFor": "Gestionar acceso de {{term}}",
+        "description": "Controla qué acceso tiene el estudiante a este archivo",
+        "viewAccessTitle": "Acceso de visualización",
+        "viewAccessHint": "{{term}} puede ver este archivo",
+        "editAccessTitle": "Acceso de edición",
+        "editAccessHint": "{{term}} puede editar este archivo",
+        "grant": "Conceder",
+        "revoke": "Revocar",
+        "helpText": "El acceso de edición permitirá al estudiante modificar el archivo.",
+        "close": "Cerrar"
+    }
+}

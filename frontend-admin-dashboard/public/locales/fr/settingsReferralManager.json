@@ -1,0 +1,99 @@
+{
+    "header": {
+        "createNewProgram": "Nouveau programme"
+    },
+    "emptyState": {
+        "title": "Aucun programme de parrainage pour l'instant",
+        "description": "Définissez ce qu'un étudiant reçoit en amenant un ami, et ce que l'ami reçoit en s'inscrivant."
+    },
+    "programCard": {
+        "defaultBadge": "Par défaut",
+        "refereeBenefit": {
+            "title": "Le nouvel étudiant reçoit",
+            "empty": "Rien",
+            "percentOff": "{{value}} % de réduction",
+            "freeDays": "{{value}} jours gratuits",
+            "points": "{{value}} points",
+            "bonusContentFallback": "Contenu bonus",
+            "moneyOff": "{{amount}} de réduction"
+        },
+        "referrerTiers": {
+            "title": "L'étudiant qui parraine reçoit",
+            "empty": "Rien",
+            "referralCount_one": "{{count}} parrainage",
+            "referralCount_many": "{{count}} parrainages",
+            "referralCount_other": "{{count}} parrainages",
+            "moreTiers_one": "et {{count}} de plus",
+            "moreTiers_many": "+{{count}} paliers supplémentaires",
+            "moreTiers_other": "et {{count}} de plus"
+        },
+        "settings": {
+            "vestingPeriod": "Récompense versée après",
+            "days_one": "{{count}} jour",
+            "days_many": "{{count}} jours",
+            "days_other": "{{count}} jours",
+            "combineOffers": "Cumulable avec d'autres offres",
+            "yes": "Oui",
+            "no": "Non"
+        },
+        "actions": {
+            "view": "Voir les détails",
+            "edit": "Modifier",
+            "duplicate": "Faire une copie",
+            "delete": "Supprimer"
+        }
+    },
+    "modal": {
+        "editProgram": "Modifier",
+        "close": "Fermer",
+        "refereeBenefits": {
+            "title": "Le nouvel étudiant reçoit",
+            "empty": "Rien. Seul l'étudiant qui parraine est récompensé.",
+            "deliveryLabel": "Envoyé par",
+            "contentDetails": {
+                "contentType": "Type de fichier",
+                "template": "Modèle",
+                "templateValue": "Modèle {{number}}",
+                "file": "Fichier",
+                "uploadedBadge": "Téléversé"
+            }
+        },
+        "referrerRewards": {
+            "referralCount_one": "{{count}} parrainage",
+            "referralCount_many": "{{count}} parrainages",
+            "referralCount_other": "{{count}} parrainages",
+            "pointsSystemDetails": {
+                "rewardAt": "Récompense à",
+                "pointsValue": "{{value}} points",
+                "referralsNeeded": "Parrainages requis",
+                "reward": "Récompense pour les points",
+                "percentOff": "{{value}} % de réduction",
+                "daysOff": "{{value}} jours"
+            }
+        },
+        "settings": {
+            "title": "Règles",
+            "vestingPeriod": "Récompense versée après",
+            "days_one": "{{count}} jour",
+            "days_many": "{{count}} jours",
+            "days_other": "{{count}} jours",
+            "combineWithOtherOffers": "Cumulable avec d'autres offres",
+            "yes": "Oui",
+            "no": "Non",
+            "programStatus": "Statut du programme",
+            "default": "Par défaut",
+            "available": "Disponible"
+        },
+        "reward": "Récompense",
+        "channels": {
+            "email": "E-mail",
+            "whatsapp": "WhatsApp"
+        }
+    },
+    "deleteDialog": {
+        "title": "Supprimer {{name}} ?",
+        "description": "Cette action est irréversible.",
+        "cancel": "Conserver",
+        "confirm": "Supprimer"
+    }
+}

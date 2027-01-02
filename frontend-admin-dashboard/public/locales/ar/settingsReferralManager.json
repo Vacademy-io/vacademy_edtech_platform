@@ -1,0 +1,114 @@
+{
+    "header": {
+        "createNewProgram": "برنامج جديد"
+    },
+    "emptyState": {
+        "title": "لا يوجد برنامج إحالة بعد",
+        "description": "حدّد ما يحصل عليه الطالب عند إحضار صديق، وما يحصل عليه الصديق عند انضمامه."
+    },
+    "programCard": {
+        "defaultBadge": "افتراضي",
+        "refereeBenefit": {
+            "title": "يحصل الطالب الجديد على",
+            "empty": "لا شيء",
+            "percentOff": "خصم {{value}}%",
+            "freeDays": "{{value}} أيام مجانية",
+            "points": "{{value}} نقطة",
+            "bonusContentFallback": "محتوى إضافي",
+            "moneyOff": "خصم {{amount}}"
+        },
+        "referrerTiers": {
+            "title": "يحصل الطالب الذي أحال على",
+            "empty": "لا شيء",
+            "referralCount_zero": "{{count}} إحالة",
+            "referralCount_one": "{{count}} إحالة",
+            "referralCount_two": "{{count}} إحالتان",
+            "referralCount_few": "{{count}} إحالات",
+            "referralCount_many": "{{count}} إحالة",
+            "referralCount_other": "{{count}} إحالة",
+            "moreTiers_zero": "+{{count}} مستوى إضافي",
+            "moreTiers_one": "و{{count}} أخرى",
+            "moreTiers_two": "+{{count}} مستويان إضافيان",
+            "moreTiers_few": "+{{count}} مستويات إضافية",
+            "moreTiers_many": "+{{count}} مستوى إضافيًا",
+            "moreTiers_other": "و{{count}} أخرى"
+        },
+        "settings": {
+            "vestingPeriod": "تُمنح المكافأة بعد",
+            "days_zero": "{{count}} يوم",
+            "days_one": "{{count}} يوم",
+            "days_two": "{{count}} يومين",
+            "days_few": "{{count}} أيام",
+            "days_many": "{{count}} يومًا",
+            "days_other": "{{count}} يومًا",
+            "combineOffers": "يُستخدم مع عروض أخرى",
+            "yes": "نعم",
+            "no": "لا"
+        },
+        "actions": {
+            "view": "عرض التفاصيل",
+            "edit": "تعديل",
+            "duplicate": "إنشاء نسخة",
+            "delete": "حذف"
+        }
+    },
+    "modal": {
+        "editProgram": "تعديل",
+        "close": "إغلاق",
+        "refereeBenefits": {
+            "title": "يحصل الطالب الجديد على",
+            "empty": "لا شيء. تُمنح المكافأة للطالب الذي أحال فقط.",
+            "deliveryLabel": "يُرسل عبر",
+            "contentDetails": {
+                "contentType": "نوع الملف",
+                "template": "القالب",
+                "templateValue": "القالب {{number}}",
+                "file": "الملف",
+                "uploadedBadge": "تم الرفع"
+            }
+        },
+        "referrerRewards": {
+            "referralCount_zero": "{{count}} إحالة",
+            "referralCount_one": "{{count}} إحالة",
+            "referralCount_two": "{{count}} إحالتان",
+            "referralCount_few": "{{count}} إحالات",
+            "referralCount_many": "{{count}} إحالة",
+            "referralCount_other": "{{count}} إحالة",
+            "pointsSystemDetails": {
+                "rewardAt": "المكافأة عند",
+                "pointsValue": "{{value}} نقطة",
+                "referralsNeeded": "الإحالات المطلوبة",
+                "reward": "المكافأة مقابل النقاط",
+                "percentOff": "خصم {{value}}%",
+                "daysOff": "{{value}} أيام"
+            }
+        },
+        "settings": {
+            "title": "القواعد",
+            "vestingPeriod": "تُمنح المكافأة بعد",
+            "days_zero": "{{count}} يوم",
+            "days_one": "{{count}} يوم",
+            "days_two": "{{count}} يومين",
+            "days_few": "{{count}} أيام",
+            "days_many": "{{count}} يومًا",
+            "days_other": "{{count}} يومًا",
+            "combineWithOtherOffers": "يُستخدم مع عروض أخرى",
+            "yes": "نعم",
+            "no": "لا",
+            "programStatus": "حالة البرنامج",
+            "default": "افتراضي",
+            "available": "متاح"
+        },
+        "reward": "المكافأة",
+        "channels": {
+            "email": "البريد الإلكتروني",
+            "whatsapp": "واتساب"
+        }
+    },
+    "deleteDialog": {
+        "title": "حذف {{name}}؟",
+        "description": "لا يمكن التراجع عن هذا الإجراء.",
+        "cancel": "الاحتفاظ به",
+        "confirm": "حذف"
+    }
+}

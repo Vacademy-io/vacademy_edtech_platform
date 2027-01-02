@@ -1,0 +1,23 @@
+{
+    "unsupportedFormat": "Браузеріңіз бейне тегін немесе бейне пішімін қолдамайды.",
+    "controls": {
+        "play": "Ойнату",
+        "pause": "Кідірту",
+        "mute": "Дыбысты өшіру",
+        "unmute": "Дыбысты қосу",
+        "seek": "Бейнені айналдыру",
+        "fullScreen": "Толық экран",
+        "exitFullScreen": "Толық экраннан шығу",
+        "moreOptions": "Қосымша опциялар",
+        "rewindSeconds_one": "{{count}} секунд артқа",
+        "rewindSeconds_other": "{{count}} секунд артқа",
+        "forwardSeconds_one": "{{count}} секунд алға",
+        "forwardSeconds_other": "{{count}} секунд алға"
+    },
+    "menu": {
+        "playbackSpeed": "Ойнату жылдамдығы",
+        "normalSpeed": "Қалыпты",
+        "pictureInPicture": "Сурет ішіндегі сурет",
+        "download": "Жүктеп алу"
+    }
+}

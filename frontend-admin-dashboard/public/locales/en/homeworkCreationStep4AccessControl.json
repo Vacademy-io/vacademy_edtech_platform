@@ -1,0 +1,40 @@
+{
+    "page": {
+        "title": "Access Control",
+        "updateButton": "Update",
+        "saveButton": "Save",
+        "publishButton": "Publish"
+    },
+    "sections": {
+        "creationAccess": "Assessment Creation Access",
+        "liveAssessmentNotification": "Live Assessment Notification",
+        "submissionAndReportAccess": "Assessment Submission & Report Access",
+        "evaluationProcess": "Evaluation Process"
+    },
+    "toast": {
+        "updateSuccess": "Assessment updated",
+        "saveSuccess": "Assessment saved",
+        "updateAndPublishSuccess": "Assessment updated and published",
+        "publishSuccess": "Assessment published",
+        "cancelInvitationSuccess": "Invitation cancelled"
+    },
+    "errors": {
+        "saveFailed": "Failed to save access control.",
+        "publishFailed": "Failed to publish assessment."
+    },
+    "addUserDialog": {
+        "addButton": "Add",
+        "title": "Add User",
+        "roleTypeFilterLabel": "Role Type",
+        "selectAllLabel": "Select All",
+        "doneButton": "Done"
+    },
+    "cancelInvitationDialog": {
+        "trigger": "Cancel Invitation",
+        "title": "Cancel Invitation",
+        "attention": "Attention",
+        "confirmMessagePrefix": "Are you sure you want to cancel invitation for",
+        "confirmMessageSuffix": "?",
+        "confirmButton": "Yes"
+    }
+}

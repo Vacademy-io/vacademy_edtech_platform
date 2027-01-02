@@ -1,6 +1,7 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { ColumnDef, Row } from '@tanstack/react-table';
 import { StudentTable } from '@/types/student-table-types';
-import { ArrowSquareOut, CaretUpDown, Info } from '@phosphor-icons/react';
+import { ArrowSquareOut, CaretUpDown, CheckCircle, Info, XCircle } from '@phosphor-icons/react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { MyDropdown } from '../../dropdown';
 import { useGetStudentBatch } from '@/routes/manage-students/students-list/-hooks/useGetStudentBatch';
@@ -19,11 +20,15 @@ import {
     OtherTerms,
     SystemTerms,
 } from '@/routes/settings/-components/NamingSettings';
+import { getSubOrgAdminLabel, getSubOrgMemberLabel } from '@/lib/sub-org-role-label';
 import { EnrollRequestsStudentMenuOptions } from '@/routes/manage-students/enroll-requests/-components/bulk-actions/enroll-request-individual-options';
 import { generateCustomFieldColumns } from './custom-field-columns';
 import { processColumnsWithSystemFields } from './system-field-columns';
 import { generateEnrollRequestCustomFieldColumns } from './enroll-request-custom-field-columns';
 import { processEnrollRequestColumnsWithSystemFields } from './enroll-request-system-field-columns';
+import { formatDate } from '@/lib/formatters';
+import { actionName } from '@/lib/action-names';
+import { MyButton } from '@/components/design-system/button';
 
 interface CustomTableMeta {
     onSort?: (columnId: string, direction: string) => void;
@@ -56,7 +61,10 @@ const BatchCell = ({
     package_session_id: string;
     row: Row<StudentTable>;
 }) => {
-    const { packageName, levelName } = useGetStudentBatch(package_session_id);
+    // batchName is the batch's own name where it has one, falling back to the
+    // level + course this used to print. Without it every learner of an institute
+    // whose levels are all "default" showed the identical batch.
+    const { batchName } = useGetStudentBatch(package_session_id);
     const { handleClick, handleDoubleClick } = useClickHandlers();
 
     return (
@@ -64,7 +72,7 @@ const BatchCell = ({
             onClick={() => handleClick('package_session_id', row)}
             onDoubleClick={(e) => handleDoubleClick(e, 'package_session_id', row)}
         >
-            {levelName} {packageName}
+            {batchName}
         </div>
     );
 };
@@ -193,7 +201,7 @@ const CreateClickableCell = ({ row, columnId }: { row: Row<StudentTable>; column
         >
             <span className="truncate">{getDisplayValue(value)}</span>
             {isAudienceOnly && (
-                <span className="shrink-0 rounded-full bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-amber-200">
+                <span className="shrink-0 rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                     Audience
                 </span>
             )}
@@ -283,9 +291,9 @@ const MembershipRoleCell = ({ row }: { row: Row<StudentTable> }) => {
     const { handleClick, handleDoubleClick } = useClickHandlers();
     const roles = row.original.comma_separated_org_roles || '';
     const display = roles.includes('ADMIN')
-        ? 'Practice Admin'
+        ? getSubOrgAdminLabel()
         : roles.includes('LEARNER')
-          ? 'Practice Staff'
+          ? getSubOrgMemberLabel()
           : '-';
 
     return (
@@ -327,16 +335,16 @@ export const myColumns: ColumnDef<StudentTable>[] = [
         enablePinning: true,
         header: ({ table }) => (
             <Checkbox
+                aria-label={actionName('selectAll')}
                 checked={table.getIsAllRowsSelected()}
                 onCheckedChange={(value) => table.toggleAllRowsSelected(!!value)}
-                className="border-neutral-400 bg-white text-neutral-600 data-[state=checked]:bg-primary-500 data-[state=checked]:text-white"
             />
         ),
         cell: ({ row }) => (
             <Checkbox
+                aria-label={actionName('selectRow')}
                 checked={row.getIsSelected()}
                 onCheckedChange={(value) => row.toggleSelected(!!value)}
-                className="flex size-4 items-center justify-center border-neutral-400 text-neutral-600 shadow-none data-[state=checked]:bg-primary-500 data-[state=checked]:text-white"
             />
         ),
     },
@@ -747,16 +755,16 @@ export const enrollRequestColumns: ColumnDef<StudentTable>[] = [
         enablePinning: true,
         header: ({ table }) => (
             <Checkbox
+                aria-label={actionName('selectAll')}
                 checked={table.getIsAllRowsSelected()}
                 onCheckedChange={(value) => table.toggleAllRowsSelected(!!value)}
-                className="border-neutral-400 bg-white text-neutral-600 data-[state=checked]:bg-primary-500 data-[state=checked]:text-white"
             />
         ),
         cell: ({ row }) => (
             <Checkbox
+                aria-label={actionName('selectRow')}
                 checked={row.getIsSelected()}
                 onCheckedChange={(value) => row.toggleSelected(!!value)}
-                className="flex size-4 items-center justify-center border-neutral-400 text-neutral-600 shadow-none data-[state=checked]:bg-primary-500 data-[state=checked]:text-white"
             />
         ),
     },
@@ -1117,7 +1125,7 @@ export const activityResponseTypeColumns: ColumnDef<ActivityResponseType>[] = [
             return (
                 <p
                     dangerouslySetInnerHTML={{
-                        __html: row.original.questionName || '',
+                        __html: sanitizeContentHtml(row.original.questionName || ''),
                     }}
                 />
             );
@@ -1130,6 +1138,91 @@ export const activityResponseTypeColumns: ColumnDef<ActivityResponseType>[] = [
     {
         accessorKey: 'responseStatus',
         header: 'Response Status',
+    },
+];
+
+/** Question-slide rows of the Activity Stats dialog: the response table plus the answer key. */
+export interface QuestionSlideActivityRow extends ActivityResponseType {
+    correctAnswer: string;
+}
+
+/** CORRECT / WRONG as coloured chips; anything else (SUBMITTED, CBE states) as a neutral one. */
+const QuestionSlideResultChip = ({ status }: { status?: string | null }) => {
+    if (status === 'CORRECT') {
+        return (
+            <span className="inline-flex items-center gap-1 rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
+                <CheckCircle size={12} weight="bold" />
+                Correct
+            </span>
+        );
+    }
+    if (status === 'WRONG') {
+        return (
+            <span className="inline-flex items-center gap-1 rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-700">
+                <XCircle size={12} weight="bold" />
+                Wrong
+            </span>
+        );
+    }
+    if (!status) return <span className="text-neutral-400">—</span>;
+    const label = status.charAt(0) + status.slice(1).toLowerCase().replace(/_/g, ' ');
+    return (
+        <span className="inline-flex items-center rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
+            {label}
+        </span>
+    );
+};
+
+export const questionSlideActivityColumns: ColumnDef<QuestionSlideActivityRow>[] = [
+    {
+        accessorKey: 'attemptNumber',
+        header: 'Attempt',
+        cell: ({ row }) => row.original.attemptNumber ?? '—',
+    },
+    {
+        accessorKey: 'activityDate',
+        header: 'Activity Date',
+    },
+    {
+        accessorKey: 'startTime',
+        header: 'Start Time',
+    },
+    {
+        accessorKey: 'endTime',
+        header: 'End Time',
+    },
+    {
+        accessorKey: 'duration',
+        header: 'Duration',
+    },
+    {
+        accessorKey: 'questionName',
+        header: 'Question Name',
+        cell: ({ row }) => {
+            return (
+                <p
+                    dangerouslySetInnerHTML={{
+                        __html: sanitizeContentHtml(row.original.questionName || ''),
+                    }}
+                />
+            );
+        },
+    },
+    {
+        accessorKey: 'response',
+        header: 'Response',
+        cell: ({ row }) => row.original.response || <span className="text-neutral-400">—</span>,
+    },
+    {
+        accessorKey: 'correctAnswer',
+        header: 'Correct Answer',
+        cell: ({ row }) =>
+            row.original.correctAnswer || <span className="text-neutral-400">—</span>,
+    },
+    {
+        accessorKey: 'responseStatus',
+        header: 'Result',
+        cell: ({ row }) => <QuestionSlideResultChip status={row.original.responseStatus} />,
     },
 ];
 
@@ -1159,9 +1252,9 @@ export const activityResponseAssignmentColumns: ColumnDef<ActivityResponseAssign
 const LeadDetailsCell = ({ row }: { row: Row<any> }) => {
     return (
         <div className="flex items-center justify-center">
-            <button className="rounded bg-primary-400 px-2 py-1 text-xs text-white hover:bg-primary-500">
+            <MyButton buttonType="secondary" scale="small">
                 View
-            </button>
+            </MyButton>
         </div>
     );
 };
@@ -1188,16 +1281,16 @@ export const leadsColumns: ColumnDef<any>[] = [
         enablePinning: true,
         header: ({ table }) => (
             <Checkbox
+                aria-label={actionName('selectAll')}
                 checked={table.getIsAllRowsSelected()}
                 onCheckedChange={(value) => table.toggleAllRowsSelected(!!value)}
-                className="border-neutral-400 bg-white text-neutral-600 data-[state=checked]:bg-primary-500 data-[state=checked]:text-white"
             />
         ),
         cell: ({ row }) => (
             <Checkbox
+                aria-label={actionName('selectRow')}
                 checked={row.getIsSelected()}
                 onCheckedChange={(value) => row.toggleSelected(!!value)}
-                className="flex size-4 items-center justify-center border-neutral-400 text-neutral-600 shadow-none data-[state=checked]:bg-primary-500 data-[state=checked]:text-white"
             />
         ),
     },
@@ -1290,9 +1383,7 @@ export const leadsColumns: ColumnDef<any>[] = [
         cell: ({ row }) => {
             const date = row.getValue('created_at') as string;
             return (
-                <span className="text-sm text-neutral-600">
-                    {date ? new Date(date).toLocaleDateString() : '-'}
-                </span>
+                <span className="text-sm text-neutral-600">{date ? formatDate(date) : '-'}</span>
             );
         },
     },
@@ -1306,7 +1397,7 @@ export const leadsColumns: ColumnDef<any>[] = [
             const date = row.getValue('last_contacted') as string;
             return (
                 <span className="text-sm text-neutral-600">
-                    {date ? new Date(date).toLocaleDateString() : 'Never'}
+                    {date ? formatDate(date) : 'Never'}
                 </span>
             );
         },

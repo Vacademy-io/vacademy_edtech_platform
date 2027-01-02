@@ -8,6 +8,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import vacademy.io.admin_core_service.core.security.InstituteStaffCheck;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
 import vacademy.io.admin_core_service.features.learner_invitation.dto.*;
 import vacademy.io.admin_core_service.features.learner_invitation.entity.LearnerInvitation;
@@ -40,6 +41,9 @@ public class LearnerInvitationService {
     @Autowired
     private LearnerInvitationNotification notification;
 
+    @Autowired
+    private InstituteStaffCheck staffCheck;
+
     @Transactional
     public LearnerInvitationDTO createLearnerInvitationCode(AddLearnerInvitationDTO addLearnerInvitationDTO, CustomUserDetails user) {
         LearnerInvitationDTO learnerInvitationDTO = addLearnerInvitationDTO.getLearnerInvitation();
@@ -54,14 +58,14 @@ public class LearnerInvitationService {
 
         List<String> emails = addLearnerInvitationDTO.getEmailsToSendInvitation();
         if (emails != null && !emails.isEmpty()) {
-            sendLearnerInvitationNotificationAsync(emails, institute.getInstituteName(),institute.getId(), learnerInvitationDTO.getInviteCode());
+            sendLearnerInvitationNotificationAsync(emails, institute, learnerInvitationDTO.getInviteCode());
         }
 
         return learnerInvitation.mapToDTO();
     }
 
-    public void sendLearnerInvitationNotificationAsync(List<String> emails, String instituteName,String instituteId, String invitationCode) {
-        notification.sendLearnerInvitationNotification(emails, instituteName,instituteId, invitationCode);
+    public void sendLearnerInvitationNotificationAsync(List<String> emails, Institute institute, String invitationCode) {
+        notification.sendLearnerInvitationNotification(emails, institute, invitationCode);
     }
 
     private void validateRequest(LearnerInvitationDTO learnerInvitationDTO) {
@@ -116,6 +120,8 @@ public class LearnerInvitationService {
             throw new VacademyException("Invalid request!!!");
         }
         List<LearnerInvitation>responses = learnerInvitationRepository.findAllById(statusChangeDTO.getLearnerInvitationIds());
+        responses.stream().map(LearnerInvitation::getInstituteId).distinct()
+                .forEach(instituteId -> staffCheck.requireWorksIn(user, instituteId));
         for (LearnerInvitation learnerInvitation : responses) {
             learnerInvitation.setStatus(statusChangeDTO.getStatus());
         }
@@ -127,6 +133,7 @@ public class LearnerInvitationService {
     public String updateLearnerInvitation(LearnerInvitationDTO learnerInvitationDTO, CustomUserDetails user) {
         LearnerInvitation learnerInvitation = learnerInvitationRepository.findById(learnerInvitationDTO.getId())
                 .orElseThrow(() -> new VacademyException("Learner invitation not found"));
+        staffCheck.requireWorksIn(user, learnerInvitation.getInstituteId());
 
         updateLearnerInvitationDetails(learnerInvitationDTO, learnerInvitation);
 
@@ -176,6 +183,7 @@ public class LearnerInvitationService {
     public LearnerInvitationDTO getLearnerInvitationById(String learnerInvitationId, CustomUserDetails user) {
         LearnerInvitation learnerInvitation = learnerInvitationRepository.findByIdWithFilteredCustomFields(learnerInvitationId,List.of(CustomFieldStatusEnum.ACTIVE.name()))
                 .orElseThrow(() -> new VacademyException("Learner invitation not found"));
+        staffCheck.requireWorksIn(user, learnerInvitation.getInstituteId());
         return learnerInvitation.mapToDTO();
     }
 
@@ -206,7 +214,7 @@ public class LearnerInvitationService {
 
             List<String> emails = originalDTO.getEmailsToSendInvitation();
             if (emails != null && !emails.isEmpty()) {
-                sendLearnerInvitationNotificationAsync(emails, institute.getInstituteName(), institute.getId(), saved.getInviteCode());
+                sendLearnerInvitationNotificationAsync(emails, institute, saved.getInviteCode());
             }
 
             result.add(saved.mapToDTO());

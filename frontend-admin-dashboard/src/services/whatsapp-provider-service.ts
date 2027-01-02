@@ -8,13 +8,120 @@ export interface ProviderDetails {
     name: string;
     isConfigured: boolean;
     isActive: boolean;
+    /** The server's JSON spells `isConfigured` as `configured`. */
+    configured?: boolean;
     credentials: Record<string, string> | null;
+    /** Names of the keys that are stored; their values come back blank unless you are an admin. */
+    savedKeys?: string[];
+}
+
+/** A number added to a provider after its first one (which stays in `providers`). */
+export interface WhatsAppNumberDetails {
+    id: string;
+    provider: 'META' | 'COMBOT' | 'WATI' | string;
+    label: string;
+    /** Phone number ID (Meta, Com.bot) or number (WATI): what a send names to go from it. */
+    channelId: string | null;
+    credentials: Record<string, string>;
+    savedKeys?: string[];
 }
 
 export interface WhatsAppProviderStatusResponse {
     instituteId: string;
     activeProvider: string;
     providers: ProviderDetails[];
+    numbers?: WhatsAppNumberDetails[];
+}
+
+export interface WhatsAppNumberRequest {
+    provider: string;
+    label?: string;
+    credentials: Record<string, string>;
+}
+
+/** The channel id a number is known by, read from its keys as the server reads it. */
+export function channelIdFromCredentials(
+    provider: string,
+    credentials: Record<string, string | undefined>
+): string | undefined {
+    const pick = (...keys: string[]) =>
+        keys.map((k) => credentials[k]?.trim()).find((v) => !!v) || undefined;
+    switch (provider.toUpperCase()) {
+        case 'META':
+            return pick('appId', 'phoneNumberId', 'phone_number_id');
+        case 'COMBOT':
+            return pick('phone_number_id', 'phoneNumberId');
+        case 'WATI':
+            return pick('whatsappNumber', 'whatsapp_number', 'phone_number_id', 'phoneNumberId');
+        default:
+            return undefined;
+    }
+}
+
+export async function addWhatsAppNumber(request: WhatsAppNumberRequest): Promise<string> {
+    const instituteId = getInstituteId();
+    const response = await authenticatedAxiosInstance({
+        method: 'POST',
+        url: `${WHATSAPP_CONFIG_BASE}/numbers`,
+        params: { instituteId },
+        data: request,
+    });
+    await evictProviderConfigCache(instituteId || '').catch(() => {});
+    return response.data?.id;
+}
+
+export async function updateWhatsAppNumber(
+    numberId: string,
+    request: WhatsAppNumberRequest
+): Promise<void> {
+    const instituteId = getInstituteId();
+    await authenticatedAxiosInstance({
+        method: 'PUT',
+        url: `${WHATSAPP_CONFIG_BASE}/numbers/${numberId}`,
+        params: { instituteId },
+        data: request,
+    });
+    await evictProviderConfigCache(instituteId || '').catch(() => {});
+}
+
+export async function removeWhatsAppNumber(numberId: string): Promise<void> {
+    const instituteId = getInstituteId();
+    await authenticatedAxiosInstance({
+        method: 'DELETE',
+        url: `${WHATSAPP_CONFIG_BASE}/numbers/${numberId}`,
+        params: { instituteId },
+    });
+    await evictProviderConfigCache(instituteId || '').catch(() => {});
+}
+
+export async function makeWhatsAppNumberDefault(numberId: string): Promise<void> {
+    const instituteId = getInstituteId();
+    await authenticatedAxiosInstance({
+        method: 'PUT',
+        url: `${WHATSAPP_CONFIG_BASE}/numbers/${numberId}/default`,
+        params: { instituteId },
+    });
+    await evictProviderConfigCache(instituteId || '').catch(() => {});
+}
+
+/** One number the institute can send from, as the sender picker lists it. No keys. */
+export interface WhatsAppSenderAccount {
+    channelId: string;
+    provider: string;
+    label?: string;
+    number?: string;
+    businessName?: string;
+    isDefault: boolean;
+}
+
+export async function getWhatsAppSenderAccounts(): Promise<WhatsAppSenderAccount[]> {
+    const instituteId = getInstituteId();
+    const response = await authenticatedAxiosInstance({
+        method: 'GET',
+        url: `${BASE_URL}/notification-service/v1/channel-mapping/sender-accounts`,
+        params: { instituteId },
+    });
+    return Array.isArray(response.data) ? response.data : [];
 }
 
 export interface WhatsAppProviderCredentials {
@@ -159,6 +266,22 @@ export async function getChannelMappings(): Promise<ChannelMapping[]> {
         params: { instituteId },
     });
     return response.data;
+}
+
+/** The business name and number WhatsApp messages go from (Meta / Com.bot lines). */
+export interface WhatsAppSenderProfile {
+    businessName?: string;
+    number?: string;
+}
+
+export async function getWhatsAppSenderProfile(): Promise<WhatsAppSenderProfile> {
+    const instituteId = getInstituteId();
+    const response = await authenticatedAxiosInstance({
+        method: 'GET',
+        url: `${CHANNEL_MAPPING_BASE}/sender-profile`,
+        params: { instituteId },
+    });
+    return response.data ?? {};
 }
 
 export async function createChannelMapping(mapping: {

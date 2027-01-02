@@ -1,0 +1,6 @@
+{
+    "unsavedInCourse_one": "{{count}} sin guardar en este {{course}}",
+    "unsavedInCourse_many": "{{count}} sin guardar en este {{course}}",
+    "unsavedInCourse_other": "{{count}} sin guardar en este {{course}}",
+    "review": "Revisar"
+}

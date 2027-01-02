@@ -1,0 +1,35 @@
+{
+    "tabs": {
+        "inApp": "В приложении",
+        "push": "Push",
+        "email": "Эл. почта",
+        "whatsapp": "WhatsApp"
+    },
+    "device": {
+        "mobile": "Мобильное",
+        "desktop": "Компьютер"
+    },
+    "inApp": {
+        "badge": "Объявление",
+        "pinned": "Закреплено",
+        "titlePlaceholder": "Заголовок вашего объявления",
+        "contentPlaceholder": "Здесь появится ваше сообщение в том виде, в каком его прочитают учащиеся."
+    },
+    "push": {
+        "senderPlaceholder": "Ваше приложение",
+        "titlePlaceholder": "Заголовок push",
+        "bodyPlaceholder": "Здесь появится текст push."
+    },
+    "whatsapp": {
+        "noTemplate": "Выберите одобренный шаблон WhatsApp на шаге «Доставка», чтобы увидеть его здесь.",
+        "titleFallback": "Заголовок объявления",
+        "contentFallback": "Содержимое объявления",
+        "senderFallback": "Отправитель"
+    },
+    "email": {
+        "fromPrefix": "От: {{sender}}",
+        "senderPlaceholder": "Ваше учреждение",
+        "noSubject": "(Без темы)",
+        "iframeTitle": "Предпросмотр письма"
+    }
+}

@@ -1,0 +1,12 @@
+{
+    "bold": "Жирный",
+    "italic": "Курсив",
+    "underline": "Подчёркнутый",
+    "strikethrough": "Зачёркнутый",
+    "highlight": "Выделение",
+    "inlineCode": "Встроенный код",
+    "urlPlaceholder": "https://…",
+    "applyLink": "Применить ссылку",
+    "cancel": "Отмена",
+    "link": "Ссылка"
+}

@@ -1,0 +1,23 @@
+{
+    "title": "Biblioteca curricular",
+    "description": "Los libros de texto NCERT se muestran de forma predeterminada a todos los institutos. Usa esto solo para limitarlos a ciertos consejos educativos o clases, o para ocultarlos.",
+    "enabled": "Activado",
+    "disabled": "Desactivado",
+    "boards": "Consejos educativos",
+    "classes": "Clases",
+    "classChip": "Clase {{number}}",
+    "presets": {
+        "primary": "1–5",
+        "middle": "6–8",
+        "secondary": "9–10",
+        "senior": "11–12"
+    },
+    "pickAtLeastOne": "No hay nada seleccionado: se mostrarán todos los consejos educativos y clases.",
+    "hint": "Déjalo desactivado para mostrar todos los libros de texto. Actívalo para mostrar solo los consejos educativos y clases elegidos; si lo activas sin seleccionar nada, se muestra todo. No se usan créditos.",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "toast": {
+        "saved": "Configuración de la biblioteca curricular guardada.",
+        "saveFailed": "No se pudo guardar la configuración de la biblioteca curricular."
+    }
+}

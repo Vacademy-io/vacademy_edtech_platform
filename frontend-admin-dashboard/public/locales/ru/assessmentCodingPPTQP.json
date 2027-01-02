@@ -1,0 +1,14 @@
+{
+    "noProblemStatement": "(Нет условия задачи)",
+    "languagesLabel": "Языки: {{languages}}",
+    "maxPointsLabel": "Макс. баллы: {{points}}",
+    "testsLabel": "Тесты: {{count}}",
+    "sampleTestCasesHeading": "Примеры тестов",
+    "sampleLabel": "Пример {{number}}",
+    "inputLabel": "Ввод",
+    "expectedLabel": "Ожидается",
+    "moreAccepted_one": "+{{count}} ещё принят",
+    "moreAccepted_few": "+{{count}} ещё принято",
+    "moreAccepted_many": "+{{count}} ещё принято",
+    "moreAccepted_other": "+{{count}} ещё принято"
+}

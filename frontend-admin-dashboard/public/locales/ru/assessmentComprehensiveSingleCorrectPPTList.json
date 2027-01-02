@@ -1,0 +1,29 @@
+{
+    "header": {
+        "questionsSettings": "Настройки вопросов",
+        "questionTypeLabel": "Тип вопроса",
+        "marksLabel": "Баллы",
+        "negativeMarkingLabel": "Штрафные баллы"
+    },
+    "timeLimit": {
+        "title": "Ограничение по времени",
+        "hrs": "ч",
+        "min": "мин"
+    },
+    "comprehensionText": "Текст для понимания",
+    "question": {
+        "label": "Вопрос"
+    },
+    "answer": {
+        "label": "Ответ:"
+    },
+    "explanation": {
+        "label": "Пояснение:"
+    },
+    "optionLabels": {
+        "a": "(a.)",
+        "b": "(b.)",
+        "c": "(c.)",
+        "d": "(d.)"
+    }
+}

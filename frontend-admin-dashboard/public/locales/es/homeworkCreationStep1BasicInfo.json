@@ -1,0 +1,51 @@
+{
+    "heading": {
+        "createHomework": "Crear tarea",
+        "updateHomework": "Actualizar tarea"
+    },
+    "page": {
+        "title": "Información básica",
+        "nextButton": "Siguiente",
+        "updateButton": "Actualizar"
+    },
+    "toast": {
+        "updateSuccess": "¡Los datos del paso 1 se han actualizado correctamente!",
+        "saveSuccess": "¡Los datos del paso 1 se han guardado correctamente!"
+    },
+    "errors": {
+        "saveFailed": "No se pudo guardar la información básica."
+    },
+    "fields": {
+        "assessmentName": {
+            "label": "Nombre de la evaluación",
+            "placeholder": "Agregar título"
+        },
+        "assessmentInstructions": {
+            "sectionTitle": "Instrucciones de la evaluación",
+            "placeholder": "Escriba las instrucciones de la tarea"
+        },
+        "liveDateRange": {
+            "sectionTitle": "Rango de fechas en vivo",
+            "startDateLabel": "Fecha y hora de inicio",
+            "endDateLabel": "Fecha y hora de finalización"
+        },
+        "attemptSettings": {
+            "sectionTitle": "Configuración de intentos",
+            "reattemptCountLabel": "Número de reintentos",
+            "reattemptCountPlaceholder": "Número de reintentos"
+        },
+        "evaluationType": {
+            "label": "Tipo de evaluación"
+        },
+        "submissionType": {
+            "label": "Tipo de entrega"
+        },
+        "assessmentPreview": {
+            "allowLabel": "Permitir vista previa de la evaluación",
+            "previewTimeLimitLabel": "Límite de tiempo de la vista previa"
+        },
+        "switchSections": {
+            "label": "Permitir que {{term}}s cambien entre secciones"
+        }
+    }
+}

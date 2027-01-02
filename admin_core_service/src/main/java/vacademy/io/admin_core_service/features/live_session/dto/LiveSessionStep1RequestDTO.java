@@ -41,6 +41,27 @@ public class LiveSessionStep1RequestDTO {
     private boolean allowPlayPause; // new added
     private String timeZone;
 
+    // Attendance-only institutes: true shows this class to learners. Null
+    // leaves the stored value untouched (older clients, edits that omit it).
+    private Boolean showToLearners;
+
+    // Institutes that keep weekly classes going: false ends this class on its last date. Null
+    // leaves the stored value untouched, except that a shortened class then counts as ending.
+    private Boolean autoExtend;
+
+    // True asks each instructor for learner feedback once an occurrence ends.
+    // Null leaves the stored value untouched (older clients, edits that omit it).
+    private Boolean tutorFeedbackEnabled;
+
+    // IN_PERSON, ONLINE or BOTH, and the room. Null leaves the stored value untouched.
+    private String deliveryMode;
+    private String venueId;
+    // Why an admin saves a class although the institute blocks its clash.
+    private String clashOverrideReason;
+
+    // True leaves out dates on which the institute has a holiday. Null or false creates every date.
+    private Boolean skipHolidays;
+
     private String bookingTypeId;
     private String source;
     private String sourceId;
@@ -100,6 +121,30 @@ public class LiveSessionStep1RequestDTO {
         private Boolean hideUserList;
         // Auto-end the meeting shortly after the last moderator leaves
         private Boolean endWhenNoModerator;
+        // Opt-in on-device camera attention score (vacademy-activeness BBB plugin).
+        // Viewers only; persisted as activeness_score. Must stay declared here —
+        // this DTO is typed, so an undeclared key never reaches bbb_config_json.
+        private Boolean activenessScore;
+        // Start everyone (host and learners) with the whiteboard/presentation area
+        // minimized. It still opens when the host draws, changes slide or shares a
+        // screen. Persisted as hide_whiteboard_on_join; read at join time.
+        private Boolean hideWhiteboardOnJoin;
+        // The institute's fixed camera background (Settings -> Live Class) for this
+        // session's classes. Missing or true = applied; false = people keep their own
+        // background. Persisted as camera_background; read at create and join time.
+        private Boolean cameraBackground;
+        // Layout the meeting starts in (see BbbMeetingLayout); "DEFAULT" or missing
+        // follows the institute setting. Persisted as default_layout; read at create time.
+        private String defaultLayout;
+        // Whether the host (moderator) sees students' names / count (see BbbHostView).
+        // Missing = the institute's Live Class setting, else visible. Read at join time.
+        private Boolean hostShowParticipantList;
+        private Boolean hostShowParticipantCount;
+        // The AI teacher inside the meeting: "TEACHER" = a person teaches and she helps in
+        // a side panel, "AI" = she gives the class, "OFF" = no AI. Missing = as it was. What she teaches is
+        // saved with ai_service. Persisted as ai_class; read at create and join time
+        // (see BbbAiClassTokenService).
+        private String aiClass;
     }
 
     @Data

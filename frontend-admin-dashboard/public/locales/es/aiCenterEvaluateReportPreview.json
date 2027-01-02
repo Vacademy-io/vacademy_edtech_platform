@@ -1,0 +1,32 @@
+{
+    "dialog": {
+        "defaultReportTitle": "Informe de evaluación"
+    },
+    "header": {
+        "defaultTitle": "Evaluación de la clase",
+        "export": "Exportar"
+    },
+    "info": {
+        "lectureTitle": "Título de la clase:",
+        "duration": "Duración:",
+        "evaluationDate": "Fecha de evaluación:",
+        "notAvailable": "N/D"
+    },
+    "score": {
+        "totalScore": "Puntuación total",
+        "criterionScore": "(Puntuación: {{score}})"
+    },
+    "performance": {
+        "needsImprovement": "Necesita mejorar",
+        "average": "Regular",
+        "good": "Bueno",
+        "excellent": "Excelente"
+    },
+    "criteria": {
+        "heading": "Criterios de evaluación",
+        "scopeOfImprovement": "Áreas de mejora:"
+    },
+    "summary": {
+        "heading": "Resumen"
+    }
+}

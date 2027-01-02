@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.audience.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
 import lombok.AllArgsConstructor;
@@ -54,4 +55,12 @@ public class CatalogueLeadRequestDTO {
 
     /** Extra form fields keyed by field name/key (e.g. "city", "level"). Optional. */
     private Map<String, String> customFieldValues;
+
+    /**
+     * Extra keys for the lead's "Lead submitted" timeline event (e.g. the Site Assistant's
+     * lead_kind, reason and chat summary), so the counsellor sees why the lead came in.
+     * Server-side only: never read from a request body.
+     */
+    @JsonIgnore
+    private Map<String, Object> journeyMetadata;
 }

@@ -1,5 +1,6 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { DotOutline } from '@phosphor-icons/react';
 import { Separator } from '@/components/ui/separator';
 import { MyButton } from '@/components/design-system/button';
@@ -22,8 +23,11 @@ import {
 import QuestionAssessmentStatus from './QuestionAssessmentStatus';
 import { toast } from 'sonner';
 import ExportDialogPDFCSV from '@/components/common/export-dialog-pdf-csv';
+import { sanitizeRichHtml } from '@/lib/sanitize-html';
+import { actionName } from '@/lib/action-names';
 
 export function QuestionInsightsComponent() {
+    const { t } = useTranslation('assessmentQuestionInsights');
     const instituteId = getInstituteId();
     const { assessmentId, examType, assesssmentType } = Route.useParams();
     const { data: assessmentDetails } = useSuspenseQuery(
@@ -99,7 +103,7 @@ export function QuestionInsightsComponent() {
             link.click();
             link.remove();
             window.URL.revokeObjectURL(url);
-            toast.success('Student question insights data for PDF exported successfully');
+            toast.success(t('toasts.pdfExportSuccess'));
         },
         onError: (error: unknown) => {
             throw error;
@@ -123,21 +127,13 @@ export function QuestionInsightsComponent() {
     return (
         <Tabs value={selectedSection} onValueChange={setSelectedSection} className="px-8">
             <div className="sticky top-0 flex items-center justify-between">
-                <TabsList className="mb-2 mt-6 inline-flex h-auto justify-start gap-4 rounded-none border-b !bg-transparent p-0">
+                <TabsList variant="line" className="mb-2 mt-6">
                     {sectionsInfo?.map((section) => (
                         <TabsTrigger
                             key={section.id}
                             value={section.id}
-                            className={`flex gap-1.5 rounded-none px-12 py-2 !shadow-none ${
-                                selectedSection === section.id
-                                    ? 'rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                    : 'border-none bg-transparent'
-                            }`}
                         >
                             <span
-                                className={`${
-                                    selectedSection === section.id ? 'text-primary-500' : ''
-                                }`}
                             >
                                 {section.name}
                             </span>
@@ -153,7 +149,7 @@ export function QuestionInsightsComponent() {
                         isEnablePDF={true}
                         isEnableCSV={false}
                     />
-                    <MyButton
+                    <MyButton title={actionName('refresh')}
                         type="button"
                         scale="large"
                         buttonType="secondary"
@@ -164,26 +160,26 @@ export function QuestionInsightsComponent() {
                     </MyButton>
                 </div>
             </div>
-            <TabsContent
-                value={selectedSection || ''}
-                className="max-h-[calc(100vh-220px)] overflow-y-auto"
-            >
+            <TabsContent value={selectedSection || ''} className="max-h-[calc(100vh-220px)] overflow-y-auto"> {/* design-lint-ignore: viewport-relative offset height has no spacing token */}
                 {selectedSectionData.map((question, index) => (
                     <div key={index}>
                         <div className="flex w-full items-start justify-between gap-8">
                             <div className="my-4 flex w-1/2 flex-col gap-8 p-2">
                                 <h3>
-                                    Question&nbsp;({index + 1}.)&nbsp;
+                                    {t('questionCard.heading', { number: index + 1 })}&nbsp;
                                     <span
                                         dangerouslySetInnerHTML={{
-                                            __html:
+                                            __html: sanitizeRichHtml(
                                                 question.assessment_question_preview_dto
-                                                    .questionName || '',
+                                                    .questionName
+                                            ),
                                         }}
                                     />
                                 </h3>
                                 <div className="flex flex-nowrap items-center gap-8 text-sm font-semibold">
-                                    <p className="whitespace-nowrap font-normal">Correct Answer:</p>
+                                    <p className="whitespace-nowrap font-normal">
+                                        {t('questionCard.correctAnswerLabel')}
+                                    </p>
                                     <p className="flex w-full flex-col items-center gap-4 rounded-md bg-primary-50 p-4">
                                         {getCorrectOptionsForQuestion(
                                             question.assessment_question_preview_dto
@@ -198,7 +194,9 @@ export function QuestionInsightsComponent() {
                                                 </span>
                                                 <span
                                                     dangerouslySetInnerHTML={{
-                                                        __html: String(option.optionName) || '',
+                                                        __html: sanitizeRichHtml(
+                                                            String(option.optionName)
+                                                        ),
                                                     }}
                                                 />
                                             </div>
@@ -207,7 +205,7 @@ export function QuestionInsightsComponent() {
                                 </div>
                                 {question.assessment_question_preview_dto.explanation && (
                                     <p className="flex items-start gap-14 text-sm text-gray-600">
-                                        <span>Explanation:</span>
+                                        <span>{t('questionCard.explanationLabel')}</span>
                                         <span>
                                             {question.assessment_question_preview_dto.explanation}
                                         </span>
@@ -216,23 +214,27 @@ export function QuestionInsightsComponent() {
                                 {question.top3_correct_response_dto &&
                                     question.top3_correct_response_dto.length > 0 && (
                                         <div className="flex flex-col gap-2">
-                                            <h3 className="text-primary-500">
-                                                Top 3 quick correct responses
+                                            <h3 className="text-neutral-900">
+                                                {t('questionCard.topResponsesTitle')}
                                             </h3>
                                             <div className="flex flex-wrap items-center gap-4">
                                                 {question.top3_correct_response_dto?.map(
-                                                    (response, index) => {
+                                                    (response, idx) => {
                                                         return (
                                                             <div
-                                                                key={index}
+                                                                key={idx}
                                                                 className="flex items-center whitespace-nowrap rounded-md border p-2 text-sm"
                                                             >
-                                                                <h1>{response.name}</h1>
+                                                                <p>{response.name}</p>
                                                                 &nbsp;:&nbsp;
-                                                                <h1>
-                                                                    {response.timeTakenInSeconds}{' '}
-                                                                    sec
-                                                                </h1>
+                                                                <p>
+                                                                    {t(
+                                                                        'questionCard.secondsSuffix',
+                                                                        {
+                                                                            count: response.timeTakenInSeconds,
+                                                                        }
+                                                                    )}
+                                                                </p>
                                                             </div>
                                                         );
                                                     }
@@ -247,9 +249,11 @@ export function QuestionInsightsComponent() {
                                     skipped={question.skipped}
                                 />
                                 <div className="flex flex-col justify-center">
-                                    <h1 className="text-center font-semibold text-neutral-500">
-                                        Total Attempt: {question.total_attempts} students
-                                    </h1>
+                                    <h2 className="text-center font-semibold text-neutral-500">
+                                        {t('summary.totalAttempts', {
+                                            count: question.total_attempts,
+                                        })}
+                                    </h2>
                                     <div className="flex flex-col">
                                         <div className="-mb-8 flex items-center justify-between">
                                             <div className="flex items-center">
@@ -258,7 +262,7 @@ export function QuestionInsightsComponent() {
                                                     weight="fill"
                                                     className="text-success-400"
                                                 />
-                                                <p>Correct Respondents: </p>
+                                                <p>{t('respondents.correctLabel')}</p>
                                             </div>
                                             <div className="flex items-center gap-2">
                                                 <p>{question.question_status?.correctAttempt}</p>
@@ -277,19 +281,19 @@ export function QuestionInsightsComponent() {
                                                                       question?.skipped)) *
                                                               100
                                                           ).toFixed(2) + '%'
-                                                        : 'N/A'}
+                                                        : t('respondents.notAvailable')}
                                                     )
                                                 </p>
                                                 <Dialog>
                                                     <DialogTrigger>
                                                         <p className="text-sm text-primary-500">
-                                                            View List
+                                                            {t('respondents.viewList')}
                                                         </p>
                                                     </DialogTrigger>
-                                                    <DialogContent className="no-scrollbar !m-0 flex h-[90vh] !w-full !max-w-[90vw] flex-col items-start !gap-0 overflow-y-auto !p-0">
-                                                        <h1 className="h-14 w-full bg-primary-50 p-4 font-semibold text-primary-500">
-                                                            Correct Respondents
-                                                        </h1>
+                                                    <DialogContent className="no-scrollbar !m-0 flex h-[90vh] !w-full !max-w-[90vw] flex-col items-start !gap-0 overflow-y-auto !p-0">{/* design-lint-ignore: vh/vw dialog sizing matches MyDialog primitive */}
+                                                        <h2 className="h-14 w-full border-b p-4 text-title text-neutral-900">
+                                                            {t('dialogs.correctTitle')}
+                                                        </h2>
                                                         <QuestionAssessmentStatus
                                                             assessmentId={assessmentId}
                                                             sectionId={selectedSection}
@@ -312,7 +316,7 @@ export function QuestionInsightsComponent() {
                                                     weight="fill"
                                                     className="text-warning-400"
                                                 />
-                                                <p>Partially Correct Respondents: </p>
+                                                <p>{t('respondents.partialLabel')}</p>
                                             </div>
                                             <div className="flex items-center gap-2">
                                                 <p>
@@ -336,19 +340,19 @@ export function QuestionInsightsComponent() {
                                                                       question?.skipped)) *
                                                               100
                                                           ).toFixed(2) + '%'
-                                                        : 'N/A'}
+                                                        : t('respondents.notAvailable')}
                                                     )
                                                 </p>
                                                 <Dialog>
                                                     <DialogTrigger>
                                                         <p className="text-sm text-primary-500">
-                                                            View List
+                                                            {t('respondents.viewList')}
                                                         </p>
                                                     </DialogTrigger>
-                                                    <DialogContent className="no-scrollbar !m-0 flex h-[90vh] !w-full !max-w-[90vw] flex-col items-start !gap-0 overflow-y-auto !p-0">
-                                                        <h1 className="h-14 w-full bg-primary-50 p-4 font-semibold text-primary-500">
-                                                            Partially Correct Respondents
-                                                        </h1>
+                                                    <DialogContent className="no-scrollbar !m-0 flex h-[90vh] !w-full !max-w-[90vw] flex-col items-start !gap-0 overflow-y-auto !p-0">{/* design-lint-ignore: vh/vw dialog sizing matches MyDialog primitive */}
+                                                        <h2 className="h-14 w-full border-b p-4 text-title text-neutral-900">
+                                                            {t('dialogs.partialTitle')}
+                                                        </h2>
                                                         <QuestionAssessmentStatus
                                                             assessmentId={assessmentId}
                                                             sectionId={selectedSection}
@@ -371,7 +375,7 @@ export function QuestionInsightsComponent() {
                                                     weight="fill"
                                                     className="text-danger-400"
                                                 />
-                                                <p>Wrong Respondents: </p>
+                                                <p>{t('respondents.wrongLabel')}</p>
                                             </div>
                                             <div className="flex items-center gap-2">
                                                 <p>{question.question_status?.incorrectAttempt}</p>
@@ -390,19 +394,19 @@ export function QuestionInsightsComponent() {
                                                                       question?.skipped)) *
                                                               100
                                                           ).toFixed(2) + '%'
-                                                        : 'N/A'}
+                                                        : t('respondents.notAvailable')}
                                                     )
                                                 </p>
                                                 <Dialog>
                                                     <DialogTrigger>
                                                         <p className="text-sm text-primary-500">
-                                                            View List
+                                                            {t('respondents.viewList')}
                                                         </p>
                                                     </DialogTrigger>
-                                                    <DialogContent className="no-scrollbar !m-0 flex h-[90vh] !w-full !max-w-[90vw] flex-col items-start !gap-0 overflow-y-auto !p-0">
-                                                        <h1 className="h-14 w-full bg-primary-50 p-4 font-semibold text-primary-500">
-                                                            Wrong Respondents
-                                                        </h1>
+                                                    <DialogContent className="no-scrollbar !m-0 flex h-[90vh] !w-full !max-w-[90vw] flex-col items-start !gap-0 overflow-y-auto !p-0">{/* design-lint-ignore: vh/vw dialog sizing matches MyDialog primitive */}
+                                                        <h2 className="h-14 w-full border-b p-4 text-title text-neutral-900">
+                                                            {t('dialogs.wrongTitle')}
+                                                        </h2>
                                                         <QuestionAssessmentStatus
                                                             assessmentId={assessmentId}
                                                             sectionId={selectedSection}
@@ -425,7 +429,7 @@ export function QuestionInsightsComponent() {
                                                     weight="fill"
                                                     className="text-neutral-200"
                                                 />
-                                                <p>Skipped: </p>
+                                                <p>{t('respondents.skippedLabel')}</p>
                                             </div>
                                             <div className="flex items-center gap-2">
                                                 <p>{question.skipped}</p>
@@ -443,19 +447,19 @@ export function QuestionInsightsComponent() {
                                                                       question?.skipped)) *
                                                               100
                                                           ).toFixed(2) + '%'
-                                                        : 'N/A'}
+                                                        : t('respondents.notAvailable')}
                                                     )
                                                 </p>
                                                 <Dialog>
                                                     <DialogTrigger>
                                                         <p className="text-sm text-primary-500">
-                                                            View List
+                                                            {t('respondents.viewList')}
                                                         </p>
                                                     </DialogTrigger>
-                                                    <DialogContent className="no-scrollbar !m-0 flex h-[90vh] !w-full !max-w-[90vw] flex-col items-start !gap-0 overflow-y-auto !p-0">
-                                                        <h1 className="h-14 w-full bg-primary-50 p-4 font-semibold text-primary-500">
-                                                            Skipped Respondents
-                                                        </h1>
+                                                    <DialogContent className="no-scrollbar !m-0 flex h-[90vh] !w-full !max-w-[90vw] flex-col items-start !gap-0 overflow-y-auto !p-0">{/* design-lint-ignore: vh/vw dialog sizing matches MyDialog primitive */}
+                                                        <h2 className="h-14 w-full border-b p-4 text-title text-neutral-900">
+                                                            {t('dialogs.skippedTitle')}
+                                                        </h2>
                                                         <QuestionAssessmentStatus
                                                             assessmentId={assessmentId}
                                                             sectionId={selectedSection}

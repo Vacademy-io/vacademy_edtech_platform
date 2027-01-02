@@ -1,0 +1,34 @@
+{
+    "heading": {
+        "title": "Бағалау мәліметтері"
+    },
+    "status": {
+        "live": "Жүріп жатыр",
+        "upcoming": "Алдағы",
+        "ended": "Аяқталған",
+        "setupIncomplete": "Баптау аяқталмаған"
+    },
+    "helmet": {
+        "title": "Бағалау мәліметтері",
+        "description": "Бұл бетте бағалауға қатысты барлық мәліметтер көрсетіледі."
+    },
+    "actions": {
+        "previewAssessment": "Бағалауды алдын ала қарау",
+        "exportOffline": "Офлайн экспорттау",
+        "noSectionsError": "Бұл бағалауға ешқандай бөлім қосылмаған.",
+        "preview": "Алдын ала қарау",
+        "editAssessment": "Осы бағалауды өңдеу"
+    },
+    "tabs": {
+        "overview": "Шолу",
+        "submissions": "Тапсырылымдар",
+        "individualRespondents": "Жеке респонденттер",
+        "basicInfo": "Негізгі ақпарат",
+        "questions": "Сұрақтар",
+        "participants": "Қатысушылар",
+        "accessControl": "Қолжетімділікті басқару",
+        "reattemptRequests": "Білім алушылардың сұраулары",
+        "omr": "OMR және нұсқалар",
+        "settings": "Параметрлер"
+    }
+}

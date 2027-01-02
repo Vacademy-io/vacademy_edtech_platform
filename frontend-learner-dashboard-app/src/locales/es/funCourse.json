@@ -1,0 +1,48 @@
+{
+  "learn": {
+    "count_one": "{{count}} {{course}}",
+    "count_many": "{{count}} {{courses}}",
+    "count_other": "{{count}} {{courses}}",
+    "searchLabel": "Buscar en sus {{courses}}",
+    "retry": "Reintentar"
+  },
+  "course": {
+    "back": "Atrás",
+    "progressLabel": "Progreso de {{course}}",
+    "percentOfCourse": "{{percent}}% de {{course}}",
+    "sizeLabel": "Tamaño de {{course}}",
+    "countChip": "{{count}} {{term}}",
+    "doneOf": "{{done}} de {{total}} {{slides}} completados",
+    "levelEyebrow": "{{level}} {{index}}",
+    "levelDone": "{{count}} {{term}} · Completado",
+    "onlyUnfinished": "Solo sin terminar",
+    "expandAll": "Expandir todo",
+    "collapseAll": "Contraer todo",
+    "searchSlides": "Buscar {{slides}}",
+    "noSlides": "Aún no hay {{slides}}",
+    "continue": "Continuar",
+    "locked": "Bloqueado",
+    "quizTag": "Cuestionario",
+    "pickUpEyebrow": "Retome donde lo dejó",
+    "nextUpEyebrow": "A continuación",
+    "pickUpCta": "Continuar",
+    "inProgress": "En curso",
+    "stateLabel": "{{state}}: {{title}}"
+  },
+  "lesson": {
+    "position": "{{index}} de {{total}}",
+    "positionLabel": "{{slide}} {{index}} de {{total}}",
+    "chapterProgress": "Progreso de {{chapter}}",
+    "upNext": "A continuación: {{title}}",
+    "upNextShort": "A continuación",
+    "upNextLocked": "A continuación: {{title}} · Bloqueado",
+    "chapterComplete": "{{chapter}} completado",
+    "dismiss": "Descartar",
+    "navLabel": "Navegación de {{slide}}",
+    "close": "Cerrar {{slide}}",
+    "outline": "Contenido de {{chapter}}",
+    "prevShort": "Anterior",
+    "nextChapterShort": "Siguiente {{chapter}}",
+    "feedback": "Comentarios"
+  }
+}

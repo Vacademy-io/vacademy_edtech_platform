@@ -11,6 +11,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import vacademy.io.admin_core_service.features.common.dto.CustomFieldListFilterDTO;
 import vacademy.io.admin_core_service.features.common.repository.CustomFieldValuesRepository;
+import vacademy.io.admin_core_service.features.common.util.CustomFieldValueSql;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -83,6 +84,38 @@ public class CustomFieldListFilterResolver {
 
         public String excludedIdsCsv() {
             return (excludedIds == null || excludedIds.isEmpty()) ? null : String.join(",", excludedIds);
+        }
+
+        /**
+         * AND this resolution with another one produced for the SAME surface —
+         * e.g. the custom-field match set with the UTM-attribution match set.
+         * Matched sets intersect (null = unconstrained on that side); exclusion
+         * sets union. When both a matched and an exclusion set survive, the
+         * exclusions are folded into the matched set so the surface query
+         * applies each id set exactly once.
+         */
+        public Resolution and(Resolution other) {
+            if (other == null) return this;
+            Set<String> matched;
+            if (matchedIds == null) {
+                matched = other.matchedIds == null ? null : new HashSet<>(other.matchedIds);
+            } else if (other.matchedIds == null) {
+                matched = new HashSet<>(matchedIds);
+            } else {
+                matched = new HashSet<>(matchedIds);
+                matched.retainAll(other.matchedIds);
+            }
+            Set<String> excluded = null;
+            if (excludedIds != null && !excludedIds.isEmpty()) excluded = new HashSet<>(excludedIds);
+            if (other.excludedIds != null && !other.excludedIds.isEmpty()) {
+                if (excluded == null) excluded = new HashSet<>(other.excludedIds);
+                else excluded.addAll(other.excludedIds);
+            }
+            if (matched != null && excluded != null) {
+                matched.removeAll(excluded);
+                excluded = null;
+            }
+            return new Resolution(matched, excluded);
         }
     }
 
@@ -178,18 +211,31 @@ public class CustomFieldListFilterResolver {
                             + "JOIN audience_response ar ON ar.id = cfv.source_id ";
             String where = "WHERE cfv.source_type = 'AUDIENCE_RESPONSE' AND cfv.custom_field_id = :fieldId "
                     + (surface == Surface.CONTACT ? "AND ar.user_id IS NOT NULL " : "");
-            ids.addAll(runIdQuery(select + where, fieldId, operator, values));
+            ids.addAll(runIdQuery(select + where, fieldId, operator, values, false));
         }
         if (surface == Surface.USER || surface == Surface.CONTACT) {
+            // A learner answer is the USER answer, or the answer stored on an enrolment
+            // when the user has no USER answer for the field (what the learner list shows).
             String sql = "SELECT DISTINCT cfv.source_id FROM custom_field_values cfv "
                     + "WHERE cfv.source_type = 'USER' AND cfv.custom_field_id = :fieldId ";
-            ids.addAll(runIdQuery(sql, fieldId, operator, values));
+            ids.addAll(runIdQuery(sql, fieldId, operator, values, true));
+            String enrolmentSql = "SELECT DISTINCT ssigm_cf.user_id FROM custom_field_values cfv "
+                    + "JOIN student_session_institute_group_mapping ssigm_cf ON ssigm_cf.id = cfv.source_id "
+                    + "WHERE cfv.source_type IN " + CustomFieldValueSql.ENROLMENT_SOURCE_TYPES + " "
+                    + "AND cfv.custom_field_id = :fieldId "
+                    + "AND " + CustomFieldValueSql.noUserAnswer("ssigm_cf.user_id", ":fieldId") + " ";
+            ids.addAll(runIdQuery(enrolmentSql, fieldId, operator, values, true));
         }
         return ids;
     }
 
+    /**
+     * @param looseOptions match option values tolerantly (case, spacing, punctuation,
+     *        singular or plural), used for learner answers. Lead answers keep exact matching.
+     */
     @SuppressWarnings("unchecked")
-    private List<String> runIdQuery(String baseSql, String fieldId, String operator, List<String> values) {
+    private List<String> runIdQuery(String baseSql, String fieldId, String operator, List<String> values,
+            boolean looseOptions) {
         StringBuilder sql = new StringBuilder(baseSql).append("AND ");
         switch (operator) {
             case "CONTAINS" -> {
@@ -231,7 +277,9 @@ public class CustomFieldListFilterResolver {
                     sql.append("GTE".equals(operator) ? " >= " : " <= ").append(String.format(boundParam, 0));
                 }
             }
-            default -> sql.append("cfv.value IN (:values)");
+            default -> sql.append(looseOptions
+                    ? CustomFieldValueSql.matchesAnyOfLoosely("cfv.value", "values", "valueKeys")
+                    : CustomFieldValueSql.matchesAnyOf("cfv.value", "values"));
         }
 
         Query query = entityManager.createNativeQuery(sql.toString());
@@ -248,7 +296,14 @@ public class CustomFieldListFilterResolver {
                 query.setParameter("v1", values.get(1));
             }
             case "GTE", "LTE" -> query.setParameter("v0", values.get(0));
-            default -> query.setParameter("values", values);
+            default -> {
+                if (looseOptions) {
+                    query.setParameter("values", CustomFieldValueSql.rawValues(values));
+                    query.setParameter("valueKeys", CustomFieldValueSql.matchKeys(values));
+                } else {
+                    query.setParameter("values", values);
+                }
+            }
         }
 
         List<Object> raw = query.getResultList();

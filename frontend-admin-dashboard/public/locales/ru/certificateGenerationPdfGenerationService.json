@@ -1,0 +1,14 @@
+{
+    "errors": {
+        "canvasContextFailed": "Не удалось получить 2D-контекст canvas",
+        "imageLoadFailed": "Не удалось загрузить изображение",
+        "certificateGenerationFailed": "Не удалось создать сертификат для {{name}}: {{message}}",
+        "previewGenerationFailed": "Не удалось создать предпросмотр: {{message}}",
+        "unknownError": "Неизвестная ошибка"
+    },
+    "defaults": {
+        "instituteName": "Технологический университет",
+        "sampleValue": "Пример: {{field}}",
+        "sampleText": "Пример текста"
+    }
+}

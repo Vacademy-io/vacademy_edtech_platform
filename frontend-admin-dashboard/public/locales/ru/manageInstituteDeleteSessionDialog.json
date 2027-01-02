@@ -1,0 +1,11 @@
+{
+    "heading": "Удалить: {{session}}",
+    "attention": "Внимание",
+    "confirmMessage": "Все данные ({{session}}) будут удалены. Вы уверены, что хотите удалить: {{session}}?",
+    "no": "Нет",
+    "yes": "Да",
+    "toast": {
+        "deleted": " {{session}}: успешно удалено!",
+        "deleteFailed": "Не удалось удалить: {{session}}"
+    }
+}

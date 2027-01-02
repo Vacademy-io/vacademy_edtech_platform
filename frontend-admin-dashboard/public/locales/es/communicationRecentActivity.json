@@ -1,0 +1,20 @@
+{
+    "title": "Actividad reciente de estudiantes",
+    "subtitle": "Últimos mensajes de WhatsApp y respuestas por correo de su audiencia",
+    "emptyState": "Aún no hay actividad entrante de estudiantes.",
+    "loadingMore": "Cargando…",
+    "loadMore": "Cargar más",
+    "noMoreActivity": "No hay más actividad",
+    "time": {
+        "now": "ahora",
+        "minutes_one": "{{count}} min",
+        "minutes_many": "{{count}} min",
+        "minutes_other": "{{count}} min",
+        "hours_one": "{{count}} h",
+        "hours_many": "{{count}} h",
+        "hours_other": "{{count}} h",
+        "days_one": "{{count}} d",
+        "days_many": "{{count}} d",
+        "days_other": "{{count}} d"
+    }
+}

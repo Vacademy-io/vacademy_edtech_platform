@@ -12,25 +12,31 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import PostSubmitConfigurationEditor from '@/components/audience/PostSubmitConfigurationEditor';
 import {
-    AudiencePostSubmitConfiguration,
+    AudienceFormSettings as AudienceFormSettingsShape,
+    DEFAULT_AUDIENCE_FORM_SETTINGS,
     DEFAULT_POST_SUBMIT_CONFIGURATION,
     fetchAudienceFormSettings,
     saveAudienceFormSettings,
     validatePostSubmitConfiguration,
 } from '@/services/audience-post-submit-settings';
+import { SectionCard } from '@/components/design-system/section-card';
 
 export const AUDIENCE_FORM_SETTINGS_QUERY_KEY = ['audience-form-settings'];
 
 export default function AudienceFormSettings() {
+    const { t } = useTranslation('settingsAudienceFormSettings');
     const queryClient = useQueryClient();
-    const [config, setConfig] = useState<AudiencePostSubmitConfiguration>(
-        DEFAULT_POST_SUBMIT_CONFIGURATION
+    const [settings, setSettings] = useState<AudienceFormSettingsShape>(
+        DEFAULT_AUDIENCE_FORM_SETTINGS
     );
     const [hasChanges, setHasChanges] = useState(false);
+    const config = settings.postSubmit;
 
     const { data, isLoading } = useQuery({
         queryKey: AUDIENCE_FORM_SETTINGS_QUERY_KEY,
@@ -40,7 +46,7 @@ export default function AudienceFormSettings() {
 
     useEffect(() => {
         if (data) {
-            setConfig(data);
+            setSettings(data);
             setHasChanges(false);
         }
     }, [data]);
@@ -48,12 +54,12 @@ export default function AudienceFormSettings() {
     const { mutate: save, isPending: saving } = useMutation({
         mutationFn: saveAudienceFormSettings,
         onSuccess: () => {
-            toast.success('Form settings saved');
+            toast.success(t('toasts.saved'));
             setHasChanges(false);
             queryClient.invalidateQueries({ queryKey: AUDIENCE_FORM_SETTINGS_QUERY_KEY });
         },
         onError: () => {
-            toast.error('Failed to save form settings');
+            toast.error(t('toasts.saveFailed'));
         },
     });
 
@@ -63,40 +69,89 @@ export default function AudienceFormSettings() {
             toast.error(error);
             return;
         }
-        save(config);
+        save(settings);
     };
 
     const handleResetToDefaults = () => {
-        setConfig(DEFAULT_POST_SUBMIT_CONFIGURATION);
+        // Copy, not the shared module constant: `buttons` is an array and one
+        // stray mutation would poison every later read of the default.
+        setSettings((prev) => ({
+            ...prev,
+            postSubmit: { ...DEFAULT_POST_SUBMIT_CONFIGURATION, buttons: [] },
+        }));
         setHasChanges(true);
     };
 
     if (isLoading) {
-        return <div className="text-body text-neutral-500">Loading form settings…</div>;
+        return <div className="text-body text-neutral-500">{t('loading')}</div>;
     }
 
     return (
         <div className="space-y-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Audience Form Defaults</CardTitle>
-                    <CardDescription>
-                        The thank-you screen every new audience list starts with. Each campaign can
-                        override it while being created or edited — changes here only affect
-                        campaigns created from now on.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <PostSubmitConfigurationEditor
-                        value={config}
-                        withCard={false}
-                        onChange={(next) => {
-                            setConfig(next);
+            <SectionCard title={t('header.title')} description={t('header.description')}>
+                <PostSubmitConfigurationEditor
+                    value={config}
+                    withCard={false}
+                    onChange={(next) => {
+                        setSettings((prev) => ({ ...prev, postSubmit: next }));
+                        setHasChanges(true);
+                    }}
+                />
+            </SectionCard>
+
+            {/* Feature switch, not a default: this decides whether the Form
+                Appearance card appears in the campaign create/edit dialog at
+                all. Off means the dialog looks exactly as it always did. */}
+            <SectionCard
+                title={t('formAppearance.title')}
+                description={t('formAppearance.description')}
+            >
+                <div className="flex flex-row items-center justify-between gap-4 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
+                    <div className="space-y-0.5">
+                        <Label className="text-sm font-semibold">
+                            {t('formAppearance.toggleLabel')}
+                        </Label>
+                        <p className="text-xs text-neutral-500">{t('formAppearance.toggleHelp')}</p>
+                    </div>
+                    <Switch
+                        aria-label={t('formAppearance.toggleLabel')}
+                        checked={settings.formAppearanceEnabled}
+                        onCheckedChange={(checked) => {
+                            setSettings((prev) => ({
+                                ...prev,
+                                formAppearanceEnabled: checked,
+                            }));
                             setHasChanges(true);
                         }}
                     />
-                </CardContent>
-            </Card>
+                </div>
+            </SectionCard>
+
+            {/* Short links. Unlike the switch above this one ships ON — it adds a
+                convenience to a link the admin was already sharing rather than a
+                new respondent-facing surface — so the copy has to describe
+                turning it OFF, not on. */}
+            <SectionCard title={t('shortLinks.title')} description={t('shortLinks.description')}>
+                <div className="flex flex-row items-center justify-between gap-4 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
+                    <div className="space-y-0.5">
+                        <Label className="text-sm font-semibold">
+                            {t('shortLinks.toggleLabel')}
+                        </Label>
+                        <p className="text-xs text-neutral-500">{t('shortLinks.toggleHelp')}</p>
+                    </div>
+                    <Switch
+                        aria-label={t('shortLinks.toggleLabel')}
+                        checked={settings.shortLinksEnabled}
+                        onCheckedChange={(checked) => {
+                            setSettings((prev) => ({
+                                ...prev,
+                                shortLinksEnabled: checked,
+                            }));
+                            setHasChanges(true);
+                        }}
+                    />
+                </div>
+            </SectionCard>
 
             <div className="flex items-center justify-end gap-3">
                 <MyButton
@@ -106,7 +161,7 @@ export default function AudienceFormSettings() {
                     onClick={handleResetToDefaults}
                     disabled={saving}
                 >
-                    Restore Defaults
+                    {t('actions.restoreDefaults')}
                 </MyButton>
                 <MyButton
                     type="button"
@@ -115,7 +170,7 @@ export default function AudienceFormSettings() {
                     onClick={handleSave}
                     disabled={saving || !hasChanges}
                 >
-                    {saving ? 'Saving…' : 'Save Changes'}
+                    {saving ? t('actions.saving') : t('actions.saveChanges')}
                 </MyButton>
             </div>
         </div>

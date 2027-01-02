@@ -13,12 +13,11 @@ import { useState, useRef, useEffect, Fragment } from 'react';
 import { useFileUpload } from '@/hooks/use-file-upload';
 import { FileUploadComponent } from '@/components/design-system/file-upload';
 import { MyButton } from '@/components/design-system/button';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { StudentTable } from '@/types/student-table-types';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { Menu, Transition } from '@headlessui/react';
-import { Pencil, Upload, Trash2 } from 'lucide-react';
+import { Pencil, Upload, Trash } from '@phosphor-icons/react';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { RoleTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 
@@ -31,9 +30,7 @@ export const StepOneForm = ({
     handleNextButtonDisable: (value: boolean) => void;
     submitFn: (fn: () => void) => void;
 }) => {
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const data = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = data && Object.keys(data.authorities)[0];
+    const INSTITUTE_ID = getCurrentInstituteId();
     const [isUploading, setIsUploading] = useState(false);
     const { uploadFile, getPublicUrl, isUploading: isUploadingFile } = useFileUpload();
     const { stepOneData, setStepOneData, nextStep } = useFormStore();
@@ -218,7 +215,7 @@ export const StepOneForm = ({
                                                                             : ''
                                                                         } group flex w-full items-center gap-2 rounded-md p-2 text-sm text-red-600`}
                                                                 >
-                                                                    <Trash2 className="size-4" />
+                                                                    <Trash className="size-4" />
                                                                     Remove Image
                                                                 </button>
                                                             )}

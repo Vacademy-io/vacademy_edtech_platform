@@ -1,0 +1,42 @@
+{
+    "trigger": {
+        "editProfile": "Editar perfil"
+    },
+    "dialog": {
+        "title": "Editar perfil"
+    },
+    "logoAlt": "logotipo",
+    "menu": {
+        "uploadNew": "Subir nueva",
+        "removeImage": "Quitar imagen"
+    },
+    "fields": {
+        "name": {
+            "label": "Nombre del perfil",
+            "placeholder": "Nombre completo (nombre y apellido)"
+        },
+        "email": {
+            "label": "Correo electrónico",
+            "placeholder": "you@email.com"
+        },
+        "phone": {
+            "label": "Número de móvil",
+            "placeholder": "123 456 7890"
+        }
+    },
+    "roles": {
+        "label": "Tipo de rol",
+        "empty": "No hay roles asignados",
+        "managedNote": "Los roles los administra el administrador de su institución y no se pueden cambiar aquí."
+    },
+    "sections": {
+        "contactInformation": "Información de contacto"
+    },
+    "actions": {
+        "saveChanges": "Guardar cambios",
+        "cancel": "Cancelar"
+    },
+    "toast": {
+        "updateSuccess": "¡Sus datos se han actualizado correctamente!"
+    }
+}

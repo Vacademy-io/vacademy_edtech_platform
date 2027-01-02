@@ -7,13 +7,15 @@ import {
 } from "@/components/common/enroll-by-invite/-utils/custom-field-helpers";
 import { CustomFieldRenderer } from "@/components/common/custom-fields/CustomFieldRenderer";
 import { capitalise } from "@/utils/custom-field";
-import { getCachedPreferredCountries } from "@/services/domain-routing";
 import { AssessmentCustomFieldOpenRegistration } from "@/types/assessment-open-registration";
+import { useTranslation } from "react-i18next";
 
 interface BookingCustomFieldsProps {
   formFields: AssessmentCustomFieldOpenRegistration[];
   // eslint-disable-next-line
   control: Control<any>;
+  /** The booking page's slug: signed-out file uploads ask for a link tied to this page. */
+  formId?: string;
 }
 
 /**
@@ -26,8 +28,9 @@ interface BookingCustomFieldsProps {
 const BookingCustomFields = ({
   formFields,
   control,
+  formId,
 }: BookingCustomFieldsProps) => {
-  const phoneCountry = getCachedPreferredCountries()[0] ?? "in";
+  const { t } = useTranslation("liveClassGuest");
 
   return (
     <>
@@ -49,10 +52,9 @@ const BookingCustomFields = ({
                   <FormControl>
                     <PhoneInputField
                       label={capitalise(field.field_name)}
-                      placeholder="123 456 7890"
+                      placeholder={t("common.phoneExamplePlaceholder")}
                       name={name}
                       control={control}
-                      country={phoneCountry}
                       required={field.is_mandatory}
                       labelClassName="text-subtitle font-regular"
                       inputClassName="!text-subtitle placeholder:!text-body"
@@ -80,6 +82,7 @@ const BookingCustomFields = ({
                   </label>
                   <FormControl>
                     <CustomFieldRenderer
+                      formId={formId}
                       type={renderType}
                       name={field.field_name}
                       value={formField.value || ""}

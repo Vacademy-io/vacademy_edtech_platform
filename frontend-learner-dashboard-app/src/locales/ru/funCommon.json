@@ -1,0 +1,10 @@
+{
+    "done": "Готово",
+    "review": "Повторить",
+    "liveNow": "СЕЙЧАС В ЭФИРЕ",
+    "new": "НОВОЕ",
+    "progress": "Прогресс",
+    "percentDone": "Выполнено: {{percent}}%",
+    "percent": "{{percent}}%",
+    "notStarted": "Не начато"
+}

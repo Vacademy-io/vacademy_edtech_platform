@@ -1,0 +1,31 @@
+{
+    "title": "{{subOrgPlural}} de {{name}}",
+    "defaultMemberLabel": "este miembro",
+    "defaultMemberName": "Miembro",
+    "noneExist": "Aún no existen {{subOrgPlural}} en este instituto.",
+    "grantsAccessDescription": "Otorga acceso a todos los cursos que cubren las invitaciones activas de {{subOrg}}. Esto es independiente de lo que ya otorgue su rol.",
+    "selectLabel": "Seleccionar {{subOrgPlural}}",
+    "searchPlaceholder": "Buscar {{subOrgPlural}}…",
+    "noneSelected": "Ninguno seleccionado — este miembro no conserva acceso individual a {{subOrg}}.",
+    "adding_one": "Agregando {{count}}.",
+    "adding_many": "Agregando {{count}}.",
+    "adding_other": "Agregando {{count}}.",
+    "removing_one": "Quitando {{count}}.",
+    "removing_many": "Quitando {{count}}.",
+    "removing_other": "Quitando {{count}}.",
+    "toast": {
+        "assigned_one": "{{count}} asignado",
+        "assigned_many": "{{count}} asignados",
+        "assigned_other": "{{count}} asignados",
+        "removed_one": "{{count}} quitado",
+        "removed_many": "{{count}} quitados",
+        "removed_other": "{{count}} quitados",
+        "summary": "{{name}} — {{parts}} {{subOrgPlural}}",
+        "updateFailed": "No se pudieron actualizar {{subOrgPlural}}"
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "save": "Guardar",
+        "saving": "Guardando…"
+    }
+}

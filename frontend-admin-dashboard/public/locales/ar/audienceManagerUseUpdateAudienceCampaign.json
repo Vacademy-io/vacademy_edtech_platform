@@ -1,0 +1,8 @@
+{
+    "success": {
+        "updateCampaign": "تم تحديث قائمة العملاء المحتملين"
+    },
+    "errors": {
+        "updateCampaign": "فشل تحديث الحملة"
+    }
+}

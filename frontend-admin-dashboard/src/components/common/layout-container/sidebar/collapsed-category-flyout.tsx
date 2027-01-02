@@ -17,18 +17,28 @@
  */
 
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
-import { SidebarItemsType } from '@/types/layout-container/layout-container-types';
-import { Link, useNavigate, useRouter } from '@tanstack/react-router';
-import { getCategoryColors } from './sidebar-colors';
+import {
+    SidebarItemsType,
+    type SidebarCategory,
+} from '@/types/layout-container/layout-container-types';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { NavMark, navRowClass, NavSectionLabel } from './nav-row';
+import { OpenLinkProvider, useOpenAmong, useOpenLink } from './open-link';
+import { useRailGroupLabel } from '@/hooks/useRailGroupLabel';
+import {
+    RAIL_GROUP_PRODUCT,
+    railSectionLabelKey,
+    sectionsForGroup,
+} from '@/lib/capabilities/rail-groups';
 import type { CategoryId } from './category-rail';
 import type { DisplaySettingsData } from '@/types/display-settings';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { LockKey } from '@phosphor-icons/react';
+import { CaretDown, LockKey } from '@phosphor-icons/react';
 import { recordRecentTab } from './recent-tabs-store';
 import { parseSidebarLink } from './helper';
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
-import { ChevronDown } from 'lucide-react';
 
 interface CollapsedCategoryFlyoutProps {
     activeCategory: CategoryId;
@@ -65,7 +75,7 @@ export const CollapsedCategoryFlyout: React.FC<CollapsedCategoryFlyoutProps> = (
  * to show a flyout popover with all tabs for a category.
  */
 interface CategoryFlyoutMenuProps {
-    category: 'CRM' | 'LMS' | 'AI';
+    category: SidebarCategory;
     items: SidebarItemsType[];
     children: React.ReactNode;
 }
@@ -76,10 +86,9 @@ export const CategoryFlyoutMenu: React.FC<CategoryFlyoutMenuProps> = ({
     children,
 }) => {
     const [isOpen, setIsOpen] = useState(false);
-    const router = useRouter();
-    const navigate = useNavigate();
-    const currentRoute = router.state.location.pathname;
-    const colors = getCategoryColors(category);
+    const { t } = useTranslation('categoryRail');
+    const groupLabel = useRailGroupLabel();
+    const openLink = useOpenLink(items);
 
     return (
         <Popover open={isOpen} onOpenChange={setIsOpen}>
@@ -91,32 +100,52 @@ export const CategoryFlyoutMenu: React.FC<CategoryFlyoutMenuProps> = ({
             <PopoverContent
                 side="right"
                 align="start"
-                className="ml-0.5 w-auto min-w-[220px] max-w-[280px] p-0"
+                className="ms-0.5 w-auto min-w-[220px] max-w-[280px] overflow-hidden bg-desk p-0" // design-lint-ignore: flyout width bounds, no size token
                 onMouseEnter={() => setIsOpen(true)}
                 onMouseLeave={() => setIsOpen(false)}
                 onOpenAutoFocus={(e) => e.preventDefault()}
             >
                 {/* Category header */}
-                <div className={cn('border-b px-3 py-2')}>
-                    <p className={cn('text-sm font-semibold', colors.text)}>
-                        {category === 'AI' ? 'AI Tools' : category}
+                <div className="flex items-baseline gap-2 border-b px-4 py-2.5">
+                    <p className="text-body font-semibold text-neutral-900">
+                        {groupLabel(category)}
                     </p>
+                    {RAIL_GROUP_PRODUCT[category] && (
+                        <span className="text-caption font-medium text-neutral-500">
+                            {RAIL_GROUP_PRODUCT[category]}
+                        </span>
+                    )}
                 </div>
 
                 {/* Menu items */}
-                <div className="max-h-[60vh] overflow-y-auto p-1">
-                    {items.map((item, idx) => (
-                        <FlyoutMenuItem
-                            key={item.id}
-                            item={item}
-                            category={category}
-                            currentRoute={currentRoute}
-                            onClose={() => setIsOpen(false)}
-                            showDividerAfter={
-                                idx < items.length - 1 && shouldShowDivider(items, idx)
-                            }
-                        />
-                    ))}
+                <div
+                    className="max-h-[60vh] overflow-y-auto p-1.5" // design-lint-ignore: viewport-relative flyout scroll height
+                >
+                    {/* Same sections as the open panel (rail-groups.ts). */}
+                    <OpenLinkProvider value={openLink}>
+                        {sectionsForGroup(items, category).map((section) => (
+                            <div key={section.id ?? section.items[0]?.id ?? 'all'}>
+                                {section.id && (
+                                    <NavSectionLabel>
+                                        {t(railSectionLabelKey(section.id))}
+                                    </NavSectionLabel>
+                                )}
+                                {section.items.map((item, idx) => (
+                                    <FlyoutMenuItem
+                                        key={item.id}
+                                        item={item}
+                                        category={category}
+                                        onClose={() => setIsOpen(false)}
+                                        showDividerAfter={
+                                            !section.id &&
+                                            idx < section.items.length - 1 &&
+                                            shouldShowDivider(section.items, idx)
+                                        }
+                                    />
+                                ))}
+                            </div>
+                        ))}
+                    </OpenLinkProvider>
                 </div>
             </PopoverContent>
         </Popover>
@@ -127,8 +156,7 @@ export const CategoryFlyoutMenu: React.FC<CategoryFlyoutMenuProps> = ({
 
 interface FlyoutMenuItemProps {
     item: SidebarItemsType;
-    category: 'CRM' | 'LMS' | 'AI';
-    currentRoute: string;
+    category: SidebarCategory;
     onClose: () => void;
     showDividerAfter?: boolean;
 }
@@ -136,32 +164,32 @@ interface FlyoutMenuItemProps {
 const FlyoutMenuItem: React.FC<FlyoutMenuItemProps> = ({
     item,
     category,
-    currentRoute,
     onClose,
     showDividerAfter,
 }) => {
     const [subOpen, setSubOpen] = useState(false);
-    const colors = getCategoryColors(category);
     const navigate = useNavigate();
 
-    const isActive = item.to
-        ? currentRoute.includes(item.to)
-        : item.subItems?.some((s) => s.subItemLink && currentRoute.includes(s.subItemLink));
+    // Same matching as the expanded panel: links carry a query (?bucket=…,
+    // ?status=…&lock=status) that a plain pathname check never sees.
+    const activeSubLink = useOpenAmong(item.subItems?.map((s) => s.subItemLink) ?? []);
+    const openHere = useOpenAmong([item.to]);
+    const isActive = !!openHere || !!activeSubLink;
 
     if (item.locked) {
         return (
             <>
                 <div
-                    className="flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-neutral-400 hover:bg-primary-50"
+                    className={cn(navRowClass(), 'text-neutral-500')}
                     onClick={() => {
                         navigate({ to: '/locked-feature', search: { feature: item.title } });
                         onClose();
                     }}
                 >
-                    <LockKey size={14} weight="duotone" />
+                    <LockKey size={16} className="shrink-0" />
                     <span className="truncate">{item.title}</span>
                 </div>
-                {showDividerAfter && <div className="mx-2 my-1 h-px bg-primary-100" />}
+                {showDividerAfter && <div className="mx-2 my-1 h-px bg-neutral-200" />}
             </>
         );
     }
@@ -172,12 +200,7 @@ const FlyoutMenuItem: React.FC<FlyoutMenuItemProps> = ({
             <>
                 <Link
                     to={item.to}
-                    className={cn(
-                        'flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-sm transition-colors',
-                        isActive
-                            ? cn(colors.pillBg, colors.pillText, 'font-medium')
-                            : 'text-neutral-600 hover:bg-primary-50'
-                    )}
+                    className={navRowClass({ active: isActive })}
                     onClick={() => {
                         if (item.to) {
                             recordRecentTab({
@@ -190,18 +213,19 @@ const FlyoutMenuItem: React.FC<FlyoutMenuItemProps> = ({
                         onClose();
                     }}
                 >
+                    {isActive && <NavMark />}
                     {item.icon &&
                         React.createElement(item.icon, {
                             size: 16,
                             weight: isActive ? 'fill' : 'regular',
                             className: cn(
-                                'flex-shrink-0',
-                                isActive ? colors.pillText : 'text-neutral-500'
+                                'shrink-0',
+                                isActive ? 'text-primary-600' : 'text-neutral-500'
                             ),
                         })}
                     <span className="truncate">{item.title}</span>
                 </Link>
-                {showDividerAfter && <div className="mx-2 my-1 h-px bg-primary-100" />}
+                {showDividerAfter && <div className="mx-2 my-1 h-px bg-neutral-200" />}
             </>
         );
     }
@@ -210,39 +234,30 @@ const FlyoutMenuItem: React.FC<FlyoutMenuItemProps> = ({
     return (
         <>
             <Collapsible open={subOpen || !!isActive} onOpenChange={setSubOpen}>
-                <CollapsibleTrigger className="w-full">
-                    <div
+                <CollapsibleTrigger className={navRowClass({ within: !!isActive })}>
+                    {item.icon &&
+                        React.createElement(item.icon, {
+                            size: 16,
+                            weight: isActive ? 'fill' : 'regular',
+                            className: cn(
+                                'shrink-0',
+                                isActive ? 'text-primary-600' : 'text-neutral-500'
+                            ),
+                        })}
+                    <span className="flex-1 truncate">{item.title}</span>
+                    <CaretDown
+                        weight="bold"
                         className={cn(
-                            'flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-sm transition-colors',
-                            isActive
-                                ? cn(colors.pillBg, colors.pillText, 'font-medium')
-                                : 'text-neutral-600 hover:bg-primary-50'
+                            'size-3 shrink-0 text-neutral-500 transition-transform',
+                            (subOpen || isActive) && 'rotate-180'
                         )}
-                    >
-                        {item.icon &&
-                            React.createElement(item.icon, {
-                                size: 16,
-                                weight: isActive ? 'fill' : 'regular',
-                                className: cn(
-                                    'flex-shrink-0',
-                                    isActive ? colors.pillText : 'text-neutral-500'
-                                ),
-                            })}
-                        <span className="flex-1 truncate text-left">{item.title}</span>
-                        <ChevronDown
-                            className={cn(
-                                'size-3 flex-shrink-0 transition-transform',
-                                (subOpen || isActive) && 'rotate-180',
-                                isActive ? colors.pillText : 'text-neutral-400'
-                            )}
-                        />
-                    </div>
+                    />
                 </CollapsibleTrigger>
                 <CollapsibleContent>
-                    <div className="ml-4 flex flex-col gap-0.5 border-l border-primary-100 py-0.5 pl-3">
+                    <div className="ms-5 flex flex-col gap-0.5 border-s border-neutral-200 px-1.5 py-1">
                         {item.subItems.map((sub, idx) => {
                             const isSubActive =
-                                sub.subItemLink && currentRoute.includes(sub.subItemLink);
+                                !!sub.subItemLink && sub.subItemLink === activeSubLink;
                             // A query in the link ("/settings?selectedTab=…") has to
                             // travel in `search` — the router won't parse it out of `to`.
                             const { to: subTo, search: subSearch } = parseSidebarLink(
@@ -253,12 +268,7 @@ const FlyoutMenuItem: React.FC<FlyoutMenuItemProps> = ({
                                     key={idx}
                                     to={subTo}
                                     search={subSearch}
-                                    className={cn(
-                                        'flex items-center rounded-md px-2 py-1 text-[13px] transition-colors',
-                                        isSubActive
-                                            ? cn(colors.pillBg, colors.pillText, 'font-medium')
-                                            : 'text-neutral-500 hover:bg-primary-50 hover:text-neutral-700'
-                                    )}
+                                    className={navRowClass({ active: isSubActive, nested: true })}
                                     onClick={(e) => {
                                         if (sub.locked) {
                                             e.preventDefault();
@@ -279,11 +289,12 @@ const FlyoutMenuItem: React.FC<FlyoutMenuItemProps> = ({
                                         onClose();
                                     }}
                                 >
+                                    {isSubActive && <NavMark />}
                                     <span className="truncate">{sub.subItem}</span>
                                     {sub.locked && (
                                         <LockKey
-                                            size={10}
-                                            className="ml-auto shrink-0 text-neutral-400"
+                                            size={12}
+                                            className="ms-auto shrink-0 text-neutral-500"
                                         />
                                     )}
                                 </Link>
@@ -292,7 +303,7 @@ const FlyoutMenuItem: React.FC<FlyoutMenuItemProps> = ({
                     </div>
                 </CollapsibleContent>
             </Collapsible>
-            {showDividerAfter && <div className="mx-2 my-1 h-px bg-primary-100" />}
+            {showDividerAfter && <div className="mx-2 my-1 h-px bg-neutral-200" />}
         </>
     );
 };

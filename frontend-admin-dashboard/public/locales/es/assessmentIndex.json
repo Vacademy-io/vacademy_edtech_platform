@@ -1,0 +1,27 @@
+{
+    "pageHeading": "Evaluaciones",
+    "metaDescription": "Esta página muestra todos los tipos de evaluaciones que puede crear aquí.",
+    "createAssessmentHeading": "Crear evaluación",
+    "cards": {
+        "examination": {
+            "title": "Examen",
+            "description": "Una evaluación de tiempo fijo que se activa en un horario específico y simula las condiciones de un examen real."
+        },
+        "mock": {
+            "title": "Evaluación simulada",
+            "description": "Una evaluación de práctica siempre disponible, con duración fija para replicar escenarios de examen."
+        },
+        "practice": {
+            "title": "Evaluación de práctica",
+            "description": "Una evaluación a demanda sin límite de tiempo, que los estudiantes pueden realizar en cualquier momento."
+        },
+        "survey": {
+            "title": "Encuesta",
+            "description": "Un conjunto de preguntas para recopilar comentarios u opiniones, sin respuestas correctas ni incorrectas."
+        },
+        "manualUploadExam": {
+            "title": "Examen de carga manual",
+            "description": "Cargue el examen (y la clave de respuestas o el esquema de calificación). Los estudiantes lo resuelven en papel y cargan sus copias; la IA o un docente las revisa."
+        }
+    }
+}

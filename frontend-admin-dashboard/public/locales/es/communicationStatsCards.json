@@ -1,0 +1,44 @@
+{
+    "couldNotLoad": "No se pudieron cargar las estadísticas de notificaciones.",
+    "emailStats": {
+        "sent": "Correos enviados",
+        "delivered": "Entregados",
+        "opened": "Abiertos",
+        "clicked": "Con clics",
+        "bounced": "Rebotados",
+        "inbound": "Respuestas entrantes",
+        "complaints": "Quejas"
+    },
+    "waStats": {
+        "out": "WhatsApp saliente",
+        "in": "WhatsApp entrante"
+    },
+    "sections": {
+        "email": "Correo",
+        "whatsapp": "WhatsApp"
+    },
+    "emailSubtitle": {
+        "notConfigured": "No hay un correo remitente configurado para este instituto.",
+        "fullyConfigured": "Remitente y bandeja de entrada configurados.",
+        "senderOnly": "Remitente configurado. Las respuestas entrantes aún no están habilitadas."
+    },
+    "waSubtitle": {
+        "connected": "Canal de WhatsApp Business conectado.",
+        "notConfigured": "No hay ningún canal de WhatsApp asignado a este instituto."
+    },
+    "activeBatches": "Lotes activos",
+    "batchesCompleted_one": "Lotes completados ({{count}} d)",
+    "batchesCompleted_many": "Lotes completados ({{count}} d)",
+    "batchesCompleted_other": "Lotes completados ({{count}} d)",
+    "viewStat": "Ver {{label}}",
+    "rates": {
+        "ofSent": "{{rate}} de los enviados",
+        "open": "{{rate}} de tasa de apertura",
+        "click": "{{rate}} de tasa de clics",
+        "bounce": "{{rate}} de tasa de rebote",
+        "complaints": "Marcados como spam"
+    },
+    "windowLabel_one": "Últimas 24 horas",
+    "windowLabel_many": "Últimos {{count}} de días",
+    "windowLabel_other": "Últimos {{count}} días"
+}

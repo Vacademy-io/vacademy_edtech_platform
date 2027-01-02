@@ -53,19 +53,19 @@ function agoLabel(epoch: number, now: number): string {
 const RAIL_META: Record<FeedRail, { rail: string; avatar: string; icon: string; label: string }> = {
     CONTENT: {
         rail: 'bg-neutral-300',
-        avatar: 'bg-neutral-100 text-neutral-600',
+        avatar: 'bg-neutral-100 text-neutral-700',
         icon: 'text-neutral-400',
         label: 'Content',
     },
     LIVE_CLASS: {
         rail: 'bg-primary-500',
-        avatar: 'bg-primary-50 text-primary-600',
+        avatar: 'bg-primary-50 text-primary-700',
         icon: 'text-primary-500',
         label: 'Live class',
     },
     ASSESSMENT: {
         rail: 'bg-warning-500',
-        avatar: 'bg-warning-50 text-warning-600',
+        avatar: 'bg-warning-50 text-warning-700',
         icon: 'text-warning-600',
         label: 'Assessment',
     },
@@ -109,19 +109,19 @@ function FeedRow({ event, now }: { event: InstituteFeedEvent; now: number }) {
             {event.detail && (
                 <span
                     className={cn(
-                        'shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold',
+                        'shrink-0 rounded-full px-2 py-0.5 text-caption font-medium',
                         event.detail === 'INCORRECT'
-                            ? 'bg-danger-50 text-danger-600'
+                            ? 'bg-danger-50 text-danger-700'
                             : event.detail === 'CORRECT'
-                              ? 'bg-success-50 text-success-600'
-                              : 'bg-neutral-100 text-neutral-600'
+                              ? 'bg-success-50 text-success-700'
+                              : 'bg-neutral-100 text-neutral-700'
                     )}
                 >
                     {event.detail}
                 </span>
             )}
 
-            <span className="w-16 shrink-0 text-right text-xs tabular-nums text-neutral-400">
+            <span className="w-16 shrink-0 text-end text-xs tabular-nums text-neutral-500">
                 {agoLabel(event.occurredAtEpoch, now)}
             </span>
         </div>
@@ -157,7 +157,7 @@ export default function FeedView({ instituteId, scope }: { instituteId: string; 
 
     if (isError) {
         return (
-            <div className="rounded-lg border border-neutral-200 bg-white shadow-sm">
+            <div className="rounded-lg border border-neutral-200 bg-white">
                 <PulseMessage
                     tone="danger"
                     title="Couldn't load the live feed."
@@ -200,9 +200,9 @@ export default function FeedView({ instituteId, scope }: { instituteId: string; 
         <div className="flex flex-col gap-4">
             <LiveStatusLine secondsSinceFetch={secondsSinceFetch} isFetching={isFetching} />
 
-            <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm">
+            <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white">
                 <div className="flex items-center justify-between border-b border-neutral-200 bg-neutral-50 px-4 py-2.5">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                    <p className="text-caption font-medium text-neutral-500">
                         Live feed · content and classes
                     </p>
                     <div className="flex items-center gap-3">
@@ -220,7 +220,7 @@ export default function FeedView({ instituteId, scope }: { instituteId: string; 
                                 {RAIL_META[rail].label}
                             </span>
                         ))}
-                        <span className="text-xs text-neutral-400">
+                        <span className="text-xs text-neutral-500">
                             last {data?.windowMinutes ?? 15} min
                         </span>
                     </div>

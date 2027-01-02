@@ -1,0 +1,38 @@
+{
+    "source": {
+        "pdf": "PDF से",
+        "audio": "ऑडियो से",
+        "image": "फ़ोटो से",
+        "doc": "दस्तावेज़ से",
+        "none": "विषय से"
+    },
+    "status": {
+        "completed": "तैयार",
+        "failed": "विफल",
+        "inProgress": "प्रगति पर"
+    },
+    "relativeTime": {
+        "justNow": "अभी अभी",
+        "minutesAgo_one": "{{count}} मिनट पहले",
+        "minutesAgo_other": "{{count}} मिनट पहले",
+        "hoursAgo_one": "{{count}} घंटा पहले",
+        "hoursAgo_other": "{{count}} घंटे पहले",
+        "daysAgo_one": "{{count}} दिन पहले",
+        "daysAgo_other": "{{count}} दिन पहले"
+    },
+    "taskDisplayName": {
+        "untitledDraft": "बिना शीर्षक का ड्राफ़्ट"
+    },
+    "taskListTitle": {
+        "upload": "आपके प्रश्न पत्र",
+        "extract": "AI द्वारा पढ़े गए प्रश्न पत्र",
+        "image": "आपकी फ़ोटो",
+        "audio": "आपकी रिकॉर्डिंग",
+        "prompt": "आपके विषय",
+        "chat": "आपकी चैट",
+        "organizer": "जिन प्रश्न पत्रों से आपने प्रश्न चुने",
+        "sorter": "विषय के अनुसार छाँटे गए प्रश्न पत्र",
+        "lecture": "आपकी लेक्चर योजनाएँ",
+        "feedback": "आपकी व्याख्यान समीक्षाएँ"
+    }
+}

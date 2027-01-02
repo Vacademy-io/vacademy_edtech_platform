@@ -20,5 +20,6 @@ public enum NodeType {
     UPDATE_RECORD,
     SEND_PUSH_NOTIFICATION,
     CALL_AI,
-    SET_LEAD_STATUS
+    SET_LEAD_STATUS,
+    SET_LEAD_TIER
 }

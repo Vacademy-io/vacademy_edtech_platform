@@ -1,6 +1,7 @@
 package vacademy.io.admin_core_service.features.live_session.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -64,4 +65,9 @@ public class GetSessionDetailsBySessionIdResponseDTO {
     private String timezone;
     private String providerHostUrl;
     private String providerMeetingId;
+    // Absent for an online class. With IN_PERSON there is nothing to join.
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String deliveryMode;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private LiveSessionListDTO.PlaceInfo place;
 }

@@ -155,7 +155,6 @@ For additional information:
 1. **Application Properties**: Updated `application-stage.properties` files in each service
 2. **Docker Compose**: Local development environment variable mappings
 3. **Workflows**: GitHub Actions deployment configurations
-4. **Migration Guide**: `STAGE_PROPERTIES_MIGRATION_UPDATE.md` for complete migration details
 
 ---
 

@@ -2,8 +2,8 @@
   "presets": [
     {
       "id": "match-brand",
-      "label": "Light (default)",
-      "description": "Sidebar stays white — today's look, unchanged.",
+      "label": "Default",
+      "description": "The admin menu takes a deep shade of your brand color, or navy with the starting orange; the learner sidebar stays white.",
       "kind": "match-brand"
     },
     {

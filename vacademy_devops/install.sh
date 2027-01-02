@@ -112,9 +112,7 @@ else
   if [ "$EN_AI" = true ]; then OPENROUTER=$(ask "  OpenRouter API key (ai-service)"); fi
 
   # Auto-generated, install-specific secrets.
-  # NOTE: jwtSecretKey is intentionally NOT randomized — the Java services hardcode
-  # it (JwtService.java) and ignore the env, so it must stay the chart default
-  # (=the hardcoded value) or ai-service can't validate tokens.
+  JWT_SECRET=$(openssl rand -hex 32)
   DB_PASS=$(openssl rand -hex 24)
   APP_PASS=$(openssl rand -hex 16)
   INTERNAL_CLIENT_SECRET=$(openssl rand -hex 24)
@@ -141,7 +139,7 @@ env:
 secrets:
   dbPassword: "$DB_PASS"
   appPassword: "$APP_PASS"
-  # jwtSecretKey omitted on purpose -> uses the chart default (the value Java hardcodes).
+  jwtSecretKey: "$JWT_SECRET"
   internalClientSecret: "$INTERNAL_CLIENT_SECRET"
   s3:
     accessKey: "$S3_KEY"

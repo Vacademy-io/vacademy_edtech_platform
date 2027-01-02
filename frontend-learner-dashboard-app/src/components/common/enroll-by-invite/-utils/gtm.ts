@@ -1,3 +1,5 @@
+import { forwardFunnelEvent } from "@/lib/public-tracking";
+
 declare global {
     interface Window {
         dataLayer: Record<string, unknown>[];
@@ -35,9 +37,20 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
 // ─── Helper ──────────────────────────────────────────────────────────────────
 
+/**
+ * The institute's GTM container keeps receiving these names unchanged (it may
+ * have triggers on them). The same event also goes, under its standard GA4 /
+ * Meta name, to Vacademy's GA4 and the institute's own GA4 / Pixel; see
+ * lib/public-tracking.ts.
+ */
 function pushEvent(event: string, data: Record<string, unknown> = {}): void {
     window.dataLayer = window.dataLayer || [];
     window.dataLayer.push({ event, ...data });
+    try {
+        forwardFunnelEvent(event, data);
+    } catch {
+        /* analytics must never break a page */
+    }
 }
 
 // ─── Funnel Events ───────────────────────────────────────────────────────────
@@ -154,12 +167,30 @@ export function pushTnCAccepted(): void {
     pushEvent('product_page_tnc_accepted');
 }
 
-export function pushCombinedPaymentInitiated(totalAmount: number, courseCount: number, vendor: string, utmParams?: Record<string, string>): void {
-    pushEvent('product_page_payment_initiated', { total_amount: totalAmount, course_count: courseCount, vendor, ...utmParams });
+export function pushCombinedPaymentInitiated(totalAmount: number, courseCount: number, vendor: string, utmParams?: Record<string, string>, currency?: string): void {
+    pushEvent('product_page_payment_initiated', { total_amount: totalAmount, course_count: courseCount, vendor, ...(currency ? { currency } : {}), ...utmParams });
 }
 
-export function pushCombinedEnrollmentSuccess(totalAmount: number, courseCount: number, utmParams?: Record<string, string>): void {
-    pushEvent('product_page_enrollment_success', { total_amount: totalAmount, course_count: courseCount, ...utmParams });
+/**
+ * `paid: false` is an enrolment whose payment is recorded to settle later
+ * (offline): it is not counted as a purchase. `transactionId` is the payment
+ * log id, the same one the payment-result page reports, so GA4 keeps one.
+ */
+export function pushCombinedEnrollmentSuccess(
+    totalAmount: number,
+    courseCount: number,
+    utmParams?: Record<string, string>,
+    currency?: string,
+    opts?: { paid?: boolean; transactionId?: string }
+): void {
+    pushEvent('product_page_enrollment_success', {
+        total_amount: totalAmount,
+        course_count: courseCount,
+        ...(currency ? { currency } : {}),
+        ...(opts?.paid !== undefined ? { payment_confirmed: opts.paid } : {}),
+        ...(opts?.transactionId ? { transaction_id: opts.transactionId } : {}),
+        ...utmParams,
+    });
 }
 
 export function pushCombinedPaymentFailed(errorMessage: string, vendor: string, utmParams?: Record<string, string>): void {

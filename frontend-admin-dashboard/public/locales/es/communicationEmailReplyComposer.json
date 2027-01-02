@@ -1,0 +1,19 @@
+{
+    "reply": "Responder",
+    "loadingSenders": "Cargando remitentes…",
+    "noSenderConfigured": "No hay un remitente configurado para este instituto. Agregue uno en Configuración → Configuración de notificaciones → Configuración de correo para habilitar las respuestas.",
+    "from": "De",
+    "subject": "Asunto",
+    "writeReplyPlaceholder": "Escriba una respuesta…",
+    "sending": "Enviando…",
+    "bodyEmpty": "El cuerpo no puede estar vacío",
+    "pickSender": "Elija un remitente",
+    "replySent": "Respuesta enviada",
+    "failedToSendReply": "No se pudo enviar la respuesta",
+    "send": "Enviar",
+    "discard": "Descartar borrador",
+    "editSubject": "Editar asunto",
+    "noSubject": "(sin asunto)",
+    "replyQueued": "Respuesta en cola: se enviará cuando se restablezca el límite de envíos de hoy",
+    "sendShortcut": "Enviar (Ctrl/⌘ + Enter)"
+}

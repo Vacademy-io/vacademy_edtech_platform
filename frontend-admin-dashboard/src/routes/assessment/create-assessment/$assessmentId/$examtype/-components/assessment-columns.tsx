@@ -1,4 +1,5 @@
 import { ColumnDef } from '@tanstack/react-table';
+import type { TFunction } from 'i18next';
 import { CaretUp, CaretDown } from '@phosphor-icons/react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useGetStudentBatch } from '@/routes/manage-students/students-list/-hooks/useGetStudentBatch';
@@ -6,6 +7,7 @@ import { MyDropdown } from '@/components/design-system/dropdown';
 import { StudentTable } from '@/types/student-table-types';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { actionName } from '@/lib/action-names';
 
 interface CustomTableMeta {
     onSort?: (columnId: string, direction: string) => void;
@@ -20,21 +22,21 @@ const BatchCell = ({ package_session_id }: { package_session_id: string }) => {
     );
 };
 
-export const myAssessmentColumns: ColumnDef<StudentTable>[] = [
+export const buildAssessmentColumns = (t: TFunction): ColumnDef<StudentTable>[] => [
     {
         id: 'checkbox',
         header: ({ table }) => (
             <Checkbox
+                aria-label={actionName('selectAll')}
                 checked={table.getIsAllRowsSelected()}
                 onCheckedChange={(value) => table.toggleAllRowsSelected(!!value)}
-                className="border-neutral-400 bg-white text-neutral-600"
             />
         ),
         cell: ({ row }) => (
             <Checkbox
+                aria-label={actionName('selectRow')}
                 checked={row.getIsSelected()}
                 onCheckedChange={(value) => row.toggleSelected(!!value)}
-                className="flex size-4 items-center justify-center border-neutral-400 text-neutral-600 shadow-none"
             />
         ),
     },
@@ -51,7 +53,7 @@ export const myAssessmentColumns: ColumnDef<StudentTable>[] = [
                         }}
                     >
                         <button className="flex w-full cursor-pointer items-center justify-between">
-                            <div>Name</div>
+                            <div>{t('columns.name')}</div>
                             <div>
                                 <CaretUp />
                                 <CaretDown />
@@ -69,30 +71,30 @@ export const myAssessmentColumns: ColumnDef<StudentTable>[] = [
     },
     {
         accessorKey: 'institute_enrollment_id',
-        header: 'Enrollment Number',
+        header: t('columns.enrollmentNumber'),
     },
     {
         accessorKey: 'linked_institute_name',
-        header: 'College/School',
+        header: t('columns.collegeSchool'),
     },
     {
         accessorKey: 'gender',
-        header: 'Gender',
+        header: t('columns.gender'),
     },
     {
         accessorKey: 'mobile_number',
-        header: 'Mobile Number',
+        header: t('columns.mobileNumber'),
     },
     {
         accessorKey: 'email',
-        header: 'Email ID',
+        header: t('columns.emailId'),
     },
     {
         accessorKey: 'city',
-        header: 'City',
+        header: t('columns.city'),
     },
     {
         accessorKey: 'region',
-        header: 'State',
+        header: t('columns.state'),
     },
 ];

@@ -1,0 +1,30 @@
+{
+    "noAssessmentLinked": "К этому слайду не привязан тест.",
+    "status": {
+        "scheduled": "Запланирован",
+        "closed": "Закрыт",
+        "open": "Открыт"
+    },
+    "availability": {
+        "range": "{{opens}} → {{closes}}",
+        "from": "С {{opens}}",
+        "until": "До {{closes}}",
+        "anytime": "В любое время"
+    },
+    "linkedAssessment": "Привязанный тест",
+    "loadingEllipsis": "Загрузка…",
+    "viewSubmissions": "Посмотреть отправленные работы",
+    "manageInAssessments": "Управлять в разделе тестов",
+    "couldNotLoadDetails": "Не удалось загрузить сведения о тесте. Ссылка для учащихся может по-прежнему работать.",
+    "totalMarks": "Всего баллов",
+    "availableToLearners": "Доступен учащимся",
+    "lockedUntil": "Этот слайд заблокирован для учащихся до {{date}}.",
+    "itOpens": "его открытия",
+    "closedOnDate": "Этот слайд закрыт {{date}} — учащиеся больше не могут пройти его.",
+    "closedNoDate": "Этот слайд закрыт — учащиеся больше не могут пройти его.",
+    "instructions": "Инструкции",
+    "loadingInstructions": "Загрузка инструкций…",
+    "noInstructionsProvided": "Инструкции не указаны.",
+    "submitted": "отправили",
+    "enrolled": "зачислено"
+}

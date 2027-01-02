@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useSearch } from '@tanstack/react-router';
 import { Route } from '../index';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
@@ -7,19 +8,19 @@ import { SmartErrorPage } from '@/components/core/SmartErrorPage';
 import { CertificateGenerationSession } from '@/types/certificate/certificate-types';
 import { StudentDataStep } from './student-data-step/student-data-step';
 import { PdfAnnotationStep } from './pdf-annotation-step/pdf-annotation-step';
-import { MyButton } from '@/components/design-system/button';
 import { SettingsQuickAccessButton } from '@/components/settings/quick-access/SettingsQuickAccessButton';
 import { SettingsTabs } from '@/routes/settings/-constants/terms';
-import { ArrowLeft, Certificate, FileText } from '@phosphor-icons/react';
 import { useRouter } from '@tanstack/react-router';
-import { cn } from '@/lib/utils';
 import { fetchStudentDetailsByIds } from '../-services/getStudentsByIds';
 import { RoleTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
+import { PageHeader } from '@/components/design-system/page-header';
+import { Segmented } from '@/components/design-system/segmented';
 
 export const CertificateStudentDataSection = () => {
     console.log('🚀 CertificateStudentDataSection component initializing');
 
+    const { t } = useTranslation('certificateGenerationCertificateStudentDataSection');
     const { setNavHeading } = useNavHeadingStore();
     const search = useSearch({ from: Route.id });
     const router = useRouter();
@@ -34,8 +35,8 @@ export const CertificateStudentDataSection = () => {
     });
 
     useEffect(() => {
-        setNavHeading('Certificate Generation');
-    }, [setNavHeading]);
+        setNavHeading(t('certificateGeneration'));
+    }, [setNavHeading, t]);
 
     useEffect(() => {
         const loadSelectedStudents = async () => {
@@ -88,7 +89,7 @@ export const CertificateStudentDataSection = () => {
         loadSelectedStudents();
     }, [search.students]);
 
-    const handleStepChange = (step: 'student_data' | 'pdf_annotation') => {
+    const handleStepChange = (step: CertificateGenerationSession['currentStep']) => {
         setSession((prev) => ({ ...prev, currentStep: step }));
     };
 
@@ -104,97 +105,36 @@ export const CertificateStudentDataSection = () => {
         return <SmartErrorPage />;
     }
 
-    const steps = [
-        { key: 'student_data', label: 'Student Data & CSV Upload', icon: FileText },
-        { key: 'pdf_annotation', label: 'PDF Annotation', icon: Certificate },
-    ];
-
     try {
         return (
-            <section className="animate-fadeIn flex max-w-full flex-col gap-6 overflow-visible">
-                {/* Header with back navigation */}
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                        <MyButton
-                            buttonType="secondary"
-                            scale="small"
-                            onClick={() =>
-                                router.navigate({ to: '/manage-students/students-list' })
-                            }
-                            className="flex items-center gap-2"
-                        >
-                            <ArrowLeft className="size-4" />
-                            Back to{' '}
-                            {getTerminology(
-                                RoleTerms.Learner,
-                                SystemTerms.Learner
-                            ).toLocaleLowerCase()}
-                            s
-                        </MyButton>
-
-                        <div className="flex items-center gap-3">
-                            <div className="rounded-lg bg-gradient-to-br from-blue-100 to-blue-200 p-2 shadow-sm">
-                                <Certificate className="size-5 text-blue-600" />
-                            </div>
-                            <div>
-                                <h1 className="text-xl font-semibold text-neutral-700">
-                                    Certificate Generation
-                                </h1>
-                                <p className="text-sm text-neutral-500">
-                                    {session.selectedStudents.length}{' '}
-                                    {getTerminology(
-                                        RoleTerms.Learner,
-                                        SystemTerms.Learner
-                                    ).toLocaleLowerCase()}
-                                    s selected
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                    <SettingsQuickAccessButton
-                        settingsKey={SettingsTabs.Certificates}
-                        label="Certificate settings"
-                    />
-                </div>
-
-                {/* Step Navigation */}
-                <div className="flex items-center gap-1 rounded-lg bg-neutral-50 p-1">
-                    {steps.map((step, index) => {
-                        const isActive = session.currentStep === step.key;
-                        const isCompleted =
-                            steps.findIndex((s) => s.key === session.currentStep) > index;
-                        const IconComponent = step.icon;
-
-                        return (
-                            <button
-                                key={step.key}
-                                onClick={() =>
-                                    handleStepChange(step.key as 'student_data' | 'pdf_annotation')
-                                }
-                                className={cn(
-                                    'flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-all duration-200',
-                                    isActive
-                                        ? 'bg-white text-blue-600 shadow-sm'
-                                        : isCompleted
-                                          ? 'bg-green-50 text-green-600 hover:bg-green-100'
-                                          : 'text-neutral-500 hover:bg-white hover:text-neutral-700'
-                                )}
-                            >
-                                <IconComponent
-                                    className={cn(
-                                        'size-4',
-                                        isActive
-                                            ? 'text-blue-600'
-                                            : isCompleted
-                                              ? 'text-green-600'
-                                              : 'text-neutral-400'
-                                    )}
-                                />
-                                {step.label}
-                            </button>
-                        );
+            <section className="flex max-w-full flex-col gap-6">
+                <PageHeader
+                    title={t('certificateGeneration')}
+                    description={t('studentsSelected', {
+                        count: session.selectedStudents.length,
+                        term: getTerminology(
+                            RoleTerms.Learner,
+                            SystemTerms.Learner
+                        ).toLocaleLowerCase(),
                     })}
-                </div>
+                    onBack={() => router.navigate({ to: '/manage-students/students-list' })}
+                    actions={
+                        <SettingsQuickAccessButton
+                            settingsKey={SettingsTabs.Certificates}
+                            label={t('certificateSettings')}
+                        />
+                    }
+                />
+
+                <Segmented
+                    asTabs
+                    value={session.currentStep}
+                    onChange={handleStepChange}
+                    options={[
+                        { value: 'student_data', label: t('steps.studentData') },
+                        { value: 'pdf_annotation', label: t('steps.pdfAnnotation') },
+                    ]}
+                />
 
                 {/* Step Content */}
                 <div className="min-h-[600px]">

@@ -1,0 +1,473 @@
+{
+ "title": "Machine Learning Quiz",
+ "total_marks": null,
+ "questions": [
+  {
+   "access_level": "PUBLIC",
+   "question_response_type": "OPTION",
+   "question_type": "MCQS",
+   "explanation_text": {
+    "id": null,
+    "type": "HTML",
+    "content": ""
+   },
+   "text": {
+    "id": null,
+    "type": "HTML",
+    "content": "Which of the following is an assumption of Linear Regression?"
+   },
+   "options": [
+    {
+     "preview_id": "1",
+     "text": {
+      "id": null,
+      "type": "HTML",
+      "content": "High multicollinearity"
+     }
+    },
+    {
+     "preview_id": "2",
+     "text": {
+      "id": null,
+      "type": "HTML",
+      "content": "Little or no autocorrelation"
+     }
+    },
+    {
+     "preview_id": "3",
+     "text": {
+      "id": null,
+      "type": "HTML",
+      "content": "Heteroscedasticity"
+     }
+    },
+    {
+     "preview_id": "4",
+     "text": {
+      "id": null,
+      "type": "HTML",
+      "content": "All of the mentioned"
+     }
+    }
+   ],
+   "auto_evaluation_json": "{\"type\":\"MCQS\",\"data\":{\"correct_option_ids\":[\"2\"],\"correctOptionIds\":[\"2\"]}}",
+   "tags": [
+    "linear regression",
+    "assumptions"
+   ],
+   "level": "EASY",
+   "ai_tags": [
+    "linear regression",
+    "assumptions"
+   ],
+   "ai_difficulty_level": "EASY",
+   "section_name": "Part I: Multiple Choice Questions",
+   "marks": 1.0,
+   "source_type": "QUESTION_PAPER_PDF",
+   "evaluation_criteria_json": "{\"max_marks\": 1.0, \"partial_marking_enabled\": false, \"evaluation_instructions\": \"Mark against the points below. Award a point's marks when the student's answer covers it correctly, in any wording; half marks for a partially correct point.\", \"rubric\": [{\"criteria_name\": \"Correct answer\", \"max_marks\": 1.0, \"keywords\": [\"linear regression\", \"assumptions\"], \"evaluation_guidelines\": \"Full marks for the correct answer as in the key; no partial marks. The key was inferred by the model, not printed on the paper — the teacher should confirm it.\"}]}"
+  },
+  {
+   "access_level": "PUBLIC",
+   "question_response_type": "OPTION",
+   "question_type": "TRUE_FALSE",
+   "explanation_text": {
+    "id": null,
+    "type": "HTML",
+    "content": ""
+   },
+   "text": {
+    "id": null,
+    "type": "HTML",
+    "content": "(True/False): Logistic regression is used for predicting continuous outcomes"
+   },
+   "options": [
+    {
+     "preview_id": "1",
+     "text": {
+      "id": null,
+      "type": "HTML",
+      "content": "True"
+     }
+    },
+    {
+     "preview_id": "2",
+     "text": {
+      "id": null,
+      "type": "HTML",
+      "content": "False"
+     }
+    }
+   ],
+   "auto_evaluation_json": "{\"type\":\"TRUE_FALSE\",\"data\":{\"correct_option_ids\":[\"2\"],\"correctOptionIds\":[\"2\"]}}",
+   "tags": [
+    "logistic regression"
+   ],
+   "level": "EASY",
+   "ai_tags": [
+    "logistic regression"
+   ],
+   "ai_difficulty_level": "EASY",
+   "section_name": "Part I: Multiple Choice Questions",
+   "marks": 1.0,
+   "source_type": "QUESTION_PAPER_PDF",
+   "evaluation_criteria_json": "{\"max_marks\": 1.0, \"partial_marking_enabled\": false, \"evaluation_instructions\": \"Mark against the points below. Award a point's marks when the student's answer covers it correctly, in any wording; half marks for a partially correct point.\", \"rubric\": [{\"criteria_name\": \"Correct answer\", \"max_marks\": 1.0, \"keywords\": [\"logistic regression\"], \"evaluation_guidelines\": \"Full marks for the correct answer as in the key; no partial marks. The key was inferred by the model, not printed on the paper — the teacher should confirm it.\"}]}"
+  },
+  {
+   "access_level": "PUBLIC",
+   "question_response_type": "LONG_ANSWER",
+   "question_type": "LONG_ANSWER",
+   "explanation_text": {
+    "id": null,
+    "type": "HTML",
+    "content": ""
+   },
+   "text": {
+    "id": null,
+    "type": "HTML",
+    "content": "Define Supervised Learning."
+   },
+   "auto_evaluation_json": "{\"type\":\"LONG_ANSWER\",\"data\":{\"answer\":{\"id\":null,\"type\":\"HTML\",\"content\":\"\"}}}",
+   "tags": [
+    "supervised learning"
+   ],
+   "level": "EASY",
+   "ai_tags": [
+    "supervised learning"
+   ],
+   "ai_difficulty_level": "EASY",
+   "section_name": "Part II: Short Answer Questions",
+   "marks": 2.0,
+   "source_type": "QUESTION_PAPER_PDF",
+   "evaluation_criteria_json": "{\"max_marks\": 2.0, \"partial_marking_enabled\": true, \"evaluation_instructions\": \"Mark against the points below. Award a point's marks when the student's answer covers it correctly, in any wording; half marks for a partially correct point.\", \"rubric\": [{\"criteria_name\": \"Point 1\", \"max_marks\": 1.0, \"keywords\": [], \"evaluation_guidelines\": \"Learning from labelled data\"}, {\"criteria_name\": \"Point 2\", \"max_marks\": 1.0, \"keywords\": [\"supervised learning\"], \"evaluation_guidelines\": \"Model maps inputs to known outputs/targets\"}]}"
+  },
+  {
+   "access_level": "PUBLIC",
+   "question_response_type": "LONG_ANSWER",
+   "question_type": "LONG_ANSWER",
+   "explanation_text": {
+    "id": null,
+    "type": "HTML",
+    "content": ""
+   },
+   "text": {
+    "id": null,
+    "type": "HTML",
+    "content": "Evaluation Case Study: A model (M1) achieves 99% accuracy on the training set but only 30% accuracy on the testing set. What is happening to this model?"
+   },
+   "auto_evaluation_json": "{\"type\":\"LONG_ANSWER\",\"data\":{\"answer\":{\"id\":null,\"type\":\"HTML\",\"content\":\"\"}}}",
+   "tags": [
+    "overfitting",
+    "model evaluation"
+   ],
+   "level": "MEDIUM",
+   "ai_tags": [
+    "overfitting",
+    "model evaluation"
+   ],
+   "ai_difficulty_level": "MEDIUM",
+   "section_name": "Part II: Short Answer Questions",
+   "marks": 2.0,
+   "source_type": "QUESTION_PAPER_PDF",
+   "evaluation_criteria_json": "{\"max_marks\": 2.0, \"partial_marking_enabled\": true, \"evaluation_instructions\": \"Mark against the points below. Award a point's marks when the student's answer covers it correctly, in any wording; half marks for a partially correct point.\", \"rubric\": [{\"criteria_name\": \"Point 1\", \"max_marks\": 1.0, \"keywords\": [], \"evaluation_guidelines\": \"The model is overfitting\"}, {\"criteria_name\": \"Point 2\", \"max_marks\": 1.0, \"keywords\": [\"overfitting\", \"model evaluation\"], \"evaluation_guidelines\": \"High training accuracy with poor test accuracy indicates memorisation of training data / poor generalisation\"}]}"
+  },
+  {
+   "access_level": "PUBLIC",
+   "question_response_type": "ONE_WORD",
+   "question_type": "ONE_WORD",
+   "text": {
+    "id": null,
+    "type": "HTML",
+    "content": "<p>Name the <b>algorithm</b> that splits data using a tree.</p>"
+   },
+   "section_name": "Part I: Multiple Choice Questions",
+   "marks": 1.0,
+   "auto_evaluation_json": "{\"type\": \"ONE_WORD\", \"data\": {\"answer\": \"Decision tree\"}}",
+   "tags": []
+  },
+  {
+   "access_level": "PUBLIC",
+   "question_response_type": "NUMERIC",
+   "question_type": "NUMERIC",
+   "text": {
+    "id": null,
+    "type": "HTML",
+    "content": "Mean of 2, 4 and 9 is?"
+   },
+   "section_name": "Part I: Multiple Choice Questions",
+   "marks": 1.0,
+   "auto_evaluation_json": "{\"type\": \"NUMERIC\", \"data\": {\"valid_answers\": [5.0], \"validAnswers\": [5.0]}}",
+   "tags": []
+  },
+  {
+   "access_level": "PUBLIC",
+   "question_response_type": "MCQS",
+   "question_type": "MCQS",
+   "text": {
+    "id": null,
+    "type": "HTML",
+    "content": "Which is a clustering method?"
+   },
+   "section_name": "Part I: Multiple Choice Questions",
+   "marks": 1.0,
+   "auto_evaluation_json": "{\"type\": \"MCQS\", \"data\": {\"correct_option_ids\": [], \"correctOptionIds\": []}}",
+   "tags": [],
+   "options": [
+    {
+     "preview_id": "1",
+     "text": {
+      "id": null,
+      "type": "HTML",
+      "content": "k-means"
+     }
+    },
+    {
+     "preview_id": "2",
+     "text": {
+      "id": null,
+      "type": "HTML",
+      "content": "Linear regression"
+     }
+    },
+    {
+     "preview_id": "3",
+     "text": {
+      "id": null,
+      "type": "HTML",
+      "content": "Naive Bayes"
+     }
+    }
+   ]
+  },
+  {
+   "access_level": "PUBLIC",
+   "question_response_type": "LONG_ANSWER",
+   "question_type": "LONG_ANSWER",
+   "text": {
+    "id": null,
+    "type": "HTML",
+    "content": "Explain overfitting."
+   },
+   "section_name": "Part II: Short Answer Questions",
+   "marks": 2.0,
+   "auto_evaluation_json": "{\"type\": \"LONG_ANSWER\", \"data\": {}}",
+   "tags": [],
+   "evaluation_criteria_json": "{\"max_marks\": 2.0, \"rubric\": [{\"criteria_name\": \"Idea\", \"max_marks\": 1.2, \"evaluation_guidelines\": \"Model fits noise in the training data\"}, {\"criteria_name\": \"Idea\", \"max_marks\": 0.8, \"evaluation_guidelines\": \"Poor accuracy on unseen data.\"}]}"
+  },
+  {
+   "access_level": "PUBLIC",
+   "question_response_type": "LONG_ANSWER",
+   "question_type": "LONG_ANSWER",
+   "text": {
+    "id": null,
+    "type": "HTML",
+    "content": "List three uses of clustering."
+   },
+   "section_name": "Part II: Short Answer Questions",
+   "marks": 1.0,
+   "auto_evaluation_json": "{\"type\": \"LONG_ANSWER\", \"data\": {}}",
+   "tags": [],
+   "evaluation_criteria_json": "{\"max_marks\": 1.0, \"rubric\": [{\"criteria_name\": \"A\", \"max_marks\": 0.3, \"evaluation_guidelines\": \"Customer segmentation\"}, {\"criteria_name\": \"B\", \"max_marks\": 0.3, \"evaluation_guidelines\": \"Anomaly detection\"}, {\"criteria_name\": \"C\", \"max_marks\": 0.4, \"evaluation_guidelines\": \"Image compression\"}]}"
+  },
+  {
+   "access_level": "PUBLIC",
+   "question_response_type": "LONG_ANSWER",
+   "question_type": "LONG_ANSWER",
+   "text": {
+    "id": null,
+    "type": "HTML",
+    "content": "Define bias."
+   },
+   "section_name": "Part II: Short Answer Questions",
+   "marks": 3.0,
+   "auto_evaluation_json": "{\"type\": \"LONG_ANSWER\", \"data\": {}}",
+   "tags": [],
+   "evaluation_criteria_json": "{\"max_marks\": 3.0, \"rubric\": [{\"criteria_name\": \"Definition\", \"max_marks\": 1.0, \"evaluation_guidelines\": \"Error from wrong assumptions\"}, {\"criteria_name\": \"Effect\", \"max_marks\": 1.0, \"evaluation_guidelines\": \"Underfitting\"}]}"
+  },
+  {
+   "access_level": "PUBLIC",
+   "question_response_type": "LONG_ANSWER",
+   "question_type": "LONG_ANSWER",
+   "text": {
+    "id": null,
+    "type": "HTML",
+    "content": "Describe gradient descent. <img src=\"x.png\">"
+   },
+   "section_name": "Part III: Long Answer Questions",
+   "marks": 2.0,
+   "auto_evaluation_json": "{\"type\": \"LONG_ANSWER\", \"data\": {}}",
+   "tags": [],
+   "evaluation_criteria_json": "{\"max_marks\": 2.0, \"rubric\": [{\"criteria_name\": \"Steps\", \"max_marks\": 2.0, \"evaluation_guidelines\": \"Award 2 marks for the update rule\"}]}"
+  }
+ ],
+ "raw_questions": [
+  {
+   "question_number": "1",
+   "section": "Part I: Multiple Choice Questions",
+   "marks": 1.0,
+   "marks_source": "section",
+   "question": {
+    "type": "HTML",
+    "content": "Which of the following is an assumption of Linear Regression?"
+   },
+   "options": [
+    {
+     "type": "HTML",
+     "preview_id": "1",
+     "content": "High multicollinearity"
+    },
+    {
+     "type": "HTML",
+     "preview_id": "2",
+     "content": "Little or no autocorrelation"
+    },
+    {
+     "type": "HTML",
+     "preview_id": "3",
+     "content": "Heteroscedasticity"
+    },
+    {
+     "type": "HTML",
+     "preview_id": "4",
+     "content": "All of the mentioned"
+    }
+   ],
+   "correct_options": [
+    "2"
+   ],
+   "ans": "Little or no autocorrelation",
+   "answer_source": "model",
+   "marking_points": [],
+   "question_type": "MCQS",
+   "tags": [
+    "linear regression",
+    "assumptions"
+   ],
+   "level": "easy",
+   "marking_point_marks": []
+  },
+  {
+   "question_number": "17",
+   "section": "Part I: Multiple Choice Questions",
+   "marks": 1.0,
+   "marks_source": "section",
+   "question": {
+    "type": "HTML",
+    "content": "(True/False): Logistic regression is used for predicting continuous outcomes"
+   },
+   "options": [
+    {
+     "type": "HTML",
+     "preview_id": "1",
+     "content": "True"
+    },
+    {
+     "type": "HTML",
+     "preview_id": "2",
+     "content": "False"
+    }
+   ],
+   "correct_options": [
+    "2"
+   ],
+   "ans": "False",
+   "answer_source": "model",
+   "marking_points": [],
+   "question_type": "TRUE_FALSE",
+   "tags": [
+    "logistic regression"
+   ],
+   "level": "easy",
+   "marking_point_marks": []
+  },
+  {
+   "question_number": "21",
+   "section": "Part II: Short Answer Questions",
+   "marks": 2.0,
+   "marks_source": "section",
+   "question": {
+    "type": "HTML",
+    "content": "Define Supervised Learning."
+   },
+   "options": [],
+   "correct_options": [],
+   "ans": "",
+   "answer_source": "none",
+   "marking_points": [
+    "Learning from labelled data",
+    "Model maps inputs to known outputs/targets"
+   ],
+   "question_type": "LONG_ANSWER",
+   "tags": [
+    "supervised learning"
+   ],
+   "level": "easy",
+   "marking_point_marks": []
+  },
+  {
+   "question_number": "22",
+   "section": "Part II: Short Answer Questions",
+   "marks": 2.0,
+   "marks_source": "section",
+   "question": {
+    "type": "HTML",
+    "content": "Evaluation Case Study: A model (M1) achieves 99% accuracy on the training set but only 30% accuracy on the testing set. What is happening to this model?"
+   },
+   "options": [],
+   "correct_options": [],
+   "ans": "",
+   "answer_source": "none",
+   "marking_points": [
+    "The model is overfitting",
+    "High training accuracy with poor test accuracy indicates memorisation of training data / poor generalisation"
+   ],
+   "question_type": "LONG_ANSWER",
+   "tags": [
+    "overfitting",
+    "model evaluation"
+   ],
+   "level": "medium",
+   "marking_point_marks": []
+  },
+  {
+   "question_number": "30",
+   "section": "Part I: Multiple Choice Questions",
+   "marks": 1.0
+  },
+  {
+   "question_number": "31",
+   "section": "Part I: Multiple Choice Questions",
+   "marks": 1.0
+  },
+  {
+   "question_number": "32",
+   "section": "Part I: Multiple Choice Questions",
+   "marks": 1.0
+  },
+  {
+   "question_number": "22",
+   "section": "Part II: Short Answer Questions",
+   "marks": 2.0
+  },
+  {
+   "question_number": "23",
+   "section": "Part II: Short Answer Questions",
+   "marks": 1.0
+  },
+  {
+   "question_number": "24",
+   "section": "Part II: Short Answer Questions",
+   "marks": 3.0
+  },
+  {
+   "question_number": "21",
+   "section": "Part III: Long Answer Questions",
+   "marks": 2.0
+  }
+ ],
+ "warnings": [
+  "The paper prints no answer key; the AI suggested answers for the objective questions. Verify them."
+ ],
+ "pages": 3,
+ "credits_charged": 4.0,
+ "billed": true
+}

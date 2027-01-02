@@ -37,6 +37,11 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class SubOrgAutoLinkService {
 
+
+    /** Field-injected and null in tests that build this service by hand; every use checks. */
+    @org.springframework.beans.factory.annotation.Autowired
+    private vacademy.io.admin_core_service.features.centre.service.CentreStampService centreStampService;
+
     private final FacultySubjectPackageSessionMappingRepository facultyRepository;
     private final StudentSessionRepository studentSessionRepository;
     private final StudentSubOrgRepository studentSubOrgRepository;
@@ -122,6 +127,10 @@ public class SubOrgAutoLinkService {
         }
         studentSessionRepository.save(mapping);
         log.info("Stamped SSIGM id={} with sub-org={}, role=LEARNER", mapping.getId(), subOrgId);
+        // Bills of this enrolment that nobody has paid on are filed under the centre too.
+        if (centreStampService != null && mapping.getPackageSession() != null) {
+            centreStampService.restampOpenBillsOfEnrolment(mapping.getUserId(), mapping.getPackageSession().getId());
+        }
     }
 
     private void createStudentSubOrgEntry(String learnerUserId, String subOrgId) {

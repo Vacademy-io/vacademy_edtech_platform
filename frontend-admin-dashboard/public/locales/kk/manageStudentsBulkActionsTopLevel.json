@@ -1,0 +1,11 @@
+{
+    "selectedCount_one": "Таңдалды",
+    "selectedCount_other": "Таңдалды",
+    "reset": "Ысыру",
+    "bulkActions": "Топтық әрекеттер",
+    "selectAllMatching": "Барлығын таңдау ({{count, number}})",
+    "selecting": "Таңдалуда…",
+    "selectingProgress": "{{total}} ішінен {{loaded}} таңдалуда…",
+    "allSelected": "Барлығы таңдалды ({{count, number}})",
+    "selectAllError": "Барлығын таңдау мүмкін болмады — қайталап көріңіз."
+}

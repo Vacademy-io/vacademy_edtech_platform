@@ -1,0 +1,21 @@
+{
+    "card": {
+        "title": "Protección contra copia y captura de pantalla",
+        "description": {
+            "part1": "Desactiva el clic derecho y los atajos habituales de desarrollador / ver código fuente (F12, Ctrl/Cmd+Shift+I/J/C, Ctrl+U) en las diapositivas para",
+            "part2": "en la app del estudiante. Es un elemento disuasorio de mejor esfuerzo: no impide por completo la inspección (las herramientas de desarrollo aún pueden abrirse desde el menú del navegador). Añade",
+            "part3": "a la URL para omitirlo durante las pruebas."
+        }
+    },
+    "toggle": {
+        "label": "Desactivar clic derecho y atajos de inspección en las diapositivas"
+    },
+    "button": {
+        "save": "Guardar",
+        "saving": "Guardando…"
+    },
+    "toasts": {
+        "saveSuccess": "Protección del contenido de diapositivas guardada",
+        "saveFailed": "No se pudo guardar la protección del contenido de diapositivas"
+    }
+}

@@ -1,0 +1,26 @@
+{
+    "updateBatch": {
+        "successTitle": "Успешно",
+        "successDescription": "Группы выбранных учащихся успешно обновлены",
+        "errorTitle": "Ошибка",
+        "errorDescription": "Не удалось обновить группы. Повторите попытку."
+    },
+    "extendSession": {
+        "successTitle": "Успешно",
+        "successDescription": "Сессии выбранных учащихся успешно продлены",
+        "errorTitle": "Ошибка",
+        "errorDescription": "Не удалось продлить сессии. Повторите попытку."
+    },
+    "terminate": {
+        "successTitle": "Успешно",
+        "successDescription": "Регистрации выбранных учащихся успешно прекращены",
+        "errorTitle": "Ошибка",
+        "errorDescription": "Не удалось прекратить регистрации. Повторите попытку."
+    },
+    "delete": {
+        "successTitle": "Успешно",
+        "successDescription": "Выбранные учащиеся успешно удалены",
+        "errorTitle": "Ошибка",
+        "errorDescription": "Не удалось удалить учащихся. Повторите попытку."
+    }
+}

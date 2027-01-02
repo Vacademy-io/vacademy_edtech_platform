@@ -1,0 +1,79 @@
+{
+    "field": {
+        "priority": "Приоритет",
+        "expiresAt": "Действует до",
+        "position": "Позиция",
+        "pinStartTime": "Закреплено с",
+        "pinEndTime": "Закреплено до",
+        "showUntil": "Показывать до",
+        "isDismissible": "Разрешить закрывать",
+        "messagePriority": "Приоритет сообщения",
+        "allowReplies": "Разрешить ответы",
+        "packageSessionId": "ID сессии пакета",
+        "streamType": "Тип ленты",
+        "folderName": "Название папки",
+        "category": "Категория",
+        "accessLevel": "Уровень доступа",
+        "communityType": "Тип сообщества",
+        "tags": "Теги",
+        "taskTitle": "Название задания",
+        "estimatedMinutes": "Ожидаемое время (мин)",
+        "taskDescription": "Описание задания",
+        "slideIds": "ID слайдов",
+        "goLive": "Время публикации",
+        "deadline": "Срок выполнения",
+        "status": "Статус",
+        "reminderBeforeMinutes": "Напомнить за (минут)",
+        "isMandatory": "Обязательное",
+        "autoStatusUpdate": "Обновлять статус автоматически"
+    },
+    "hint": {
+        "expiresAt": "Оставьте пустым, чтобы оповещение не истекало.",
+        "pinPriority": "Закрепления с большим числом отображаются выше.",
+        "showUntil": "После этого времени оверлей перестаёт показываться, даже если его не закрыли. Оставьте пустым, чтобы не ограничивать срок.",
+        "overlayPriority": "От 1 до 10.",
+        "commaSeparated": "Через запятую."
+    },
+    "placeholder": {
+        "folderName": "Например: циркуляры",
+        "optional": "Необязательно",
+        "tags": "объявления, экзамены",
+        "taskDescription": "Что должен сделать учащийся?",
+        "slideIds": "slide-id-1, slide-id-2"
+    },
+    "option": {
+        "priority": {
+            "high": "Высокий",
+            "medium": "Средний",
+            "low": "Низкий"
+        },
+        "position": {
+            "top": "Сверху",
+            "middle": "По центру",
+            "bottom": "Снизу"
+        },
+        "streamType": {
+            "live": "Прямой эфир",
+            "recorded": "Запись",
+            "upcoming": "Предстоящие"
+        },
+        "accessLevel": {
+            "students": "Учащиеся",
+            "teachers": "Преподаватели",
+            "everyone": "Все"
+        },
+        "communityType": {
+            "school": "Школа",
+            "class": "Класс",
+            "club": "Клуб"
+        },
+        "status": {
+            "draft": "Черновик",
+            "scheduled": "Запланировано",
+            "live": "Опубликовано",
+            "completed": "Завершено",
+            "overdue": "Просрочено",
+            "cancelled": "Отменено"
+        }
+    }
+}

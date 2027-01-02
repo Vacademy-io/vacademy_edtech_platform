@@ -1,0 +1,107 @@
+{
+    "startOnboarding": {
+        "button": "Iniciar pasos",
+        "dialogHeading": "Iniciar pasos para esta persona",
+        "cancel": "Cancelar",
+        "start": "Iniciar",
+        "starting": "Iniciando…",
+        "loadingFlows": "Cargando flujos…",
+        "noActiveFlows": "Aún no hay procesos en marcha. Ponga uno en marcha en Admisiones, Pasos.",
+        "flowLabel": "Qué proceso",
+        "pickFlowPlaceholder": "Elegir…",
+        "started": "Iniciado",
+        "startFailed": "No se pudo iniciar para esta persona."
+    },
+    "loadError": {
+        "title": "No se pudieron cargar sus pasos"
+    },
+    "empty": {
+        "title": "Ningún paso iniciado",
+        "hint": "Esta persona aún no está en ningún paso de admisión."
+    },
+    "credentials": {
+        "copiedToClipboard": "{{label}} copiado al portapapeles",
+        "copyFailed": "No se pudo copiar {{label}}",
+        "passwordVisibilityOff": "La visibilidad de contraseñas está desactivada en esta institución: actívala en Configuración → Visualización de roles para ver aquí el acceso de este estudiante.",
+        "loading": "Cargando credenciales…",
+        "usernameLabel": "Usuario:",
+        "passwordLabel": "Contraseña:",
+        "notAvailable": "N/D",
+        "notFound": "No encontrado",
+        "usernameFieldName": "Usuario",
+        "passwordFieldName": "Contraseña"
+    },
+    "instance": {
+        "heading": "Pasos — {{status}}",
+        "resolvedSubjectPrefix": "Un padre o madre completó esto en nombre de un estudiante. El estudiante real es",
+        "resolvedSubjectFallback": "creado",
+        "resolvedSubjectSuffix": "— esta incorporación sigue visible aquí, en el lead/contacto original.",
+        "stepStatusWithReason": "{{status}} — {{reason}}",
+        "viewForm": "Ver formulario",
+        "complete": "Completar",
+        "skip": "Omitir",
+        "noSteps": "Aún no hay pasos registrados.",
+        "stepCompleted": "Paso marcado como completado",
+        "completeFailed": "No se pudo completar este paso.",
+        "progressSaved": "Progreso guardado",
+        "saveFailed": "No se pudo guardar este paso.",
+        "stepSkipped": "Paso omitido",
+        "skipFailed": "No se pudo omitir este paso.",
+        "later": "Más adelante"
+    },
+    "status": {
+        "pending": "Pendiente",
+        "inProgress": "En curso",
+        "completed": "Completado",
+        "skipped": "Omitido",
+        "stopped": "Detenido"
+    },
+    "skipDialog": {
+        "heading": "¿Omitir este paso?",
+        "cancel": "Cancelar",
+        "skipStep": "Omitir paso",
+        "skipping": "Omitiendo…",
+        "description": "\"{{stepName}}\" es opcional y se puede omitir. Añade un motivo (opcional).",
+        "reasonPlaceholder": "Motivo (opcional)",
+        "defaultReason": "Omitido por el administrador"
+    },
+    "completeStepDialog": {
+        "heading": "Completar — {{stepName}}",
+        "cancel": "Cancelar",
+        "save": "Guardar",
+        "saving": "Guardando…",
+        "completeStep": "Completar paso",
+        "completing": "Completando…",
+        "parentToggleLabel": "Este formulario lo completó un padre o madre en nombre de un estudiante",
+        "existingDetailsHint": "El estudiante se creará con los datos existentes de esta persona:",
+        "noNameOnFile": "No hay nombre registrado",
+        "noContactOnFile": "No hay correo ni número de móvil registrado",
+        "studentDetailsHint": "Introduce los datos propios del estudiante: será quien se inscriba y reciba acceso, no el padre o madre.",
+        "studentFullNameLabel": "Nombre completo del estudiante",
+        "studentFullNamePlaceholder": "p. ej. Aarav Sharma",
+        "studentEmailLabel": "Correo del estudiante",
+        "studentEmailPlaceholder": "estudiante@ejemplo.com",
+        "studentMobileLabel": "Número de móvil del estudiante",
+        "studentMobilePlaceholder": "Opcional si se indica el correo",
+        "enrollLabel": "Inscribir en (curso / lote)",
+        "optionalIfEnrolled": "(opcional si ya está inscrito)",
+        "skipCourseHint": "Este paso permite completarse sin elegir un curso si el estudiante ya tiene una inscripción activa.",
+        "pickCoursePlaceholder": "Elige un curso…",
+        "searchCoursePlaceholder": "Buscar curso / lote…",
+        "searchPlaceholder": "Buscar…",
+        "noFieldsHint": "Este paso no tiene campos asociados: marcarlo como completado no requiere ningún dato.",
+        "formFieldsLabel": "Campos del formulario",
+        "defaultFieldLabel": "Campo"
+    },
+    "submittedFormDialog": {
+        "heading": "Formulario — {{stepName}}",
+        "close": "Cerrar",
+        "noFields": "Este paso no tiene campos asociados.",
+        "untitledField": "Campo sin título",
+        "notAnswered": "Sin responder"
+    },
+    "noAccess": {
+        "hint": "Tu rol no tiene acceso a la incorporación de esta institución."
+    },
+    "earlier": "Terminados o detenidos antes ({{count}})"
+}

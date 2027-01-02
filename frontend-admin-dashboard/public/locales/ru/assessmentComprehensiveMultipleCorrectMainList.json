@@ -1,0 +1,12 @@
+{
+    "popover": {
+        "title": "Настройки вопросов",
+        "questionTypeLabel": "Тип вопроса"
+    },
+    "comprehensionText": "Текст для понимания",
+    "questionLabel": "Вопрос",
+    "answerLabel": "Ответ:",
+    "removeOptionTitle": "Удалить вариант",
+    "addOptionButton": "Добавить вариант",
+    "explanationLabel": "Пояснение:"
+}

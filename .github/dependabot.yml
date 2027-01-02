@@ -1,0 +1,33 @@
+version: 2
+updates:
+  # Java services (each has its own pom.xml with spring-boot-starter-parent)
+  - package-ecosystem: "maven"
+    directories:
+      - "/common_service"
+      - "/admin_core_service"
+      - "/assessment_service"
+      - "/auth_service"
+      - "/community_service"
+      - "/media_service"
+      - "/notification_service"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+    groups:
+      spring-boot:
+        patterns:
+          - "org.springframework.boot:*"
+
+  # Python AI service
+  - package-ecosystem: "pip"
+    directory: "/ai_service"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+
+  # GitHub Actions used by workflows
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3

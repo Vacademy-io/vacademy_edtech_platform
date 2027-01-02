@@ -1,0 +1,46 @@
+{
+  "home": {
+    "yourCourse": "Ваш {{course}}",
+    "chooseCourse": "{{course}}. Показать все {{courses}}",
+    "allCourses": "Все {{courses}}",
+    "openCourse": "Открыть {{course}}",
+    "percentDone": "Пройдено {{percent}}%",
+    "quickLinks": "Быстрые ссылки",
+    "tileWithCount": "{{label}}, {{count}}",
+    "more": "Ещё",
+    "viewSchedule": "Открыть расписание"
+  },
+  "pages": {
+    "tests": "Тесты",
+    "reports": "Отчёты",
+    "attendance": "Посещаемость",
+    "chat": "Сообщения",
+    "mentors": "Наставники",
+    "dailyTasks": "Задания на день",
+    "syllabus": "Программа",
+    "fees": "Оплата",
+    "surveys": "Опросы",
+    "referral": "Пригласить друга"
+  },
+  "course": {
+    "back": "Назад",
+    "search": "Поиск: {{slides}}",
+    "onlyUnfinished": "Только незавершённые",
+    "studyMaterial": "Учебные материалы",
+    "materialCode": "УМ",
+    "notes_one": "{{count}} конспект",
+    "notes_few": "{{count}} конспекта",
+    "notes_many": "{{count}} конспектов",
+    "notes_other": "{{count}} конспекта",
+    "countOf": "{{count}} {{slides}}",
+    "done": "пройдено: {{count}}",
+    "continue": "Продолжить",
+    "finished": "Завершено",
+    "started": "Начато",
+    "locked": "Закрыто",
+    "noSlides": "Здесь пока нет: {{slides}}",
+    "noMatch": "Ничего не найдено",
+    "loadFailed": "Не удалось загрузить список.",
+    "retry": "Повторить"
+  }
+}

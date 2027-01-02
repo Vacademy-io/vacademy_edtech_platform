@@ -25,15 +25,23 @@ import {
 } from '../../-constants/enums';
 import { WEEK_DAYS } from '../../-constants/type';
 import { sessionFormSchema } from '../-schema/schema';
-import { Trash, UploadSimple, X, Plus, Copy, Eye, MusicNote } from '@phosphor-icons/react';
+import {
+    Trash,
+    UploadSimple,
+    X,
+    Plus,
+    Copy,
+    Eye,
+    MusicNote,
+    CircleNotch,
+} from '@phosphor-icons/react';
 import { MyDialog } from '@/components/design-system/dialog';
 // import { MeetLogo, YoutubeLogo, ZoomLogo } from '@/svgs';
-import { transformFormToDTOStep1, timeOptions } from '../../-constants/helper';
+import { currentWeeklyDates, transformFormToDTOStep1, timeOptions } from '../../-constants/helper';
 import { createLiveSessionStep1 } from '../-services/utils';
 import { useNavigate } from '@tanstack/react-router';
 import { useLiveSessionStore } from '../-store/sessionIdstore';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { UploadFileInS3, getPublicUrl } from '@/services/upload_file';
 import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -49,16 +57,15 @@ import {
 import { useSessionDetailsStore } from '../../-store/useSessionDetailsStore';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { Label } from '@/components/ui/label';
-import { Loader2 } from 'lucide-react';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { format } from 'date-fns';
 import { toZonedTime, format as formatTZ } from 'date-fns-tz';
 import {
-    TIMEZONE_OPTIONS,
-    STREAMING_OPTIONS,
-    WAITING_ROOM_OPTIONS,
-    WAITING_ROOM_TYPE_OPTIONS,
+    buildTimezoneOptions,
+    buildStreamingOptions,
+    buildWaitingRoomOptions,
+    buildWaitingRoomTypeOptions,
 } from '../-constants/options';
 import {
     normalizeTimezone,
@@ -71,6 +78,7 @@ import { ScrollArea } from '@radix-ui/react-scroll-area';
 import { LiveClassLinkField } from './LiveClassLinkField';
 import { ZoomMeetingConfigField } from './ZoomMeetingConfigField';
 import { GoogleMeetConfigField } from './GoogleMeetConfigField';
+import { BbbHostViewFields } from './BbbHostViewFields';
 import {
     CalendarBlank,
     Info,
@@ -85,19 +93,75 @@ import {
 } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { useLiveSessionSettings } from '@/hooks/useLiveSessionSettings';
-import type { PlatformKey } from '@/services/live-session-settings';
+import { teachesInPerson, type PlatformKey } from '@/services/live-session-settings';
+import { apiMessage, isClashRefusal, type DeliveryMode } from '@/services/class-timetable';
+import { ClashOverrideDialog } from '../../-components/classes/ClashOverrideDialog';
+import { PlaceFields } from '../../-components/classes/PlaceFields';
+import { BBB_LAYOUTS, bbbLayoutChoices } from '../../-constants/enums';
 import { SectionCard } from './SectionCard';
+import { AiClassFields } from './AiClassFields';
+import { AiClassMeetFields } from './AiClassMeetFields';
+import { useAiClassStep } from '../-hooks/useAiClassStep';
+import { meetingAiOf } from '../../-utils/ai-class';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import {
+    applyLinkScope,
+    findChangedLinkSlot,
+    type ChangedLinkSlot,
+    type LinkScope,
+} from '../-utils/linkScope';
+import { PageHeader } from '@/components/design-system/page-header';
+import { actionName } from '@/lib/action-names';
+
+// The only YouTube links recognised before youtu.be / live / shorts support (see detectedPlatform).
+const LEGACY_YOUTUBE_LINK = /^(https?:\/\/(www\.)?youtube\.com\/(watch\?v=|@.+\/live))/i;
 
 // Default feedback questions configuration
-const DEFAULT_FEEDBACK_QUESTIONS = [
-    { id: 'rating', type: 'star_rating', label: 'How was the session?', enabled: true, mandatory: true, max_stars: 5, allow_half: true },
-    { id: 'learnings', type: 'free_text', label: 'What did you learn in the session?', enabled: true, mandatory: false },
-    { id: 'doubts', type: 'free_text', label: 'Any doubts or questions you have?', enabled: true, mandatory: false },
-    { id: 'feedback', type: 'free_text', label: 'Feedback for the session', enabled: true, mandatory: false },
+const buildDefaultFeedbackQuestions = (t: TFunction) => [
+    {
+        id: 'rating',
+        type: 'star_rating',
+        label: t('feedback.defaultQuestions.rating'),
+        enabled: true,
+        mandatory: true,
+        max_stars: 5,
+        allow_half: true,
+    },
+    {
+        id: 'learnings',
+        type: 'free_text',
+        label: t('feedback.defaultQuestions.learnings'),
+        enabled: true,
+        mandatory: false,
+    },
+    {
+        id: 'doubts',
+        type: 'free_text',
+        label: t('feedback.defaultQuestions.doubts'),
+        enabled: true,
+        mandatory: false,
+    },
+    {
+        id: 'feedback',
+        type: 'free_text',
+        label: t('feedback.defaultQuestions.feedback'),
+        enabled: true,
+        mandatory: false,
+    },
 ];
 
 export default function ScheduleStep1() {
     // Hooks and State
+    const { t } = useTranslation([
+        'studyLibraryScheduleStep1',
+        'studyLibraryOptions',
+        'studyLibraryAiClass',
+    ]);
+    const TIMEZONE_OPTIONS = buildTimezoneOptions(t);
+    const STREAMING_OPTIONS = buildStreamingOptions(t);
+    const WAITING_ROOM_OPTIONS = buildWaitingRoomOptions(t);
+    const WAITING_ROOM_TYPE_OPTIONS = buildWaitingRoomTypeOptions(t);
     const navigate = useNavigate();
     const { setSessionId, step1Data, setStep1Data, sessionId, isEdit, clearBulkSessionIds } =
         useLiveSessionStore();
@@ -141,7 +205,7 @@ export default function ScheduleStep1() {
                 (opt) =>
                     liveSessionSettings.allowedPlatforms[opt.value as PlatformKey] !== false
             ),
-        [liveSessionSettings.allowedPlatforms]
+        [liveSessionSettings.allowedPlatforms, STREAMING_OPTIONS]
     );
     const { sessionDetails } = useSessionDetailsStore();
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -187,6 +251,8 @@ export default function ScheduleStep1() {
     const [isLinkUpdateDialogOpen, setIsLinkUpdateDialogOpen] = useState(false);
     const [pendingSubmitData, setPendingSubmitData] = useState<z.infer<typeof sessionFormSchema> | null>(null);
     const [changedDayLabel, setChangedDayLabel] = useState<string>('');
+    // The slot whose link was edited, so the chosen scope knows what to copy from.
+    const [changedLinkSlot, setChangedLinkSlot] = useState<ChangedLinkSlot | null>(null);
     // State to store recurrence scope selected via Apply button (used when Next is clicked)
     const [pendingRecurrenceScope, setPendingRecurrenceScope] = useState<
         'ONLY_THIS' | 'ALL_FUTURE' | 'CURRENT_DAY_ALL_SESSIONS' | 'ALL_FUTURE_ALL_SESSIONS' | null
@@ -262,6 +328,10 @@ export default function ScheduleStep1() {
             streamingType: SessionPlatform.EMBED_IN_APP,
             allowRewind: false,
             allowPause: false,
+            showToLearners: false,
+            autoExtend: true,
+            // On for new classes while the institute has Tutor Feedback switched on.
+            tutorFeedbackEnabled: liveSessionSettings.tutorFeedbackEnabled ?? false,
             enableWaitingRoom: liveSessionSettings.defaultWaitingRoomEnabled ?? false,
             // Pre-select the institute's default platform (falling back to
             // OTHER when it isn't set or has since been disallowed). Platform
@@ -281,7 +351,7 @@ export default function ScheduleStep1() {
                 (liveSessionSettings.feedbackEnabled ?? true) &&
                 (liveSessionSettings.defaultFeedbackEnabled ?? true),
             feedbackCompulsory: liveSessionSettings.defaultFeedbackCompulsory ?? false,
-            feedbackQuestions: DEFAULT_FEEDBACK_QUESTIONS,
+            feedbackQuestions: buildDefaultFeedbackQuestions(t),
             bbbRecord: liveSessionSettings.defaultBbbRecordEnabled ?? true,
             bbbAutoStartRecording: liveSessionSettings.defaultBbbAutoStartRecording ?? false,
             bbbMuteOnStart: liveSessionSettings.defaultBbbMuteOnStart ?? true,
@@ -295,6 +365,17 @@ export default function ScheduleStep1() {
             bbbDisableSharedNotes: liveSessionSettings.defaultBbbDisableSharedNotes ?? false,
             bbbHideUserList: liveSessionSettings.defaultBbbHideUserList ?? false,
             bbbEndWhenNoModerator: liveSessionSettings.defaultBbbEndWhenNoModerator ?? false,
+            // Per-session opt-in only — no institute default yet.
+            bbbActivenessScore: false,
+            bbbAiClass: 'OFF' as const,
+            // Per-session opt-in only — classes keep the whiteboard unless ticked.
+            bbbHideWhiteboardOnJoin: false,
+            bbbCameraBackground: true,
+            bbbDefaultLayout: 'DEFAULT' as const,
+            // Host sees students' names / count: undefined = follow the Live Class setting (shown
+            // as its value, saved as no key, read at join time); a toggle stores the class's choice.
+            bbbHostShowParticipantList: undefined,
+            bbbHostShowParticipantCount: undefined,
             // Zoom meeting defaults (only used when platform = Zoom with an account).
             // Seeding them here means the Zoom settings panel and the step-2 DTO
             // builder both read the institute defaults without extra wiring.
@@ -353,6 +434,14 @@ export default function ScheduleStep1() {
             form.getValues('feedbackEnabled') !== feedbackDefault
         ) {
             form.setValue('feedbackEnabled', feedbackDefault);
+        }
+        // Tutor feedback follows the institute switch until the admin chooses for this class.
+        const tutorFeedbackDefault = liveSessionSettings.tutorFeedbackEnabled ?? false;
+        if (
+            !form.getFieldState('tutorFeedbackEnabled').isDirty &&
+            form.getValues('tutorFeedbackEnabled') !== tutorFeedbackDefault
+        ) {
+            form.setValue('tutorFeedbackEnabled', tutorFeedbackDefault);
         }
         const compulsoryDefault = liveSessionSettings.defaultFeedbackCompulsory ?? false;
         if (
@@ -475,6 +564,7 @@ export default function ScheduleStep1() {
         liveSessionSettings.defaultWaitingRoomEnabled,
         liveSessionSettings.defaultWaitingRoomType,
         liveSessionSettings.defaultWaitingRoomTime,
+        liveSessionSettings.tutorFeedbackEnabled,
         liveSessionSettings.defaultPlatform,
         liveSessionSettings.allowedPlatforms,
         liveSessionSettings.defaultBbbRecordEnabled,
@@ -665,6 +755,13 @@ export default function ScheduleStep1() {
 
         if (!link) return;
 
+        // A Vacademy Meet / Zoho class gets its join link written back once the meeting is made.
+        // That link is not a pasted "other" link, so opening the form must not turn the class
+        // into Other (which lost its Start button).
+        const current = form.getValues('sessionPlatform');
+        if (current === StreamingPlatform.BBB || current === StreamingPlatform.ZOHO) return;
+        if (current === StreamingPlatform.AI_CLASS) return;
+
         if (link.includes('youtube.com') || link.includes('youtu.be')) {
             form.setValue('sessionPlatform', StreamingPlatform.YOUTUBE);
         } else if (link.includes('meet.google.com')) {
@@ -777,8 +874,13 @@ export default function ScheduleStep1() {
                 }
             }
 
+            // Only the days/times the class still runs on: a ticked day is created weekly on save.
+            const weeklyDates = currentWeeklyDates(
+                schedule.added_schedules,
+                getCurrentTimeInTimezone(savedTimezone).slice(0, 10)
+            );
             computedRecurringSchedule = WEEK_DAYS.map((day) => {
-                const allMatchingSchedules = schedule.added_schedules.filter(
+                const allMatchingSchedules = weeklyDates.filter(
                     (scheduleItem) => scheduleItem.day.toLowerCase() === day.label.toLowerCase()
                 );
 
@@ -899,6 +1001,11 @@ export default function ScheduleStep1() {
             waitingRoomType: computedWaitingRoomType,
             allowRewind: schedule.allow_rewind ?? false,
             allowPause: schedule.allow_play_pause ?? false,
+            showToLearners: schedule.show_to_learners ?? false,
+            autoExtend: schedule.auto_extend ?? true,
+            tutorFeedbackEnabled: schedule.tutor_feedback_enabled ?? false,
+            deliveryMode: (schedule.delivery_mode as DeliveryMode | null) ?? 'ONLINE',
+            venueId: schedule.venue_id ?? '',
             events: '1',
             learner_button_config: topLevelLearnerButtonConfig,
             bbbRecord: schedule.bbb_config?.record ?? true,
@@ -913,9 +1020,18 @@ export default function ScheduleStep1() {
             bbbDisableSharedNotes: schedule.bbb_config?.disable_shared_notes ?? false,
             bbbHideUserList: schedule.bbb_config?.hide_user_list ?? false,
             bbbEndWhenNoModerator: schedule.bbb_config?.end_when_no_moderator ?? false,
+            bbbActivenessScore: schedule.bbb_config?.activeness_score ?? false,
+            bbbAiClass: meetingAiOf(schedule.bbb_config?.ai_class),
+            bbbHideWhiteboardOnJoin: schedule.bbb_config?.hide_whiteboard_on_join ?? false,
+            bbbCameraBackground: schedule.bbb_config?.camera_background ?? true,
+            bbbHostShowParticipantList: schedule.bbb_config?.host_show_participant_list ?? undefined,
+            bbbHostShowParticipantCount: schedule.bbb_config?.host_show_participant_count ?? undefined,
+            bbbDefaultLayout:
+                BBB_LAYOUTS.find((layout) => layout === schedule.bbb_config?.default_layout) ??
+                'DEFAULT',
             feedbackEnabled: schedule.feedback_config?.enabled ?? false,
             feedbackCompulsory: schedule.feedback_config?.allow_skip === false,
-            feedbackQuestions: schedule.feedback_config?.questions ?? DEFAULT_FEEDBACK_QUESTIONS,
+            feedbackQuestions: schedule.feedback_config?.questions ?? buildDefaultFeedbackQuestions(t),
         });
 
         // Set existing file IDs for display
@@ -962,7 +1078,11 @@ export default function ScheduleStep1() {
 
     const detectedPlatform = useMemo(() => {
         const link = (defaultLinkWatch || '').trim();
-        const youtubeRegex = /^(https?:\/\/(www\.)?youtube\.com\/(watch\?v=|@.+\/live))/i;
+        // watch?v=, /live/<id>, /embed/, /shorts/, @channel/live and youtu.be share links (the
+        // learner player embeds all of them). A narrower match fell through to 'other' and showed a
+        // pasted YouTube link as "Other".
+        const youtubeRegex =
+            /^https?:\/\/((www|m)\.)?(youtube\.com\/(watch\?|live\/|embed\/|shorts\/|@[^/]+\/live)|youtu\.be\/)/i;
         const meetRegex = /^(https?:\/\/meet\.google\.com\/(new|[a-zA-Z0-9-]+))/i;
         const zoomRegex = /^(https?:\/\/([\w.-]+\.)?zoom\.us\/)/i;
         if (youtubeRegex.test(link)) return 'youtube';
@@ -976,7 +1096,13 @@ export default function ScheduleStep1() {
         switch (detectedPlatform) {
             case 'youtube': {
                 form.setValue('sessionPlatform', StreamingPlatform.YOUTUBE);
-                form.setValue('streamingType', SessionPlatform.EMBED_IN_APP);
+                // youtu.be / live / shorts links used to be detected as "Other", so existing classes
+                // with them keep the streaming type they were saved with until the admin changes the
+                // link. New links, and watch?v= links, still default to Embed in app as before.
+                const savedLinkOnEdit = isEdit && !form.getFieldState('defaultLink').isDirty;
+                if (!savedLinkOnEdit || LEGACY_YOUTUBE_LINK.test((defaultLinkWatch || '').trim())) {
+                    form.setValue('streamingType', SessionPlatform.EMBED_IN_APP);
+                }
                 break;
             }
             case 'meet': {
@@ -995,7 +1121,12 @@ export default function ScheduleStep1() {
                 // present. With an empty link we leave the platform on its
                 // default / the admin's selection, so the institute's default
                 // platform isn't overwritten on a fresh form.
-                if (defaultLinkWatch) {
+                const current = form.getValues('sessionPlatform');
+                const autoLinkPlatform =
+                    current === StreamingPlatform.BBB ||
+                    current === StreamingPlatform.ZOHO ||
+                    current === StreamingPlatform.AI_CLASS;
+                if (defaultLinkWatch && !autoLinkPlatform) {
                     form.setValue('sessionPlatform', StreamingPlatform.OTHER);
                 }
                 break;
@@ -1003,10 +1134,29 @@ export default function ScheduleStep1() {
         }
     }, [detectedPlatform, defaultLinkWatch]);
 
+    const inPersonEnabled = teachesInPerson(liveSessionSettings);
+    const deliveryModeWatch = useWatch({ control, name: 'deliveryMode' });
+    const isInPersonOnly = inPersonEnabled && deliveryModeWatch === 'IN_PERSON';
+    const [clashRefusal, setClashRefusal] = useState<{
+        message: string;
+        retry: (reason: string) => void;
+    } | null>(null);
+    // A new class of an institute that only teaches in rooms starts as one.
+    useEffect(() => {
+        if (
+            !isEdit &&
+            liveSessionSettings.deliveryMode === 'OFFLINE' &&
+            !form.getValues('deliveryMode')
+        ) {
+            form.setValue('deliveryMode', 'IN_PERSON');
+        }
+    }, [form, isEdit, liveSessionSettings.deliveryMode]);
     const isMeetPlatform = sessionPlatformWatch === StreamingPlatform.MEET;
     const isZoomPlatform = sessionPlatformWatch === StreamingPlatform.ZOOM;
     const isZohoPlatform = sessionPlatformWatch === StreamingPlatform.ZOHO;
     const isBbbPlatform = sessionPlatformWatch === StreamingPlatform.BBB;
+    const aiClassStep = useAiClassStep(form);
+    const { isAiClass } = aiClassStep;
     // Zoom with a selected account auto-generates the meeting (no manual link
     // needed) — same UX as Zoho/BBB. Zoom without an account falls back to paste.
     const zoomAccountIdWatch = useWatch({ control, name: 'zoomAccountId' });
@@ -1015,6 +1165,10 @@ export default function ScheduleStep1() {
     // account, "Google Meet" stays a paste-a-link option.
     const googleMeetAccountIdWatch = useWatch({ control, name: 'googleMeetAccountId' });
     const isMeetWithAccount = isMeetPlatform && !!googleMeetAccountIdWatch;
+    // Platforms that create each occurrence's meeting themselves — a per-session link box
+    // there is meaningless (same condition that disables the top-level link field).
+    const isAutoLinkPlatform =
+        isZohoPlatform || isBbbPlatform || isZoomWithAccount || isMeetWithAccount;
 
     // In edit mode, if the existing session's platform was later disallowed in
     // settings, splice it back into the option list so the select doesn't
@@ -1095,9 +1249,7 @@ export default function ScheduleStep1() {
     const meetingType = useWatch({ control, name: 'meetingType' });
 
     // Auth and Institute Data
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const tokenData = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = (tokenData?.authorities && Object.keys(tokenData.authorities)[0]) || '';
+    const INSTITUTE_ID = getCurrentInstituteId() || '';
 
     // Event Handlers
     const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -1105,7 +1257,7 @@ export default function ScheduleStep1() {
         if (file) {
             setSelectedFile(file);
         } else {
-            toast.error('Please upload a valid image file');
+            toast.error(t('toasts.uploadInvalidImage'));
         }
     };
 
@@ -1115,7 +1267,7 @@ export default function ScheduleStep1() {
 
     const handleRemoveExistingThumbnail = () => {
         setExistingThumbnailId(null);
-        toast.success('Thumbnail removed. Save to confirm changes.');
+        toast.success(t('toasts.thumbnailRemoved'));
     };
 
     const handleRemoveMusicFile = () => {
@@ -1124,7 +1276,7 @@ export default function ScheduleStep1() {
 
     const handleRemoveExistingMusic = () => {
         setExistingMusicId(null);
-        toast.success('Background music removed. Save to confirm changes.');
+        toast.success(t('toasts.musicRemoved'));
     };
 
     const handleUploadClick = () => {
@@ -1136,7 +1288,7 @@ export default function ScheduleStep1() {
         if (file) {
             setSelectedCoverFile(file);
         } else {
-            toast.error('Please upload a valid image file');
+            toast.error(t('toasts.uploadInvalidImage'));
         }
     };
 
@@ -1150,7 +1302,7 @@ export default function ScheduleStep1() {
 
     const handleRemoveExistingCover = () => {
         setExistingCoverId(null);
-        toast.success('Cover image removed. Save to confirm changes.');
+        toast.success(t('toasts.coverRemoved'));
     };
 
     const handleMusicFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -1170,11 +1322,11 @@ export default function ScheduleStep1() {
             if (url) {
                 window.open(url, '_blank');
             } else {
-                toast.error(`Failed to get ${fileType} URL`);
+                toast.error(t('toasts.getUrlFailed', { fileType: fileType === 'thumbnail' ? t('waiting.thumbnail') : t('waiting.backgroundScore') }));
             }
         } catch (error) {
             console.error(`Error getting ${fileType} URL:`, error);
-            toast.error(`Failed to load ${fileType}`);
+            toast.error(t('toasts.loadFailed', { fileType: fileType === 'thumbnail' ? t('waiting.thumbnail') : t('waiting.backgroundScore') }));
         }
     };
 
@@ -1278,7 +1430,7 @@ export default function ScheduleStep1() {
                 musicFileId = await UploadFileInS3(selectedMusicFile, () => { }, 'your-user-id');
             } catch (error) {
                 console.error('Error uploading music file:', error);
-                toast.error('Failed to upload background music. Please try again.');
+                toast.error(t('toasts.uploadMusicFailed'));
                 return null;
             }
         }
@@ -1287,7 +1439,7 @@ export default function ScheduleStep1() {
                 thumbnailFileId = await UploadFileInS3(selectedFile, () => { }, 'your-user-id');
             } catch (error) {
                 console.error('Error uploading thumbnail:', error);
-                toast.error('Failed to upload thumbnail image. Please try again.');
+                toast.error(t('toasts.uploadThumbnailFailed'));
                 return null;
             }
         }
@@ -1296,7 +1448,7 @@ export default function ScheduleStep1() {
                 coverFileId = await UploadFileInS3(selectedCoverFile, () => { }, 'your-user-id');
             } catch (error) {
                 console.error('Error uploading cover image:', error);
-                toast.error('Failed to upload cover image. Please try again.');
+                toast.error(t('toasts.uploadCoverFailed'));
                 return null;
             }
         }
@@ -1359,7 +1511,10 @@ export default function ScheduleStep1() {
                         error
                     );
                     toast.error(
-                        `Failed to upload thumbnail for ${day.day} session ${sessionIndex + 1}`
+                        t('toasts.uploadThumbnailForSessionFailed', {
+                            day: day.day,
+                            sessionNumber: sessionIndex + 1,
+                        })
                     );
                     return false;
                 }
@@ -1370,7 +1525,8 @@ export default function ScheduleStep1() {
 
     const executeSubmission = async (
         data: z.infer<typeof sessionFormSchema>,
-        updateRecurrenceScope: 'ONLY_THIS' | 'ALL_FUTURE' | 'CURRENT_DAY_ALL_SESSIONS' | 'ALL_FUTURE_ALL_SESSIONS' | null = null
+        updateRecurrenceScope: 'ONLY_THIS' | 'ALL_FUTURE' | 'CURRENT_DAY_ALL_SESSIONS' | 'ALL_FUTURE_ALL_SESSIONS' | null = null,
+        clashOverrideReason?: string
     ) => {
         if (isSubmitting) return; // Prevent multiple submissions
 
@@ -1382,7 +1538,15 @@ export default function ScheduleStep1() {
                 return;
             }
 
+            data = await aiClassStep.whoMayTeach(data);
             const updatedData = buildMergedFormData(data);
+            if (isInPersonOnly) {
+                // No meeting is made for a class held only in a room, whatever platform was picked.
+                data = { ...data, sessionPlatform: StreamingPlatform.OTHER, defaultLink: '' };
+                updatedData.sessionPlatform = StreamingPlatform.OTHER;
+                updatedData.defaultLink = '';
+                updatedData.enableWaitingRoom = false;
+            }
 
             const thumbnailsUploaded = await uploadRecurringSessionThumbnails(updatedData);
             if (!thumbnailsUploaded) {
@@ -1404,14 +1568,49 @@ export default function ScheduleStep1() {
                 uploadedFiles.coverFileId ?? null,
                 updateRecurrenceScope
             );
+            // Only attendance-only institutes choose learner visibility; for
+            // everyone else the request stays exactly as before.
+            if (!liveSessionSettings.attendanceOnlyMode) {
+                delete body.show_to_learners;
+            }
+            // Same for classes that keep going: the choice exists only for weekly classes there.
+            if (
+                !liveSessionSettings.autoExtendEnabled ||
+                updatedData.meetingType !== RecurringType.WEEKLY
+            ) {
+                delete body.auto_extend;
+            }
+            // Same for tutor feedback: only institutes that switched it on choose per class.
+            if (!liveSessionSettings.tutorFeedbackEnabled) {
+                delete body.tutor_feedback_enabled;
+            }
+            // And the place of a class: only institutes that teach in person send one.
+            if (inPersonEnabled) {
+                body.delivery_mode = updatedData.deliveryMode ?? 'ONLINE';
+                body.venue_id = updatedData.venueId ?? '';
+                body.clash_override_reason = clashOverrideReason;
+            }
 
+            const isAiClassSave = aiClassStep.hasMoreToSave(data);
             const response = await createLiveSessionStep1(body);
             setSessionId(response.id);
+            if (isAiClassSave) {
+                // Trying again after a refusal must update this class, not make another one.
+                form.setValue('id', response.id);
+                if (!(await aiClassStep.save(response.id, data))) return;
+            }
             setStep1Data(data);
             navigate({ to: '/study-library/live-session/schedule/step2' });
         } catch (error) {
+            if (isClashRefusal(error)) {
+                setClashRefusal({
+                    message: apiMessage(error) ?? '',
+                    retry: (reason) => executeSubmission(data, updateRecurrenceScope, reason),
+                });
+                return;
+            }
             console.error('Error saving session:', error);
-            toast.error('Failed to save session. Please try again.');
+            toast.error(t('toasts.saveSessionFailed'));
         } finally {
             setIsSubmitting(false);
         }
@@ -1496,7 +1695,7 @@ export default function ScheduleStep1() {
             }
         });
 
-        toast.success('Session copied successfully');
+        toast.success(t('toasts.sessionCopied'));
         setCopySourceSession(null);
         setSelectedDaysToCopy([]);
     };
@@ -1530,7 +1729,7 @@ export default function ScheduleStep1() {
             }
         });
 
-        toast.success('Default link copied successfully');
+        toast.success(t('toasts.defaultLinkCopied'));
         setCopySourceDefaultLink(null);
         setSelectedDaysToCopyDefaultLink([]);
         setIsCopyDefaultLinkDialogOpen(false);
@@ -1605,7 +1804,31 @@ export default function ScheduleStep1() {
 
         // Store the selected scope so it's included in the payload when Next is clicked
         setPendingRecurrenceScope(scope);
-        toast.success('Link updated successfully');
+        toast.success(t('toasts.linkUpdated'));
+    };
+
+    /**
+     * Saves after the "where do you want to apply this change?" prompt. The save reads the links
+     * from the live form, so the chosen scope is written into the form first: "all sessions"
+     * copies the edited slot's link to every slot of that weekday. Before this, only the field's
+     * own Apply button did that, and the prompt's answer was sent but never used.
+     */
+    const submitWithLinkScope = (scope: LinkScope) => {
+        setIsLinkUpdateDialogOpen(false);
+        if (!pendingSubmitData) return;
+        const live = form.getValues('recurringSchedule') ?? [];
+        const scoped = applyLinkScope(live, scope, changedLinkSlot);
+        if (scoped !== live && changedLinkSlot) {
+            const dayIndex = changedLinkSlot.dayIndex;
+            scoped[dayIndex]?.sessions.forEach((session, sessionIndex) => {
+                form.setValue(
+                    `recurringSchedule.${dayIndex}.sessions.${sessionIndex}.link`,
+                    session.link ?? '',
+                    { shouldDirty: true }
+                );
+            });
+        }
+        executeSubmission(pendingSubmitData, scope);
     };
 
     const onSubmit = (data: z.infer<typeof sessionFormSchema>) => {
@@ -1635,6 +1858,9 @@ export default function ScheduleStep1() {
         const changedDay = checkForLinkChanges(data, step1Data);
         if (isEdit && changedDay) {
             setPendingSubmitData(data);
+            setChangedLinkSlot(
+                findChangedLinkSlot(form.getValues('recurringSchedule'), step1Data?.recurringSchedule)
+            );
             setChangedDayLabel(changedDay.charAt(0).toUpperCase() + changedDay.slice(1));
             setIsLinkUpdateDialogOpen(true);
         } else if (isEdit && hasNewSessions) {
@@ -1672,7 +1898,7 @@ export default function ScheduleStep1() {
         const uniqueErrors = Array.from(new Set(allErrors));
 
         if (uniqueErrors.length > 0) {
-            toast.error('Please fix the following errors:', {
+            toast.error(t('toasts.fixErrors'), {
                 description: (
                     <div className="mt-2 flex flex-col gap-1 text-slate-800">
                         {uniqueErrors.slice(0, 5).map((error, index) => (
@@ -1683,7 +1909,7 @@ export default function ScheduleStep1() {
                         ))}
                         {uniqueErrors.length > 5 && (
                             <div className="text-sm opacity-80">
-                                ...and {uniqueErrors.length - 5} more
+                                {t('toasts.moreErrors', { count: uniqueErrors.length - 5 })}
                             </div>
                         )}
                     </div>
@@ -1692,7 +1918,7 @@ export default function ScheduleStep1() {
                 duration: 5000,
             });
         } else {
-            toast.error('Please fill in all required fields.', {
+            toast.error(t('toasts.fillRequiredFields'), {
                 icon: <XCircle size={20} className="text-red-500" />,
             });
         }
@@ -2033,7 +2259,7 @@ export default function ScheduleStep1() {
         });
 
         toast.success(
-            `Session details copied to ${selectedDaysToCopy.length} day${selectedDaysToCopy.length !== 1 ? 's' : ''}`
+            t('toasts.sessionDetailsCopied', { count: selectedDaysToCopy.length })
         );
         setIsCopyDialogOpen(false);
         setCopySourceSession(null);
@@ -2059,15 +2285,15 @@ export default function ScheduleStep1() {
                             <FormControl>
                                 <MyInput
                                     inputType="text"
-                                    inputPlaceholder="Add Title"
+                                    inputPlaceholder={t('basicInfo.titlePlaceholder')}
                                     input={field.value}
-                                    labelStyle="font-thin"
                                     onChangeFunction={field.onChange}
                                     error={form.formState.errors.title?.message}
                                     required
                                     size="large"
-                                    label="Title"
+                                    label={t('basicInfo.titleLabel')}
                                     {...field}
+                                    className="sm:w-full"
                                 />
                             </FormControl>
                         </FormItem>
@@ -2076,9 +2302,14 @@ export default function ScheduleStep1() {
                 <SelectField
                     label={getTerminology(ContentTerms.Subject, SystemTerms.Subject)}
                     name="subject"
-                    labelStyle="text-sm font-medium"
                     options={[
-                        { value: 'none', label: `Select ${getTerminology(ContentTerms.Subject, SystemTerms.Subject)}`, _id: -1 },
+                        {
+                            value: 'none',
+                            label: t('basicInfo.selectSubject', {
+                                subject: getTerminology(ContentTerms.Subject, SystemTerms.Subject),
+                            }),
+                            _id: -1,
+                        },
                         ...SubjectFilterData.map((option, index) => ({
                             value: option.name,
                             label: option.name,
@@ -2086,18 +2317,66 @@ export default function ScheduleStep1() {
                         })),
                     ]}
                     control={form.control}
-                    className="mt-[8px] w-full font-thin sm:w-56"
+                    className="w-full shrink-0 sm:w-56"
                 />
             </div>
+
+            {liveSessionSettings.attendanceOnlyMode && (
+                <Controller
+                    control={control}
+                    name="showToLearners"
+                    render={({ field }) => (
+                        <label className="flex items-center justify-between gap-4 border-t border-neutral-100 pt-4">
+                            <div>
+                                <div className="text-sm font-medium text-neutral-800">
+                                    {t('basicInfo.showToLearnersLabel')}
+                                </div>
+                                <div className="mt-0.5 text-caption text-neutral-500">
+                                    {field.value
+                                        ? t('basicInfo.showToLearnersOnHint')
+                                        : t('basicInfo.showToLearnersOffHint')}
+                                </div>
+                            </div>
+                            <Switch
+                                checked={field.value ?? false}
+                                onCheckedChange={field.onChange}
+                            />
+                        </label>
+                    )}
+                />
+            )}
+
+            {liveSessionSettings.tutorFeedbackEnabled && (
+                <Controller
+                    control={control}
+                    name="tutorFeedbackEnabled"
+                    render={({ field }) => (
+                        <label className="flex items-center justify-between gap-4 border-t border-neutral-100 pt-4">
+                            <div>
+                                <div className="text-sm font-medium text-neutral-800">
+                                    {t('basicInfo.tutorFeedbackLabel')}
+                                </div>
+                                <div className="mt-0.5 text-caption text-neutral-500">
+                                    {field.value
+                                        ? t('basicInfo.tutorFeedbackOnHint')
+                                        : t('basicInfo.tutorFeedbackOffHint')}
+                                </div>
+                            </div>
+                            <Switch
+                                checked={field.value ?? false}
+                                onCheckedChange={field.onChange}
+                            />
+                        </label>
+                    )}
+                />
+            )}
 
             {liveSessionSettings.descriptionEnabled && (
             <div className="flex h-full flex-col gap-6">
                 <div className="-mb-5 flex flex-col gap-1">
-                    <h1 className="text-sm font-medium">Description</h1>
+                    <p className="text-sm font-medium">{t('basicInfo.descriptionLabel')}</p>
                     <p className="text-xs font-normal text-neutral-500">
-                        (Provide a brief overview of your live class. You can include text, emojis,
-                        images, or posters to give participants a quick idea of what the session is
-                        about)
+                        {t('basicInfo.descriptionHint')}
                     </p>
                 </div>
                 <FormField
@@ -2122,15 +2401,18 @@ export default function ScheduleStep1() {
     );
 
     const renderMeetingTypeSelection = () => {
+        if (isAiClass) {
+            return <p className="text-sm text-neutral-600">{t('studyLibraryAiClass:form.once')}</p>;
+        }
         // In edit mode keep BOTH options visible regardless of the institute
         // setting — otherwise an existing recurring session being edited would
         // appear to silently lose its recurring data when the radio option
         // disappears. The setting only gates new sessions.
         const showWeeklyOption = liveSessionSettings.recurringEnabled || isEdit;
         const meetingTypeOptions = [
-            { label: 'One Time Class', value: RecurringType.ONCE },
+            { label: t('meetingType.oneTime'), value: RecurringType.ONCE },
             ...(showWeeklyOption
-                ? [{ label: 'Recurring Class', value: RecurringType.WEEKLY }]
+                ? [{ label: t('meetingType.recurring'), value: RecurringType.WEEKLY }]
                 : []),
         ];
         return (
@@ -2170,17 +2452,16 @@ export default function ScheduleStep1() {
             <div className="flex flex-col gap-4">
                 <div className="flex flex-col gap-2">
                     <SelectField
-                        label="Timezone"
+                        label={t('timezone.label')}
                         name="timeZone"
-                        labelStyle="text-sm font-medium"
                         options={TIMEZONE_OPTIONS}
                         control={form.control}
-                        className="mt-[8px] w-full font-thin sm:w-80"
+                        className="w-full sm:w-80"
                         required
                     />
                     {currentTime && (
                         <span className="ml-1 text-xs font-medium">
-                            Current time: {currentTime}
+                            {t('timezone.currentTime', { time: currentTime })}
                         </span>
                     )}
                 </div>
@@ -2196,9 +2477,9 @@ export default function ScheduleStep1() {
                     name="startTime"
                     render={({ field }) => (
                         <FormItem>
-                            <FormLabel className="text-sm font-medium">
-                                Start Date & Time
-                                <span className="text-danger-600">*</span>
+                            <FormLabel>
+                                {t('timing.startDateTime')}
+                                <span className="ms-0.5 text-danger-600">*</span>
                             </FormLabel>
                             <FormControl>
                                 <MyInput
@@ -2227,7 +2508,7 @@ export default function ScheduleStep1() {
                 {meetingType !== RecurringType.WEEKLY && (
                     <div>
                         <FormLabel className="text-sm font-medium">
-                            Duration<span className="text-danger-600">*</span>
+                            {t('timing.duration')}<span className="ms-0.5 text-danger-600">*</span>
                         </FormLabel>
                         <div className="mt-2 flex flex-wrap items-center gap-2">
                             <FormField
@@ -2257,13 +2538,13 @@ export default function ScheduleStep1() {
                                                     }
                                                     field.onChange(inputValue);
                                                 }}
-                                                className="w-11 p-2"
+                                                className="w-16 text-center"
                                             />
                                         </FormControl>
                                     </FormItem>
                                 )}
                             />
-                            <div>hrs</div>
+                            <div>{t('timing.hrs')}</div>
                             <FormField
                                 control={control}
                                 name="durationMinutes"
@@ -2291,13 +2572,13 @@ export default function ScheduleStep1() {
                                                     }
                                                     field.onChange(inputValue);
                                                 }}
-                                                className="w-11 p-2"
+                                                className="w-16 text-center"
                                             />
                                         </FormControl>
                                     </FormItem>
                                 )}
                             />
-                            <div>mins</div>
+                            <div>{t('timing.mins')}</div>
                         </div>
                     </div>
                 )}
@@ -2323,15 +2604,28 @@ export default function ScheduleStep1() {
                                 : undefined;
                             return (
                                 <FormItem>
-                                    <FormLabel className="text-sm font-medium">
-                                        End Date
-                                        <span className="text-danger-600">*</span>
+                                    <FormLabel>
+                                        {t('timing.endDate')}
+                                        <span className="ms-0.5 text-danger-600">*</span>
                                     </FormLabel>
                                     <FormControl>
                                         <MyInput
                                             inputType="date"
                                             input={field.value}
-                                            onChangeFunction={field.onChange}
+                                            onChangeFunction={(e) => {
+                                                // Ending an existing class earlier means it really
+                                                // ends then, unless the admin switches it back on.
+                                                const savedEnd = form.formState.defaultValues?.endDate;
+                                                if (
+                                                    isEditModeRef.current &&
+                                                    savedEnd &&
+                                                    e.target.value &&
+                                                    e.target.value < savedEnd
+                                                ) {
+                                                    form.setValue('autoExtend', false);
+                                                }
+                                                field.onChange(e);
+                                            }}
                                             min={computedMin}
                                         />
                                     </FormControl>
@@ -2342,105 +2636,138 @@ export default function ScheduleStep1() {
                     />
                 </div>
             )}
+            {meetingType === RecurringType.WEEKLY && liveSessionSettings.autoExtendEnabled && (
+                <Controller
+                    control={control}
+                    name="autoExtend"
+                    render={({ field }) => (
+                        <label className="flex items-center justify-between gap-4 border-t border-neutral-100 pt-4">
+                            <div>
+                                <div className="text-sm font-medium text-neutral-800">
+                                    {t('timing.autoExtendLabel')}
+                                </div>
+                                <div className="mt-0.5 text-caption text-neutral-500">
+                                    {field.value ?? true
+                                        ? t('timing.autoExtendOnHint', {
+                                              months: liveSessionSettings.autoExtendMonths,
+                                          })
+                                        : t('timing.autoExtendOffHint')}
+                                </div>
+                            </div>
+                            <Switch
+                                checked={field.value ?? true}
+                                onCheckedChange={field.onChange}
+                            />
+                        </label>
+                    )}
+                />
+            )}
         </div>
     );
 
     const renderLiveClassLink = () => (
         <div className="flex flex-col gap-4">
             <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-end sm:gap-8">
-            <FormField
-                control={control}
-                name="defaultLink"
-                render={({ field }) => (
-                    <FormItem>
-                        <FormLabel className="text-sm font-medium">
-                            Live Class Link
-                            {!isZohoPlatform && !isBbbPlatform && !isZoomWithAccount && !isMeetWithAccount && <span className="text-danger-600">*</span>}
-                        </FormLabel>
-                        <FormControl>
-                            <MyInput
-                                inputType="text"
-                                inputPlaceholder={isZohoPlatform ? "Auto-generated by Zoho" : isBbbPlatform ? "Auto-created by Vacademy Meet" : isZoomWithAccount ? "Auto-generated by Zoom" : isMeetWithAccount ? "Auto-generated by Google Meet" : "Add Link"}
-                                input={field.value}
-                                labelStyle="font-thin"
-                                onChangeFunction={field.onChange}
-                                error={form.formState.errors.defaultLink?.message}
-                                required={!isZohoPlatform && !isBbbPlatform && !isZoomWithAccount && !isMeetWithAccount}
-                                disabled={isZohoPlatform || isBbbPlatform || isZoomWithAccount || isMeetWithAccount}
-                                size="large"
-                                {...field}
-                                onBlur={(e) => {
-                                    field.onBlur();
-
-                                    // Only in CREATE mode
-                                    if (isEditModeRef.current) return;
-
-                                    const newLink = e.target.value;
-                                    if (!newLink) return;
-
-                                    const currentSchedule = form.getValues('recurringSchedule');
-                                    const activeDays =
-                                        currentSchedule?.filter(
-                                            (day) => day.isSelect && day.sessions?.length > 0
-                                        ) || [];
-
-                                    if (activeDays.length === 0) return;
-
-                                    const needsUpdate = activeDays.some((day) =>
-                                        day.sessions.some((session) => session.link !== newLink)
-                                    );
-
-                                    if (needsUpdate) {
-                                        const dayNames = activeDays.map((day) => day.day);
-                                        setSelectedDaysForLink(dayNames);
-                                        setPendingDefaultLink(newLink);
-                                        setIsDefaultLinkDialogOpen(true);
-                                    }
-                                }}
-                            />
-                        </FormControl>
-                    </FormItem>
-                )}
-            />
-            <SelectField
-                label="Live Stream Platform"
-                name="sessionPlatform"
-                labelStyle="text-sm font-medium"
-                options={editAwareStreamingOptions}
-                control={form.control}
-                className="mt-[8px] w-full font-thin sm:w-56"
-                onSelect={handleSessionPlatformChange}
-            />
-            <div className="flex h-full flex-col items-start justify-around gap-2">
-                <div className="text-sm font-medium">Type of Live Class</div>
+            {!isAiClass && (
                 <FormField
                     control={control}
-                    name="sessionType"
+                    name="defaultLink"
                     render={({ field }) => (
-                        <MyRadioButton
-                            name="meetingType"
-                            value={field.value ?? ''}
-                            onChange={field.onChange}
-                            options={[
-                                { label: 'Live', value: SessionType.LIVE },
-                                { label: 'Pre Recorded', value: SessionType.PRE_RECORDED },
-                            ]}
-                            disabledOptions={disabledLiveClassOptions}
-                            className="flex flex-col gap-4 sm:flex-row"
-                        />
+                        <FormItem>
+                            <FormLabel>
+                                {t('link.liveClassLink')}
+                                {!isZohoPlatform && !isBbbPlatform && !isZoomWithAccount && !isMeetWithAccount && <span className="ms-0.5 text-danger-600">*</span>}
+                            </FormLabel>
+                            <FormControl>
+                                <MyInput
+                                    inputType="text"
+                                    inputPlaceholder={isZohoPlatform ? t('link.placeholderZoho') : isBbbPlatform ? t('link.placeholderBbb') : isZoomWithAccount ? t('link.placeholderZoom') : isMeetWithAccount ? t('link.placeholderMeet') : t('link.placeholderDefault')}
+                                    input={field.value}
+
+                                    onChangeFunction={field.onChange}
+                                    error={form.formState.errors.defaultLink?.message}
+                                    required={!isZohoPlatform && !isBbbPlatform && !isZoomWithAccount && !isMeetWithAccount}
+                                    disabled={isZohoPlatform || isBbbPlatform || isZoomWithAccount || isMeetWithAccount}
+                                    size="large"
+                                    {...field}
+                                    onBlur={(e) => {
+                                        field.onBlur();
+
+                                        // Only in CREATE mode
+                                        if (isEditModeRef.current) return;
+
+                                        const newLink = e.target.value;
+                                        if (!newLink) return;
+
+                                        const currentSchedule = form.getValues('recurringSchedule');
+                                        const activeDays =
+                                            currentSchedule?.filter(
+                                                (day) => day.isSelect && day.sessions?.length > 0
+                                            ) || [];
+
+                                        if (activeDays.length === 0) return;
+
+                                        const needsUpdate = activeDays.some((day) =>
+                                            day.sessions.some((session) => session.link !== newLink)
+                                        );
+
+                                        if (needsUpdate) {
+                                            const dayNames = activeDays.map((day) => day.day);
+                                            setSelectedDaysForLink(dayNames);
+                                            setPendingDefaultLink(newLink);
+                                            setIsDefaultLinkDialogOpen(true);
+                                        }
+                                    }}
+                                />
+                            </FormControl>
+                        </FormItem>
                     )}
                 />
-            </div>
+            )}
+            <SelectField
+                label={t('link.platformLabel')}
+                name="sessionPlatform"
+                options={aiClassStep.offer(editAwareStreamingOptions)}
+                control={form.control}
+                className="w-full shrink-0 sm:w-56"
+                onSelect={handleSessionPlatformChange}
+            />
+            {!isAiClass && (
+                <div className="flex h-full flex-col items-start justify-around gap-2">
+                    <div className="text-sm font-medium">{t('link.typeOfLiveClass')}</div>
+                    <FormField
+                        control={control}
+                        name="sessionType"
+                        render={({ field }) => (
+                            <MyRadioButton
+                                name="sessionType"
+                                value={field.value ?? ''}
+                                onChange={field.onChange}
+                                options={[
+                                    { label: t('link.live'), value: SessionType.LIVE },
+                                    { label: t('link.preRecorded'), value: SessionType.PRE_RECORDED },
+                                ]}
+                                disabledOptions={disabledLiveClassOptions}
+                                className="flex flex-col gap-4 sm:flex-row"
+                            />
+                        )}
+                    />
+                </div>
+            )}
 
             </div>
+            {isAiClass && aiClassStep.isSaved && (
+                <p className="text-xs text-neutral-500">
+                    {t('studyLibraryAiClass:form.platformFixed')}
+                </p>
+            )}
 
             {/* BBB Meeting Configuration */}
             {isBbbPlatform && (
-                <div className="rounded-lg border border-primary-200 bg-primary-50/30 p-4">
-                    <h4 className="text-sm font-semibold">Vacademy Meet Settings</h4>
+                <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4">
+                    <h4 className="text-body font-semibold text-neutral-900">{t('bbb.settingsTitle')}</h4>
                     <p className="mb-3 mt-0.5 text-xs text-neutral-500">
-                        Restrictions apply to participants only — the host always keeps full
-                        access.
+                        {t('bbb.restrictionsHint')}
                     </p>
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <FormField
@@ -2456,7 +2783,7 @@ export default function ScheduleStep1() {
                                             className="size-4 rounded border-gray-300"
                                         />
                                     </FormControl>
-                                    <FormLabel className="text-sm font-normal">Record this session</FormLabel>
+                                    <FormLabel className="text-sm font-normal">{t('bbb.recordSession')}</FormLabel>
                                 </FormItem>
                             )}
                         />
@@ -2473,7 +2800,7 @@ export default function ScheduleStep1() {
                                             className="size-4 rounded border-gray-300"
                                         />
                                     </FormControl>
-                                    <FormLabel className="text-sm font-normal">Auto-start recording</FormLabel>
+                                    <FormLabel className="text-sm font-normal">{t('bbb.autoStartRecording')}</FormLabel>
                                 </FormItem>
                             )}
                         />
@@ -2490,7 +2817,7 @@ export default function ScheduleStep1() {
                                             className="size-4 rounded border-gray-300"
                                         />
                                     </FormControl>
-                                    <FormLabel className="text-sm font-normal">Mute participants when they join</FormLabel>
+                                    <FormLabel className="text-sm font-normal">{t('bbb.muteOnJoin')}</FormLabel>
                                 </FormItem>
                             )}
                         />
@@ -2507,7 +2834,41 @@ export default function ScheduleStep1() {
                                             className="size-4 rounded border-gray-300"
                                         />
                                     </FormControl>
-                                    <FormLabel className="text-sm font-normal">Only host can share webcam</FormLabel>
+                                    <FormLabel className="text-sm font-normal">{t('bbb.onlyHostWebcam')}</FormLabel>
+                                </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={control}
+                            name="bbbCameraBackground"
+                            render={({ field }) => (
+                                <FormItem className="flex items-center gap-2 space-y-0">
+                                    <FormControl>
+                                        <input
+                                            type="checkbox"
+                                            checked={field.value ?? true}
+                                            onChange={(e) => field.onChange(e.target.checked)}
+                                            className="size-4 rounded border-gray-300"
+                                        />
+                                    </FormControl>
+                                    <FormLabel className="text-sm font-normal">{t('bbb.cameraBackground')}</FormLabel>
+                                </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={control}
+                            name="bbbHideWhiteboardOnJoin"
+                            render={({ field }) => (
+                                <FormItem className="flex items-center gap-2 space-y-0">
+                                    <FormControl>
+                                        <input
+                                            type="checkbox"
+                                            checked={field.value ?? false}
+                                            onChange={(e) => field.onChange(e.target.checked)}
+                                            className="size-4 rounded border-gray-300"
+                                        />
+                                    </FormControl>
+                                    <FormLabel className="text-sm font-normal">{t('bbb.hideWhiteboardOnJoin')}</FormLabel>
                                 </FormItem>
                             )}
                         />
@@ -2524,7 +2885,7 @@ export default function ScheduleStep1() {
                                             className="size-4 rounded border-gray-300"
                                         />
                                     </FormControl>
-                                    <FormLabel className="text-sm font-normal">Participants join in listen-only mode</FormLabel>
+                                    <FormLabel className="text-sm font-normal">{t('bbb.listenOnlyMode')}</FormLabel>
                                 </FormItem>
                             )}
                         />
@@ -2541,7 +2902,7 @@ export default function ScheduleStep1() {
                                             className="size-4 rounded border-gray-300"
                                         />
                                     </FormControl>
-                                    <FormLabel className="text-sm font-normal">Participants can&apos;t turn on their camera</FormLabel>
+                                    <FormLabel className="text-sm font-normal">{t('bbb.noCamera')}</FormLabel>
                                 </FormItem>
                             )}
                         />
@@ -2558,7 +2919,7 @@ export default function ScheduleStep1() {
                                             className="size-4 rounded border-gray-300"
                                         />
                                     </FormControl>
-                                    <FormLabel className="text-sm font-normal">Participants can&apos;t private message each other</FormLabel>
+                                    <FormLabel className="text-sm font-normal">{t('bbb.noPrivateChat')}</FormLabel>
                                 </FormItem>
                             )}
                         />
@@ -2575,7 +2936,7 @@ export default function ScheduleStep1() {
                                             className="size-4 rounded border-gray-300"
                                         />
                                     </FormControl>
-                                    <FormLabel className="text-sm font-normal">Participants can&apos;t send messages in class chat</FormLabel>
+                                    <FormLabel className="text-sm font-normal">{t('bbb.noPublicChat')}</FormLabel>
                                 </FormItem>
                             )}
                         />
@@ -2592,7 +2953,7 @@ export default function ScheduleStep1() {
                                             className="size-4 rounded border-gray-300"
                                         />
                                     </FormControl>
-                                    <FormLabel className="text-sm font-normal">Participants can&apos;t edit shared notes</FormLabel>
+                                    <FormLabel className="text-sm font-normal">{t('bbb.noSharedNotes')}</FormLabel>
                                 </FormItem>
                             )}
                         />
@@ -2609,7 +2970,7 @@ export default function ScheduleStep1() {
                                             className="size-4 rounded border-gray-300"
                                         />
                                     </FormControl>
-                                    <FormLabel className="text-sm font-normal">Participants can&apos;t see who else is in the class</FormLabel>
+                                    <FormLabel className="text-sm font-normal">{t('bbb.hideUserList')}</FormLabel>
                                 </FormItem>
                             )}
                         />
@@ -2626,20 +2987,41 @@ export default function ScheduleStep1() {
                                             className="size-4 rounded border-gray-300"
                                         />
                                     </FormControl>
-                                    <FormLabel className="text-sm font-normal">End class automatically after the host leaves</FormLabel>
+                                    <FormLabel className="text-sm font-normal">{t('bbb.endWhenNoModerator')}</FormLabel>
                                 </FormItem>
                             )}
                         />
                     </div>
+                    <FormField
+                        control={control}
+                        name="bbbActivenessScore"
+                        render={({ field }) => (
+                            <FormItem className="mt-3 flex items-start justify-between gap-3 space-y-0 rounded-md border border-neutral-200 bg-white px-3 py-2">
+                                <div>
+                                    <FormLabel className="text-sm font-normal">
+                                        {t('bbb.activenessScore')}
+                                    </FormLabel>
+                                    <p className="mt-0.5 text-xs text-neutral-500">
+                                        {t('bbb.activenessScoreHint')}
+                                    </p>
+                                </div>
+                                <FormControl>
+                                    <Switch
+                                        checked={field.value ?? false}
+                                        onCheckedChange={field.onChange}
+                                    />
+                                </FormControl>
+                            </FormItem>
+                        )}
+                    />
                     <p className="mt-3 text-xs text-neutral-500">
-                        Running a large lecture or webinar? Turn on{' '}
-                        <span className="font-medium">listen-only mode</span> and{' '}
+                        {t('bbb.lectureHintIntro')}{' '}
+                        <span className="font-medium">{t('bbb.listenOnlyModeShort')}</span>{' '}
+                        {t('bbb.lectureHintAnd')}{' '}
                         <span className="font-medium">
-                            participants can&apos;t turn on their camera
+                            {t('bbb.noCameraShort')}
                         </span>
-                        , and have the host share slides rather than their screen. A class set up
-                        this way puts far less load on the server than one where everyone can
-                        unmute and switch a camera on.
+                        {t('bbb.lectureHintOutro')}
                     </p>
                     <div className="mt-3">
                         <FormField
@@ -2647,16 +3029,49 @@ export default function ScheduleStep1() {
                             name="bbbGuestPolicy"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel className="text-sm font-normal">Guest admission policy</FormLabel>
+                                    <FormLabel>{t('bbb.guestPolicy')}</FormLabel>
                                     <FormControl>
                                         <select
                                             value={field.value ?? 'ALWAYS_ACCEPT'}
                                             onChange={field.onChange}
-                                            className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 sm:w-64"
+                                            className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 sm:w-64"
                                         >
-                                            <option value="ALWAYS_ACCEPT">Always accept</option>
-                                            <option value="ASK_MODERATOR">Ask host to approve</option>
-                                            <option value="ALWAYS_DENY">Always deny guests</option>
+                                            <option value="ALWAYS_ACCEPT">{t('bbb.alwaysAccept')}</option>
+                                            <option value="ASK_MODERATOR">{t('bbb.askApprove')}</option>
+                                            <option value="ALWAYS_DENY">{t('bbb.alwaysDeny')}</option>
+                                        </select>
+                                    </FormControl>
+                                </FormItem>
+                            )}
+                        />
+                    </div>
+                    <div className="mt-3">
+                        <FormField
+                            control={control}
+                            name="bbbDefaultLayout"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>{t('bbb.layout')}</FormLabel>
+                                    <FormControl>
+                                        <select
+                                            value={field.value ?? 'DEFAULT'}
+                                            onChange={field.onChange}
+                                            className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 sm:w-96"
+                                        >
+                                            {bbbLayoutChoices(
+                                                liveSessionSettings.defaultBbbLayout,
+                                                field.value
+                                            ).map((layout) => (
+                                                <option key={layout} value={layout}>
+                                                    {layout === 'DEFAULT'
+                                                        ? t('bbb.layoutFromSettings', {
+                                                              layout: t(
+                                                                  `bbb.layoutOptions.${liveSessionSettings.defaultBbbLayout}`
+                                                              ),
+                                                          })
+                                                        : t(`bbb.layoutOptions.${layout}`)}
+                                                </option>
+                                            ))}
                                         </select>
                                     </FormControl>
                                 </FormItem>
@@ -2664,6 +3079,11 @@ export default function ScheduleStep1() {
                         />
                     </div>
                 </div>
+            )}
+
+            {/* Vacademy Meet: whether the host sees students' names / count (Live Class setting, per-class override) */}
+            {isBbbPlatform && (
+                <BbbHostViewFields control={control} liveSessionSettings={liveSessionSettings} />
             )}
 
             {/* Zoom Meeting Configuration — account picker + per-meeting settings.
@@ -2680,12 +3100,12 @@ export default function ScheduleStep1() {
     );
 
     const renderFeedbackSettings = () => (
-        <div className="rounded-lg border border-primary-200 bg-primary-50/30 p-4">
+        <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4">
             <div className="flex items-center justify-between">
                 <div>
-                    <h4 className="text-sm font-semibold">📋 Learner Feedback Settings</h4>
+                    <h4 className="text-body font-semibold text-neutral-900">{t('feedback.title')}</h4>
                     <p className="mt-0.5 text-xs text-neutral-500">
-                        When enabled, learners see a feedback form after the session ends.
+                        {t('feedback.hint')}
                     </p>
                 </div>
                 <FormField
@@ -2695,6 +3115,7 @@ export default function ScheduleStep1() {
                         <FormItem className="flex items-center gap-2 space-y-0">
                             <FormControl>
                                 <Switch
+                                    aria-label={t('feedback.title')}
                                     checked={field.value ?? false}
                                     onCheckedChange={field.onChange}
                                 />
@@ -2709,10 +3130,10 @@ export default function ScheduleStep1() {
                     <div className="flex items-center justify-between rounded-md border border-neutral-200 bg-white px-3 py-2">
                         <div>
                             <div className="text-xs font-medium text-neutral-700">
-                                Make feedback compulsory
+                                {t('feedback.compulsory')}
                             </div>
-                            <div className="mt-0.5 text-[11px] text-neutral-500">
-                                Learners cannot skip the form — all required questions must be answered.
+                            <div className="mt-0.5 text-2xs text-neutral-500">
+                                {t('feedback.compulsoryHint')}
                             </div>
                         </div>
                         <FormField
@@ -2722,6 +3143,7 @@ export default function ScheduleStep1() {
                                 <FormItem className="flex items-center space-y-0">
                                     <FormControl>
                                         <Switch
+                                            aria-label={t('feedback.compulsory')}
                                             checked={field.value ?? false}
                                             onCheckedChange={field.onChange}
                                         />
@@ -2730,8 +3152,8 @@ export default function ScheduleStep1() {
                             )}
                         />
                     </div>
-                    <div className="text-xs font-medium text-neutral-600">Questions</div>
-                    {(form.watch('feedbackQuestions') ?? DEFAULT_FEEDBACK_QUESTIONS).map((q, idx) => (
+                    <div className="text-xs font-medium text-neutral-600">{t('feedback.questions')}</div>
+                    {(form.watch('feedbackQuestions') ?? buildDefaultFeedbackQuestions(t)).map((q, idx) => (
                         <div
                             key={q.id}
                             className="flex flex-col gap-2 rounded-md border border-neutral-200 bg-white px-3 py-2 sm:flex-row sm:items-center sm:justify-between"
@@ -2741,7 +3163,7 @@ export default function ScheduleStep1() {
                                     control={control}
                                     name={`feedbackQuestions.${idx}.enabled`}
                                     render={({ field }) => (
-                                        <Checkbox
+                                        <Checkbox aria-label={q.label}
                                             checked={field.value ?? true}
                                             onCheckedChange={field.onChange}
                                         />
@@ -2749,8 +3171,8 @@ export default function ScheduleStep1() {
                                 />
                                 <span className="text-sm">
                                     {q.label}
-                                    <span className="ml-1 text-xs text-neutral-400">
-                                        ({q.type === 'star_rating' ? '⭐ rating' : 'text'})
+                                    <span className="ms-1 text-xs text-neutral-500">
+                                        ({q.type === 'star_rating' ? t('feedback.ratingType') : t('feedback.textType')})
                                     </span>
                                 </span>
                             </div>
@@ -2763,11 +3185,11 @@ export default function ScheduleStep1() {
                                         onClick={() => field.onChange(!field.value)}
                                         className={`w-fit rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors ${
                                             field.value
-                                                ? 'bg-primary-100 text-primary-700'
+                                                ? 'bg-primary-50 text-primary-700'
                                                 : 'bg-neutral-100 text-neutral-500'
                                         }`}
                                     >
-                                        {field.value ? 'Required' : 'Optional'}
+                                        {field.value ? t('feedback.required') : t('feedback.optional')}
                                     </button>
                                 )}
                             />
@@ -2783,10 +3205,9 @@ export default function ScheduleStep1() {
             <div className="flex flex-col items-start gap-4">
                 <div className="flex h-full flex-col items-start justify-around gap-2">
                     <div className="text-sm font-medium">
-                        Live Streaming Platform
+                        {t('streaming.platformLabel')}
                         <span className="ml-1 text-xs font-normal text-neutral-500">
-                            (Do you want the students to view the class in the learner app, or do
-                            you want to redirect them to the app that is hosting the live session?)
+                            {t('streaming.platformHint')}
                         </span>
                     </div>
                     <FormField
@@ -2799,18 +3220,18 @@ export default function ScheduleStep1() {
                                 onChange={field.onChange}
                                 options={[
                                     {
-                                        label: 'Embed in-app',
+                                        label: t('streaming.embedInApp'),
                                         value: SessionPlatform.EMBED_IN_APP,
                                     },
                                     {
                                         label:
                                             sessionPlatformWatch === StreamingPlatform.YOUTUBE
-                                                ? 'Redirect to YouTube'
+                                                ? t('streaming.redirectYoutube')
                                                 : sessionPlatformWatch === StreamingPlatform.MEET
-                                                    ? 'Redirect to Google Meet'
+                                                    ? t('streaming.redirectMeet')
                                                     : sessionPlatformWatch === StreamingPlatform.ZOOM
-                                                        ? 'Redirect to Zoom'
-                                                        : 'Redirect to other platform',
+                                                        ? t('streaming.redirectZoom')
+                                                        : t('streaming.redirectOther'),
                                         value: SessionPlatform.REDIRECT_TO_OTHER_PLATFORM,
                                     },
                                 ]}
@@ -2829,10 +3250,10 @@ export default function ScheduleStep1() {
         return (
             <div className="flex flex-col gap-5">
                 <div className="flex flex-col gap-4">
-                    {!isZohoPlatform && (
+                    {!isZohoPlatform && !isAiClass && (
                         <div className="rounded-md border border-neutral-200 bg-neutral-50 p-3">
-                            <div className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
-                                Lock playback controls
+                            <div className="text-caption font-medium text-neutral-500">
+                                {t('waiting.lockPlayback')}
                             </div>
                             <div className="mt-2 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-6">
                                 <Controller
@@ -2840,7 +3261,7 @@ export default function ScheduleStep1() {
                                     name="allowRewind"
                                     render={({ field }) => (
                                         <label className="flex items-center gap-2">
-                                            <span className="text-sm">Allow rewind</span>
+                                            <span className="text-sm">{t('waiting.allowRewind')}</span>
                                             <Switch
                                                 disabled={
                                                     watch('streamingType') !==
@@ -2857,7 +3278,7 @@ export default function ScheduleStep1() {
                                     name="allowPause"
                                     render={({ field }) => (
                                         <label className="flex items-center gap-2">
-                                            <span className="text-sm">Allow play pause</span>
+                                            <span className="text-sm">{t('waiting.allowPlayPause')}</span>
                                             <Switch
                                                 disabled={
                                                     watch('streamingType') !==
@@ -2875,19 +3296,19 @@ export default function ScheduleStep1() {
                     <div className="flex items-center justify-between rounded-md border border-neutral-200 bg-neutral-50 p-3">
                         <div>
                             <div className="text-sm font-medium text-neutral-800">
-                                Enable Waiting Room or Pre-Joining
+                                {t('waiting.enableWaitingRoom')}
                             </div>
                             <div className="mt-0.5 text-xs text-neutral-500">
                                 {watch('waitingRoomType') === WaitingRoomType.PRE_JOINING
-                                    ? 'Let learners join the live class directly during the window before it starts.'
-                                    : 'Turn this on to give learners early access before the class starts — they either wait in a waiting room (with an optional thumbnail and background music) or join the live class directly (Pre-Joining), depending on the Waiting Room Type you choose.'}
+                                    ? t('waiting.preJoiningHint')
+                                    : t('waiting.waitingRoomHint')}
                             </div>
                         </div>
                         <Controller
                             control={control}
                             name="enableWaitingRoom"
                             render={({ field }) => (
-                                <Switch
+                                <Switch aria-label={t('waiting.enableWaitingRoom')}
                                     checked={field.value}
                                     onCheckedChange={field.onChange}
                                 />
@@ -2904,20 +3325,18 @@ export default function ScheduleStep1() {
         return (
                 <div className="flex flex-col items-start gap-4 sm:flex-row">
                     <SelectField
-                        label="Waiting Room Type"
+                        label={t('waiting.waitingRoomTypeLabel')}
                         name="waitingRoomType"
-                        labelStyle="text-sm font-medium"
                         options={WAITING_ROOM_TYPE_OPTIONS}
                         control={form.control}
-                        className="mt-[8px] w-full font-thin sm:w-56"
+                        className="w-full shrink-0 sm:w-56"
                     />
                     <SelectField
-                        label="Open Waiting Room Before"
+                        label={t('waiting.openBeforeLabel')}
                         name="openWaitingRoomBefore"
-                        labelStyle="text-sm font-medium"
                         options={WAITING_ROOM_OPTIONS}
                         control={form.control}
-                        className="mt-[8px] w-full font-thin sm:w-56"
+                        className="w-full shrink-0 sm:w-56"
                     />
                     <input
                         type="file"
@@ -2942,7 +3361,7 @@ export default function ScheduleStep1() {
                     />
                     <div className="flex flex-col items-start gap-2">
                         <div className="flex flex-col gap-2">
-                            <div>Cover Image</div>
+                            <div>{t('waiting.coverImage')}</div>
                             <MyButton
                                 type="button"
                                 buttonType="secondary"
@@ -2950,34 +3369,33 @@ export default function ScheduleStep1() {
                                 className="flex items-center gap-2"
                             >
                                 <UploadSimple size={20} />
-                                {existingCoverId || selectedCoverFile ? 'Replace' : 'Upload'}
+                                {existingCoverId || selectedCoverFile ? t('waiting.replace') : t('waiting.upload')}
                             </MyButton>
                             <p className="text-sm text-neutral-500">
-                                Hero background of the public registration page (and the
-                                waiting-room backdrop). A wide landscape image works best.
+                                {t('waiting.coverHint')}
                             </p>
                         </div>
                         {existingCoverId && !selectedCoverFile && (
                             <div className="mt-2 flex h-fit max-w-52 flex-row items-center justify-between gap-2 rounded-md border border-green-500 bg-green-50 p-2 text-sm">
                                 <span className="text-xs font-medium text-green-700">
-                                    Existing file
+                                    {t('waiting.existingFile')}
                                 </span>
                                 <div className="flex items-center gap-2">
                                     <button
                                         type="button"
                                         onClick={() => handleViewFile(existingCoverId, 'thumbnail')}
                                         className="text-green-600 hover:text-green-800"
-                                        title="View file"
+                                        title={t('waiting.viewFile')}
                                     >
-                                        <Eye size={18} weight="bold" />
+                                        <Eye size={18} />
                                     </button>
                                     <button
                                         type="button"
                                         onClick={handleRemoveExistingCover}
                                         className="text-red-500 hover:text-red-700"
-                                        title="Remove file"
+                                        title={t('waiting.removeFile')}
                                     >
-                                        <X size={18} weight="bold" />
+                                        <X size={18} />
                                     </button>
                                 </div>
                             </div>
@@ -2991,7 +3409,6 @@ export default function ScheduleStep1() {
                                     className="shrink-0 cursor-pointer text-red-500 hover:text-red-700"
                                     onClick={handleRemoveCoverFile}
                                     size={18}
-                                    weight="bold"
                                 />
                             </div>
                         )}
@@ -3000,7 +3417,7 @@ export default function ScheduleStep1() {
                     <>
                     <div className="flex flex-col items-start gap-2">
                         <div className="flex flex-col gap-2">
-                            <div>Thumbnail</div>
+                            <div>{t('waiting.thumbnail')}</div>
                             <MyButton
                                 type="button"
                                 buttonType="secondary"
@@ -3008,14 +3425,14 @@ export default function ScheduleStep1() {
                                 className="flex items-center gap-2"
                             >
                                 <UploadSimple size={20} />
-                                {existingThumbnailId || selectedFile ? 'Replace' : 'Upload'}
+                                {existingThumbnailId || selectedFile ? t('waiting.replace') : t('waiting.upload')}
                             </MyButton>
                         </div>
                         {/* Show existing thumbnail */}
                         {existingThumbnailId && !selectedFile && (
                             <div className="mt-2 flex h-fit max-w-[200px] flex-row items-center justify-between gap-2 rounded-md border border-green-500 bg-green-50 p-2 text-sm">
                                 <span className="text-xs font-medium text-green-700">
-                                    Existing file
+                                    {t('waiting.existingFile')}
                                 </span>
                                 <div className="flex items-center gap-2">
                                     <button
@@ -3024,17 +3441,17 @@ export default function ScheduleStep1() {
                                             handleViewFile(existingThumbnailId, 'thumbnail')
                                         }
                                         className="text-green-600 hover:text-green-800"
-                                        title="View file"
+                                        title={t('waiting.viewFile')}
                                     >
-                                        <Eye size={18} weight="bold" />
+                                        <Eye size={18} />
                                     </button>
                                     <button
                                         type="button"
                                         onClick={handleRemoveExistingThumbnail}
                                         className="text-red-500 hover:text-red-700"
-                                        title="Remove file"
+                                        title={t('waiting.removeFile')}
                                     >
-                                        <X size={18} weight="bold" />
+                                        <X size={18} />
                                     </button>
                                 </div>
                             </div>
@@ -3049,14 +3466,13 @@ export default function ScheduleStep1() {
                                     className="shrink-0 cursor-pointer text-red-500 hover:text-red-700"
                                     onClick={handleRemoveFile}
                                     size={18}
-                                    weight="bold"
                                 />
                             </div>
                         )}
                     </div>
                     <div className="flex flex-col items-start gap-2">
                         <div className="flex flex-col gap-2">
-                            <div>Background Score</div>
+                            <div>{t('waiting.backgroundScore')}</div>
                             <MyButton
                                 type="button"
                                 buttonType="secondary"
@@ -3064,16 +3480,16 @@ export default function ScheduleStep1() {
                                 className="flex items-center gap-2"
                             >
                                 <UploadSimple size={20} />
-                                {existingMusicId || selectedMusicFile ? 'Replace' : 'Upload'}
+                                {existingMusicId || selectedMusicFile ? t('waiting.replace') : t('waiting.upload')}
                             </MyButton>
                         </div>
                         {/* Show existing music file */}
                         {existingMusicId && !selectedMusicFile && (
                             <div className="mt-2 flex h-fit max-w-[200px] flex-row items-center justify-between gap-2 rounded-md border border-green-500 bg-green-50 p-2 text-sm">
                                 <div className="flex items-center gap-2">
-                                    <MusicNote size={16} weight="fill" className="text-green-600" />
+                                    <MusicNote size={16} className="text-green-600" />
                                     <span className="text-xs font-medium text-green-700">
-                                        Existing file
+                                        {t('waiting.existingFile')}
                                     </span>
                                 </div>
                                 <div className="flex items-center gap-2">
@@ -3081,17 +3497,17 @@ export default function ScheduleStep1() {
                                         type="button"
                                         onClick={() => handleViewFile(existingMusicId, 'music')}
                                         className="text-green-600 hover:text-green-800"
-                                        title="Play audio"
+                                        title={t('waiting.playAudio')}
                                     >
-                                        <Eye size={18} weight="bold" />
+                                        <Eye size={18} />
                                     </button>
                                     <button
                                         type="button"
                                         onClick={handleRemoveExistingMusic}
                                         className="text-red-500 hover:text-red-700"
-                                        title="Remove file"
+                                        title={t('waiting.removeFile')}
                                     >
-                                        <X size={18} weight="bold" />
+                                        <X size={18} />
                                     </button>
                                 </div>
                             </div>
@@ -3106,7 +3522,6 @@ export default function ScheduleStep1() {
                                     className="cursor-pointer text-red-500 hover:text-red-700"
                                     onClick={handleRemoveMusicFile}
                                     size={18}
-                                    weight="bold"
                                 />
                             </div>
                         )}
@@ -3122,7 +3537,7 @@ export default function ScheduleStep1() {
             <>
                 {/* Recurring Schedule header with days selector */}
                 <div className="mb-2 flex items-center justify-between">
-                    <h2 className="text-xl font-semibold">Recurring Schedule</h2>
+                    <h2 className="text-xl font-semibold">{t('recurring.title')}</h2>
                     <Select
                         value={scheduleType || ''}
                         onValueChange={(
@@ -3135,14 +3550,14 @@ export default function ScheduleStep1() {
                             else if (value === 'custom') toggleCustom();
                         }}
                     >
-                        <SelectTrigger className="w-[120px]">
-                            <SelectValue placeholder="Select days" />
+                        <SelectTrigger aria-label={t('recurring.selectDaysPlaceholder')} className="w-[120px]">
+                            <SelectValue placeholder={t('recurring.selectDaysPlaceholder')} />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="everyday">Every day</SelectItem>
-                            <SelectItem value="weekday">Mon-Fri</SelectItem>
-                            <SelectItem value="exceptSunday">Mon-Sat</SelectItem>
-                            <SelectItem value="custom">Custom</SelectItem>
+                            <SelectItem value="everyday">{t('recurring.everyDay')}</SelectItem>
+                            <SelectItem value="weekday">{t('recurring.monFri')}</SelectItem>
+                            <SelectItem value="exceptSunday">{t('recurring.monSat')}</SelectItem>
+                            <SelectItem value="custom">{t('recurring.custom')}</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
@@ -3158,7 +3573,7 @@ export default function ScheduleStep1() {
                                 {/* Day Header Card */}
                                 <div
                                     className={`rounded-xl border-2 transition-all duration-200 ${isSelect
-                                        ? 'border-primary-200 bg-primary-50/50 shadow-sm'
+                                        ? 'border-primary-300 bg-primary-50'
                                         : 'border-gray-200 bg-white hover:border-gray-300'
                                         }`}
                                 >
@@ -3195,8 +3610,8 @@ export default function ScheduleStep1() {
                                                 </h3>
                                                 <p className="text-sm text-gray-500">
                                                     {isSelect
-                                                        ? `${dayField.sessions.length} session${dayField.sessions.length !== 1 ? 's' : ''} scheduled`
-                                                        : 'Click to schedule sessions'}
+                                                        ? t('recurring.sessionsScheduled', { count: dayField.sessions.length })
+                                                        : t('recurring.clickToSchedule')}
                                                 </p>
                                             </div>
                                         </button>
@@ -3209,25 +3624,25 @@ export default function ScheduleStep1() {
                                                 className="flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium"
                                             >
                                                 <Plus size={16} />
-                                                Add Session
+                                                {t('recurring.addSession')}
                                             </MyButton>
                                         )}
                                     </div>
 
                                     {/* Daily Attendance Setting */}
                                     {isSelect && (
-                                        <div className="bg-primary-25 border-t border-primary-100 px-6 py-2">
+                                        <div className="border-t border-neutral-100 bg-neutral-50 px-6 py-2">
                                             <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
                                                 <div>
                                                     <Label className="text-sm font-medium text-gray-900">
-                                                        Count attendance daily
+                                                        {t('recurring.countAttendanceDaily')}
                                                     </Label>
                                                 </div>
                                                 <Controller
                                                     control={control}
                                                     name={`recurringSchedule.${dayIndex}.sessions.0.countAttendanceDaily`}
                                                     render={({ field }) => (
-                                                        <Switch
+                                                        <Switch aria-label={t('recurring.countAttendanceDaily')}
                                                             checked={field.value}
                                                             onCheckedChange={(checked) => {
                                                                 // Update all sessions for this day
@@ -3259,14 +3674,14 @@ export default function ScheduleStep1() {
                                                 {dayField.sessions.map((session, sessionIndex) => (
                                                     <div
                                                         key={sessionIndex}
-                                                        className="rounded-lg border border-gray-200 bg-white p-3 shadow-sm transition-shadow duration-200 hover:shadow-md"
+                                                        className="rounded-lg border border-gray-200 bg-white p-3 duration-200"
                                                     >
                                                         <div className="mb-4 flex items-center justify-between">
-                                                            <h4 className="text-sm font-semibold text-gray-900">
-                                                                Session {sessionIndex + 1}
+                                                            <h4 className="text-body font-semibold text-neutral-900">
+                                                                {t('recurring.session', { number: sessionIndex + 1 })}
                                                             </h4>
                                                             {sessionIndex > 0 && (
-                                                                <button
+                                                                <button title={actionName('remove')}
                                                                     type="button"
                                                                     onClick={() =>
                                                                         removeSessionFromDay(
@@ -3282,16 +3697,23 @@ export default function ScheduleStep1() {
                                                         </div>
 
                                                         {/* Session Details Grid */}
-                                                        <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+                                                        <div
+                                                            className={cn(
+                                                                'grid grid-cols-1 gap-3',
+                                                                isAutoLinkPlatform
+                                                                    ? 'lg:grid-cols-2'
+                                                                    : 'lg:grid-cols-3'
+                                                            )}
+                                                        >
                                                             {/* Start Time */}
                                                             <div className="space-y-2">
                                                                 <Label className="text-sm font-medium text-gray-700">
-                                                                    Start Time
+                                                                    {t('recurring.startTime')}
                                                                 </Label>
                                                                 <SelectField
                                                                     label=""
                                                                     name={`recurringSchedule.${dayIndex}.sessions.${sessionIndex}.startTime`}
-                                                                    labelStyle="font-thin"
+
                                                                     options={timeOptions?.map(
                                                                         (option, idx) => ({
                                                                             value: option,
@@ -3307,7 +3729,7 @@ export default function ScheduleStep1() {
                                                             {/* Duration */}
                                                             <div className="space-y-2">
                                                                 <Label className="text-sm font-medium text-gray-700">
-                                                                    Duration
+                                                                    {t('timing.duration')}
                                                                 </Label>
                                                                 <div className="flex flex-wrap items-center gap-2">
                                                                     <FormField
@@ -3361,7 +3783,7 @@ export default function ScheduleStep1() {
                                                                         )}
                                                                     />
                                                                     <span className="text-sm text-gray-500">
-                                                                        hrs
+                                                                        {t('timing.hrs')}
                                                                     </span>
                                                                     <FormField
                                                                         control={control}
@@ -3414,60 +3836,65 @@ export default function ScheduleStep1() {
                                                                         )}
                                                                     />
                                                                     <span className="text-sm text-gray-500">
-                                                                        mins
+                                                                        {t('timing.mins')}
                                                                     </span>
                                                                 </div>
                                                             </div>
 
-                                                            {/* Live Class Link */}
-                                                            <div className="space-y-2">
-                                                                <Label className="text-sm font-medium text-gray-700">
-                                                                    Live Class Link
-                                                                </Label>
-                                                                <FormField
-                                                                    control={control}
-                                                                    name={`recurringSchedule.${dayIndex}.sessions.${sessionIndex}.link`}
-                                                                    render={({ field }) => (
-                                                                        <FormItem>
-                                                                            <FormControl>
-                                                                                <LiveClassLinkField
-                                                                                    value={
-                                                                                        field.value ||
-                                                                                        ''
-                                                                                    }
-                                                                                    onChange={
-                                                                                        field.onChange
-                                                                                    }
-                                                                                    onApplyWithScope={(
-                                                                                        scope
-                                                                                    ) => {
-                                                                                        applyLinkWithScope(
-                                                                                            scope,
-                                                                                            dayIndex,
-                                                                                            sessionIndex
-                                                                                        );
-                                                                                    }}
-                                                                                    isEdit={
-                                                                                        isEdit ||
-                                                                                        false
-                                                                                    }
-                                                                                    dayName={
-                                                                                        dayField.day
-                                                                                            .charAt(
-                                                                                                0
+                                                            {/* Live Class Link — hidden when the platform creates the
+                                                                meeting itself. The form value is left untouched so the
+                                                                saved payload is unchanged (clearing it would send "" and
+                                                                wipe the provisioned links on an edit). */}
+                                                            {!isAutoLinkPlatform && (
+                                                                <div className="space-y-2">
+                                                                    <Label className="text-sm font-medium text-gray-700">
+                                                                        {t('link.liveClassLink')}
+                                                                    </Label>
+                                                                    <FormField
+                                                                        control={control}
+                                                                        name={`recurringSchedule.${dayIndex}.sessions.${sessionIndex}.link`}
+                                                                        render={({ field }) => (
+                                                                            <FormItem>
+                                                                                <FormControl>
+                                                                                    <LiveClassLinkField
+                                                                                        value={
+                                                                                            field.value ||
+                                                                                            ''
+                                                                                        }
+                                                                                        onChange={
+                                                                                            field.onChange
+                                                                                        }
+                                                                                        onApplyWithScope={(
+                                                                                            scope
+                                                                                        ) => {
+                                                                                            applyLinkWithScope(
+                                                                                                scope,
+                                                                                                dayIndex,
+                                                                                                sessionIndex
+                                                                                            );
+                                                                                        }}
+                                                                                        isEdit={
+                                                                                            isEdit ||
+                                                                                            false
+                                                                                        }
+                                                                                        dayName={
+                                                                                            dayField.day
+                                                                                                .charAt(
+                                                                                                    0
+                                                                                                )
+                                                                                                .toUpperCase() +
+                                                                                            dayField.day.slice(
+                                                                                                1
                                                                                             )
-                                                                                            .toUpperCase() +
-                                                                                        dayField.day.slice(
-                                                                                            1
-                                                                                        )
-                                                                                    }
-                                                                                />
-                                                                            </FormControl>
-                                                                            <FormMessage className="text-sm text-red-500" />
-                                                                        </FormItem>
-                                                                    )}
-                                                                />
-                                                            </div>
+                                                                                        }
+                                                                                    />
+                                                                                </FormControl>
+                                                                                <FormMessage className="text-sm text-red-500" />
+                                                                            </FormItem>
+                                                                        )}
+                                                                    />
+                                                                </div>
+                                                            )}
                                                         </div>
                                                         {/* Session Options */}
                                                         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-gray-100 pt-4">
@@ -3475,7 +3902,7 @@ export default function ScheduleStep1() {
                                                                 {/* Thumbnail Upload */}
                                                                 <div className="flex flex-wrap items-center gap-3">
                                                                     <span className="text-sm font-medium text-gray-700">
-                                                                        Thumbnail:
+                                                                        {t('recurring.thumbnailLabel')}
                                                                     </span>
                                                                     <input
                                                                         type="file"
@@ -3503,7 +3930,7 @@ export default function ScheduleStep1() {
                                                                                     )?.name
                                                                                 }
                                                                             </span>
-                                                                            <button
+                                                                            <button title={actionName('remove')}
                                                                                 type="button"
                                                                                 onClick={() =>
                                                                                     handleSessionThumbnailRemove(
@@ -3533,7 +3960,7 @@ export default function ScheduleStep1() {
                                                                             <UploadSimple
                                                                                 size={16}
                                                                             />
-                                                                            Upload
+                                                                            {t('waiting.upload')}
                                                                         </MyButton>
                                                                     )}
                                                                 </div>
@@ -3553,7 +3980,7 @@ export default function ScheduleStep1() {
                                                                 className="flex items-center gap-2"
                                                             >
                                                                 <Copy size={16} />
-                                                                Copy to days
+                                                                {t('recurring.copyToDays')}
                                                             </MyButton>
                                                         </div>
                                                     </div>
@@ -3621,8 +4048,7 @@ export default function ScheduleStep1() {
                 )}
             />
             <p className="px-1 text-xs text-gray-500">
-                This button will be visible to learners on the Live Session screen and the Default
-                Session screen.
+                {t('recurring.customButtonHint')}
             </p>
         </div>
     );
@@ -3632,7 +4058,7 @@ export default function ScheduleStep1() {
         <>
             {!isFormInitialized ? (
                 <div className="flex h-64 items-center justify-center">
-                    <Loader2 className="size-8 animate-spin" />
+                    <CircleNotch className="size-8 animate-spin" />
                 </div>
             ) : (
                 <FormProvider {...form}>
@@ -3640,16 +4066,9 @@ export default function ScheduleStep1() {
                         onSubmit={form.handleSubmit(onSubmit, onError)}
                         className="flex flex-col gap-5"
                     >
-                        <div className="sticky top-0 z-[9] -mx-4 flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 bg-white px-4 py-3 sm:-mx-0 sm:px-0">
-                            <div>
-                                <h1 className="text-lg font-semibold text-neutral-800">
-                                    {getTerminology(ContentTerms.LiveSession, SystemTerms.LiveSession)} Information
-                                </h1>
-                                <p className="text-xs text-neutral-500">
-                                    Set up the class details, then continue to participants & access.
-                                </p>
-                            </div>
-                            <MyButton
+                        <PageHeader title={t('header.title', {
+                                        term: getTerminology(ContentTerms.LiveSession, SystemTerms.LiveSession),
+                                    })} description={t('header.subtitle')} actions={<MyButton
                                 type="submit"
                                 scale="large"
                                 buttonType="primary"
@@ -3657,26 +4076,25 @@ export default function ScheduleStep1() {
                                 className="w-32"
                             >
                                 {isSubmitting ? (
-                                    <Loader2 className="animate-spin text-white" />
+                                    <CircleNotch size={24} className="animate-spin text-white" />
                                 ) : (
-                                    'Next'
+                                    t('header.next')
                                 )}
-                            </MyButton>
-                        </div>
+                            </MyButton>} />
 
                         <div className="flex flex-col gap-5">
                             <SectionCard
                                 icon={<Info size={18} />}
-                                title="Basic Information"
-                                description="Title, subject and a short description of the class."
+                                title={t('sections.basicInfoTitle')}
+                                description={t('sections.basicInfoDesc')}
                             >
                                 {renderBasicInformation()}
                             </SectionCard>
 
                             <SectionCard
                                 icon={<CalendarBlank size={18} />}
-                                title="Schedule"
-                                description="Choose between a one-time class or a recurring weekly schedule."
+                                title={t('sections.scheduleTitle')}
+                                description={t('sections.scheduleDesc')}
                             >
                                 <div className="flex flex-col gap-6">
                                     {renderMeetingTypeSelection()}
@@ -3685,30 +4103,59 @@ export default function ScheduleStep1() {
                                 </div>
                             </SectionCard>
 
+                            {inPersonEnabled && !isAiClass && (
+                                <PlaceFields
+                                    editingSessionId={
+                                        isEdit ? sessionDetails?.schedule?.session_id : undefined
+                                    }
+                                />
+                            )}
+
+                            {!isInPersonOnly && (
                             <SectionCard
                                 icon={<VideoCamera size={18} />}
-                                title="Streaming & Link"
-                                description="Where learners join the class and which platform you stream from."
+                                title={t('sections.streamingTitle')}
+                                description={t('sections.streamingDesc')}
                             >
                                 <div className="flex flex-col gap-6">
                                     {renderLiveClassLink()}
-                                    {renderStreamingChoices()}
+                                    {!isAiClass && renderStreamingChoices()}
                                 </div>
                             </SectionCard>
+                            )}
 
+                            {isAiClass && (
+                                <AiClassFields
+                                    batches={instituteDetails?.batches_for_sessions ?? []}
+                                    saveError={aiClassStep.saveError}
+                                />
+                            )}
+
+                            {isBbbPlatform && !isInPersonOnly && aiClassStep.offersMeeting && (
+                                <AiClassMeetFields
+                                    batches={instituteDetails?.batches_for_sessions ?? []}
+                                    saveError={aiClassStep.saveError}
+                                    hostsSeeCount={
+                                        liveSessionSettings.defaultBbbHostShowParticipantCount
+                                    }
+                                />
+                            )}
+
+                            {!isInPersonOnly && (
                             <SectionCard
                                 icon={<UsersThree size={18} />}
-                                title="Waiting Room & Playback"
-                                description="Lock playback controls and configure the learner waiting room."
+                                title={t('sections.waitingTitle')}
+                                description={t('sections.waitingDesc')}
                             >
                                 {renderWaitingRoomAndUpload()}
                             </SectionCard>
+                            )}
 
                             {(liveSessionSettings.feedbackEnabled || isEdit) && (
                                 <SectionCard
                                     icon={<ChatTeardrop size={18} />}
-                                    title="Learner Feedback"
-                                    description="Collect ratings and comments after the session ends."
+                                    title={t('sections.feedbackTitle')}
+                                    description={t('sections.feedbackDesc')}
                                 >
                                     {renderFeedbackSettings()}
                                 </SectionCard>
@@ -3717,8 +4164,8 @@ export default function ScheduleStep1() {
                             {(liveSessionSettings.customActionButtonEnabled || isEdit) && (
                                 <SectionCard
                                     icon={<CursorClick size={18} />}
-                                    title="Custom Action Button"
-                                    description="Optional button shown on the learner's session screen."
+                                    title={t('sections.customButtonTitle')}
+                                    description={t('sections.customButtonDesc')}
                                 >
                                     {renderCustomButtonConfig()}
                                 </SectionCard>
@@ -3733,8 +4180,8 @@ export default function ScheduleStep1() {
                             {meetingType === RecurringType.WEEKLY && (
                                     <SectionCard
                                         icon={<ArrowsClockwise size={18} />}
-                                        title="Recurring Schedule"
-                                        description="Pick days and per-day session times for the recurring series."
+                                        title={t('sections.recurringTitle')}
+                                        description={t('sections.recurringDesc')}
                                     >
                                         {renderRecurringSchedule()}
                                     </SectionCard>
@@ -3744,16 +4191,18 @@ export default function ScheduleStep1() {
                 </FormProvider>
             )}
 
+            <ClashOverrideDialog refusal={clashRefusal} onClose={() => setClashRefusal(null)} />
+
             {/* Default Link Copy Dialog */}
             <MyDialog
                 open={isDefaultLinkDialogOpen}
                 onOpenChange={setIsDefaultLinkDialogOpen}
-                heading="Apply Link to Other Days"
+                heading={t('dialogs.defaultLinkTitle')}
                 className="w-[400px]"
             >
                 <div className="space-y-4">
                     <p className="text-sm text-gray-600">
-                        Select the days you want to apply this default link to:
+                        {t('dialogs.defaultLinkHint')}
                     </p>
                     <div className="flex flex-wrap gap-2">
                         {form.getValues('recurringSchedule')?.map((day, index) => {
@@ -3773,7 +4222,7 @@ export default function ScheduleStep1() {
                                         );
                                     }}
                                     className={`rounded-md border p-2 text-sm transition-colors ${selectedDaysForLink.includes(day.day)
-                                        ? 'border-primary-500 bg-primary-50 text-primary-700'
+                                        ? 'border-primary-300 bg-primary-50 text-primary-700'
                                         : 'border-gray-200 hover:border-gray-300'
                                         }`}
                                 >
@@ -3787,7 +4236,7 @@ export default function ScheduleStep1() {
                             buttonType="secondary"
                             onClick={() => setIsDefaultLinkDialogOpen(false)}
                         >
-                            Cancel
+                            {t('dialogs.cancel')}
                         </MyButton>
                         <MyButton
                             buttonType="primary"
@@ -3797,7 +4246,7 @@ export default function ScheduleStep1() {
                             }}
                             disable={selectedDaysForLink.length === 0}
                         >
-                            Apply Link
+                            {t('dialogs.applyLink')}
                         </MyButton>
                     </div>
                 </div>
@@ -3807,12 +4256,12 @@ export default function ScheduleStep1() {
             <MyDialog
                 open={isCopyDialogOpen}
                 onOpenChange={setIsCopyDialogOpen}
-                heading="Copy Session to Other Days"
+                heading={t('dialogs.copySessionTitle')}
                 className="w-[400px]"
             >
                 <div className="space-y-4">
                     <p className="text-sm text-gray-600">
-                        Select the days you want to copy this session to:
+                        {t('dialogs.copySessionHint')}
                     </p>
                     <div className="flex flex-wrap gap-2">
                         {form.getValues('recurringSchedule')?.map((day, index) => {
@@ -3830,7 +4279,7 @@ export default function ScheduleStep1() {
                                         );
                                     }}
                                     className={`rounded-md border p-2 text-sm transition-colors ${selectedDaysToCopy.includes(index)
-                                        ? 'border-primary-500 bg-primary-50 text-primary-700'
+                                        ? 'border-primary-300 bg-primary-50 text-primary-700'
                                         : 'border-gray-200 hover:border-gray-300'
                                         }`}
                                 >
@@ -3841,7 +4290,7 @@ export default function ScheduleStep1() {
                     </div>
                     <div className="flex justify-end gap-3 pt-4">
                         <MyButton buttonType="secondary" onClick={() => setIsCopyDialogOpen(false)}>
-                            Cancel
+                            {t('dialogs.cancel')}
                         </MyButton>
                         <MyButton
                             buttonType="primary"
@@ -3851,7 +4300,7 @@ export default function ScheduleStep1() {
                             }}
                             disable={selectedDaysToCopy.length === 0}
                         >
-                            Copy Session
+                            {t('dialogs.copySession')}
                         </MyButton>
                     </div>
                 </div>
@@ -3861,12 +4310,12 @@ export default function ScheduleStep1() {
             <MyDialog
                 open={isCopyDefaultLinkDialogOpen}
                 onOpenChange={setIsCopyDefaultLinkDialogOpen}
-                heading="Copy Default Link to Other Days"
+                heading={t('dialogs.copyDefaultLinkTitle')}
                 className="w-[400px]"
             >
                 <div className="space-y-4">
                     <p className="text-sm text-gray-600">
-                        Select the days you want to copy this default link to:
+                        {t('dialogs.copyDefaultLinkHint')}
                     </p>
                     <div className="flex flex-wrap gap-2">
                         {form.getValues('recurringSchedule')?.map((day, index) => {
@@ -3884,7 +4333,7 @@ export default function ScheduleStep1() {
                                         );
                                     }}
                                     className={`rounded-md border p-2 text-sm transition-colors ${selectedDaysToCopyDefaultLink.includes(index)
-                                        ? 'border-primary-500 bg-primary-50 text-primary-700'
+                                        ? 'border-primary-300 bg-primary-50 text-primary-700'
                                         : 'border-gray-200 hover:border-gray-300'
                                         }`}
                                 >
@@ -3898,14 +4347,14 @@ export default function ScheduleStep1() {
                             buttonType="secondary"
                             onClick={() => setIsCopyDefaultLinkDialogOpen(false)}
                         >
-                            Cancel
+                            {t('dialogs.cancel')}
                         </MyButton>
                         <MyButton
                             buttonType="primary"
                             onClick={executeCopyDefaultLink}
                             disable={selectedDaysToCopyDefaultLink.length === 0}
                         >
-                            Copy Default Link
+                            {t('dialogs.copyDefaultLink')}
                         </MyButton>
                     </div>
                 </div>
@@ -3915,7 +4364,7 @@ export default function ScheduleStep1() {
             <MyDialog
                 open={isLinkUpdateDialogOpen}
                 onOpenChange={setIsLinkUpdateDialogOpen}
-                heading="You've changed the class link. Where do you want to apply this change?"
+                heading={t('dialogs.linkChangeTitle')}
                 className="w-[500px]"
             >
                 <div className="space-y-6">
@@ -3923,12 +4372,7 @@ export default function ScheduleStep1() {
                         {/* Option 1: Only this session */}
                         <button
                             type="button"
-                            onClick={() => {
-                                setIsLinkUpdateDialogOpen(false);
-                                if (pendingSubmitData) {
-                                    executeSubmission(pendingSubmitData, 'ONLY_THIS');
-                                }
-                            }}
+                            onClick={() => submitWithLinkScope('ONLY_THIS')}
                             className="group flex items-start gap-4 rounded-xl border border-gray-200 p-4 text-left transition-all hover:border-primary-500 hover:bg-primary-50"
                         >
                             <div className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-gray-300 group-hover:border-primary-600 group-hover:bg-primary-600">
@@ -3936,10 +4380,10 @@ export default function ScheduleStep1() {
                             </div>
                             <div>
                                 <h3 className="font-semibold text-gray-900 group-hover:text-primary-700">
-                                    Only This Session
+                                    {t('dialogs.onlyThisSessionTitle')}
                                 </h3>
                                 <p className="text-sm text-gray-500 group-hover:text-primary-600/80">
-                                    Apply the new link to only this one session on {changedDayLabel}.
+                                    {t('dialogs.onlyThisSessionDesc', { day: changedDayLabel })}
                                 </p>
                             </div>
                         </button>
@@ -3947,12 +4391,7 @@ export default function ScheduleStep1() {
                         {/* Option 2: Current day all sessions */}
                         <button
                             type="button"
-                            onClick={() => {
-                                setIsLinkUpdateDialogOpen(false);
-                                if (pendingSubmitData) {
-                                    executeSubmission(pendingSubmitData, 'CURRENT_DAY_ALL_SESSIONS');
-                                }
-                            }}
+                            onClick={() => submitWithLinkScope('CURRENT_DAY_ALL_SESSIONS')}
                             className="group flex items-start gap-4 rounded-xl border border-gray-200 p-4 text-left transition-all hover:border-primary-500 hover:bg-primary-50"
                         >
                             <div className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-gray-300 group-hover:border-primary-600 group-hover:bg-primary-600">
@@ -3960,10 +4399,10 @@ export default function ScheduleStep1() {
                             </div>
                             <div>
                                 <h3 className="font-semibold text-gray-900 group-hover:text-primary-700">
-                                    All Sessions on This {changedDayLabel}
+                                    {t('dialogs.allSessionsThisDayTitle', { day: changedDayLabel })}
                                 </h3>
                                 <p className="text-sm text-gray-500 group-hover:text-primary-600/80">
-                                    Apply the new link for all sessions on this {changedDayLabel}.
+                                    {t('dialogs.allSessionsThisDayDesc', { day: changedDayLabel })}
                                 </p>
                             </div>
                         </button>
@@ -3971,12 +4410,7 @@ export default function ScheduleStep1() {
                         {/* Option 3: This & all upcoming sessions */}
                         <button
                             type="button"
-                            onClick={() => {
-                                setIsLinkUpdateDialogOpen(false);
-                                if (pendingSubmitData) {
-                                    executeSubmission(pendingSubmitData, 'ALL_FUTURE');
-                                }
-                            }}
+                            onClick={() => submitWithLinkScope('ALL_FUTURE')}
                             className="group flex items-start gap-4 rounded-xl border border-gray-200 p-4 text-left transition-all hover:border-primary-500 hover:bg-primary-50"
                         >
                             <div className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-gray-300 group-hover:border-primary-600 group-hover:bg-primary-600">
@@ -3984,10 +4418,10 @@ export default function ScheduleStep1() {
                             </div>
                             <div>
                                 <h3 className="font-semibold text-gray-900 group-hover:text-primary-700">
-                                    This Session on Upcoming {changedDayLabel}s
+                                    {t('dialogs.upcomingSessionsTitle', { day: changedDayLabel })}
                                 </h3>
                                 <p className="text-sm text-gray-500 group-hover:text-primary-600/80">
-                                    Apply the new link to this session on every upcoming {changedDayLabel}.
+                                    {t('dialogs.upcomingSessionsDesc', { day: changedDayLabel })}
                                 </p>
                             </div>
                         </button>
@@ -3995,15 +4429,7 @@ export default function ScheduleStep1() {
                         {/* Option 4: All upcoming days – all sessions */}
                         <button
                             type="button"
-                            onClick={() => {
-                                setIsLinkUpdateDialogOpen(false);
-                                if (pendingSubmitData) {
-                                    executeSubmission(
-                                        pendingSubmitData,
-                                        'ALL_FUTURE_ALL_SESSIONS'
-                                    );
-                                }
-                            }}
+                            onClick={() => submitWithLinkScope('ALL_FUTURE_ALL_SESSIONS')}
                             className="group flex items-start gap-4 rounded-xl border border-gray-200 p-4 text-left transition-all hover:border-primary-500 hover:bg-primary-50"
                         >
                             <div className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-gray-300 group-hover:border-primary-600 group-hover:bg-primary-600">
@@ -4011,12 +4437,12 @@ export default function ScheduleStep1() {
                             </div>
                             <div>
                                 <h3 className="font-semibold text-gray-900 group-hover:text-primary-700">
-                                    Upcoming {changedDayLabel}s All Sessions
+                                    {t('dialogs.upcomingAllSessionsTitle', { day: changedDayLabel })}
                                 </h3>
                                 <p className="text-sm text-gray-500 group-hover:text-primary-600/80">
-                                    Apply the new link for all sessions on all upcoming occurrences of this day.
+                                    {t('dialogs.upcomingAllSessionsDesc')}
                                     <br />
-                                    <span className="italic">Example: All 6 sessions on every future {changedDayLabel} will have the new link.</span>
+                                    <span className="italic">{t('dialogs.upcomingAllSessionsExample', { day: changedDayLabel })}</span>
                                 </p>
                             </div>
                         </button>
@@ -4027,7 +4453,7 @@ export default function ScheduleStep1() {
                             buttonType="secondary"
                             onClick={() => setIsLinkUpdateDialogOpen(false)}
                         >
-                            Cancel
+                            {t('dialogs.cancel')}
                         </MyButton>
                     </div>
                 </div>

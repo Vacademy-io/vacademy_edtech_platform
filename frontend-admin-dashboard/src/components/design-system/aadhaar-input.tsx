@@ -42,7 +42,7 @@ export default function AadhaarInput({
         <div className={`flex flex-col gap-1.5 ${className}`}>
             {label && (
                 <label className="text-sm font-medium text-gray-700">
-                    {label} {required && <span className="text-red-500">*</span>}
+                    {label}{required && <span className="ms-0.5 text-danger-600">*</span>}
                 </label>
             )}
             <input

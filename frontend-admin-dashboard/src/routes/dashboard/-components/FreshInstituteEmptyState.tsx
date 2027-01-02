@@ -1,7 +1,11 @@
 import { useNavigate } from '@tanstack/react-router';
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { CheckCircle, Circle, ArrowRight } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
+import { Check } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
+import { useEntitlement } from '@/lib/capabilities/use-entitlement';
+import { Meter } from '@/components/design-system/meter';
+import { SectionCard } from '@/components/design-system/section-card';
+import { cn } from '@/lib/utils';
 
 interface FreshInstituteEmptyStateProps {
     studentCount: number;
@@ -13,6 +17,8 @@ interface FreshInstituteEmptyStateProps {
 }
 
 interface ChecklistItem {
+    /** Catalogue `setup_steps` id (level/course/batch/learner); profile is ungoverned. */
+    id: 'profile' | 'level' | 'course' | 'batch' | 'learner';
     label: string;
     description: string;
     done: boolean;
@@ -28,85 +34,90 @@ export default function FreshInstituteEmptyState({
     onEditProfile,
 }: FreshInstituteEmptyStateProps) {
     const navigate = useNavigate();
+    const { t } = useTranslation('dashboardFreshInstituteEmptyState');
+    const entitlement = useEntitlement();
 
-    const items: ChecklistItem[] = [
+    const allItems: ChecklistItem[] = [
         {
-            label: 'Complete your institute profile',
-            description: 'Add branding, contact, and basic details.',
+            id: 'profile',
+            label: t('items.profile.label'),
+            description: t('items.profile.description'),
             done: profileCompletionPercentage >= 100,
-            cta: { label: 'Edit profile', onClick: onEditProfile },
+            cta: { label: t('items.profile.cta'), onClick: onEditProfile },
         },
         {
-            label: 'Create your first level',
-            description: 'Set up the levels your institute teaches.',
+            id: 'level',
+            label: t('items.level.label'),
+            description: t('items.level.description'),
             done: levelCount > 0,
-            cta: { label: 'Add level', to: '/manage-institute' },
+            cta: { label: t('items.level.cta'), to: '/manage-institute' },
         },
         {
-            label: 'Create your first course',
-            description: 'Add a course so you can enroll learners.',
+            id: 'course',
+            label: t('items.course.label'),
+            description: t('items.course.description'),
             done: courseCount > 0,
-            cta: { label: 'Add course', to: '/study-library/courses' },
+            cta: { label: t('items.course.cta'), to: '/study-library/courses' },
         },
         {
-            label: 'Create your first batch',
-            description: 'Group learners into a batch with a session.',
+            id: 'batch',
+            label: t('items.batch.label'),
+            description: t('items.batch.description'),
             done: batchCount > 0,
-            cta: { label: 'Add batch', to: '/manage-institute' },
+            cta: { label: t('items.batch.cta'), to: '/manage-institute' },
         },
         {
-            label: 'Invite your first learner',
-            description: 'Send an invite or enroll a student manually.',
+            id: 'learner',
+            label: t('items.learner.label'),
+            description: t('items.learner.description'),
             done: studentCount > 0,
-            cta: { label: 'Add learner', to: '/manage-students' },
+            cta: { label: t('items.learner.cta'), to: '/manage-students' },
         },
     ];
+    // Steps outside the institute's plan are left out (MANAGED only).
+    const items = allItems.filter(
+        (item) => item.id === 'profile' || entitlement.isSetupStepEntitled(item.id)
+    );
 
     const completed = items.filter((i) => i.done).length;
     const total = items.length;
 
+    // The next thing to do carries the page's one filled button.
+    const nextId = items.find((item) => !item.done)?.id;
+
     return (
-        <Card className="grow border-primary-200 bg-gradient-to-br from-primary-50/60 to-white shadow-none">
-            <CardHeader className="p-4">
-                <div className="flex items-center justify-between gap-2">
-                    <div>
-                        <CardTitle className="text-sm font-semibold">
-                            Welcome — let&apos;s get your institute set up
-                        </CardTitle>
-                        <CardDescription className="mt-0.5 text-[11px] text-neutral-600 sm:text-xs">
-                            Knock these out and your dashboard fills in automatically.
-                        </CardDescription>
-                    </div>
-                    <span className="shrink-0 rounded-full border border-primary-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-primary-700">
-                        {completed} / {total}
-                    </span>
-                </div>
-            </CardHeader>
-            <ol className="space-y-1 px-3 pb-4">
+        <SectionCard
+            title={t('header.title')}
+            description={t('header.subtitle')}
+            actions={
+                <span className="text-body tabular-nums text-neutral-600">
+                    {t('progress', { completed, total })}
+                </span>
+            }
+            bodyClassName="flex flex-col gap-3"
+        >
+            <Meter value={completed} max={total} />
+            <ol className="-mb-2 flex flex-col divide-y divide-neutral-100">
                 {items.map((item, i) => (
-                    <li
-                        key={item.label}
-                        className="flex items-center gap-3 rounded-md p-2 hover:bg-white/60"
-                    >
-                        {item.done ? (
-                            <CheckCircle
-                                size={18}
-                                weight="fill"
-                                className="shrink-0 text-emerald-500"
-                            />
-                        ) : (
-                            <Circle size={18} className="shrink-0 text-neutral-300" />
-                        )}
-                        <div className="flex flex-1 flex-col">
+                    <li key={item.id} className="flex items-center gap-3 py-3">
+                        <span className="flex w-5 shrink-0 text-body font-medium tabular-nums text-neutral-500">
+                            {item.done ? (
+                                <Check size={16} className="text-success-600" />
+                            ) : (
+                                i + 1
+                            )}
+                        </span>
+                        <div className="flex min-w-0 flex-1 flex-col">
                             <span
-                                className={`text-xs font-medium ${
-                                    item.done ? 'text-neutral-400 line-through' : 'text-neutral-800'
-                                }`}
+                                className={cn(
+                                    'text-body font-medium',
+                                    item.done ? 'text-neutral-500' : 'text-neutral-900'
+                                )}
                             >
-                                {i + 1}. {item.label}
+                                {item.label}
                             </span>
                             {!item.done && (
-                                <span className="text-[11px] text-neutral-500">
+                                <span className="text-caption text-neutral-600">
                                     {item.description}
                                 </span>
                             )}
@@ -115,20 +126,19 @@ export default function FreshInstituteEmptyState({
                             <MyButton
                                 type="button"
                                 scale="small"
-                                buttonType="secondary"
+                                buttonType={item.id === nextId ? 'primary' : 'secondary'}
                                 onClick={() => {
                                     if (item.cta.onClick) item.cta.onClick();
                                     else if (item.cta.to) navigate({ to: item.cta.to });
                                 }}
-                                className="shrink-0 text-xs"
+                                className="shrink-0"
                             >
                                 {item.cta.label}
-                                <ArrowRight size={12} className="ml-1" />
                             </MyButton>
                         )}
                     </li>
                 ))}
             </ol>
-        </Card>
+        </SectionCard>
     );
 }

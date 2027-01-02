@@ -1,0 +1,25 @@
+{
+    "rejectHeading": "Бұл сұраныстан бас тарту",
+    "approveHeading": "Бұл сұранысты бекіту",
+    "cancel": "Болдырмау",
+    "saving": "Сақталуда…",
+    "rejectRequest": "Сұраныстан бас тарту",
+    "approveRequest": "Сұранысты бекіту",
+    "employee": "Қызметкер",
+    "unknownDate": "Күні белгісіз",
+    "noRecord": "Жазба жоқ",
+    "times": "Уақыттар {{originalIn}}–{{originalOut}} → {{requestedIn}}–{{requestedOut}}",
+    "rejectNotice": "Қатысу жазбасы өзгеріссіз қалады. Қызметкер сіздің ескертпелеріңізді көреді.",
+    "approveNotice": "Бекіту сол күннің қатысу жазбасын қайта жазады — сұралған мәртебе мен уақыттар сақталғанды алмастырады және күн жалақыда солай есептеледі.",
+    "remarksLabel": "Ескертпелер",
+    "remarksPlaceholderReject": "Неліктен қабылдауға болмайды",
+    "remarksPlaceholderApprove": "Жазба үшін қосымша ескертпе",
+    "toasts": {
+        "rejected": "Сұраныстан бас тартылды",
+        "approved": "Сұраныс бекітілді"
+    },
+    "errors": {
+        "remarksRequired": "Неліктен бас тартылғанын жазыңыз",
+        "saveFailed": "Шешімді тіркеу мүмкін болмады."
+    }
+}

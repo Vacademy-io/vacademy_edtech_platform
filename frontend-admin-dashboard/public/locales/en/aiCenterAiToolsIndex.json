@@ -1,0 +1,57 @@
+{
+    "navHeading": "AI tools",
+    "headerSubtitle": "Make question papers from what you already have, plan a class, or get feedback on one.",
+    "recentWorkHeading": "Recent work",
+    "viewAll": "View all",
+    "topicBasedQuestionsFallback": "Topic-based questions",
+    "categories": {
+        "assessment": {
+            "title": "Create an assessment"
+        },
+        "lecture-plan": {
+            "title": "Plan a lecture",
+            "subtitle": "A time-based plan with key points and optional homework."
+        },
+        "lecture-review": {
+            "title": "Review my teaching",
+            "subtitle": "What went well in a class you recorded, and what to change."
+        }
+    },
+    "subOptions": {
+        "assessment": {
+            "fromTopic": {
+                "title": "From a topic",
+                "subtitle": "Type a topic and get a first set of questions."
+            },
+            "fromDocument": {
+                "title": "From a file",
+                "subtitle": "New questions about what a PDF, Word or PowerPoint file says."
+            },
+            "fromAudio": {
+                "title": "From a recording",
+                "subtitle": "Questions about what was said in a recorded class or talk."
+            },
+            "fromPhoto": {
+                "title": "From a photo",
+                "subtitle": "Photograph a printed paper and get questions you can edit."
+            },
+            "fromExistingPaper": {
+                "title": "From an existing paper",
+                "subtitle": "The questions of a paper you already have, as they are printed."
+            },
+            "pickQuestions": {
+                "title": "Pick questions from a paper",
+                "subtitle": "Say which questions you need and get only those."
+            },
+            "sortQuestions": {
+                "title": "Sort questions by topic",
+                "subtitle": "A paper's questions grouped by topic, ready to use again."
+            },
+            "chatWithDocument": {
+                "title": "Chat with a document",
+                "subtitle": "Ask a PDF for a summary, an explanation or questions."
+            }
+        }
+    },
+    "classesHeading": "Your classes"
+}

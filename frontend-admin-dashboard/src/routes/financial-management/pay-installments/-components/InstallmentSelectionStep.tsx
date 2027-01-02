@@ -1,8 +1,9 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
-import { ArrowCounterClockwise, ArrowLeft, CaretLeft, CaretRight, CurrencyInr, DownloadSimple, PencilSimple, Spinner, Wallet, WarningCircle, X } from '@phosphor-icons/react';
+import { ArrowClockwise, CaretRight, DownloadSimple, PencilSimple, Spinner } from '@phosphor-icons/react';
 import dayjs from 'dayjs';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { StudentFeePaymentRowDTO, StudentFeeDueDTO } from '@/types/manage-finances';
 import {
@@ -17,40 +18,40 @@ import { useTheme } from '@/providers/theme/theme-provider';
 import { InvoiceActionDialog } from './InvoiceActionDialog';
 import { AdjustmentDialog } from './AdjustmentDialog';
 import { cn } from '@/lib/utils';
+import { MyButton } from '@/components/design-system/button';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { MyPagination } from '@/components/design-system/pagination';
+import { Segmented } from '@/components/design-system/segmented';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { StatusPill } from '@/components/design-system/status-chips';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import { codeToWords } from '@/lib/formatters';
+import {
+    ADJUSTMENT_TONE,
+    AdjustmentAmount,
+    FeeStatusPill,
+    StudentLine,
+    rupees,
+} from './parts';
 
 const PAGE_SIZE = 10;
 
-// ─── Helpers ────────────────────────────────────────────────────────────────
-
-const STATUS_STYLES: Record<string, { bg: string; text: string; dot: string }> = {
-    PAID: { bg: 'bg-emerald-50', text: 'text-emerald-700', dot: 'bg-emerald-500' },
-    OVERDUE: { bg: 'bg-red-50', text: 'text-red-700', dot: 'bg-red-500' },
-    PARTIAL_PAID: { bg: 'bg-amber-50', text: 'text-amber-700', dot: 'bg-amber-500' },
-    PARTIAL: { bg: 'bg-amber-50', text: 'text-amber-700', dot: 'bg-amber-500' },
-    PENDING: { bg: 'bg-slate-100', text: 'text-slate-600', dot: 'bg-slate-400' },
-};
-
-function StatusPill({ status }: { status: string }) {
-    const style = STATUS_STYLES[status] || STATUS_STYLES['PENDING']!;
-    return (
-        <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${style.bg} ${style.text}`}
-        >
-            <span className={`inline-block h-1.5 w-1.5 rounded-full ${style.dot}`} />
-            {status}
-        </span>
-    );
-}
-
-const formatCurrency = (amount: number) =>
-    new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(amount);
-
-const FILTER_STATUS_CONFIG = [
-    { value: 'ALL', label: 'All', activeBg: 'bg-blue-100', activeText: 'text-blue-700', activeBorder: 'border-blue-300' },
-    { value: 'OVERDUE', label: 'Overdue', activeBg: 'bg-red-100', activeText: 'text-red-700', activeBorder: 'border-red-300' },
-    { value: 'PENDING', label: 'Due', activeBg: 'bg-orange-100', activeText: 'text-orange-700', activeBorder: 'border-orange-300' },
-    { value: 'PARTIAL_PAID', label: 'Partial', activeBg: 'bg-amber-100', activeText: 'text-amber-700', activeBorder: 'border-amber-300' },
-    { value: 'PAID', label: 'Paid', activeBg: 'bg-emerald-100', activeText: 'text-emerald-700', activeBorder: 'border-emerald-300' },
+/** Which instalments to list. */
+const FILTERS = [
+    { value: 'ALL', label: 'filters.all' },
+    { value: 'OVERDUE', label: 'filters.overdue' },
+    { value: 'PENDING', label: 'filters.due' },
+    { value: 'PARTIAL_PAID', label: 'filters.partial' },
+    { value: 'PAID', label: 'filters.paid' },
 ];
 
 // ─── Component ──────────────────────────────────────────────────────────────
@@ -66,6 +67,7 @@ export function InstallmentSelectionStep({
     onBack,
     onProceedToPayment,
 }: InstallmentSelectionStepProps) {
+    const { t } = useTranslation('financialManagementInstallmentSelectionStep');
     const { getPrimaryColorCode } = useTheme();
     const queryClient = useQueryClient();
 
@@ -168,9 +170,13 @@ export function InstallmentSelectionStep({
                 }
                 return next;
             });
-            toast.success(`Selected ${allMatching.content.filter((d) => d.status !== 'PAID').length} installments`);
+            toast.success(
+                t('toast.selectedInstallments', {
+                    count: allMatching.content.filter((d) => d.status !== 'PAID').length,
+                })
+            );
         } catch {
-            toast.error('Failed to select all');
+            toast.error(t('toast.selectAllFailed'));
         } finally {
             setIsSelectingAll(false);
         }
@@ -188,7 +194,7 @@ export function InstallmentSelectionStep({
             const data = await getReceiptUrlForInstallment(installmentId);
             window.open(data.download_url, '_blank');
         } catch {
-            toast.error('No receipt found for this installment');
+            toast.error(t('toast.noReceiptFound'));
         } finally {
             setDownloadingReceiptId(null);
         }
@@ -200,14 +206,14 @@ export function InstallmentSelectionStep({
         onSuccess: (data) => {
             if (data.download_url) {
                 window.open(data.download_url, '_blank');
-                toast.success('Invoice downloaded successfully');
+                toast.success(t('toast.invoiceDownloaded'));
                 setShowInvoiceDialog(false);
             } else {
-                toast.error('Invoice generated but download URL not available');
+                toast.error(t('toast.invoiceDownloadUrlMissing'));
             }
         },
         onError: (err: any) => {
-            toast.error(err?.response?.data?.error || err?.message || 'Failed to generate invoice');
+            toast.error(err?.response?.data?.error || err?.message || t('toast.invoiceGenerateFailed'));
         },
     });
 
@@ -217,15 +223,15 @@ export function InstallmentSelectionStep({
                 student.student_id,
                 Array.from(selectedIds)
             );
-            if (!data.download_url) throw new Error('Download URL not available');
+            if (!data.download_url) throw new Error(t('toast.invoiceDownloadUrlMissing'));
             await sendInvoiceEmail(email, student.student_name, data.download_url, getPrimaryColorCode());
         },
         onSuccess: () => {
-            toast.success('Invoice sent to email successfully');
+            toast.success(t('toast.invoiceEmailed'));
             setShowInvoiceDialog(false);
         },
         onError: (err: any) => {
-            toast.error(err?.response?.data?.error || err?.message || 'Failed to send invoice email');
+            toast.error(err?.response?.data?.error || err?.message || t('toast.invoiceEmailFailed'));
         },
     });
 
@@ -241,412 +247,336 @@ export function InstallmentSelectionStep({
 
     if (error) {
         return (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-8 text-center">
-                <p className="font-semibold text-red-800">Unable to load installments</p>
-                <p className="mt-2 text-sm text-red-600">
-                    {error instanceof Error ? error.message : 'Please try again.'}
-                </p>
-            </div>
+            <ErrorState
+                title={t('errors.unableToLoad')}
+                message={error instanceof Error ? error.message : t('errors.tryAgain')}
+                onRetry={() => void refetch()}
+                retrying={isFetching}
+            />
         );
     }
 
     return (
-        <div className="flex flex-col flex-1 min-h-0">
-            {/* ── Top section ── */}
-            <div className="space-y-4 mb-4">
-                {/* Header */}
-                <div className="flex items-center gap-4 bg-white rounded-xl shadow-sm border border-gray-100 p-4">
-                    <button
-                        onClick={onBack}
-                        className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-blue-600 transition-colors"
-                    >
-                        <ArrowLeft size={16} />
-                        Change Student
-                    </button>
-                    <div className="h-5 w-px bg-gray-200" />
-                    <div>
-                        <span className="font-semibold text-gray-800">
-                            {student.student_name}
-                        </span>
-                        {student.phone && (
-                            <span className="ml-2 text-sm text-gray-400">{student.phone}</span>
-                        )}
-                    </div>
-                </div>
+        <div className="flex min-h-0 flex-1 flex-col gap-4">
+            <StudentLine
+                name={student.student_name}
+                phone={student.phone}
+                backLabel={t('changeStudent')}
+                onBack={onBack}
+            />
 
-                {totalElements === 0 && !hasActiveFilters && (
-                    <div className="rounded-xl border border-gray-200 bg-white p-12 text-center">
-                        <p className="text-lg font-semibold text-gray-600">No dues found.</p>
-                        <p className="mt-2 text-sm text-gray-400">
-                            This student has no pending installments.
-                        </p>
-                    </div>
-                )}
-            </div>
-
-            {(totalElements > 0 || hasActiveFilters) && (
+            {totalElements === 0 && !hasActiveFilters ? (
+                <EmptyState
+                    title={t('emptyState.noDues')}
+                    description={t('emptyState.noPendingInstallments')}
+                />
+            ) : (
                 <>
-                    {/* Summary Cards */}
-                    <div className="grid grid-cols-3 gap-4 mb-4">
-                        {[
-                            {
-                                title: 'Total Fee',
-                                value: formatCurrency(summaryTotals.totalFee),
-                                icon: CurrencyInr,
-                                iconColor: 'text-blue-600',
-                                borderColor: 'border-blue-100',
-                                valueColor: 'text-gray-800',
-                            },
-                            {
-                                title: 'Paid',
-                                value: formatCurrency(summaryTotals.totalPaid),
-                                icon: Wallet,
-                                iconColor: 'text-emerald-600',
-                                borderColor: 'border-emerald-100',
-                                valueColor: 'text-emerald-700',
-                            },
-                            {
-                                title: 'Due',
-                                value: formatCurrency(summaryTotals.totalDue),
-                                icon: WarningCircle,
-                                iconColor: 'text-red-600',
-                                borderColor: 'border-red-100',
-                                valueColor: 'text-red-600',
-                            },
-                        ].map((card, idx) => (
-                            <div
-                                key={idx}
-                                className={`bg-white border ${card.borderColor} rounded-xl p-4 shadow-sm flex flex-col transition hover:shadow-md`}
+                    <StatStrip columns={3} compact>
+                        <Stat
+                            label={t('summaryCards.totalFee')}
+                            value={rupees(summaryTotals.totalFee)}
+                        />
+                        <Stat
+                            label={t('summaryCards.paid')}
+                            value={rupees(summaryTotals.totalPaid)}
+                        />
+                        <Stat
+                            label={t('summaryCards.due')}
+                            value={rupees(summaryTotals.totalDue)}
+                        />
+                    </StatStrip>
+
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                        <Segmented
+                            label={t('table.status')}
+                            options={FILTERS.map((f) => ({ value: f.value, label: t(f.label) }))}
+                            value={statusFilter}
+                            onChange={setStatusFilter}
+                        />
+                        <label className="flex items-center gap-2 text-caption text-neutral-600">
+                            {t('filters.from')}
+                            <Input
+                                type="date"
+                                value={dueDateFrom}
+                                onChange={(e) => setDueDateFrom(e.target.value)}
+                                className="w-36"
+                            />
+                        </label>
+                        <label className="flex items-center gap-2 text-caption text-neutral-600">
+                            {t('filters.to')}
+                            <Input
+                                type="date"
+                                value={dueDateTo}
+                                onChange={(e) => setDueDateTo(e.target.value)}
+                                className="w-36"
+                            />
+                        </label>
+                        {hasActiveFilters && (
+                            <MyButton
+                                type="button"
+                                buttonType="text"
+                                scale="small"
+                                onClick={clearFilters}
                             >
-                                <div className="flex justify-between items-start mb-1">
-                                    <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">
-                                        {card.title}
-                                    </span>
-                                    <div
-                                        className={`p-1.5 bg-gray-50/50 rounded-full ${card.iconColor}`}
-                                    >
-                                        <card.icon size={18} weight="duotone" />
-                                    </div>
-                                </div>
-                                <div
-                                    className={`text-xl font-extrabold mt-1 ${card.valueColor}`}
-                                >
-                                    {card.value}
-                                </div>
-                            </div>
-                        ))}
+                                {t('filters.clear')}
+                            </MyButton>
+                        )}
+                        <MyButton
+                            type="button"
+                            buttonType="secondary"
+                            layoutVariant="icon"
+                            className="ms-auto"
+                            title={t('refresh')}
+                            aria-label={t('refresh')}
+                            onClick={() => void refetch()}
+                            disable={isFetching}
+                        >
+                            <ArrowClockwise size={16} className={cn(isFetching && 'animate-spin')} />
+                        </MyButton>
                     </div>
 
-                    {/* Filters */}
-                    <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 mb-4">
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-                            <div className="flex items-center gap-2 flex-wrap">
-                                {FILTER_STATUS_CONFIG.map((s) => (
-                                    <button
-                                        key={s.value}
-                                        onClick={() => setStatusFilter(s.value)}
-                                        className={cn(
-                                            'px-3 py-1.5 text-xs font-semibold rounded-full border transition-colors',
-                                            statusFilter === s.value
-                                                ? `${s.activeBg} ${s.activeText} ${s.activeBorder}`
-                                                : 'bg-white text-gray-500 border-gray-200 hover:bg-gray-50'
-                                        )}
-                                    >
-                                        {s.label}
-                                    </button>
-                                ))}
-                            </div>
-
-                            <div className="h-5 w-px bg-gray-200 hidden sm:block" />
-
-                            <div className="flex items-center gap-2">
-                                <label className="text-xs font-medium text-gray-500">From:</label>
-                                <input
-                                    type="date"
-                                    value={dueDateFrom}
-                                    onChange={(e) => setDueDateFrom(e.target.value)}
-                                    className="text-sm border border-gray-200 rounded-lg px-2 py-1.5 text-gray-700 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                                />
-                                <label className="text-xs font-medium text-gray-500">To:</label>
-                                <input
-                                    type="date"
-                                    value={dueDateTo}
-                                    onChange={(e) => setDueDateTo(e.target.value)}
-                                    className="text-sm border border-gray-200 rounded-lg px-2 py-1.5 text-gray-700 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                                />
-                            </div>
-
-                            {hasActiveFilters && (
-                                <button
-                                    onClick={clearFilters}
-                                    className="flex items-center gap-1 text-xs font-medium text-gray-500 hover:text-red-600 transition-colors"
-                                >
-                                    <X size={14} />
-                                    Clear
-                                </button>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* Select all filtered banner */}
                     {pageFullySelected && totalElements > pageContent.length && (
-                        <div className="mb-2 rounded-lg border border-blue-100 bg-blue-50/60 px-4 py-2 flex items-center justify-between text-xs text-blue-800">
-                            <span>
-                                All <span className="font-bold">{pageSelectable.length}</span> selectable row{pageSelectable.length !== 1 ? 's' : ''} on this page selected.
-                            </span>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-neutral-100 px-3 py-2 text-body text-neutral-700">
+                            {t('selectAllBanner.allSelectedOnPage', {
+                                count: pageSelectable.length,
+                            })}
                             <button
                                 type="button"
                                 onClick={handleSelectAllFiltered}
                                 disabled={isSelectingAll}
-                                className="font-semibold underline hover:text-blue-900 disabled:opacity-50"
+                                className="font-medium text-primary-700 underline-offset-4 hover:underline disabled:opacity-50"
                             >
                                 {isSelectingAll
-                                    ? 'Selecting…'
-                                    : `Select all ${totalElements} filtered row${totalElements !== 1 ? 's' : ''}`}
+                                    ? t('selectAllBanner.selecting')
+                                    : t('selectAllBanner.selectAllFiltered', {
+                                          count: totalElements,
+                                      })}
                             </button>
                         </div>
                     )}
 
-                    {/* ── Refresh + Table ── */}
-                    <div className="flex items-center justify-between mb-2">
-                        <div className="text-xs text-gray-500">
-                            Showing <span className="font-semibold text-gray-700">{pageContent.length === 0 ? 0 : page * PAGE_SIZE + 1}</span>
-                            {'\u2013'}
-                            <span className="font-semibold text-gray-700">{page * PAGE_SIZE + pageContent.length}</span>
-                            {' of '}
-                            <span className="font-semibold text-gray-700">{totalElements}</span>
-                        </div>
-                        <button
-                            type="button"
-                            onClick={() => refetch()}
-                            disabled={isFetching}
-                            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-600 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 disabled:opacity-50 transition-colors"
-                        >
-                            <ArrowCounterClockwise size={14} className={isFetching ? 'animate-spin' : ''} />
-                            Refresh
-                        </button>
-                    </div>
-                    <div className="flex-1 min-h-0 bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden mb-4">
-                        <div className="overflow-auto h-full">
-                            <table className="w-full text-left border-collapse min-w-[900px]">
-                                <thead className="sticky top-0 z-10">
-                                    <tr className="border-b-2 border-gray-200 bg-gray-50/95 backdrop-blur-sm">
-                                        <th className="py-3 px-4 w-10">
-                                            <input
-                                                type="checkbox"
-                                                checked={pageFullySelected}
-                                                onChange={togglePageSelection}
-                                                disabled={pageSelectable.length === 0}
-                                                className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 disabled:opacity-30"
-                                            />
-                                        </th>
-                                        <th className="py-3 px-4 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Fee Type</th>
-                                        <th className="py-3 px-4 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">CPO / Plan</th>
-                                        <th className="py-3 px-4 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Expected</th>
-                                        <th className="py-3 px-4 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Adjustment</th>
-                                        <th className="py-3 px-4 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Paid</th>
-                                        <th className="py-3 px-4 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Due</th>
-                                        <th className="py-3 px-4 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Due / Overdue</th>
-                                        <th className="py-3 px-4 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Due Date</th>
-                                        <th className="py-3 px-4 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Status</th>
-                                        <th className="py-3 px-4 w-10" />
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-gray-100 text-sm font-medium">
-                                    {pageContent.length === 0 && (
-                                        <tr>
-                                            <td colSpan={10} className="py-12 text-center text-gray-400">
-                                                No installments match the selected filters.
-                                            </td>
-                                        </tr>
-                                    )}
-                                    {pageContent.map((inst: StudentFeeDueDTO) => {
-                                        const isSelectable = inst.status !== 'PAID';
-                                        const isSelected = selectedDuesMap.has(inst.id);
-                                        return (
-                                            <tr
-                                                key={inst.id}
-                                                className={`transition-colors ${
-                                                    isSelected
-                                                        ? 'bg-blue-50/40'
-                                                        : 'hover:bg-gray-50/60'
-                                                } ${!isSelectable ? 'opacity-50' : 'cursor-pointer'}`}
-                                                onClick={() => isSelectable && toggleSelect(inst.id, inst)}
-                                            >
-                                                <td className="py-3 px-4">
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={isSelected}
-                                                        disabled={!isSelectable}
-                                                        onChange={() => toggleSelect(inst.id, inst)}
-                                                        onClick={(e) => e.stopPropagation()}
-                                                        className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 disabled:opacity-30"
-                                                    />
-                                                </td>
-                                                <td className="py-3 px-4 text-gray-800 font-semibold">{inst.fee_type_name}</td>
-                                                <td className="py-3 px-4 text-gray-600">{inst.cpo_name || '\u2014'}</td>
-                                                <td className="py-3 px-4 text-gray-700">{formatCurrency(inst.amount_expected)}</td>
-                                                <td className="py-3 px-4 text-gray-500">
-                                                    <div className="flex items-center gap-2">
-                                                        {inst.adjustment_status ? (
-                                                            <div className="flex flex-col gap-1">
-                                                                <span className={cn(
-                                                                    'text-xs font-medium',
-                                                                    inst.adjustment_type === 'PENALTY' ? 'text-red-600' : 'text-emerald-600'
-                                                                )}>
-                                                                    {inst.adjustment_type === 'PENALTY' ? '+' : '-'}
-                                                                    {formatCurrency(inst.adjustment_amount)}
-                                                                </span>
-                                                                <span className={cn(
-                                                                    'inline-flex items-center rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase w-fit',
-                                                                    inst.adjustment_status === 'APPROVED' && 'bg-emerald-100 text-emerald-700',
-                                                                    inst.adjustment_status === 'PENDING_FOR_APPROVAL' && 'bg-amber-100 text-amber-700',
-                                                                    inst.adjustment_status === 'REJECTED' && 'bg-red-100 text-red-700',
-                                                                )}>
-                                                                    {inst.adjustment_status === 'PENDING_FOR_APPROVAL' ? 'Pending' : inst.adjustment_status}
-                                                                </span>
-                                                            </div>
-                                                        ) : (
-                                                            <span>{'\u2014'}</span>
-                                                        )}
-                                                        {isSelectable && (
-                                                            <button
-                                                                type="button"
-                                                                title="Adjust"
-                                                                onClick={(e) => {
-                                                                    e.stopPropagation();
-                                                                    setAdjustmentDialogInstallment(inst);
-                                                                }}
-                                                                className="flex items-center justify-center h-6 w-6 rounded-md text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
+                    <div className="overflow-hidden rounded-xl border border-neutral-200">
+                        <Table className="min-w-max">
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead className="w-10">
+                                        <Checkbox
+                                            checked={pageFullySelected}
+                                            onCheckedChange={togglePageSelection}
+                                            disabled={pageSelectable.length === 0}
+                                            aria-label={t('selectPage')}
+                                        />
+                                    </TableHead>
+                                    <TableHead>{t('table.feeType')}</TableHead>
+                                    <TableHead>{t('table.cpoPlan')}</TableHead>
+                                    <TableHead className="text-end">{t('table.expected')}</TableHead>
+                                    <TableHead className="text-end">
+                                        {t('table.adjustment')}
+                                    </TableHead>
+                                    <TableHead className="text-end">{t('table.paid')}</TableHead>
+                                    <TableHead className="text-end">{t('table.due')}</TableHead>
+                                    <TableHead>{t('table.dueDate')}</TableHead>
+                                    <TableHead>{t('table.status')}</TableHead>
+                                    <TableHead className="w-10" />
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {pageContent.length === 0 && (
+                                    <TableRow>
+                                        <TableCell
+                                            colSpan={10}
+                                            className="py-10 text-center text-neutral-600"
+                                        >
+                                            {t('table.noResults')}
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                                {pageContent.map((inst: StudentFeeDueDTO) => {
+                                    const isSelectable = inst.status !== 'PAID';
+                                    const isSelected = selectedDuesMap.has(inst.id);
+                                    return (
+                                        <TableRow
+                                            key={inst.id}
+                                            data-state={isSelected ? 'selected' : undefined}
+                                            className={cn(isSelectable && 'cursor-pointer')}
+                                            onClick={() =>
+                                                isSelectable && toggleSelect(inst.id, inst)
+                                            }
+                                        >
+                                            <TableCell>
+                                                <Checkbox
+                                                    checked={isSelected}
+                                                    disabled={!isSelectable}
+                                                    onCheckedChange={() =>
+                                                        toggleSelect(inst.id, inst)
+                                                    }
+                                                    onClick={(e) => e.stopPropagation()}
+                                                    aria-label={inst.fee_type_name}
+                                                />
+                                            </TableCell>
+                                            <TableCell className="font-medium text-neutral-900">
+                                                {inst.fee_type_name}
+                                            </TableCell>
+                                            <TableCell>{inst.cpo_name || '\u2014'}</TableCell>
+                                            <TableCell className="text-end tabular-nums">
+                                                {rupees(inst.amount_expected)}
+                                            </TableCell>
+                                            <TableCell className="text-end">
+                                                <div className="flex items-center justify-end gap-2">
+                                                    {inst.adjustment_status ? (
+                                                        <div className="flex flex-col items-end gap-1">
+                                                            <AdjustmentAmount
+                                                                type={inst.adjustment_type}
+                                                                amount={inst.adjustment_amount}
+                                                            />
+                                                            <StatusPill
+                                                                tone={
+                                                                    ADJUSTMENT_TONE[
+                                                                        inst.adjustment_status
+                                                                    ] ?? 'neutral'
+                                                                }
                                                             >
-                                                                <PencilSimple size={13} weight="bold" />
-                                                            </button>
-                                                        )}
-                                                    </div>
-                                                </td>
-                                                <td className="py-3 px-4 text-emerald-700 font-semibold">{formatCurrency(inst.amount_paid)}</td>
-                                                <td className="py-3 px-4 text-red-600 font-semibold">
-                                                    {inst.amount_due > 0 ? formatCurrency(inst.amount_due) : '\u2014'}
-                                                </td>
-                                                <td className="py-3 px-4">
-                                                    {inst.is_overdue ? (
-                                                        <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide bg-red-50 text-red-700">
-                                                            <span className="inline-block h-1.5 w-1.5 rounded-full bg-red-500" />
-                                                            Overdue
-                                                            {inst.days_overdue > 0 && (
-                                                                <span className="text-red-500 font-normal">({inst.days_overdue}d)</span>
-                                                            )}
-                                                        </span>
-                                                    ) : inst.amount_due > 0 ? (
-                                                        <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide bg-orange-50 text-orange-700">
-                                                            <span className="inline-block h-1.5 w-1.5 rounded-full bg-orange-500" />
-                                                            Due
-                                                        </span>
+                                                                {inst.adjustment_status ===
+                                                                'PENDING_FOR_APPROVAL'
+                                                                    ? t('adjustment.pending')
+                                                                    : codeToWords(
+                                                                          inst.adjustment_status
+                                                                      )}
+                                                            </StatusPill>
+                                                        </div>
                                                     ) : (
-                                                        <span className="text-gray-400">{'\u2014'}</span>
+                                                        <span className="text-neutral-500">
+                                                            {'\u2014'}
+                                                        </span>
                                                     )}
-                                                </td>
-                                                <td className="py-3 px-4 text-gray-600">
-                                                    {inst.due_date ? dayjs(inst.due_date).format('D MMM YYYY') : '\u2014'}
-                                                </td>
-                                                <td className="py-3 px-4">
-                                                    <StatusPill status={inst.status} />
-                                                </td>
-                                                <td className="py-3 px-2">
-                                                    {inst.status === 'PAID' && (
+                                                    {isSelectable && (
                                                         <button
-                                                            title="Download Receipt"
-                                                            onClick={(e) => handleDownloadReceipt(inst.id, e)}
-                                                            disabled={downloadingReceiptId === inst.id}
-                                                            className="flex items-center justify-center h-7 w-7 rounded-md text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors disabled:opacity-50"
+                                                            type="button"
+                                                            title={t('adjustment.adjustTooltip')}
+                                                            aria-label={t(
+                                                                'adjustment.adjustTooltip'
+                                                            )}
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                setAdjustmentDialogInstallment(inst);
+                                                            }}
+                                                            className="flex size-7 items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900"
                                                         >
-                                                            {downloadingReceiptId === inst.id
-                                                                ? <Spinner size={14} className="animate-spin" />
-                                                                : <DownloadSimple size={14} weight="bold" />
-                                                            }
+                                                            <PencilSimple size={16} />
                                                         </button>
                                                     )}
-                                                </td>
-                                            </tr>
-                                        );
-                                    })}
-                                </tbody>
-                            </table>
-                        </div>
+                                                </div>
+                                            </TableCell>
+                                            <TableCell className="text-end tabular-nums">
+                                                {rupees(inst.amount_paid)}
+                                            </TableCell>
+                                            <TableCell className="text-end font-medium tabular-nums text-neutral-900">
+                                                {inst.amount_due > 0
+                                                    ? rupees(inst.amount_due)
+                                                    : '\u2014'}
+                                            </TableCell>
+                                            <TableCell>
+                                                {inst.due_date
+                                                    ? dayjs(inst.due_date).format('D MMM YYYY')
+                                                    : '\u2014'}
+                                                {inst.is_overdue && (
+                                                    <span className="block text-caption text-danger-600">
+                                                        {t('status.overdue')}
+                                                        {inst.days_overdue > 0 &&
+                                                            ` ${t('status.daysOverdue', {
+                                                                count: inst.days_overdue,
+                                                            })}`}
+                                                    </span>
+                                                )}
+                                            </TableCell>
+                                            <TableCell>
+                                                <FeeStatusPill status={inst.status} />
+                                            </TableCell>
+                                            <TableCell>
+                                                {inst.status === 'PAID' && (
+                                                    <button
+                                                        type="button"
+                                                        title={t('downloadReceiptTooltip')}
+                                                        aria-label={t('downloadReceiptTooltip')}
+                                                        onClick={(e) =>
+                                                            handleDownloadReceipt(inst.id, e)
+                                                        }
+                                                        disabled={downloadingReceiptId === inst.id}
+                                                        className="flex size-7 items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900 disabled:opacity-50"
+                                                    >
+                                                        {downloadingReceiptId === inst.id ? (
+                                                            <Spinner
+                                                                size={16}
+                                                                className="animate-spin"
+                                                            />
+                                                        ) : (
+                                                            <DownloadSimple size={16} />
+                                                        )}
+                                                    </button>
+                                                )}
+                                            </TableCell>
+                                        </TableRow>
+                                    );
+                                })}
+                            </TableBody>
+                        </Table>
                     </div>
 
-                    {/* Pagination controls */}
-                    {totalPages > 1 && (
-                        <div className="flex items-center justify-center gap-2 py-3 mb-4">
-                            <button
-                                type="button"
-                                onClick={() => setPage((p) => Math.max(0, p - 1))}
-                                disabled={page === 0 || isFetching}
-                                className="flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-gray-600 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                            >
-                                <CaretLeft size={12} weight="bold" />
-                                Prev
-                            </button>
-                            <span className="text-xs text-gray-500 px-3">
-                                Page <span className="font-bold text-gray-800">{page + 1}</span> of{' '}
-                                <span className="font-bold text-gray-800">{totalPages}</span>
-                            </span>
-                            <button
-                                type="button"
-                                onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-                                disabled={page >= totalPages - 1 || isFetching}
-                                className="flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-gray-600 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                            >
-                                Next
-                                <CaretRight size={12} weight="bold" />
-                            </button>
-                        </div>
-                    )}
+                    <MyPagination
+                        currentPage={page}
+                        totalPages={totalPages}
+                        onPageChange={setPage}
+                        totalElements={totalElements}
+                        pageSize={PAGE_SIZE}
+                    />
 
-                    {/* ── Fixed bottom action bar ── */}
-                    <div className="bg-white rounded-xl shadow-lg border border-gray-100 p-4">
-                        <div className="flex items-center gap-4">
-                            <div className="text-sm text-gray-600">
-                                <span className="font-bold text-gray-800">{selectedDuesMap.size}</span>{' '}
-                                installment{selectedDuesMap.size !== 1 ? 's' : ''} selected
-                                {selectedDuesMap.size > 0 && (
-                                    <>
-                                        {' \u00b7 '}
-                                        Total due:{' '}
-                                        <span className="font-bold text-gray-800">
-                                            {formatCurrency(totalSelectedDue)}
-                                        </span>
-                                        {' \u00b7 '}
-                                        <button
-                                            type="button"
-                                            onClick={clearSelection}
-                                            className="text-xs font-medium text-gray-500 hover:text-red-600 transition-colors underline"
-                                        >
-                                            Clear
-                                        </button>
-                                    </>
-                                )}
-                            </div>
-
-                            <div className="flex-1" />
-
-                            <div className="flex items-center gap-3">
-                                <button
-                                    onClick={() => setShowInvoiceDialog(true)}
-                                    disabled={selectedDuesMap.size === 0}
-                                    className="px-5 py-2 bg-white text-gray-700 text-sm font-semibold rounded-lg border border-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
-                                >
-                                    Generate Invoice
-                                </button>
-                                <button
-                                    onClick={() => onProceedToPayment(selectedDues)}
-                                    disabled={selectedDuesMap.size === 0}
-                                    className="px-5 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
-                                >
-                                    Proceed to Pay
-                                </button>
-                            </div>
-                        </div>
+                    <div
+                        data-assistant-fab="avoid-phone"
+                        className="sticky bottom-0 z-10 mt-auto flex flex-wrap items-center gap-3 rounded-xl border border-neutral-200 bg-white px-4 py-3 shadow-md"
+                    >
+                        <p className="min-w-0 flex-1 text-body text-neutral-700">
+                            <span className="font-semibold tabular-nums text-neutral-900">
+                                {selectedDuesMap.size}
+                            </span>{' '}
+                            {t('bottomBar.installmentsSelected', { count: selectedDuesMap.size })}
+                            {selectedDuesMap.size > 0 && (
+                                <>
+                                    {' \u00b7 '}
+                                    {t('bottomBar.totalDue')}{' '}
+                                    <span className="font-semibold tabular-nums text-neutral-900">
+                                        {rupees(totalSelectedDue)}
+                                    </span>
+                                    {' \u00b7 '}
+                                    <button
+                                        type="button"
+                                        onClick={clearSelection}
+                                        className="font-medium text-primary-700 underline-offset-4 hover:underline"
+                                    >
+                                        {t('filters.clear')}
+                                    </button>
+                                </>
+                            )}
+                        </p>
+                        <MyButton
+                            type="button"
+                            buttonType="secondary"
+                            scale="medium"
+                            onClick={() => setShowInvoiceDialog(true)}
+                            disable={selectedDuesMap.size === 0}
+                        >
+                            {t('bottomBar.generateInvoice')}
+                        </MyButton>
+                        <MyButton
+                            type="button"
+                            buttonType="primary"
+                            scale="medium"
+                            onClick={() => onProceedToPayment(selectedDues)}
+                            disable={selectedDuesMap.size === 0}
+                        >
+                            {t('bottomBar.proceedToPay')}
+                            <CaretRight size={16} className="rtl:-scale-x-100" />
+                        </MyButton>
                     </div>
                 </>
             )}

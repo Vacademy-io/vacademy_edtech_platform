@@ -1,0 +1,29 @@
+{
+    "header": {
+        "title": "Жоспарға жеңілдік қолдану",
+        "subtitle": "Әр жоспар аралығына немесе баға деңгейіне жеңілдік орнатыңыз"
+    },
+    "table": {
+        "headers": {
+            "subscriptionInterval": "Жазылым аралығы",
+            "planType": "Жоспар түрі",
+            "originalPrice": "Бастапқы баға",
+            "discountType": "Жеңілдік түрі",
+            "discountAmount": "Жеңілдік мөлшері",
+            "finalPrice": "Соңғы баға"
+        },
+        "intervalPlanFallback": "{{value}} {{unit}} жоспары",
+        "oneTimePayment": "Бір реттік төлем",
+        "savePrefix": "Үнемдеу"
+    },
+    "discountOptions": {
+        "none": "Жеңілдіксіз",
+        "percentage": "% жеңілдік",
+        "fixed": "Тұрақты жеңілдік"
+    },
+    "placeholders": {
+        "percentage": "10",
+        "fixed": "50"
+    },
+    "emptyState": "Бұл жоспар түрі үшін баға туралы ақпарат жоқ."
+}

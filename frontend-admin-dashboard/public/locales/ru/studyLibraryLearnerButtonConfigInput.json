@@ -1,0 +1,18 @@
+{
+    "defaultButtonText": "Посмотреть материалы занятия",
+    "addCustomButton": "Добавить свою кнопку",
+    "customButtonConfiguration": "Настройка своей кнопки",
+    "addCustomActionButtonNote": "Добавьте свою кнопку действия для учащихся",
+    "remove": "Удалить",
+    "buttonText": "Текст кнопки",
+    "buttonTextPlaceholder": "например, «Посмотреть материалы занятия»",
+    "charactersCount_one": "{{count}}/{{max}} символ",
+    "charactersCount_few": "{{count}}/{{max}} символа",
+    "charactersCount_many": "{{count}}/{{max}} символов",
+    "charactersCount_other": "{{count}}/{{max}} символа",
+    "buttonUrl": "URL кнопки",
+    "buttonUrlPlaceholder": "https://example.com/class-link...",
+    "backgroundColor": "Цвет фона",
+    "textColor": "Цвет текста",
+    "preview": "Предпросмотр"
+}

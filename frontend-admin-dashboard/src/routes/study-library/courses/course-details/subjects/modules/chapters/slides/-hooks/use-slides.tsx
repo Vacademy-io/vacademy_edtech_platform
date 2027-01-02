@@ -10,14 +10,14 @@ import {
     ADD_UPDATE_ASSIGNMENT_SLIDE,
     ADD_UPDATE_AUDIO_SLIDE,
     ADD_UPDATE_ASSESSMENT_SLIDE,
+    ADD_UPDATE_HTML_VIDEO_SLIDE,
     SCORM_ADD_OR_UPDATE,
     UPDATE_SLIDE_STATUS,
     UPDATE_SLIDE_ORDER,
     UPDATE_QUESTION_ORDER,
     UPDATE_ASSIGNMENT_ORDER,
 } from '@/constants/urls';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { useContentStore } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-stores/chapter-sidebar-store';
 import { SlideQuestionsDataInterface } from '@/types/study-library/study-library-slides-type';
 import { cleanVideoQuestions } from '../-helper/helper';
@@ -150,7 +150,12 @@ export interface QuizSlide {
     time_limit_in_minutes?: number | null;
     marks_per_question?: number;
     negative_marking?: number;
+    partial_marking?: boolean | null;
     pass_percentage?: number | null;
+    /** Study mode: the learner checks each answer and sees the key before moving on. */
+    show_answer_after_each_question?: boolean | null;
+    /** Side-by-side translation: the course's quiz translation next to each question. */
+    show_translation?: boolean | null;
 }
 
 // Audio slide interface
@@ -183,6 +188,16 @@ export interface AssessmentSlide {
     show_result?: boolean;
 }
 
+// AI-generated video slide (source_type HTML_VIDEO). The media is resolved from
+// ai_gen_video_id at view time; code_editor_config is a JSON string when set.
+export interface HtmlVideoSlideData {
+    id: string;
+    url?: string | null;
+    ai_gen_video_id?: string | null;
+    video_length_in_millis?: number | null;
+    code_editor_config?: string | null;
+}
+
 // Main slide interface
 export interface Slide {
     id: string;
@@ -201,6 +216,7 @@ export interface Slide {
     audio_slide?: AudioSlide | null;
     scorm_slide?: ScormSlide | null;
     assessment_slide?: AssessmentSlide | null;
+    html_video_slide?: HtmlVideoSlideData | null;
     is_loaded: boolean;
     new_slide: boolean;
     // Split-screen mode properties (frontend only)
@@ -299,6 +315,11 @@ export interface QuizSlideQuestion {
     questionType?: string; // Fix: Add questionType field for backend compatibility
     access_level: string;
     auto_evaluation_json: string;
+    /**
+     * Spreadsheet & Written Response only: the solution half of the config, sent only when
+     * the editor holds it (the server keeps the stored one otherwise).
+     */
+    evaluation_secret_json?: string;
     evaluation_type: string;
     question_time_in_millis: number; // Added for backend compatibility
     question_order: number;
@@ -417,6 +438,8 @@ export interface ScormSlidePayload {
     scorm_slide: {
         id: string; // The ScormSlide id returned from upload
     };
+    /** Replace file on an existing slide: point it at scorm_slide.id. Other saves never swap it. */
+    replace_package?: boolean;
 }
 
 export interface AssessmentSlidePayload {
@@ -437,6 +460,48 @@ export interface AssessmentSlidePayload {
         show_result?: boolean;
     };
 }
+
+// Update: the backend only overwrites html_video_slide fields that are sent, so a
+// payload carrying just the id leaves the generated video untouched.
+export interface HtmlVideoSlideUpdatePayload {
+    id: string;
+    title: string;
+    description?: string | null;
+    image_file_id?: string | null;
+    status: string;
+    slide_order?: number | null;
+    new_slide: false;
+    notify?: boolean;
+    html_video_slide: {
+        id: string;
+    };
+}
+
+// Create: HTML_VIDEO slides (AI Video / AI Slides / AI Storybook) are created by the
+// AI course flow and by "Add Slide → AI Video". Both ids are client-generated — the
+// backend has no generator for html_video_slide.id. `url` and `ai_gen_video_id` both
+// carry the ai_service video id; players resolve the media by it at view time.
+export interface HtmlVideoSlideCreatePayload {
+    id: string;
+    title: string;
+    description?: string | null;
+    image_file_id?: string | null;
+    status: 'DRAFT' | 'PUBLISHED';
+    slide_order: number;
+    source_type: 'HTML_VIDEO';
+    new_slide: true;
+    notify?: boolean;
+    html_video_slide: {
+        id: string;
+        url: string;
+        ai_gen_video_id: string;
+        video_length_in_millis: number;
+        /** JSON string, e.g. {"enabled":true,"layout":"split-right","language":"python",…}. */
+        code_editor_config?: string;
+    };
+}
+
+export type HtmlVideoSlidePayload = HtmlVideoSlideUpdatePayload | HtmlVideoSlideCreatePayload;
 
 interface UpdateStatusParams {
     chapterId: string;
@@ -500,6 +565,21 @@ export const useSlidesQuery = (chapterId: string) => {
     };
 };
 
+/**
+ * The slide a create call just made, to open it after the refetch. New slides land at the
+ * bottom or top of the chapter (course setting "Position of New Slides"), so look it up by
+ * id (the payload's, or the id the API returned); fall back to the last item, the old
+ * assumption, while the refetch has not brought it in yet.
+ */
+const findCreatedSlide = (items: Slide[], ...ids: unknown[]): Slide | undefined => {
+    for (const id of ids) {
+        if (typeof id !== 'string' || !id) continue;
+        const created = items.find((s) => s.id === id);
+        if (created) return created;
+    }
+    return items[items.length - 1];
+};
+
 // ✅ SEPARATED: Mutations hook (for write operations only)
 export const useSlidesMutations = (
     chapterId: string,
@@ -508,9 +588,7 @@ export const useSlidesMutations = (
     packageSessionId?: string
 ) => {
     const queryClient = useQueryClient();
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const data = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = data && Object.keys(data.authorities)[0];
+    const INSTITUTE_ID = getCurrentInstituteId();
 
     const addUpdateExcalidrawSlide = async (slideData: {
         id: string;
@@ -575,7 +653,7 @@ export const useSlidesMutations = (
             );
             return { data: response.data, isNewSlide: payload.new_slide };
         },
-        onSuccess: async (result) => {
+        onSuccess: async (result, variables) => {
             // Invalidate and wait for slides query to refetch
             await queryClient.invalidateQueries({ queryKey: ['slides'] });
             queryClient.invalidateQueries({ queryKey: ['GET_MODULES_WITH_CHAPTERS'] });
@@ -589,7 +667,9 @@ export const useSlidesMutations = (
                     const { setActiveItem, items } = useContentStore.getState();
 
                     if (items && items.length > 0) {
-                        setActiveItem(items[items.length - 1] as Slide);
+                        setActiveItem(
+                            findCreatedSlide(items as Slide[], variables.id, result.data) as Slide
+                        );
                     }
                 }, 1000); // Increased timeout to ensure refetch completes
             }
@@ -607,16 +687,15 @@ export const useSlidesMutations = (
             );
             return { data: response.data, isNewSlide: payload.new_slide };
         },
-        onSuccess: async (result) => {
+        onSuccess: async (result, variables) => {
             await queryClient.invalidateQueries({ queryKey: ['slides'] });
             queryClient.invalidateQueries({ queryKey: ['GET_MODULES_WITH_CHAPTERS'] });
             queryClient.invalidateQueries({ queryKey: ['GET_STUDENT_SUBJECTS_PROGRESS'] });
             queryClient.invalidateQueries({ queryKey: ['GET_STUDENT_SLIDES_PROGRESS'] });
 
-            // When a new DOC slide is created, auto-switch to it. New slides
-            // are appended at the end (highest slide_order), so the last
-            // item in the sorted list IS the new slide after the refetch
-            // lands. Poll the store briefly instead of using a fixed
+            // When a new DOC slide is created, auto-switch to it, found by id
+            // (it can land at the bottom or top, per the institute's "Position
+            // of New Slides" setting). Poll the store briefly instead of using a fixed
             // setTimeout — the old 1s delay raced with slow networks (new
             // slide didn't switch) and was redundantly late on fast ones.
             // Callers that want to control the active slide themselves
@@ -627,7 +706,9 @@ export const useSlidesMutations = (
                     await new Promise((r) => setTimeout(r, 100));
                     const { setActiveItem, items } = useContentStore.getState();
                     if (items && items.length > 0) {
-                        setActiveItem(items[items.length - 1] as Slide);
+                        setActiveItem(
+                            findCreatedSlide(items as Slide[], variables.id, result.data) as Slide
+                        );
                         break;
                     }
                 }
@@ -663,7 +744,7 @@ export const useSlidesMutations = (
             );
             return { data: response.data, isNewSlide: payload.new_slide };
         },
-        onSuccess: async (result) => {
+        onSuccess: async (result, variables) => {
             // Invalidate and wait for slides query to refetch
             await queryClient.invalidateQueries({ queryKey: ['slides'] });
             queryClient.invalidateQueries({ queryKey: ['GET_MODULES_WITH_CHAPTERS'] });
@@ -677,7 +758,9 @@ export const useSlidesMutations = (
                     const { setActiveItem, items } = useContentStore.getState();
 
                     if (items && items.length > 0) {
-                        setActiveItem(items[items.length - 1] as Slide);
+                        setActiveItem(
+                            findCreatedSlide(items as Slide[], variables.id, result.data) as Slide
+                        );
                     }
                 }, 1000); // Increased timeout to ensure refetch completes
             }
@@ -692,7 +775,7 @@ export const useSlidesMutations = (
             );
             return { data: response.data, isNewSlide: payload.new_slide };
         },
-        onSuccess: async (result) => {
+        onSuccess: async (result, variables) => {
             // Invalidate and wait for slides query to refetch
             await queryClient.invalidateQueries({ queryKey: ['slides'] });
             queryClient.invalidateQueries({ queryKey: ['GET_MODULES_WITH_CHAPTERS'] });
@@ -706,7 +789,9 @@ export const useSlidesMutations = (
                     const { setActiveItem, items } = useContentStore.getState();
 
                     if (items && items.length > 0) {
-                        setActiveItem(items[items.length - 1] as Slide);
+                        setActiveItem(
+                            findCreatedSlide(items as Slide[], variables.id, result.data) as Slide
+                        );
                     }
                 }, 1000);
             }
@@ -721,7 +806,7 @@ export const useSlidesMutations = (
             );
             return { data: response.data, isNewSlide: payload.new_slide };
         },
-        onSuccess: async (result) => {
+        onSuccess: async (result, variables) => {
             await queryClient.invalidateQueries({ queryKey: ['slides'] });
             queryClient.invalidateQueries({ queryKey: ['GET_MODULES_WITH_CHAPTERS'] });
             queryClient.invalidateQueries({ queryKey: ['GET_STUDENT_SUBJECTS_PROGRESS'] });
@@ -731,7 +816,9 @@ export const useSlidesMutations = (
                 setTimeout(() => {
                     const { setActiveItem, items } = useContentStore.getState();
                     if (items && items.length > 0) {
-                        setActiveItem(items[items.length - 1] as Slide);
+                        setActiveItem(
+                            findCreatedSlide(items as Slide[], variables.id, result.data) as Slide
+                        );
                     }
                 }, 1000);
             }
@@ -746,7 +833,7 @@ export const useSlidesMutations = (
             );
             return { data: response.data, isNewSlide: payload.new_slide };
         },
-        onSuccess: async (result) => {
+        onSuccess: async (result, variables) => {
             await queryClient.invalidateQueries({ queryKey: ['slides'] });
             queryClient.invalidateQueries({ queryKey: ['GET_MODULES_WITH_CHAPTERS'] });
             queryClient.invalidateQueries({ queryKey: ['GET_STUDENT_SUBJECTS_PROGRESS'] });
@@ -756,10 +843,28 @@ export const useSlidesMutations = (
                 setTimeout(() => {
                     const { setActiveItem, items } = useContentStore.getState();
                     if (items && items.length > 0) {
-                        setActiveItem(items[items.length - 1] as Slide);
+                        setActiveItem(
+                            findCreatedSlide(items as Slide[], variables.id, result.data) as Slide
+                        );
                     }
                 }, 1000);
             }
+        },
+    });
+
+    const addUpdateHtmlVideoSlideMutation = useMutation({
+        mutationFn: async (payload: HtmlVideoSlidePayload) => {
+            const response = await authenticatedAxiosInstance.post(
+                `${ADD_UPDATE_HTML_VIDEO_SLIDE}?chapterId=${chapterId}&moduleId=${moduleId}&subjectId=${subjectId}&packageSessionId=${packageSessionId}&instituteId=${INSTITUTE_ID}`,
+                payload
+            );
+            return { data: response.data };
+        },
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: ['slides'] });
+            queryClient.invalidateQueries({ queryKey: ['GET_MODULES_WITH_CHAPTERS'] });
+            queryClient.invalidateQueries({ queryKey: ['GET_STUDENT_SUBJECTS_PROGRESS'] });
+            queryClient.invalidateQueries({ queryKey: ['GET_STUDENT_SLIDES_PROGRESS'] });
         },
     });
 
@@ -800,7 +905,7 @@ export const useSlidesMutations = (
             );
             return { data: response.data, isNewSlide: payload.new_slide };
         },
-        onSuccess: async (result) => {
+        onSuccess: async (result, variables) => {
             // Invalidate and wait for slides query to refetch
             await queryClient.invalidateQueries({ queryKey: ['slides'] });
             queryClient.invalidateQueries({ queryKey: ['GET_MODULES_WITH_CHAPTERS'] });
@@ -814,7 +919,9 @@ export const useSlidesMutations = (
                     const { setActiveItem, items } = useContentStore.getState();
 
                     if (items && items.length > 0) {
-                        setActiveItem(items[items.length - 1] as Slide);
+                        setActiveItem(
+                            findCreatedSlide(items as Slide[], variables.id, result.data) as Slide
+                        );
                     }
                 }, 1000); // Increased timeout to ensure refetch completes
             }
@@ -829,7 +936,7 @@ export const useSlidesMutations = (
             );
             return { data: response.data, isNewSlide: payload.new_slide };
         },
-        onSuccess: async (result) => {
+        onSuccess: async (result, variables) => {
             // Invalidate and wait for slides query to refetch
             await queryClient.invalidateQueries({ queryKey: ['slides'] });
             queryClient.invalidateQueries({ queryKey: ['GET_MODULES_WITH_CHAPTERS'] });
@@ -843,7 +950,9 @@ export const useSlidesMutations = (
                     const { setActiveItem, items } = useContentStore.getState();
 
                     if (items && items.length > 0) {
-                        setActiveItem(items[items.length - 1] as Slide);
+                        setActiveItem(
+                            findCreatedSlide(items as Slide[], variables.id, result.data) as Slide
+                        );
                     }
                 }, 1000); // Increased timeout to ensure refetch completes
             }
@@ -865,6 +974,8 @@ export const useSlidesMutations = (
             addUpdateScormSlideMutation.mutateAsync(payload).then((result) => result.data),
         addUpdateAssessmentSlide: (payload: AssessmentSlidePayload) =>
             addUpdateAssessmentSlideMutation.mutateAsync(payload).then((result) => result.data),
+        addUpdateHtmlVideoSlide: (payload: HtmlVideoSlidePayload) =>
+            addUpdateHtmlVideoSlideMutation.mutateAsync(payload).then((result) => result.data),
         updateSlideStatus: updateSlideStatus.mutateAsync,
         updateSlideOrder: updateSlideOrderMutation.mutateAsync,
         updateQuestionOrder: (payload: SlideQuestionsDataInterface) =>
@@ -880,6 +991,7 @@ export const useSlidesMutations = (
             addUpdateAudioSlideMutation.isPending ||
             addUpdateScormSlideMutation.isPending ||
             addUpdateAssessmentSlideMutation.isPending ||
+            addUpdateHtmlVideoSlideMutation.isPending ||
             updateSlideOrderMutation.isPending ||
             updateQuestionSlideMutation.isPending ||
             updateAssignmentSlideMutation.isPending,

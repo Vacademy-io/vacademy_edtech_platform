@@ -1,6 +1,7 @@
 package vacademy.io.assessment_service.features.question_bank.controller;
 
 
+import vacademy.io.assessment_service.core.security.InstituteStaffRoute;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -25,6 +26,7 @@ public class GetQuestionPaperController {
     GetQuestionPaperManager getQuestionPaperManager;
 
     @GetMapping("/get-by-id")
+    @InstituteStaffRoute(papersRead = "#questionPaperId")
     public ResponseEntity<SingleQuestionPaperResponse> getQuestionPaper(@RequestAttribute("user") CustomUserDetails user, @RequestParam("questionPaperId") String questionPaperId) {
         List<QuestionDTO> questions = questionRepository.findQuestionsByQuestionPaperId(questionPaperId)
                 .stream().map((q) -> new QuestionDTO(q, true)).collect(Collectors.toList());

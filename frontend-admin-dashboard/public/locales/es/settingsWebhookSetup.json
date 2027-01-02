@@ -1,0 +1,66 @@
+{
+    "notReady": {
+        "title": "Configuración de webhook",
+        "description": "Primero configura y activa un proveedor de WhatsApp arriba y luego configura los webhooks aquí."
+    },
+    "header": {
+        "title": "Configuración de webhook — {{provider}}",
+        "subtitle": "Conecta tu proveedor de WhatsApp para recibir mensajes entrantes"
+    },
+    "status": {
+        "channelMapping": "Mapeo de canal",
+        "channelMappingHint": "Dirige los webhooks entrantes a tu instituto",
+        "connected": "Conectado: {{channelId}}",
+        "notConnected": "No conectado"
+    },
+    "setup": {
+        "oneClickTitle": "Configuración con un clic",
+        "webhookUrlTitle": "URL del webhook",
+        "autoDescription": "Crea el mapeo de canal y registra el webhook en {{provider}} automáticamente.",
+        "manualDescription": "Crea el mapeo de canal. Copia la URL del webhook y pégala en tu panel de {{provider}}.",
+        "button": {
+            "settingUp": "Configurando...",
+            "reRegister": "Volver a registrar el webhook en {{provider}}",
+            "setup": "Configurar el webhook con {{provider}}",
+            "mappingAlreadyCreated": "Mapeo ya creado",
+            "createMapping": "Crear mapeo de canal"
+        }
+    },
+    "webhookUrl": {
+        "title": "URL del webhook",
+        "copyButtonTitle": "Copiar URL del webhook"
+    },
+    "combot": {
+        "manualSetupTitle": "Configuración manual del webhook",
+        "instructions": "Pega la URL de arriba en el panel de Com.bot → Configuración → Webhooks.",
+        "verifyTokenLabel": "Token de verificación:"
+    },
+    "verify": {
+        "title": "Paso 3: Verificar la conexión",
+        "description": "Comprueba que el endpoint del webhook sea accesible",
+        "verifying": "Verificando...",
+        "verifyEndpoint": "Verificar endpoint"
+    },
+    "instructions": {
+        "title": "Cómo funciona:",
+        "channelMapping": "El <0>mapeo de canal</0> vincula tu número de WhatsApp Business con este instituto para que los webhooks entrantes se dirijan correctamente",
+        "webhookUrl": "La <0>URL del webhook</0> es donde tu proveedor envía los mensajes entrantes y las actualizaciones de estado de entrega",
+        "verify": "<0>Verificar</0> comprueba que el endpoint sea accesible públicamente y responda correctamente al desafío"
+    },
+    "toasts": {
+        "copiedUrl": "URL del webhook copiada",
+        "configureCredentialsFirst": "Primero configura las credenciales del proveedor (se necesita el ID del número de teléfono / número de WhatsApp)",
+        "mappingCreatedWithRouting": "Mapeo de canal creado: los webhooks se dirigirán a tu instituto",
+        "createMappingFailed": "Error al crear el mapeo",
+        "endpointReachable": "El endpoint del webhook es accesible",
+        "credentialsNotConfigured": "Credenciales del proveedor no configuradas",
+        "phoneNumberIdNotFound": "No se encontró el ID del número de teléfono / número de WhatsApp en las credenciales",
+        "mappingCreated": "Mapeo de canal creado",
+        "comBotMappingReady": "Mapeo de canal listo. Copia la URL del webhook y defínela en tu panel de COMBOT.",
+        "webhookRegistered": "Webhook registrado en {{provider}}",
+        "setupFailed": "Error en la configuración"
+    },
+    "errors": {
+        "verificationRequestFailed": "Error en la solicitud de verificación"
+    }
+}

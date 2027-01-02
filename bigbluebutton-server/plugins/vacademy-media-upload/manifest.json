@@ -1,0 +1,6 @@
+{
+  "requiredSdkVersion": "~0.0.96",
+  "name": "VacademyMediaUpload",
+  "version": "0.2.0",
+  "javascriptEntrypointUrl": "VacademyMediaUpload.js"
+}

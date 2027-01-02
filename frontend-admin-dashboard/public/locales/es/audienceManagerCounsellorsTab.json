@@ -1,0 +1,57 @@
+{
+    "title": "Desempeño de asesores",
+    "summary": {
+        "counsellorCount_one": "{{count}} asesor",
+        "counsellorCount_many": "{{count}} asesores",
+        "counsellorCount_other": "{{count}} asesores",
+        "avgResponse": "resp. prom.",
+        "avgConversion": "conv. prom."
+    },
+    "csv": {
+        "headers": {
+            "counsellor": "Asesor",
+            "assigned": "Asignados",
+            "responded": "Respondidos",
+            "conversions": "Conversiones",
+            "convRate": "Tasa de conv. %",
+            "avgResponse": "Respuesta prom. (min)",
+            "tatMet": "TAT cumplido %",
+            "open": "Abiertos",
+            "overdue": "Vencidos"
+        }
+    },
+    "table": {
+        "loading": "Cargando asesores…",
+        "empty": "No hay actividad de asesores en este período.",
+        "topPerformer": "Mejor desempeño",
+        "rowHint": "Haga clic para ver abajo los leads convertidos de este asesor",
+        "headers": {
+            "counsellor": "Asesor",
+            "assigned": "Asignados",
+            "responded": "Respondidos",
+            "conversions": "Conversiones",
+            "convRate": "Tasa de conv.",
+            "avgResponse": "Respuesta prom.",
+            "tatMet": "TAT cumplido",
+            "open": "Abiertos",
+            "overdue": "Vencidos"
+        }
+    },
+    "leads": {
+        "title": "Leads convertidos — {{name}}",
+        "count_one": "{{count}} estudiante",
+        "count_many": "{{count}} estudiantes",
+        "count_other": "{{count}} estudiantes",
+        "loading": "Cargando leads convertidos…",
+        "empty": "{{name}} no tiene leads convertidos en este período.",
+        "close": "Cerrar",
+        "headers": {
+            "lead": "Lead",
+            "contact": "Contacto",
+            "courses": "Cursos",
+            "enrolledOn": "Inscrito el",
+            "source": "Campaña / Origen",
+            "campaign": "Campaña"
+        }
+    }
+}

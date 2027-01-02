@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 import { z } from 'zod';
 
 export const createAssessmentSchema = z.object({
@@ -11,4 +11,11 @@ export const createAssessmentSchema = z.object({
 
 export const Route = createFileRoute('/assessment/create-assessment/$assessmentId/$examtype/')({
     validateSearch: createAssessmentSchema,
+    // A new survey starts in the survey builder, not the test wizard. Opening an existing
+    // survey-type assessment (a real id) still edits it here.
+    beforeLoad: ({ params }) => {
+        if (params.examtype === 'SURVEY' && params.assessmentId === 'defaultId') {
+            throw redirect({ to: '/surveys/new', replace: true });
+        }
+    },
 });

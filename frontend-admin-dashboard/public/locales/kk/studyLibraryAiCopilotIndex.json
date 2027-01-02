@@ -1,0 +1,225 @@
+{
+    "helmet": {
+        "title": "{{aiName}} көмегімен жасау",
+        "description": "{{aiName}} көмегімен табиғи тілдегі сұраулар арқылы курстар жасаңыз."
+    },
+    "header": {
+        "title": "{{aiName}} көмегімен жасау",
+        "subtitle": "Курс идеяңызды сипаттаңыз, ал {{aiName}} толыққанды оқу бағдарламасын жасап берсін"
+    },
+    "examplePrompts": {
+        "python": "Болашақ әзірлеушілерге арналған бастапқы деңгейдегі Python бағдарламалау курсын жасаңыз",
+        "ml": "Python және Scikit-Learn қолданатын толық Machine Learning оқу бағдарламасын жобалаңыз",
+        "cloud": "AWS, Azure және GCP негіздерін қамтитын бұлттық есептеулер негіздері курсын құрыңыз",
+        "dataEngineering": "ETL конвейерлері мен SQL ұғымдарына бағытталған деректер инженериясы курсын әзірлеңіз"
+    },
+    "draftBanner": {
+        "untitled": "Атаусыз курс",
+        "savedOn": "Жоба {{date}} күні сақталды",
+        "discard": "Өшіру",
+        "resume": "Жалғастыру"
+    },
+    "form": {
+        "courseGoalPlaceholder": "Курс мақсатын сипаттаңыз... мысалы, «Бастаушыларға арналған, негіздерден күрделі тақырыптарға дейін қамтитын толық Python бағдарламалау курсын жасаңыз»",
+        "courseSettings": "Курс баптаулары",
+        "skillLevelPlaceholder": "Дағды деңгейі",
+        "skillLevels": {
+            "beginner": "Бастапқы",
+            "intermediate": "Орташа",
+            "advanced": "Жоғары"
+        },
+        "aiModelPlaceholder": "AI моделі",
+        "autoSmart": "Авто (ақылды)",
+        "loading": "Жүктелуде...",
+        "structureFollowsKb": "Құрылым білім қорына сәйкес",
+        "custom": "Өзгеше...",
+        "durationPlaceholder": "Ұзақтығы",
+        "durationCustomMinutes": "{{minutes}} мин",
+        "durationOptions": {
+            "min30": "30 мин",
+            "min45": "45 мин",
+            "min60": "60 мин",
+            "min90": "90 мин",
+            "hours2": "2 сағат"
+        },
+        "durationInputPlaceholder": "Ұзақтығы (минут)",
+        "numberOfChapters": "{{chapters}} саны",
+        "slidesPerChapterInputPlaceholder": "Әр {{chapter}} ішіндегі {{slides}} саны",
+        "additionalOptions": "Қосымша параметрлер",
+        "contentOptionsLabel": "Мазмұн параметрлері",
+        "selectedCount_one": "{{count}} таңдалды",
+        "selectedCount_other": "{{count}} таңдалды",
+        "structureLabel": "Құрылым",
+        "configured": "Бапталған",
+        "referencesLabel": "Дереккөздер",
+        "apiKeysLabel": "API кілттері",
+        "documentContent": {
+            "title": "Құжат мазмұны",
+            "caption": "Жасалатын әрбір құжат слайдына енгізіледі.",
+            "customButton": "Өзгеше",
+            "standardFlowButton": "Стандартты оқу реті",
+            "standardFlowTooltip": "Неге маңызды → Қысқа жазбалар → Негізгі тұжырым → Көрнекілік/процесс → Қолдану → Флэш-карталар → Шағын викторина → Қорытынды",
+            "types": {
+                "whyItMatters": "Неге маңызды",
+                "notes": "Қысқа жазбалар",
+                "highYield": "Негізгі тұжырым",
+                "visualProcess": "Көрнекілік / процесс",
+                "application": "Қолдану",
+                "flashcards": "Флэш-карталар",
+                "quiz": "Викторина",
+                "summary": "Қорытынды",
+                "practicalExamples": "Практикалық мысалдар",
+                "interactiveGames": "Интерактивті ойындар"
+            }
+        },
+        "courseStructure": {
+            "title": "Курс құрылымы",
+            "quizzesCaption": "Викториналар",
+            "quizPlacement": {
+                "perTopic": "Әр тақырыпқа шағын викторина",
+                "chapter": "Тарауға бір викторина",
+                "both": "Екеуі де",
+                "none": "Викторинасыз"
+            },
+            "chapterDeliverablesCaption": "Тарау материалдары",
+            "chapterAssignment": {
+                "auto": "Тапсырма: авто",
+                "withSolution": "Тапсырма + шешімі",
+                "none": "Тапсырмасыз"
+            },
+            "chapterVideo": "Тарау бейнесі",
+            "aiTeacher": "AI оқытушы",
+            "aiTeacherTooltip": "Курс жасалғаннан кейін әр слайдты жеке AI оқытушыға дайындау: әр құжат немесе бейне слайдына шамамен 2 кредит, сондай-ақ Баптаулар → Курс баптаулары → Репетитор режимі бөлімінде суреттер қосылған болса, әр AI суретіне шамамен 1 кредит.",
+            "reduceRepetition": "Қайталауды азайту (2-өту)",
+            "reduceRepetitionTooltip": "Барлық слайд жасалғаннан кейін, тараудағы басқа слайдта бар материалды қайталайтын слайдтар бір рет қайта жазылады.",
+            "figuresCaption": "Диаграммалар мен суреттер",
+            "figuresPolicy": {
+                "prefer": "Дереккөз суреттеріне басымдық",
+                "require": "Дереккөз суреттері міндетті",
+                "generatedOnly": "Тек жасалған суреттер"
+            }
+        },
+        "generateButton": "Курс жоспарын жасау"
+    },
+    "contentDialog": {
+        "title": "Мазмұн параметрлері",
+        "description": "Курсқа не енгізілетінін таңдаңыз",
+        "options": {
+            "diagrams": "Диаграммалар",
+            "codeSnippets": "Код үзінділері",
+            "practiceProblems": "Жаттығу есептері",
+            "quizzes": "Викториналар",
+            "assignments": "Тапсырмалар",
+            "solutions": "Шешімдер",
+            "youtubeVideos": "YouTube бейнелері",
+            "aiVideos": "AI бейнелері",
+            "aiSlides": "AI слайдтары",
+            "aiStorybook": "AI оқиға кітабы"
+        },
+        "programmingLanguage": "Бағдарламалау тілі",
+        "selectLanguagePlaceholder": "Тілді таңдаңыз",
+        "done": "Дайын"
+    },
+    "structureDialog": {
+        "title": "Курс құрылымы",
+        "description": "Курстың кеңейтілген иерархиясын баптаңыз",
+        "selectPlaceholder": "{{term}} таңдаңыз",
+        "numberOf": "{{term}} саны",
+        "done": "Дайын"
+    },
+    "referencesDialog": {
+        "title": "Дереккөздер",
+        "description": "AI сүйенетін URL немесе файлдар қосыңыз",
+        "addUrlLabel": "URL қосу",
+        "urlPlaceholder": "https://example.com",
+        "clickToView": "Мазмұнын көру үшін басыңыз",
+        "noContentFetched": "Мазмұн алынбады",
+        "uploadFilesLabel": "Файлдарды жүктеп салу",
+        "dropzoneHint": "Файлдарды сүйреп әкеліңіз немесе басыңыз (PDF, DOC, CSV, XLSX)",
+        "done": "Дайын"
+    },
+    "referenceContentDialog": {
+        "titleFallback": "Дереккөз мазмұны",
+        "close": "Жабу"
+    },
+    "keysDialog": {
+        "title": "API кілттері",
+        "description": "AI генерациясы үшін API кілттеріңізді қосыңыз",
+        "openRouterLabel": "OpenRouter API кілті",
+        "geminiLabel": "Gemini API кілті",
+        "added": "Қосылды",
+        "openRouterPlaceholder": "sk-...",
+        "geminiPlaceholder": "AIza...",
+        "infoHow": "Кілттерді қалай алуға болады:",
+        "infoVisit": "Мына жерге кіріңіз:",
+        "infoOr": "немесе",
+        "googleAiStudio": "Google AI Studio",
+        "done": "Дайын"
+    },
+    "confirmDialog": {
+        "title": "Курс мәліметтерін тексеру",
+        "description": "Төмендегі курс конфигурациясын тексеріңіз. Жалғастырғаннан кейін бұл ақпаратқа қайта оралып өңдей алмайсыз.",
+        "courseGoal": "Курс мақсаты",
+        "notProvided": "Көрсетілмеген",
+        "sourceMaterial": "Бастапқы материал",
+        "sourceKb": "Таңдалған білім қорынан құрылды — жоспар оның бөлімдерін қайталайды, әр бет соның мазмұны бойынша жазылады.",
+        "sourceFiles_one": "Жүктеп салынған {{count}} анықтамалық құжатқа негізделген.",
+        "sourceFiles_other": "Жүктеп салынған {{count}} анықтамалық құжатқа негізделген.",
+        "sourceNone": "Бастапқы материал таңдалмаған — AI бұл курсты өзінің жалпы білімінен жазады. Оны өз материалыңыздан құру үшін артқа қайтып, білім қорын таңдаңыз немесе анықтамалық құжат жүктеп салыңыз.",
+        "learningOutcome": "Оқу нәтижесі",
+        "skillLevel": "Дағды деңгейі",
+        "numberOf": "{{term}} саны",
+        "structure": "Құрылым",
+        "structureFollowsKbDetail": "Білім қорына сәйкес: таңдалған әр тақырыпқа бір {{chapter}}, әр бөлімге бір немесе бірнеше {{slides}}.",
+        "courseLength": "Курс ұзақтығы",
+        "minutes_one": "{{count}} минут",
+        "minutes_other": "{{count}} минут",
+        "slidesPerChapter": "Әр {{chapter}} ішіндегі {{slides}}",
+        "whatToInclude": "Не енгізіледі",
+        "options": {
+            "diagrams": "Диаграммалар",
+            "codeSnippets": "Код үзінділері",
+            "codeSnippetsWithLang": "Код үзінділері ({{language}})",
+            "practiceProblems": "Жаттығу есептері",
+            "quizzes": "Викториналар",
+            "assignments": "Тапсырмалар",
+            "solutions": "Шешімдер",
+            "youtubeVideo": "YouTube бейнесі",
+            "aiGeneratedVideo": "AI жасаған бейне",
+            "aiSlides": "AI слайдтары",
+            "aiStorybook": "AI оқиға кітабы"
+        },
+        "references": "Дереккөздер",
+        "urlsAdded_one": "{{count}} URL қосылды",
+        "urlsAdded_other": "{{count}} URL қосылды",
+        "filesUploaded_one": "{{count}} файл жүктеп салынды",
+        "filesUploaded_other": "{{count}} файл жүктеп салынды",
+        "goBack": "Артқа қайтып, өңдеу",
+        "uploadingReferences": "Дереккөздер жүктеп салынуда…",
+        "continue": "Жалғастыру"
+    },
+    "toasts": {
+        "keySaved": "{{keyType}} кілті сақталды!",
+        "keySaveFailed": "Кілтті сақтау сәтсіз аяқталды",
+        "deleteKeyConfirm": "{{keyType}} кілтін жойғыңыз келетініне сенімдісіз бе?",
+        "keyDeleted": "{{keyType}} кілті жойылды",
+        "noKeysFound": "Жоятын кілттер табылмады",
+        "keyDeleteFailed": "Кілтті жою сәтсіз аяқталды",
+        "enterCourseGoal": "Курс мақсатын енгізіңіз",
+        "selectProgrammingLanguage": "Код үзінділері қосулы болса, бағдарламалау тілін таңдаңыз",
+        "fileTooLarge": "«{{fileName}}» файлы рұқсат етілген ең үлкен 512 MB өлшемнен асады",
+        "fileInvalidType": "«{{fileName}}» файлының түрі жарамсыз. Тек PDF, DOC, DOCX, CSV және XLSX файлдарына рұқсат етіледі.",
+        "fileError": "«{{fileName}}» файлындағы қате: {{message}}",
+        "fileLimitPartial": "Ең көбі 5 файл жүктеп салуға болады. Бос орын: {{remaining}}. Тек алғашқы {{remaining}} файл қосылады.",
+        "fileLimitReached": "5 файлдық шекке жеттіңіз. Жаңасын қоспас бұрын кейбір файлдарды жойыңыз.",
+        "onlyPdfUsed": "Курс құру үшін тек PDF дереккөздері пайдаланылады; басқа файлдар еленбеді.",
+        "somePdfUploadFailed": "Кейбір анықтамалық PDF файлдары жүктелмей, өткізіп жіберілді.",
+        "pdfUploadMissingUser": "Анықтамалық PDF файлдарын жүктеу мүмкін болмады (пайдаланушы идентификаторы жоқ); оларсыз жалғастырылуда.",
+        "urlAddedSuccess": "URL қосылып, мазмұны сәтті алынды",
+        "urlFetchFailed": "URL мазмұнын алу мүмкін болмады, бірақ дереккөз ретінде қосылды"
+    },
+    "keyTypes": {
+        "openai": "OpenRouter",
+        "gemini": "Gemini"
+    }
+}

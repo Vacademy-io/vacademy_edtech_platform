@@ -1,14 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import {
-    X,
-    UploadSimple,
-    MagnifyingGlass,
-    Sparkle,
-    Images,
-    Trash,
-    SpinnerGap,
-} from '@phosphor-icons/react';
+import { X, UploadSimple, MagnifyingGlass, Images, Trash, SpinnerGap } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { toast } from 'sonner';
 
 import { useVideoEditorStore } from './stores/video-editor-store';
@@ -224,7 +217,7 @@ export function MediaPicker({
             }}
         >
             <div
-                className="flex w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl"
+                className="flex w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-white shadow-lg"
                 style={{ maxHeight: '80vh' }}
                 role="dialog"
                 aria-label={title || 'Choose media'}
@@ -246,7 +239,7 @@ export function MediaPicker({
                                 {t === 'library' && <Images className="size-4" />}
                                 {t === 'upload' && <UploadSimple className="size-4" />}
                                 {t === 'stock' && <MagnifyingGlass className="size-4" />}
-                                {t === 'ai' && <Sparkle className="size-4" />}
+                                {t === 'ai' && <AiMark className="size-4" />}
                                 {TAB_LABELS[t]}
                             </button>
                         ))}
@@ -445,7 +438,7 @@ export function MediaPicker({
                                 {busy ? (
                                     <SpinnerGap className="size-4 animate-spin" />
                                 ) : (
-                                    <Sparkle className="size-4" />
+                                    <AiMark className="size-4" />
                                 )}
                                 {busy ? 'Generating…' : 'Generate'}
                             </button>

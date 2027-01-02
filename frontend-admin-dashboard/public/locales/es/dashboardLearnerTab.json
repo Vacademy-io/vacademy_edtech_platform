@@ -1,0 +1,21 @@
+{
+    "header": {
+        "title": "Bienvenido",
+        "description": "Tiene acceso a las funciones de administrador y de estudiante. Elija cómo desea continuar:"
+    },
+    "options": {
+        "learner": {
+            "title": "Continuar como estudiante",
+            "description": "Acceda a sus cursos y materiales de aprendizaje"
+        },
+        "admin": {
+            "title": "Continuar como administrador",
+            "description": "Administre su institución y sus cursos"
+        }
+    },
+    "actions": {
+        "goToLearnerPortal": "Ir al portal del estudiante",
+        "stayAsAdmin": "Permanecer como administrador",
+        "dontShowAgain": "No volver a mostrar"
+    }
+}

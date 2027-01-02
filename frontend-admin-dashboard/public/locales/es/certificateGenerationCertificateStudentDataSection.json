@@ -1,0 +1,12 @@
+{
+    "certificateGeneration": "Generación de certificados",
+    "backTo": "Volver a {{term}}s",
+    "studentsSelected_one": "{{count}} {{term}} seleccionado",
+    "studentsSelected_many": "{{count}} {{term}}s seleccionados",
+    "studentsSelected_other": "{{count}} {{term}}s seleccionados",
+    "certificateSettings": "Configuración del certificado",
+    "steps": {
+        "studentData": "Datos de estudiantes y carga de CSV",
+        "pdfAnnotation": "Anotación del PDF"
+    }
+}

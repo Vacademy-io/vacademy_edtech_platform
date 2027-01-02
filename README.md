@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://www.gnu.org/licenses/agpl-3.0"><img src="https://img.shields.io/badge/License-AGPL_v3-blue.svg" alt="License: AGPL v3" /></a>
   <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg" alt="PRs Welcome" /></a>
-  <a href="https://deepwiki.com/Vacademy-io/vacademy_platform"><img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki" /></a>
+  <a href="https://deepwiki.com/Vacademy-io/vacademy_edtech_platform"><img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki" /></a>
 </p>
 
 <p align="center">
@@ -27,53 +27,33 @@
 |:-:|:-:|
 | ![Course Explorer](public/admin/course-explorer.png) | ![AI Features](public/admin/ai-features.png) |
 
-| Learner Management | Package Management |
-|:-:|:-:|
-| ![Learner Management](public/admin/learner-management.png) | ![Package Management](public/admin/package-management.png) |
-
-### Learner Portal
-
-| Dashboard | AI Chat Assistant |
-|:-:|:-:|
-| ![Learner Dashboard](public/learner/learner-dashboard.png) | ![AI Chat Assistant](public/learner/ai-chat-assistant.png) |
-
-| Course Viewer |
-|:-:|
-| ![Course Viewer](public/learner/course-viewer.png) |
-
 ---
 
 ## 🖥️ Interactive Feature Docs
 
-Two self-contained HTML pages (no build step, no server — just open them in a browser) that walk through the product end to end:
+A self-contained HTML page (no build step, no server — just open it in a browser) that walks through the product end to end:
 
 | Page | What's inside |
 |------|---------------|
-| **[Admin Portal Demo](docs/features/admin-portal-demo.html)** | Guided, click-through tour of the admin portal — screens, flows, and annotated walkthroughs of day-to-day admin tasks |
 | **[Feature Catalog](docs/features/vacademy-features.html)** | Searchable catalog of every platform feature, grouped by module, with descriptions and where to find each one |
 
 ```bash
 # Open locally after cloning
-open docs/features/admin-portal-demo.html      # macOS
 xdg-open docs/features/vacademy-features.html  # Linux
 ```
 
-> GitHub renders `.html` files as source, not as pages. Clone the repo and open them locally, or view the same catalog in Markdown: **[vacademy-features.md](docs/features/vacademy-features.md)**. Both HTML pages are generated from JSON by the scripts in [docs/features/build/](docs/features/build/).
+> GitHub renders `.html` files as source, not as pages. Clone the repo and open it locally, or view the same catalog in Markdown: **[vacademy-features.md](docs/features/vacademy-features.md)**. It is generated from JSON by the scripts in [docs/features/build/](docs/features/build/).
 
 ## 📚 Documentation Index
 
 | Document | Purpose | Audience |
 |----------|---------|----------|
-| **[Admin Portal Demo](docs/features/admin-portal-demo.html)** | Interactive click-through tour of the admin portal | Everyone / Evaluators |
 | **[Feature Catalog](docs/features/vacademy-features.html)** | Full feature catalog ([Markdown version](docs/features/vacademy-features.md)) | Everyone / Evaluators |
 | **[Local Development Guide](docs/deployment/LOCAL_DEVELOPMENT.md)** | Complete setup for local development | Developers |
 | **[GitHub Secrets Configuration](docs/deployment/GITHUB_SECRETS.md)** | Production secrets management | DevOps/Administrators |
-| **[Security Migration Summary](docs/guides/SECURITY_MIGRATION_SUMMARY.md)** | Security improvements overview | Technical Teams |
-| **[Stage Properties Migration](docs/guides/STAGE_PROPERTIES_MIGRATION_UPDATE.md)** | Environment variable migration details | DevOps/Developers |
 
 ## 🚀 Quick Links
 
-- **[🖥️ Admin Portal Demo](docs/features/admin-portal-demo.html)** - Interactive tour of the admin portal
 - **[📖 Feature Catalog](docs/features/vacademy-features.html)** - Every feature, module by module
 - **[🐳 Local Development Setup](#-local-development-recommended)** - Get started in 2 minutes
 - **[🏗️ Architecture Overview](#️-backend-architecture--services)** - Understand the system
@@ -264,8 +244,8 @@ Before installing Vacademy, ensure you have:
 **🚀 One-Command Setup:**
 ```bash
 # Clone and setup (2 minutes total)
-git clone https://github.com/Vacademy-io/vacademy_platform.git
-cd vacademy_platform
+git clone https://github.com/Vacademy-io/vacademy_edtech_platform.git
+cd vacademy_edtech_platform
 chmod +x scripts/local-dev-setup.sh
 ./scripts/local-dev-setup.sh
 ```
@@ -282,8 +262,8 @@ chmod +x scripts/local-dev-setup.sh
 **Manual Docker Compose Setup:**
 ```bash
 # 1. Clone the repository
-git clone https://github.com/Vacademy-io/vacademy_platform.git
-cd vacademy_platform
+git clone https://github.com/Vacademy-io/vacademy_edtech_platform.git
+cd vacademy_edtech_platform
 
 # 2. Start all services
 docker-compose up -d
@@ -338,13 +318,11 @@ All sensitive configuration is managed through environment variables:
 For detailed setup and configuration, see:
 - **[Local Development Guide](docs/deployment/LOCAL_DEVELOPMENT.md)** - Complete local setup instructions
 - **[GitHub Secrets Configuration](docs/deployment/GITHUB_SECRETS.md)** - Production secrets management
-- **[Security Migration Summary](docs/guides/SECURITY_MIGRATION_SUMMARY.md)** - Security improvements overview
-- **[Stage Properties Migration](docs/guides/STAGE_PROPERTIES_MIGRATION_UPDATE.md)** - Environment variable migration details
 
 ## 📁 Monorepo Structure
 
 ```
-vacademy_platform/
+vacademy_edtech_platform/
 ├── frontend-admin-dashboard/       # Admin dashboard (React + Vite + TanStack)
 ├── frontend-learner-dashboard-app/ # Learner dashboard (React + Vite + Capacitor)
 ├── admin_core_service/             # Course management, admin operations
@@ -360,7 +338,6 @@ vacademy_platform/
 │   ├── deployment/                 # Setup & deployment guides
 │   ├── guides/                     # Feature & integration guides
 │   ├── sentry/                     # Observability & logging docs
-│   └── jumpstart/                  # Jumpstart program docs
 ├── scripts/                        # Dev & deployment scripts
 │   ├── db/                         # Database setup SQL
 │   └── k8s/                        # Kubernetes scripts
@@ -583,7 +560,6 @@ We welcome contributions! Here's how to get started:
 ### **Key Resources**
 - **[Local Development Guide](docs/deployment/LOCAL_DEVELOPMENT.md)** - Complete setup instructions
 - **[API Documentation](http://localhost/swagger-ui.html)** - Interactive API docs (when running locally)
-- **[Architecture Docs](docs/guides/SECURITY_MIGRATION_SUMMARY.md)** - System design and security
 - **[Deployment Guide](docs/deployment/GITHUB_SECRETS.md)** - Production deployment instructions
 
 ---
@@ -664,11 +640,11 @@ Vacademy integrates AI deeply into the teaching and learning experience — not 
 
 ## Star History
 
-<a href="https://star-history.com/#Vacademy-io/vacademy_platform&Date">
+<a href="https://star-history.com/#Vacademy-io/vacademy_edtech_platform&Date">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Vacademy-io/vacademy_platform&type=Date&theme=dark" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=Vacademy-io/vacademy_platform&type=Date" />
-   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=Vacademy-io/vacademy_platform&type=Date" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Vacademy-io/vacademy_edtech_platform&type=Date&theme=dark" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=Vacademy-io/vacademy_edtech_platform&type=Date" />
+   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=Vacademy-io/vacademy_edtech_platform&type=Date" />
  </picture>
 </a>
 
@@ -687,4 +663,4 @@ Vacademy integrates AI deeply into the teaching and learning experience — not 
 
 ---
 
-*Built with ❤️ by the Vacademy community • [Contribute](https://github.com/Vacademy-io/vacademy_platform) • [Report Issues](https://github.com/Vacademy-io/vacademy_platform/issues) • [Join Discussions](https://github.com/Vacademy-io/vacademy_platform/discussions)*
+*Built with ❤️ by the Vacademy community • [Contribute](https://github.com/Vacademy-io/vacademy_edtech_platform) • [Report Issues](https://github.com/Vacademy-io/vacademy_edtech_platform/issues) • [Join Discussions](https://github.com/Vacademy-io/vacademy_edtech_platform/discussions)*

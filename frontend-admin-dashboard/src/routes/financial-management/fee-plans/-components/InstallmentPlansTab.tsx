@@ -1,32 +1,62 @@
 // @ts-nocheck
 import React, { useState, useMemo } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
+import {
+    CaretDown,
+    ChalkboardTeacher,
+    Plus,
+    Receipt,
+    Scales,
+    Stack,
+    WarningCircle,
+} from '@phosphor-icons/react';
+import { MyButton } from '@/components/design-system/button';
+import { StatusPill } from '@/components/design-system/status-chips';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import { QuickViews, StatStrip } from '@/components/shared/crm-enhance';
+import { instituteTerms } from '@/components/shared/crm-enhance/institute-terms';
+import { cn } from '@/lib/utils';
+import { formatCurrency } from '@/utils/finance-utils';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { useCPOFullDetails, useCreateCPO, useInstituteCPOList } from '../-services/cpo-service';
 import type { CPOPackage, CPOFeeType } from '../-types/cpo-types';
 import CreateCPODialog from './CreateCPODialog';
 import { buildCreateCPOPayload } from './CreateCPODialog';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { PageHeader } from '@/components/design-system/page-header';
+import { SectionCard } from '@/components/design-system/section-card';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableFooter,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import { codeToWords, formatDate } from '@/lib/formatters';
+import { SearchField } from '@/components/design-system/search-field';
+
+// Radix Select cannot hold an empty value, so "All classes" uses a sentinel.
+const ALL_CLASSES = '__all__';
+const ALL_STATUSES = 'ALL';
+
+const planTotal = (pkg: CPOPackage) =>
+    (pkg.fee_types ?? []).reduce((sum, ft) => sum + (ft.assigned_fee_value?.amount ?? 0), 0);
 
 // ─── Sub-components ─────────────────────────────────────────────────────────────
 
-function StatusBadge({ status }: { status: string }) {
-    const isActive = status === 'ACTIVE';
-    return (
-        <span
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
-                isActive
-                    ? 'border-green-200 bg-green-50 text-green-700'
-                    : 'border-yellow-200 bg-yellow-50 text-yellow-700'
-            }`}
-        >
-            <span
-                className={`h-1.5 w-1.5 rounded-full ${isActive ? 'bg-green-500' : 'bg-yellow-500'}`}
-            />
-            {status}
-        </span>
-    );
-}
+/** The full amount: a plan is read to the rupee, not as "1.20 L". */
+const rupees = (amount: number) => `₹${amount.toLocaleString('en-IN')}`;
 
-function FeeTypeCard({
+function FeeTypeRow({
     feeType,
     isExpanded,
     onToggle,
@@ -37,6 +67,7 @@ function FeeTypeCard({
     onToggle: () => void;
     isLoadingInstallments?: boolean;
 }) {
+    const { t } = useTranslation('financialManagementInstallmentPlansTab');
     const assigned_fee_value = feeType.assigned_fee_value ?? {
         amount: 0,
         no_of_installments: 0,
@@ -49,170 +80,130 @@ function FeeTypeCard({
     };
     const installments = assigned_fee_value.installments ?? [];
     const hasInstallments = assigned_fee_value.has_installment && installments.length > 0;
+    const facts = [
+        feeType.is_optional && t('feeType.optional'),
+        assigned_fee_value.is_refundable && t('feeType.refundable'),
+        assigned_fee_value.has_penalty &&
+            t('feeType.penalty', { percent: assigned_fee_value.penalty_percentage }),
+    ].filter(Boolean);
 
     return (
-        <div className="overflow-hidden rounded-lg border border-gray-200">
-            {/* Fee Type Header */}
-            <div
+        <div>
+            <button
+                type="button"
                 onClick={onToggle}
-                className="flex cursor-pointer items-center justify-between bg-gray-50 px-4 py-3 transition-colors hover:bg-gray-100"
+                aria-expanded={isExpanded}
+                title={feeType.code}
+                className="flex w-full items-center gap-4 px-4 py-3 text-start transition-colors hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:px-5"
             >
-                <div className="flex items-center gap-3">
-                    <div>
-                        <div className="text-sm font-semibold text-gray-900">{feeType.name}</div>
-                        <div className="mt-0.5 text-xs text-gray-500">
-                            {feeType.code} · {feeType.description}
-                        </div>
-                    </div>
-                </div>
-                <div className="flex items-center gap-4">
-                    <div className="text-right">
-                        <div className="text-sm font-bold text-gray-800">
-                            ₹{assigned_fee_value.amount.toLocaleString('en-IN')}
-                        </div>
-                        <div className="text-xs text-gray-500">
-                            {assigned_fee_value.no_of_installments} installment
-                            {assigned_fee_value.no_of_installments !== 1 ? 's' : ''}
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        {assigned_fee_value.is_refundable && (
-                            <span className="rounded-md border border-blue-100 bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-600">
-                                Refundable
-                            </span>
-                        )}
-                        {assigned_fee_value.has_penalty && (
-                            <span className="rounded-md border border-red-100 bg-red-50 px-2 py-0.5 text-xs font-medium text-red-600">
-                                Penalty {assigned_fee_value.penalty_percentage}%
-                            </span>
-                        )}
-                    </div>
-                    <svg
-                        className={`h-4 w-4 text-gray-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                    >
-                        <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth="2"
-                            d="M19 9l-7 7-7-7"
-                        />
-                    </svg>
-                </div>
-            </div>
+                <span className="min-w-0 flex-1">
+                    <span className="block truncate text-body font-medium text-neutral-900">
+                        {feeType.name}
+                    </span>
+                    <span className="block truncate text-caption text-neutral-600 empty:hidden">
+                        {[feeType.description !== feeType.name && feeType.description, ...facts]
+                            .filter(Boolean)
+                            .join(' · ')}
+                    </span>
+                </span>
+                <span className="text-end">
+                    <span className="block text-body font-medium tabular-nums text-neutral-900">
+                        {rupees(assigned_fee_value.amount)}
+                    </span>
+                    <span className="block text-caption text-neutral-600">
+                        {t('feeType.installmentCount', {
+                            count: assigned_fee_value.no_of_installments,
+                        })}
+                    </span>
+                </span>
+                <CaretDown
+                    size={16}
+                    className={cn(
+                        'shrink-0 text-neutral-500 transition-transform',
+                        isExpanded && 'rotate-180'
+                    )}
+                />
+            </button>
 
-            {/* Installment Details */}
             {isExpanded && isLoadingInstallments && (
-                <div className="px-4 py-3 text-sm text-gray-500">Loading installments...</div>
+                <p className="px-4 pb-3 text-body text-neutral-600 md:px-5">
+                    {t('feeType.loadingInstallments')}
+                </p>
             )}
 
             {isExpanded && !isLoadingInstallments && hasInstallments && (
-                <div className="px-4 py-3">
-                    <table className="w-full text-sm">
-                        <thead>
-                            <tr className="border-b border-gray-100">
-                                <th className="px-2 py-2 text-left text-xs font-semibold uppercase text-gray-500">
-                                    #
-                                </th>
-                                <th className="px-2 py-2 text-left text-xs font-semibold uppercase text-gray-500">
-                                    Amount
-                                </th>
-                                <th className="px-2 py-2 text-left text-xs font-semibold uppercase text-gray-500">
-                                    Start Date
-                                </th>
-                                <th className="px-2 py-2 text-left text-xs font-semibold uppercase text-gray-500">
-                                    End Date
-                                </th>
-                                <th className="px-2 py-2 text-left text-xs font-semibold uppercase text-gray-500">
-                                    Due Date
-                                </th>
-                                <th className="px-2 py-2 text-left text-xs font-semibold uppercase text-gray-500">
-                                    Status
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
+                <div className="border-t border-neutral-100 bg-neutral-50 px-1 md:px-2">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>{t('feeType.columns.number')}</TableHead>
+                                <TableHead>{t('feeType.columns.dueDate')}</TableHead>
+                                <TableHead>{t('feeType.columns.startDate')}</TableHead>
+                                <TableHead>{t('feeType.columns.endDate')}</TableHead>
+                                <TableHead>{t('feeType.columns.status')}</TableHead>
+                                <TableHead className="text-end">
+                                    {t('feeType.columns.amount')}
+                                </TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {installments.map((inst) => (
-                                <tr key={inst.id} className="border-b border-gray-50">
-                                    <td className="px-2 py-2 font-medium text-gray-500">
+                                <TableRow key={inst.id}>
+                                    <TableCell className="tabular-nums">
                                         {inst.installment_number}
-                                    </td>
-                                    <td className="px-2 py-2 font-semibold text-gray-800">
-                                        ₹{inst.amount.toLocaleString('en-IN')}
-                                    </td>
-                                    <td className="px-2 py-2 text-gray-600">
-                                        {inst.start_date
-                                            ? new Date(inst.start_date).toLocaleDateString(
-                                                  'en-IN',
-                                                  {
-                                                      day: '2-digit',
-                                                      month: 'short',
-                                                      year: 'numeric',
-                                                  }
-                                              )
-                                            : '-'}
-                                    </td>
-                                    <td className="px-2 py-2 text-gray-600">
-                                        {inst.end_date
-                                            ? new Date(inst.end_date).toLocaleDateString('en-IN', {
-                                                  day: '2-digit',
-                                                  month: 'short',
-                                                  year: 'numeric',
-                                              })
-                                            : '-'}
-                                    </td>
-                                    <td className="px-2 py-2 text-gray-600">
-                                        {new Date(inst.due_date).toLocaleDateString('en-IN', {
-                                            day: '2-digit',
-                                            month: 'short',
-                                            year: 'numeric',
-                                        })}
-                                    </td>
-                                    <td className="px-2 py-2">
-                                        <span
-                                            className={`rounded px-2 py-0.5 text-xs font-medium ${
+                                    </TableCell>
+                                    <TableCell className="font-medium">
+                                        {formatDate(inst.due_date)}
+                                    </TableCell>
+                                    <TableCell>
+                                        {inst.start_date ? formatDate(inst.start_date) : '–'}
+                                    </TableCell>
+                                    <TableCell>
+                                        {inst.end_date ? formatDate(inst.end_date) : '–'}
+                                    </TableCell>
+                                    <TableCell>
+                                        <StatusPill
+                                            tone={
                                                 inst.status === 'PAID'
-                                                    ? 'bg-green-50 text-green-700'
+                                                    ? 'success'
                                                     : inst.status === 'PENDING'
-                                                      ? 'bg-amber-50 text-amber-700'
-                                                      : 'bg-gray-50 text-gray-600'
-                                            }`}
+                                                      ? 'warning'
+                                                      : 'neutral'
+                                            }
                                         >
-                                            {inst.status}
-                                        </span>
-                                    </td>
-                                </tr>
+                                            {codeToWords(inst.status)}
+                                        </StatusPill>
+                                    </TableCell>
+                                    <TableCell className="text-end font-medium tabular-nums">
+                                        {rupees(inst.amount)}
+                                    </TableCell>
+                                </TableRow>
                             ))}
-                        </tbody>
-                        <tfoot>
-                            <tr className="bg-gray-50">
-                                <td className="px-2 py-2 font-bold text-gray-700">Total</td>
-                                <td className="px-2 py-2 font-bold text-gray-800">
-                                    ₹
-                                    {installments
-                                        .reduce((sum, i) => sum + i.amount, 0)
-                                        .toLocaleString('en-IN')}
-                                </td>
-                                <td colSpan={4} />
-                            </tr>
-                        </tfoot>
-                    </table>
+                        </TableBody>
+                        <TableFooter>
+                            <TableRow>
+                                <TableCell colSpan={5}>{t('feeType.total')}</TableCell>
+                                <TableCell className="text-end tabular-nums">
+                                    {rupees(installments.reduce((sum, i) => sum + i.amount, 0))}
+                                </TableCell>
+                            </TableRow>
+                        </TableFooter>
+                    </Table>
                 </div>
             )}
 
             {isExpanded && !isLoadingInstallments && !hasInstallments && (
-                <div className="px-4 py-3 text-sm text-gray-500">
-                    No installment schedule — one-time payment of ₹
-                    {assigned_fee_value.amount.toLocaleString('en-IN')}
-                </div>
+                <p className="px-4 pb-3 text-body text-neutral-600 md:px-5">
+                    {t('feeType.noSchedule', { amount: rupees(assigned_fee_value.amount) })}
+                </p>
             )}
         </div>
     );
 }
 
 function PackageCard({ pkg, allBatches = [] }: { pkg: CPOPackage; allBatches?: any[] }) {
+    const { t } = useTranslation('financialManagementInstallmentPlansTab');
+    const { t: tFlex } = useTranslation('financialManagementFlexibleSchedule');
     const [expandedFeeTypes, setExpandedFeeTypes] = useState<Set<string>>(new Set());
     const shouldFetchFullDetails = expandedFeeTypes.size > 0;
 
@@ -238,83 +229,76 @@ function PackageCard({ pkg, allBatches = [] }: { pkg: CPOPackage; allBatches?: a
         });
     };
 
-    return (
-        <div className="overflow-hidden rounded-xl border border-gray-200 shadow-sm transition-all hover:shadow-md">
-            {/* Package Header */}
-            <div className="flex items-center justify-between bg-white px-5 py-4">
-                <div>
-                    <div className="flex items-center gap-3">
-                        <h3 className="text-base font-bold text-gray-900">{pkg.name}</h3>
-                        <StatusBadge status={pkg.status} />
-                    </div>
-                    <div className="mt-1.5 flex items-center gap-4 text-sm text-gray-500">
-                        <span>
-                            <span className="font-semibold text-gray-700">
-                                ₹{totalAmount.toLocaleString('en-IN')}
-                            </span>{' '}
-                            total
-                        </span>
-                        <span>·</span>
-                        <span>
-                            {feeTypesForRender.length} fee type
-                            {feeTypesForRender.length !== 1 ? 's' : ''}
-                        </span>
-                    </div>
-                    {/* Linked class badges */}
-                    {pkg.package_session_links && pkg.package_session_links.length > 0 && (
-                        <div className="mt-2 flex flex-wrap gap-1.5">
-                            {pkg.package_session_links
-                                .filter((link) => {
-                                    const batch = allBatches.find(
-                                        (b) => b.id === link.package_session_id
-                                    );
-                                    return !batch || batch.is_parent === true || !batch.parent_id;
-                                })
-                                .map((link) => {
-                                    const batch = allBatches.find(
-                                        (b) => b.id === link.package_session_id
-                                    );
-                                    const label = batch
-                                        ? `${batch.level.level_name}${batch.name ? ` – ${batch.name}` : ''}`
-                                        : link.package_session_id.slice(0, 8);
-                                    return (
-                                        <span
-                                            key={link.package_session_id}
-                                            className="inline-flex items-center rounded-md border border-blue-100 bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700"
-                                        >
-                                            {label}
-                                        </span>
-                                    );
-                                })}
-                        </div>
-                    )}
-                </div>
-            </div>
+    const linkedClasses = (pkg.package_session_links ?? [])
+        .map((link) => ({ link, batch: allBatches.find((b) => b.id === link.package_session_id) }))
+        .filter(({ batch }) => !batch || batch.is_parent === true || !batch.parent_id)
+        .map(({ link, batch }) =>
+            batch
+                ? `${batch.level.level_name}${batch.name ? ` – ${batch.name}` : ''}`
+                : link.package_session_id.slice(0, 8)
+        );
 
-            {/* Fee Types List */}
-            <div className="flex flex-col gap-2 px-5 pb-4">
-                {feeTypesForRender.map((ft) => (
-                    <FeeTypeCard
-                        key={ft.id}
-                        feeType={ft}
-                        isExpanded={expandedFeeTypes.has(ft.id)}
-                        onToggle={() => toggleFeeType(ft.id)}
-                        isLoadingInstallments={
-                            expandedFeeTypes.has(ft.id) && (isLoadingFullCPO || isFetchingFullCPO)
-                        }
-                    />
-                ))}
-            </div>
-        </div>
+    return (
+        <SectionCard
+            flush
+            title={
+                <span className="flex flex-wrap items-center gap-2">
+                    {pkg.name}
+                    <StatusPill tone={pkg.status === 'ACTIVE' ? 'success' : 'warning'}>
+                        {codeToWords(pkg.status)}
+                    </StatusPill>
+                </span>
+            }
+            description={
+                [linkedClasses.join(', '), pkg.schedule_mode === 'FLEXIBLE' && tFlex('badge')]
+                    .filter(Boolean)
+                    .join(' · ') || undefined
+            }
+            actions={
+                <div className="text-end">
+                    <div className="text-body text-neutral-600">
+                        <Trans
+                            i18nKey="package.totalLabel"
+                            ns="financialManagementInstallmentPlansTab"
+                            values={{ amount: rupees(totalAmount) }}
+                            components={{
+                                b: <span className="text-title tabular-nums text-neutral-900" />,
+                            }}
+                        />
+                    </div>
+                    <div className="text-caption text-neutral-600">
+                        {t('package.feeTypeCount', { count: feeTypesForRender.length })}
+                    </div>
+                </div>
+            }
+            bodyClassName="divide-y divide-neutral-100"
+        >
+            {feeTypesForRender.map((ft) => (
+                <FeeTypeRow
+                    key={ft.id}
+                    feeType={ft}
+                    isExpanded={expandedFeeTypes.has(ft.id)}
+                    onToggle={() => toggleFeeType(ft.id)}
+                    isLoadingInstallments={
+                        expandedFeeTypes.has(ft.id) && (isLoadingFullCPO || isFetchingFullCPO)
+                    }
+                />
+            ))}
+        </SectionCard>
     );
 }
 
 // ─── Main Component ─────────────────────────────────────────────────────────────
 
 export default function InstallmentPlansTab() {
+    const { t } = useTranslation('financialManagementInstallmentPlansTab');
+    const terms = instituteTerms();
     const [selectedSessionId, setSelectedSessionId] = useState<string>('');
     const [selectedPackageSessionId, setSelectedPackageSessionId] = useState<string | null>(null);
     const [showCreateDialog, setShowCreateDialog] = useState(false);
+    // View-only refinements of the already-loaded list (no request).
+    const [statusView, setStatusView] = useState<string>(ALL_STATUSES);
+    const [search, setSearch] = useState('');
 
     // Get batches (classes) from institute store
     const instituteDetails = useInstituteDetailsStore((s) => s.instituteDetails);
@@ -380,6 +364,42 @@ export default function InstallmentPlansTab() {
         );
     }, [cpoListResponse, selectedPackageSessionId]);
 
+    // Cheap numbers for the summary, from the list already on screen.
+    const stats = useMemo(() => {
+        const active = cpoPackages.filter((p) => p.status === 'ACTIVE').length;
+        const totals = cpoPackages.map(planTotal).filter((v) => v > 0);
+        const feeTypeNames = new Set<string>();
+        const classIds = new Set<string>();
+        let unlinked = 0;
+        cpoPackages.forEach((p) => {
+            (p.fee_types ?? []).forEach((ft) => feeTypeNames.add(ft.name));
+            const links = p.package_session_links ?? [];
+            if (links.length === 0) unlinked += 1;
+            links.forEach((l) => classIds.add(l.package_session_id));
+        });
+        const statuses = Array.from(new Set(cpoPackages.map((p) => p.status).filter(Boolean)));
+        return {
+            active,
+            avg: totals.length ? totals.reduce((a, b) => a + b, 0) / totals.length : null,
+            priced: totals.length,
+            feeTypes: feeTypeNames.size,
+            classes: classIds.size,
+            unlinked,
+            statuses,
+        };
+    }, [cpoPackages]);
+
+    const visiblePackages = useMemo(() => {
+        const q = search.trim().toLowerCase();
+        return cpoPackages.filter((pkg) => {
+            if (statusView !== ALL_STATUSES && pkg.status !== statusView) return false;
+            if (!q) return true;
+            return [pkg.name, ...(pkg.fee_types ?? []).map((ft) => ft.name)]
+                .filter(Boolean)
+                .some((v) => v.toLowerCase().includes(q));
+        });
+    }, [cpoPackages, statusView, search]);
+
     // Create CPO mutation
     const createCPOMutation = useCreateCPO();
 
@@ -392,145 +412,198 @@ export default function InstallmentPlansTab() {
         });
     };
 
+    const hasPlans = !isLoading && !isError && cpoPackages.length > 0;
+
     return (
-        <div className="flex flex-col gap-5 duration-300 animate-in fade-in">
-            {/* ─── Page Header with session filter ─────────────────────────────── */}
-            <div className="flex flex-wrap items-center justify-between gap-4">
-                {/* Title */}
-                <div>
-                    <h1 className="text-xl font-bold text-gray-900">Fee Plan</h1>
-                    <p className="mt-1 text-sm text-gray-500">
-                        Manage fee plans with fee types and installment schedules.
-                    </p>
-                </div>
+        <div className="flex flex-col gap-6">
+            <PageHeader
+                title={t('header.title')}
+                description={t('header.subtitle')}
+                actions={
+                    <MyButton onClick={() => setShowCreateDialog(true)}>
+                        <Plus />
+                        {t('actions.createPlan')}
+                    </MyButton>
+                }
+            />
 
-                {/* Session filter + Create button */}
-                <div className="flex items-center gap-3">
-                    {/* Session selector */}
-                    <div className="min-w-[180px]">
-                        <select
-                            value={selectedSessionId}
-                            onChange={(e) => setSelectedSessionId(e.target.value)}
-                            className="w-full cursor-pointer rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm outline-none transition focus:border-primary-500 focus:ring-1 focus:ring-primary-200"
-                        >
-                            {sessions.map((s) => (
-                                <option key={s.id} value={s.id}>
-                                    {s.name}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
+            {/* ─── Summary ─────────────────────────────────────────────────────── */}
+            {(isLoading || hasPlans) && (
+                <StatStrip
+                    items={[
+                        {
+                            key: 'plans',
+                            icon: Receipt,
+                            label: t('redesign.stats.plans'),
+                            value: cpoPackages.length,
+                            detail: t('redesign.stats.plansDetail', { count: stats.active }),
+                            loading: isLoading,
+                        },
+                        {
+                            key: 'avg',
+                            icon: Scales,
+                            tint: 'success',
+                            label: t('redesign.stats.avg'),
+                            value: stats.avg === null ? '—' : formatCurrency(Math.round(stats.avg)),
+                            detail: t('redesign.stats.avgDetail', { count: stats.priced }),
+                            loading: isLoading,
+                        },
+                        {
+                            key: 'feeTypes',
+                            icon: Stack,
+                            tint: 'info',
+                            label: t('redesign.stats.feeTypes'),
+                            value: stats.feeTypes,
+                            detail: t('redesign.stats.feeTypesDetail'),
+                            loading: isLoading,
+                        },
+                        {
+                            key: 'classes',
+                            icon: stats.unlinked > 0 ? WarningCircle : ChalkboardTeacher,
+                            tint: stats.unlinked > 0 ? 'warning' : 'primary',
+                            label: t('redesign.stats.classes', { batches: terms.batches }),
+                            value: stats.classes,
+                            detail:
+                                stats.unlinked > 0
+                                    ? t('redesign.stats.unlinked', {
+                                          count: stats.unlinked,
+                                          batch: terms.batch,
+                                      })
+                                    : t('redesign.stats.classesDetail'),
+                            loading: isLoading,
+                        },
+                    ]}
+                />
+            )}
 
-                    {/* Class selector */}
-                    <div className="min-w-[220px]">
-                        <select
-                            value={selectedPackageSessionId ?? ''}
-                            onChange={(e) => setSelectedPackageSessionId(e.target.value || null)}
-                            className="w-full cursor-pointer rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm outline-none transition focus:border-primary-500 focus:ring-1 focus:ring-primary-200"
-                        >
-                            <option value="">All Classes</option>
-                            {batchOptions.map((opt) => (
-                                <option key={opt.id} value={opt.id}>
-                                    {opt.label}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
+            {hasPlans && stats.statuses.length > 1 && (
+                <QuickViews
+                    views={[
+                        {
+                            key: ALL_STATUSES,
+                            label: t('redesign.views.all'),
+                            count: cpoPackages.length,
+                            active: statusView === ALL_STATUSES,
+                            onSelect: () => setStatusView(ALL_STATUSES),
+                        },
+                        ...stats.statuses.map((s) => ({
+                            key: s,
+                            label: codeToWords(s),
+                            count: cpoPackages.filter((p) => p.status === s).length,
+                            tone: s === 'ACTIVE' ? ('success' as const) : ('warning' as const),
+                            active: statusView === s,
+                            onSelect: () => setStatusView(s),
+                        })),
+                    ]}
+                />
+            )}
 
-                    {/* Create Package button */}
-                    <button
-                        onClick={() => setShowCreateDialog(true)}
-                        className="flex cursor-pointer items-center gap-2 rounded-lg bg-gradient-to-r from-primary-400 to-primary-500 px-5 py-2 text-sm font-semibold text-white shadow-md transition hover:opacity-90"
+            {/* ─── Toolbar: search + session + class ───────────────────────────── */}
+            <div className="flex flex-wrap items-center gap-3">
+                <SearchField
+                    value={search}
+                    placeholder={t('redesign.searchPlaceholder')}
+                    onChange={(e) => setSearch(e.target.value)}
+                />
+
+                {/* Session selector */}
+                <Select value={selectedSessionId} onValueChange={(v) => setSelectedSessionId(v)}>
+                    <SelectTrigger
+                        className="w-full bg-white sm:w-48"
+                        aria-label={t('redesign.sessionAria')}
                     >
-                        <svg
-                            className="h-4 w-4"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth="2"
-                                d="M12 4v16m8-8H4"
-                            />
-                        </svg>
-                        Create Plan
-                    </button>
-                </div>
+                        <SelectValue placeholder={t('redesign.sessionAria')} />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {sessions.map((s) => (
+                            <SelectItem key={s.id} value={s.id}>
+                                {s.name}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+
+                {/* Class selector */}
+                <Select
+                    value={selectedPackageSessionId ?? ALL_CLASSES}
+                    onValueChange={(v) => setSelectedPackageSessionId(v === ALL_CLASSES ? null : v)}
+                >
+                    <SelectTrigger
+                        className="w-full bg-white sm:w-64"
+                        aria-label={t('filters.allClasses')}
+                    >
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value={ALL_CLASSES}>{t('filters.allClasses')}</SelectItem>
+                        {batchOptions.map((opt) => (
+                            <SelectItem key={opt.id} value={opt.id}>
+                                {opt.label}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+
+                {hasPlans && (
+                    <span className="text-caption text-neutral-600 sm:ms-auto">
+                        {t('summary.packageCount', { count: visiblePackages.length })}
+                    </span>
+                )}
             </div>
 
             {/* ─── Loading ──────────────────────────────────────────────────────── */}
             {isLoading && (
-                <div className="flex items-center justify-center py-16">
-                    <div className="flex items-center gap-3 text-gray-500">
-                        <svg
-                            className="h-5 w-5 animate-spin text-primary-500"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                        >
-                            <circle
-                                className="opacity-25"
-                                cx="12"
-                                cy="12"
-                                r="10"
-                                stroke="currentColor"
-                                strokeWidth="4"
-                            />
-                            <path
-                                className="opacity-75"
-                                fill="currentColor"
-                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                            />
-                        </svg>
-                        <span className="text-sm font-medium">Loading fee plans...</span>
-                    </div>
+                <div className="flex flex-col gap-4" aria-label={t('loading')}>
+                    {[0, 1, 2].map((i) => (
+                        <Skeleton key={i} className="h-32 w-full rounded-xl" />
+                    ))}
                 </div>
             )}
 
             {/* ─── Error ────────────────────────────────────────────────────────── */}
             {isError && (
-                <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-                    Failed to load fee plan.{' '}
-                    {error instanceof Error ? error.message : 'Please try again.'}
-                </div>
+                <ErrorState
+                    title={t('error.prefix')}
+                    message={error instanceof Error ? error.message : t('error.genericMessage')}
+                />
             )}
 
             {/* ─── Empty state ──────────────────────────────────────────────────── */}
             {!isLoading && !isError && cpoPackages.length === 0 && (
-                <div className="py-16 text-center text-gray-400">
-                    <svg
-                        className="mx-auto mb-3 h-12 w-12 text-gray-300"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                    >
-                        <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth="1.5"
-                            d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"
+                <EmptyState
+                    title={t('empty.title')}
+                    description={
+                        <Trans
+                            i18nKey="empty.hint"
+                            ns="financialManagementInstallmentPlansTab"
+                            values={{ createPlan: t('actions.createPlan') }}
+                            components={{ b: <strong /> }}
                         />
-                    </svg>
-                    <p className="font-medium text-gray-500">No fee plan found.</p>
-                    <p className="mt-1 text-sm">
-                        Click <strong>Create Plan</strong> to add the first one.
-                    </p>
-                </div>
+                    }
+                    action={
+                        <MyButton
+                            buttonType="secondary"
+                            scale="medium"
+                            onClick={() => setShowCreateDialog(true)}
+                        >
+                            <Plus />
+                            {t('actions.createPlan')}
+                        </MyButton>
+                    }
+                />
+            )}
+
+            {/* Search / status left nothing on screen. */}
+            {hasPlans && visiblePackages.length === 0 && (
+                <EmptyState title={t('redesign.noMatch')} />
             )}
 
             {/* ─── Package cards ─────────────────────────────────────────────────── */}
-            {cpoPackages.length > 0 && (
+            {visiblePackages.length > 0 && (
                 <div className="flex flex-col gap-4">
-                    {cpoPackages.map((pkg) => (
+                    {visiblePackages.map((pkg) => (
                         <PackageCard key={pkg.id} pkg={pkg} allBatches={batches} />
                     ))}
-                </div>
-            )}
-
-            {cpoPackages.length > 0 && (
-                <div className="text-right text-xs text-gray-400">
-                    Showing {cpoPackages.length} package{cpoPackages.length !== 1 ? 's' : ''}
                 </div>
             )}
 

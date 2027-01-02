@@ -4,6 +4,7 @@ import { Preferences } from '@capacitor/preferences';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { getCachedInstituteBranding } from '@/services/domain-routing';
 import { RoleTerms, SystemTerms } from '@/types/naming-settings';
+import { pushTarget } from './push-target';
 
 export interface NotificationPayload {
   title: string;
@@ -81,33 +82,35 @@ class PushNotificationService {
         console.warn('Failed to create Android notification channel', e);
       }
 
-      // Register for push notifications
-      await PushNotifications.register();
-
-      // Listen for registration success
-      PushNotifications.addListener('registration', async (token: Token) => {
+      // Listeners are attached BEFORE register() (at the end of this block): the `registration`
+      // event can fire as soon as register() resolves, and a late listener misses the token.
+      await PushNotifications.addListener('registration', async (token: Token) => {
         console.log('Push registration success, token: ' + token.value);
 
-        // Default to native token
+        // Android: token.value is already the FCM token.
         let finalToken: string | null = token.value;
 
-        // On iOS, prefer FCM registration token if Firebase Messaging plugin is available
-        try {
-          if (Capacitor.getPlatform() === 'ios') {
-            type FirebaseMessagingPlugin = { getToken: () => Promise<{ token?: string }> };
-            type CapacitorPlugins = { FirebaseMessaging?: FirebaseMessagingPlugin };
-            const plugins: CapacitorPlugins | undefined = (window as unknown as { Capacitor?: { Plugins?: CapacitorPlugins } }).Capacitor?.Plugins;
-            const fm: FirebaseMessagingPlugin | undefined = plugins?.FirebaseMessaging;
-            if (fm) {
+        // iOS: token.value is the raw APNs token, which FCM (and so our server) can't send to — get
+        // the FCM token from the Firebase Messaging plugin instead. The plugin learns the APNs token
+        // from the same AppDelegate notification that fired this event, so getToken() can briefly
+        // fail with "no APNS token"; retry for a few seconds. Never register the raw APNs token.
+        if (Capacitor.getPlatform() === 'ios') {
+          finalToken = null;
+          type FirebaseMessagingPlugin = { getToken: () => Promise<{ token?: string }> };
+          type CapacitorPlugins = { FirebaseMessaging?: FirebaseMessagingPlugin };
+          const plugins: CapacitorPlugins | undefined = (window as unknown as { Capacitor?: { Plugins?: CapacitorPlugins } }).Capacitor?.Plugins;
+          const fm: FirebaseMessagingPlugin | undefined = plugins?.FirebaseMessaging;
+          for (let attempt = 0; fm && !finalToken && attempt < 5; attempt++) {
+            try {
               const { token: fcmToken } = await fm.getToken();
-              if (fcmToken) {
-                console.log('Obtained iOS FCM token:', fcmToken);
-                finalToken = fcmToken;
-              }
+              finalToken = fcmToken || null;
+            } catch {
+              await new Promise((resolve) => setTimeout(resolve, 1000));
             }
           }
-        } catch {
-          console.warn('[Push] iOS FCM plugin not available or failed to get token. Falling back to native token.');
+          if (!finalToken) {
+            console.warn('[Push] iOS: could not obtain an FCM token; this device will not receive pushes.');
+          }
         }
 
         if (finalToken) {
@@ -118,34 +121,37 @@ class PushNotificationService {
       });
 
       // Listen for registration errors
-      PushNotifications.addListener('registrationError', (error: unknown) => {
+      await PushNotifications.addListener('registrationError', (error: unknown) => {
         console.error('Error on registration: ' + JSON.stringify(error));
       });
 
       // Listen for incoming notifications
-      PushNotifications.addListener('pushNotificationReceived', (notification: PushNotificationSchema) => {
+      await PushNotifications.addListener('pushNotificationReceived', (notification: PushNotificationSchema) => {
         console.log('Push notification received: ', notification);
         this.notifyListeners(notification);
       });
 
       // Listen for notification actions
-      PushNotifications.addListener('pushNotificationActionPerformed', (notification: ActionPerformed) => {
+      await PushNotifications.addListener('pushNotificationActionPerformed', (notification: ActionPerformed) => {
         console.log('Push notification action performed', notification);
         this.handleNotificationAction(notification);
-        
+
         // Mark notification as read when action is performed
         this.markNotificationAsRead(notification.notification.id);
       });
+
+      // Register only now that every listener above is attached.
+      await PushNotifications.register();
     } else {
       console.warn('Push notification permissions not granted');
     }
   }
 
   private async initializeWebPush(): Promise<void> {
-    if ('serviceWorker' in navigator && 'PushManager' in window) {
+    if ('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window) {
       try {
         // Register Firebase messaging service worker
-        const registration = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+        await navigator.serviceWorker.register('/firebase-messaging-sw.js');
 
         const permission = await Notification.requestPermission();
         if (permission === 'granted') {
@@ -163,8 +169,8 @@ class PushNotificationService {
             const { onFirebaseMessage } = await import('@/services/firebase-config');
             onFirebaseMessage((payload) => {
               this.notifyListeners({
-                title: payload.notification?.title || 'New notification',
-                body: payload.notification?.body || '',
+                title: payload.notification?.title || payload.data?.title || 'New notification',
+                body: payload.notification?.body || payload.data?.body || '',
                 id: payload.messageId || Date.now().toString(),
                 data: payload.data || {}
               });
@@ -198,10 +204,12 @@ class PushNotificationService {
     if (window.electronAPI) {
       try {
         // Check permissions (always granted on desktop)
-        const permission = await window.electronAPI.checkNotificationPermission();
+        await window.electronAPI.checkNotificationPermission();
         
         // Setup notification click handler
         window.electronAPI.onNotificationClicked((data: Record<string, unknown>) => {
+          const target = pushTarget(data);
+          if (target) window.location.href = target;
           this.notifyListeners({
             title: 'Notification clicked',
             body: '',
@@ -293,29 +301,30 @@ class PushNotificationService {
         }
       };
 
-      // Use plain fetch: do not send auth token for push endpoints
-      const response = await fetch(PUSH_REGISTER_URL, {
-        method: 'POST',
+      // Signed in: the server registers a device only for the signed-in user. The
+      // authenticated client refreshes an expired access token first.
+      const { default: authenticatedAxiosInstance } = await import('@/lib/auth/axiosInstance');
+      await authenticatedAxiosInstance.post(PUSH_REGISTER_URL, body, {
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
       });
-      if (!response.ok) {
-        throw new Error(`Push token registration failed with status ${response.status}`);
-      }
     } catch (error) {
       console.error('Error registering push token:', error);
     }
   }
 
-  async deactivateToken(token?: string): Promise<void> {
+  async deactivateToken(token?: string, accessToken?: string | null): Promise<void> {
     try {
       const { PUSH_DEACTIVATE_URL } = await import('@/constants/urls');
       const tokenToDeactivate = token || this.currentToken || (await this.getStoredToken());
       if (!tokenToDeactivate) return;
-      // Use plain fetch: do not send auth token for push endpoints
-      await fetch(`${PUSH_DEACTIVATE_URL}?token=${encodeURIComponent(tokenToDeactivate)}`, {
-        method: 'POST'
-      });
+      // Plain fetch: this runs during logout while the session is being cleared, so the caller
+      // reads the access token first and passes it in.
+      const url = `${PUSH_DEACTIVATE_URL}?token=${encodeURIComponent(tokenToDeactivate)}`;
+      const signedIn = accessToken
+        ? await fetch(url, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` } })
+        : null;
+      // No session, or one that has already expired.
+      if (!signedIn?.ok) await fetch(url, { method: 'POST' });
     } catch (err) {
       console.error('Failed to deactivate push token', err);
     }
@@ -393,8 +402,10 @@ class PushNotificationService {
       } else if (platform === 'web') {
         // Web browsers don't support badge counts in the same way
         // Could update document title or show in UI
-        const baseTitle = document.title && !document.title.toLowerCase().includes('vacademy')
-          ? document.title
+        // Strip a previous "(N) " prefix so repeated updates don't nest: "(3) (2) (1) Title".
+        const currentTitle = (document.title || '').replace(/^\(\d+\)\s*/, '');
+        const baseTitle = currentTitle && !currentTitle.toLowerCase().includes('vacademy')
+          ? currentTitle
           : getTerminology(RoleTerms.Learner, SystemTerms.Learner);
         document.title = count > 0 ? `(${count}) ${baseTitle}` : baseTitle;
       }
@@ -452,56 +463,17 @@ class PushNotificationService {
     }
   }
 
-  // Navigate to notification content based on data
+  // Open the page the push is about. A push that names none just opens the app.
   private navigateToNotificationContent(notification: PushNotificationSchema): void {
-    try {
-      const data = notification.data;
-      
-      if (data?.actionUrl) {
-        // For web, navigate to the URL
-        if (Capacitor.getPlatform() === 'web') {
-          window.location.href = data.actionUrl;
-        } else {
-          // For mobile apps, use router navigation
-          // This would need to be integrated with your app's navigation system
-          console.log('Navigate to:', data.actionUrl);
-        }
-      } else if (data?.type) {
-        // Handle different notification types
-        switch (data.type) {
-          case 'assignment':
-            console.log('Navigate to assignments');
-            break;
-          case 'live_class':
-            console.log('Navigate to live classes');
-            break;
-          case 'announcement':
-            console.log('Navigate to announcements');
-            break;
-          case 'chat': {
-            // Deep-link a tapped chat push to the specific conversation (falls back to the chat list).
-            // window.location works for web and inside the Capacitor webview.
-            const conversationId = data?.conversationId;
-            window.location.href = conversationId
-              ? `/chat?conversationId=${encodeURIComponent(String(conversationId))}`
-              : '/chat';
-            break;
-          }
-          default:
-            console.log('Navigate to dashboard');
-            break;
-        }
-      }
-    } catch (error) {
-      console.error('Error navigating to notification content:', error);
-    }
+    const target = pushTarget(notification.data);
+    if (target) window.location.href = target;
   }
 
   async sendLocalNotification(notification: NotificationPayload): Promise<void> {
     const platform = Capacitor.getPlatform();
 
     if (platform === 'web') {
-      if (Notification.permission === 'granted') {
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
         new Notification(notification.title, {
           body: notification.body,
           // '/icon-192.webp' is the Vacademy mark — only correct on Vacademy's
@@ -528,6 +500,8 @@ class PushNotificationService {
     if (platform === 'android' || platform === 'ios') {
       return await PushNotifications.checkPermissions();
     } else if (platform === 'web') {
+      // iOS Safari has no Notification API outside a home-screen web app.
+      if (typeof Notification === 'undefined') return { receive: 'denied' };
       return { receive: Notification.permission };
     } else {
       // Electron - assume granted for now
@@ -541,6 +515,7 @@ class PushNotificationService {
     if (platform === 'android' || platform === 'ios') {
       return await PushNotifications.requestPermissions();
     } else if (platform === 'web') {
+      if (typeof Notification === 'undefined') return { receive: 'denied' };
       const permission = await Notification.requestPermission();
       return { receive: permission };
     } else {

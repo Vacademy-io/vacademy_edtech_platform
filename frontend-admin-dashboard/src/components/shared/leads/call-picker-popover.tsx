@@ -1,12 +1,17 @@
 import { cloneElement, useEffect, useState, type ReactElement } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Phone, Sparkle, X } from '@phosphor-icons/react';
+import { Phone, X } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
-import { fetchCallOptions, type NumberChoice } from './services/call-options';
+import {
+    fetchCallAvailability,
+    fetchCallOptions,
+    type NumberChoice,
+} from './services/call-options';
 
 /**
  * Runtime ExoPhone picker.
@@ -53,6 +58,25 @@ export function CallPickerPopover({
         enabled: open && !!instituteId && !disabled,
         staleTime: 30 * 1000,
     });
+
+    // Is THIS caller set up to originate? Without this the no-pool copy below
+    // promised "dials from the extension mapped to you" to people who had no
+    // extension mapped, and they only found out from an error toast after
+    // clicking Call now. Same cache key as the Call buttons, so this is normally
+    // already resolved by the time the popover opens.
+    const availabilityQuery = useQuery({
+        queryKey: ['telephony-availability', instituteId],
+        queryFn: () => fetchCallAvailability(instituteId),
+        enabled: open && !!instituteId && !disabled,
+        staleTime: 5 * 60 * 1000,
+        retry: false,
+    });
+    // Absent/failed answer must not block a dial that would otherwise work —
+    // the backend re-checks at dial time and owns the real verdict.
+    const callerNotReady = !!availabilityQuery.data && !availabilityQuery.data.callerReady;
+    const callerBlockedReason = callerNotReady
+        ? availabilityQuery.data?.reason ?? 'Your account is not set up to place calls yet'
+        : null;
 
     const numbers: NumberChoice[] = optionsQuery.data?.numbers ?? [];
     const recommendedId = optionsQuery.data?.recommendedNumberId ?? null;
@@ -108,7 +132,7 @@ export function CallPickerPopover({
             >
                 <div className="flex items-center justify-between border-b border-neutral-100 px-4 py-2.5">
                     <div className="flex items-center gap-2">
-                        <Phone weight="fill" className="size-4 text-primary-600" />
+                        <Phone className="size-4 text-primary-600" />
                         <span className="text-sm font-semibold text-neutral-900">Call from</span>
                     </div>
                     <button
@@ -122,7 +146,7 @@ export function CallPickerPopover({
                 </div>
 
                 <div className="max-h-72 overflow-y-auto px-2 py-2">
-                    {optionsQuery.isLoading && (
+                    {(optionsQuery.isLoading || availabilityQuery.isLoading) && (
                         <div className="space-y-2 px-2 py-1">
                             <Skeleton className="h-12 w-full" />
                             <Skeleton className="h-12 w-full" />
@@ -133,19 +157,35 @@ export function CallPickerPopover({
                             Could not load calling numbers. Try again.
                         </p>
                     )}
-                    {!optionsQuery.isLoading && !optionsQuery.isError && !usesNumberPool && (
-                        <div className="px-3 py-2.5">
-                            <p className="text-sm font-medium text-neutral-900">
-                                Calling from your extension
-                            </p>
-                            <p className="mt-1 text-xs text-neutral-500">
-                                {providerLabel
-                                    ? `This call dials through ${providerLabel} from the extension mapped to you.`
-                                    : 'This call dials from the extension mapped to you.'}{' '}
-                                The lead sees your configured caller ID.
-                            </p>
-                        </div>
-                    )}
+                    {!optionsQuery.isLoading &&
+                        !availabilityQuery.isLoading &&
+                        !optionsQuery.isError &&
+                        callerBlockedReason && (
+                            <div className="mx-2 mb-1 rounded-md bg-warning-50 px-3 py-2">
+                                <p className="text-xs font-medium text-warning-700">
+                                    This call may not connect
+                                </p>
+                                <p className="mt-0.5 text-xs text-warning-600">
+                                    {callerBlockedReason}
+                                </p>
+                            </div>
+                        )}
+                    {!optionsQuery.isLoading &&
+                        !availabilityQuery.isLoading &&
+                        !optionsQuery.isError &&
+                        !usesNumberPool && (
+                            <div className="px-3 py-2.5">
+                                <p className="text-sm font-medium text-neutral-900">
+                                    Calling from your extension
+                                </p>
+                                <p className="mt-1 text-xs text-neutral-500">
+                                    {providerLabel
+                                        ? `This call dials through ${providerLabel} from the extension mapped to you.`
+                                        : 'This call dials from the extension mapped to you.'}{' '}
+                                    The lead sees your configured caller ID.
+                                </p>
+                            </div>
+                        )}
                     {usesNumberPool &&
                         !optionsQuery.isLoading &&
                         !optionsQuery.isError &&
@@ -187,8 +227,8 @@ export function CallPickerPopover({
                                             {n.label || n.phoneNumber}
                                         </span>
                                         {isRecommended && (
-                                            <span className="inline-flex items-center gap-0.5 rounded-full bg-success-50 px-1.5 py-0.5 text-[10px] font-medium text-success-700">
-                                                <Sparkle weight="fill" className="size-2.5" />
+                                            <span className="inline-flex items-center gap-0.5 rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
+                                                <AiMark className="size-2.5" />
                                                 Recommended
                                             </span>
                                         )}
@@ -214,12 +254,13 @@ export function CallPickerPopover({
                         onClick={handleConfirm}
                         disabled={
                             optionsQuery.isLoading ||
+                            availabilityQuery.isLoading ||
                             optionsQuery.isError ||
                             (usesNumberPool && (!selectedId || numbers.length === 0))
                         }
                         className="h-8"
                     >
-                        <Phone weight="fill" className="mr-1 size-3.5" />
+                        <Phone className="size-3.5" />
                         Call now
                     </Button>
                 </div>

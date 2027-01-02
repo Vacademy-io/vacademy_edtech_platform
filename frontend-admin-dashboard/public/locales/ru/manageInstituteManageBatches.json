@@ -1,0 +1,46 @@
+{
+    "navHeading": "Управление группами",
+    "fetchError": "Не удалось загрузить группы. Повторите попытку позже.",
+    "heading": "Группы: {{learner}}",
+    "subheading": "Управляйте группами ({{learner}}) и упорядочивайте их по: {{session}}.",
+    "selectSessionPlaceholder": "Выберите: {{session}}",
+    "emptyState": {
+        "noBatchesForSession": "Группы не найдены: {{session}}",
+        "noSessionsAvailable": "Нет доступных сессий",
+        "createBatchHint": "Создайте новую группу в этой сессии, чтобы начать.",
+        "createSessionHint": "Сначала создайте сессию, а затем добавляйте группы.",
+        "noMatches": "Нет подходящих вариантов ({{term}}) для этих фильтров.",
+        "clearFilters": "Сбросить фильтры"
+    },
+    "createBatch": "Создать: {{term}}",
+    "toolbar": {
+        "searchPlaceholder": "Поиск групп или кода приглашения…",
+        "sort": {
+            "newest": "Сначала новые",
+            "oldest": "Сначала старые",
+            "name": "Название (А–Я)",
+            "learners": "Больше всего учеников"
+        },
+        "statusLabel": "Статус",
+        "status": {
+            "all": "Все статусы",
+            "active": "Активные",
+            "upcoming": "Предстоящие",
+            "inactive": "Неактивные"
+        },
+        "dateRange": "Период",
+        "dateHint": "Показать группы, которые начинаются в этом периоде.",
+        "from": "С",
+        "to": "По",
+        "clearDates": "Сбросить даты",
+        "gridView": "Сетка",
+        "listView": "Список"
+    },
+    "export": "Экспорт",
+    "summary": "{{shown}} из {{total}} ({{batches}}) · {{learners}} ({{learnerTerm}})",
+    "csv": {
+        "status": "Статус",
+        "inviteCode": "Код приглашения",
+        "startDate": "Дата начала"
+    }
+}

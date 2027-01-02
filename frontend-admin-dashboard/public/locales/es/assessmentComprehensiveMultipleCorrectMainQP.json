@@ -1,0 +1,22 @@
+{
+    "emptyState": {
+        "message": "Agregue una pregunta para mostrar sus detalles"
+    },
+    "comprehension": {
+        "title": "Texto de comprensión",
+        "hint": "El pasaje al que se refieren todas las preguntas de este conjunto.",
+        "placeholder": "Texto de comprensión"
+    },
+    "question": {
+        "title": "Pregunta",
+        "placeholder": "Escriba la pregunta"
+    },
+    "explanation": {
+        "hint": "Se muestra a los alumnos junto con su resultado.",
+        "placeholder": "Explicación"
+    },
+    "defaults": {
+        "answersType": "Respuesta",
+        "explanationsType": "Explicación"
+    }
+}

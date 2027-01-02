@@ -1,17 +1,17 @@
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { TabsContent } from '@radix-ui/react-tabs';
 import { Checkbox } from '@/components/ui/checkbox';
 import { StudentListTab } from './StudentListTab';
 import testAccessSchema from '../-utils/add-participants-schema';
 import { z } from 'zod';
 import { UseFormReturn } from 'react-hook-form';
-import { UsersThree, User, Stack, MagnifyingGlass, X } from '@phosphor-icons/react';
-import { Input } from '@/components/ui/input';
+import { User, Stack } from '@phosphor-icons/react';
 import { MyPagination } from '@/components/design-system/pagination';
 
 const BATCHES_PER_PAGE = 9;
-import { Route } from '..';
+import { useParams } from '@tanstack/react-router';
 import {
     Select,
     SelectContent,
@@ -19,10 +19,11 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { cn, convertCapitalToTitleCase } from '@/lib/utils';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { SectionCard } from '@/components/design-system/section-card';
+import { SearchField } from '@/components/design-system/search-field';
 
 type TestAccessFormType = z.infer<typeof testAccessSchema>;
 
@@ -53,6 +54,7 @@ export function AddingParticipantsTab({
     setSelectedSection: React.Dispatch<React.SetStateAction<string | undefined>>;
     sectionsInfo: SectionInfoInterface[];
 }) {
+    const { t } = useTranslation('assessmentAddingParticipantsTab');
     const [selectedTab, setSelectedTab] = useState(
         form.getValues('select_individually.checked') === true ? 'Individually' : 'Batch'
     );
@@ -71,44 +73,25 @@ export function AddingParticipantsTab({
     }, [selectedTab]);
 
     return (
-        <Card className="border-neutral-200/80 shadow-sm">
-            <CardHeader className="flex flex-row items-start gap-3 space-y-0 pb-4">
-                <div className="flex size-9 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                    <UsersThree size={18} weight="bold" />
-                </div>
-                <div>
-                    <CardTitle className="text-subtitle font-semibold">
-                        Participant Selection
-                    </CardTitle>
-                    <CardDescription>
-                        Pick entire batches or hand-select individual learners.
-                    </CardDescription>
-                </div>
-            </CardHeader>
-            <CardContent>
+        <SectionCard
+            title={t('header.title')}
+            description={form.watch('open_test.checked')
+                ? t('header.descriptionOpenTest')
+                : t('header.description')}
+        >
                 <Tabs value={selectedTab} onValueChange={handleChange}>
-                    <TabsList className="inline-flex h-auto w-auto items-center gap-1 rounded-xl border border-neutral-200 bg-neutral-50 p-1">
+                    <TabsList className="inline-flex h-auto w-auto items-center gap-1">
                         <TabsTrigger
-                            value="Batch"
-                            className={cn(
-                                'flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all',
-                                'data-[state=active]:bg-white data-[state=active]:text-primary-600 data-[state=active]:shadow-sm',
-                                'data-[state=inactive]:text-neutral-500 data-[state=inactive]:hover:text-neutral-700'
-                            )}
+                            value="Batch" className="gap-2"
                         >
-                            <Stack size={16} weight="bold" />
-                            Select Batch
+                            <Stack size={16} />
+                            {t('tabs.selectBatch')}
                         </TabsTrigger>
                         <TabsTrigger
-                            value="Individually"
-                            className={cn(
-                                'flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all',
-                                'data-[state=active]:bg-white data-[state=active]:text-primary-600 data-[state=active]:shadow-sm',
-                                'data-[state=inactive]:text-neutral-500 data-[state=inactive]:hover:text-neutral-700'
-                            )}
+                            value="Individually" className="gap-2"
                         >
-                            <User size={16} weight="bold" />
-                            Select Individually
+                            <User size={16} />
+                            {t('tabs.selectIndividually')}
                         </TabsTrigger>
                     </TabsList>
                     <TabsContent value="Batch" className="mt-6">
@@ -125,18 +108,19 @@ export function AddingParticipantsTab({
                         <StudentListTab form={form} />
                     </TabsContent>
                 </Tabs>
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }
 
-const Step3BatchList = ({
+/** The course / batch grid. Also used by the survey builder (which passes `initialSelected`). */
+export const Step3BatchList = ({
     batchData,
     form,
     totalBatches,
     selectedSection,
     setSelectedSection,
     sectionsInfo,
+    initialSelected,
 }: {
     batchData: BatchData;
     form: UseFormReturn<TestAccessFormType>;
@@ -144,8 +128,11 @@ const Step3BatchList = ({
     selectedSection: string;
     setSelectedSection: React.Dispatch<React.SetStateAction<string | undefined>>;
     sectionsInfo: SectionInfoInterface[];
+    /** Batch ids already chosen, grouped by course name. */
+    initialSelected?: Record<string, string[]>;
 }) => {
-    const params = Route.useParams();
+    const { t } = useTranslation('assessmentAddingParticipantsTab');
+    const params = useParams({ strict: false }) as { assessmentId?: string };
     const assessmentId = params.assessmentId ?? '';
     const { setValue, watch } = form;
     const [searchQuery, setSearchQuery] = useState('');
@@ -158,7 +145,7 @@ const Step3BatchList = ({
 
     // Ensure checkedState only contains string IDs
     const [checkedState, setCheckedState] = useState<Record<string, string[]>>(
-        assessmentId === 'defaultId' ? {} : transformedBatches
+        initialSelected ?? (assessmentId === 'defaultId' ? {} : transformedBatches)
     );
 
     watch('select_batch.batch_details');
@@ -243,8 +230,8 @@ const Step3BatchList = ({
                 <div className="flex items-center gap-2">
                     <span>{getTerminology(ContentTerms.Session, SystemTerms.Session)}</span>
                     <Select value={selectedSection} onValueChange={setSelectedSection}>
-                        <SelectTrigger className="h-9 w-[200px] rounded-lg border-neutral-200 bg-white text-sm font-medium shadow-sm">
-                            <SelectValue placeholder="Select Section" />
+                        <SelectTrigger aria-label={t('batchList.sectionPlaceholder')} className="h-9 w-48 rounded-lg border-neutral-200 bg-white text-sm font-medium">
+                            <SelectValue placeholder={t('batchList.sectionPlaceholder')} />
                         </SelectTrigger>
                         <SelectContent>
                             {sectionsInfo?.map((section) => (
@@ -255,41 +242,25 @@ const Step3BatchList = ({
                         </SelectContent>
                     </Select>
                 </div>
-                <div className="relative w-full sm:w-72">
-                    <MagnifyingGlass
-                        size={16}
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
-                    />
-                    <Input
-                        type="text"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Search by course or level"
-                        className="h-9 rounded-lg border-neutral-200 bg-white px-9 text-sm shadow-none placeholder:text-body placeholder:font-regular hover:border-primary-200 focus:border-primary-500 focus-visible:ring-0"
-                    />
-                    {searchQuery && (
-                        <button
-                            type="button"
-                            onClick={() => setSearchQuery('')}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 focus:outline-none"
-                            aria-label="Clear search"
-                        >
-                            <X size={16} />
-                        </button>
-                    )}
-                </div>
+                <SearchField
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={t('batchList.searchPlaceholder')}
+                    onClear={() => setSearchQuery('')}
+                    clearLabel={t('batchList.clearSearchAriaLabel')}
+                />
             </div>
             {filteredEntries.length === 0 ? (
-                <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-neutral-200 bg-neutral-50/50 py-10 text-center">
+                <div className="flex flex-col items-center justify-center gap-2 text-center px-4 py-8 text-body text-neutral-600">
                     <span className="text-sm font-medium text-neutral-600">
-                        No courses or levels match &ldquo;{searchQuery}&rdquo;
+                        {t('batchList.emptyState.message', { query: searchQuery })}
                     </span>
                     <button
                         type="button"
                         onClick={() => setSearchQuery('')}
                         className="text-sm font-semibold text-primary-500 hover:text-primary-600 focus:outline-none"
                     >
-                        Clear search
+                        {t('batchList.emptyState.clearSearch')}
                     </button>
                 </div>
             ) : (
@@ -304,10 +275,10 @@ const Step3BatchList = ({
                             className={cn(
                                 'flex flex-col gap-3 rounded-xl border p-4 transition-all',
                                 allSelected
-                                    ? 'border-primary-400 bg-primary-50/40 shadow-sm ring-1 ring-primary-200'
+                                    ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
                                     : selectedCount > 0
                                       ? 'border-primary-200 bg-white shadow-sm'
-                                      : 'border-neutral-200 bg-white hover:border-primary-200 hover:shadow-sm'
+                                      : 'border-neutral-200 bg-white hover:border-primary-200'
                             )}
                         >
                             <label className="flex cursor-pointer items-center justify-between gap-2">
@@ -317,18 +288,13 @@ const Step3BatchList = ({
                                         onCheckedChange={(isChecked) =>
                                             handleParentToggle(batchName, !!isChecked)
                                         }
-                                        className={cn(
-                                            'size-4 rounded-sm border-2 shadow-none',
-                                            allSelected &&
-                                                'border-none bg-primary-500 text-white'
-                                        )}
                                     />
                                     <span className="text-sm font-semibold text-neutral-800">
                                         {batchName}
                                     </span>
                                 </div>
                                 {selectedCount > 0 && (
-                                    <span className="rounded-full bg-primary-100 px-2 py-0.5 text-[10px] font-semibold text-primary-600">
+                                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                         {selectedCount}/{totalCount}
                                     </span>
                                 )}
@@ -352,11 +318,6 @@ const Step3BatchList = ({
                                                             !!isChecked
                                                         )
                                                     }
-                                                    className={cn(
-                                                        'size-4 rounded-sm border-2 shadow-none',
-                                                        checked &&
-                                                            'border-none bg-primary-500 text-white'
-                                                    )}
                                                 />
                                                 <span className="text-sm text-neutral-600">
                                                     {pkg.name}

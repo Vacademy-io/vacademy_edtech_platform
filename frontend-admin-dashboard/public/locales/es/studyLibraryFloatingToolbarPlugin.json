@@ -1,0 +1,12 @@
+{
+    "bold": "Negrita",
+    "italic": "Cursiva",
+    "underline": "Subrayado",
+    "strikethrough": "Tachado",
+    "highlight": "Resaltar",
+    "inlineCode": "Código en línea",
+    "urlPlaceholder": "https://…",
+    "applyLink": "Aplicar enlace",
+    "cancel": "Cancelar",
+    "link": "Enlace"
+}

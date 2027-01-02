@@ -1,0 +1,26 @@
+{
+    "header": {
+        "title": "Perfil de {{term}}",
+        "unknownName": "Desconocido",
+        "photoAlt": "Foto de perfil"
+    },
+    "leadTier": {
+        "hot": "Caliente",
+        "warm": "Tibio",
+        "cold": "Frío",
+        "titleSimple": "Nivel de lead {{tier}}",
+        "titleWithScore": "Nivel de lead {{tier}} · puntuación {{score}}"
+    },
+    "nav": {
+        "prevLearner": "Estudiante anterior (←)",
+        "nextLearner": "Siguiente estudiante (→)",
+        "close": "Cerrar (Esc)"
+    },
+    "contextStrip": {
+        "enrollmentNo": "N.º de inscripción",
+        "joined": "Se unió",
+        "city": "Ciudad",
+        "email": "Correo electrónico",
+        "phone": "Teléfono"
+    }
+}

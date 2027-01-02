@@ -9,8 +9,10 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import vacademy.io.auth_service.feature.auth.service.LoginMailPrivacy;
 import vacademy.io.auth_service.feature.notification.constants.NotificationConstant;
 import vacademy.io.auth_service.feature.notification.dto.NotificationDTO;
+import vacademy.io.auth_service.feature.notification.dto.PlatformEmail;
 import vacademy.io.auth_service.feature.auth.dto.NotificationTemplateConfigDTO;
 import vacademy.io.auth_service.feature.auth.dto.WhatsAppOTPRequest;
 import vacademy.io.auth_service.feature.auth.dto.WhatsAppOTPVerifyRequest;
@@ -22,9 +24,14 @@ import vacademy.io.common.notification.dto.EmailOTPRequest;
 import vacademy.io.common.notification.dto.GenericEmailRequest;
 
 import java.util.List;
+import java.util.concurrent.Semaphore;
+import java.util.function.Supplier;
 
 @Service
 public class NotificationService {
+
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(NotificationService.class);
+
 
     @Autowired
     private InternalClientUtils internalClientUtils;
@@ -37,6 +44,10 @@ public class NotificationService {
 
     @Value("${admin.core.service.base_url}")
     private String adminCoreServiceBaseUrl;
+
+    /** What the log keeps of a mail with a person's login; optional so unit tests send as with "keep". */
+    @Autowired(required = false)
+    private LoginMailPrivacy loginMailPrivacy = LoginMailPrivacy.keeping();
 
     public NotificationTemplateConfigDTO getTemplateConfig(
             String eventName, String instituteId, String templateType) {
@@ -64,17 +75,64 @@ public class NotificationService {
     }
 
     public String sendOtp(EmailOTPRequest emailOTPRequest, String instituteId) {
+        return postOtp(emailOTPRequest, instituteId).getBody();
+    }
+
+    /** What became of a code mail. */
+    public enum CodeMail {
+        SENT,
+        /** Too many codes went to this address in the last minutes. */
+        TOO_MANY,
+        /** The address does not take mail, so nothing was sent. */
+        ADDRESS_REFUSED,
+        FAILED
+    }
+
+    /** Sends a code like {@link #sendOtp} and tells what became of it. An answer that does not say counts as sent. */
+    public CodeMail sendCodeMail(EmailOTPRequest emailOTPRequest, String instituteId) {
+        String outcome = postOtp(emailOTPRequest, instituteId).getHeaders()
+                .getFirst(NotificationConstant.CODE_MAIL_HEADER);
+        for (CodeMail known : CodeMail.values()) {
+            if (known.name().equals(outcome)) {
+                return known;
+            }
+        }
+        return CodeMail.SENT;
+    }
+
+    /** So many questions wait for an answer at once, at most: a slow message service must not hold up sign-ins. */
+    private final Semaphore mailQuestions = new Semaphore(2);
+
+    /** Whether a mail to this address would go out; null when that cannot be told now. Sends nothing. */
+    public Boolean emailTakesMail(String email) {
+        if (!mailQuestions.tryAcquire()) {
+            return null;
+        }
+        try {
+            ResponseEntity<String> response = internalClientUtils.makeHmacRequest(clientName, HttpMethod.POST.name(),
+                    notificationServerBaseUrl, NotificationConstant.EMAIL_TAKES_MAIL,
+                    EmailOTPRequest.builder().to(email).build());
+            String answer = response.getBody() == null ? "" : response.getBody().trim();
+            return "true".equals(answer) ? Boolean.TRUE : "false".equals(answer) ? Boolean.FALSE : null;
+        } catch (RuntimeException e) {
+            log.warn("EMAIL_TAKES_MAIL_UNKNOWN error={}", e.getClass().getSimpleName());
+            return null;
+        } finally {
+            mailQuestions.release();
+        }
+    }
+
+    private ResponseEntity<String> postOtp(EmailOTPRequest emailOTPRequest, String instituteId) {
         // Removed the redundant 'clientName' parameter, we can use the injected
         // clientName field here
         instituteId = instituteId != null ? instituteId : "";
         String url = NotificationConstant.SEND_EMAIL_OTP + "?instituteId=" + instituteId;
-        ResponseEntity<String> response = internalClientUtils.makeHmacRequest(
+        return internalClientUtils.makeHmacRequest(
                 clientName, // Directly use the injected 'clientName'
                 HttpMethod.POST.name(),
                 notificationServerBaseUrl,
                 url,
                 emailOTPRequest);
-        return response.getBody();
     }
 
     public Boolean verifyOTP(EmailOTPRequest request) {
@@ -94,6 +152,17 @@ public class NotificationService {
     }
 
     // Old methods (sendGenericHtmlMail, sendEmailToUsers) removed — replaced by bridge methods below
+
+    /** Sends a mail that belongs to no institute, from the platform's sender. Answers its outcome, such as SENT. */
+    public String sendPlatformEmail(PlatformEmail mail) {
+        ResponseEntity<String> response = internalClientUtils.makeHmacRequest(clientName, HttpMethod.POST.name(),
+                notificationServerBaseUrl, NotificationConstant.SEND_PLATFORM_EMAIL, mail);
+        try {
+            return new ObjectMapper().readTree(response.getBody()).path("outcome").asText("UNKNOWN");
+        } catch (JsonProcessingException | IllegalArgumentException e) {
+            return "UNKNOWN";
+        }
+    }
 
     public String sendWhatsAppOtp(WhatsAppOTPRequest whatsAppOTPRequest) {
         ResponseEntity<String> response = internalClientUtils.makeHmacRequest(
@@ -141,7 +210,40 @@ public class NotificationService {
         }
     }
 
+    /**
+     * Uses up the code a sign-in was checked with (sent with {@code forLogin}); call it just before
+     * handing out tokens. True when the code has already signed someone in, so this sign-in must stop.
+     * When notification-service cannot say, the sign-in goes on: the code itself was checked a moment ago.
+     */
+    public boolean emailOtpAlreadyUsed(String email, String otp) {
+        return otpAlreadyUsed(NotificationConstant.USE_EMAIL_OTP,
+                EmailOTPRequest.builder().to(email).otp(otp).build());
+    }
+
+    /** As {@link #emailOtpAlreadyUsed}, for a WhatsApp code. */
+    public boolean whatsAppOtpAlreadyUsed(String phoneNumber, String otp) {
+        return otpAlreadyUsed(NotificationConstant.USE_WHATSAPP_OTP,
+                WhatsAppOTPVerifyRequest.builder().phoneNumber(phoneNumber).otp(otp).build());
+    }
+
+    private boolean otpAlreadyUsed(String route, Object request) {
+        try {
+            ResponseEntity<String> response = internalClientUtils.makeHmacRequest(clientName,
+                    HttpMethod.POST.name(), notificationServerBaseUrl, route, request);
+            return response != null && "false".equals(response.getBody() == null ? null : response.getBody().trim());
+        } catch (RuntimeException e) {
+            log.warn("OTP_USE_NOT_RECORDED route={} error={}", route, e.getClass().getSimpleName());
+            return false;
+        }
+    }
+
     // ==================== Unified Send Bridge ====================
+
+    /**
+     * Every email auth-service sends is account access (login details, password reset, invites,
+     * sign-up), which email billing never charges or holds back.
+     */
+    static final String BILLING_CLASS_ACCOUNT = "FREE";
 
     public UnifiedSendResponse sendUnified(UnifiedSendRequest request) {
         ResponseEntity<String> response = internalClientUtils.makeHmacRequest(
@@ -160,10 +262,26 @@ public class NotificationService {
     }
 
     /**
-     * Bridge: GenericEmailRequest → unified send.
+     * Bridge: GenericEmailRequest → unified send, for a mail without a person's login.
      * Returns UnifiedSendResponse but callers that check Boolean can use isSuccess().
      */
     public UnifiedSendResponse sendGenericHtmlMailViaUnified(GenericEmailRequest request, String instituteId) {
+        return sendUnified(genericMail(request, instituteId));
+    }
+
+    /**
+     * The same send for a mail with a person's login; {@link LoginMailPrivacy} says what the log keeps of it.
+     *
+     * @param ofStaff true for a staff member's login
+     */
+    public UnifiedSendResponse sendGenericHtmlMailViaUnified(GenericEmailRequest request, String instituteId,
+            boolean ofStaff) {
+        UnifiedSendRequest mail = genericMail(request, instituteId);
+        loginMailPrivacy.mark(mail.getOptions(), ofStaff);
+        return sendUnified(mail);
+    }
+
+    private static UnifiedSendRequest genericMail(GenericEmailRequest request, String instituteId) {
         String emailType = request.getEmailType() != null ? request.getEmailType() : "UTILITY_EMAIL";
 
         // A caller that names its event (GenericEmailRequest.service) gets that name as the send
@@ -173,26 +291,59 @@ public class NotificationService {
         // explicitly named before an admin can select it as a copy trigger.
         String source = StringUtils.hasText(request.getService()) ? request.getService() : "auth-service";
 
-        return sendUnified(UnifiedSendRequest.builder()
+        return UnifiedSendRequest.builder()
                 .instituteId(instituteId != null ? instituteId : "")
                 .channel("EMAIL")
                 .recipients(List.of(UnifiedSendRequest.Recipient.builder()
                         .email(request.getTo()).build()))
                 .options(UnifiedSendRequest.SendOptions.builder()
                         .emailSubject(request.getSubject())
+                        .billingClass(BILLING_CLASS_ACCOUNT)
                         .emailBody(request.getBody())
                         .emailType(emailType)
                         .source(source)
                         .build())
-                .build());
+                .build();
+    }
+
+    /** As above under a product's own address, for the mail with the login its self sign-up creates. */
+    public UnifiedSendResponse sendGenericHtmlMailAs(GenericEmailRequest request, String instituteId,
+            String fromEmail, String fromName, boolean ofStaff) {
+        UnifiedSendRequest mail = UnifiedSendRequest.builder()
+                .instituteId(instituteId != null ? instituteId : "")
+                .channel("EMAIL")
+                .recipients(List.of(UnifiedSendRequest.Recipient.builder()
+                        .email(request.getTo()).build()))
+                .options(UnifiedSendRequest.SendOptions.builder()
+                        .emailSubject(request.getSubject())
+                        .billingClass(BILLING_CLASS_ACCOUNT)
+                        .emailBody(request.getBody())
+                        .emailType("UTILITY_EMAIL")
+                        .fromEmail(fromEmail)
+                        .fromName(fromName)
+                        .source("auth-service")
+                        .build())
+                .build();
+        loginMailPrivacy.mark(mail.getOptions(), ofStaff);
+        return sendUnified(mail);
     }
 
     /**
      * Bridge: GenericEmailRequest → unified send, returns Boolean for callers that check result.
      */
     public Boolean sendGenericHtmlMailViaUnifiedAsBoolean(GenericEmailRequest request, String instituteId) {
+        return accepted(() -> sendGenericHtmlMailViaUnified(request, instituteId));
+    }
+
+    /** As above, for a mail with a person's login. */
+    public Boolean sendGenericHtmlMailViaUnifiedAsBoolean(GenericEmailRequest request, String instituteId,
+            boolean ofStaff) {
+        return accepted(() -> sendGenericHtmlMailViaUnified(request, instituteId, ofStaff));
+    }
+
+    private static boolean accepted(Supplier<UnifiedSendResponse> send) {
         try {
-            UnifiedSendResponse response = sendGenericHtmlMailViaUnified(request, instituteId);
+            UnifiedSendResponse response = send.get();
             return response != null && response.getAccepted() > 0;
         } catch (Exception e) {
             return false;
@@ -200,9 +351,12 @@ public class NotificationService {
     }
 
     /**
-     * Bridge: NotificationDTO → unified send.
+     * Bridge: NotificationDTO → unified send, for mails with a person's login; {@link LoginMailPrivacy}
+     * says what the log keeps of them.
+     *
+     * @param ofStaff true when they are staff members' logins
      */
-    public UnifiedSendResponse sendEmailViaUnified(NotificationDTO dto, String instituteId) {
+    public UnifiedSendResponse sendEmailViaUnified(NotificationDTO dto, String instituteId, boolean ofStaff) {
         java.util.List<UnifiedSendRequest.Recipient> recipients = new java.util.ArrayList<>();
         if (dto.getUsers() != null) {
             for (var user : dto.getUsers()) {
@@ -214,17 +368,20 @@ public class NotificationService {
             }
         }
 
-        return sendUnified(UnifiedSendRequest.builder()
+        UnifiedSendRequest mail = UnifiedSendRequest.builder()
                 .instituteId(instituteId != null ? instituteId : "")
                 .channel("EMAIL")
                 .recipients(recipients)
                 .options(UnifiedSendRequest.SendOptions.builder()
                         .emailSubject(dto.getSubject())
+                        .billingClass(BILLING_CLASS_ACCOUNT)
                         .emailBody(dto.getBody())
                         .emailType("UTILITY_EMAIL")
                         .source(dto.getSource())
                         .sourceId(dto.getSourceId())
                         .build())
-                .build());
+                .build();
+        loginMailPrivacy.mark(mail.getOptions(), ofStaff);
+        return sendUnified(mail);
     }
 }

@@ -1,17 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import {
-    ArrowSquareOut,
-    Browsers,
-    Clock,
-    Copy,
-    PencilSimple,
-    Plus,
-    Trash,
-    UsersThree,
-    WarningCircle,
-} from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { ArrowSquareOut, Copy, PencilSimple, Plus, Trash } from '@phosphor-icons/react';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
@@ -34,6 +26,7 @@ import { useBookingPages, useDeleteBookingPage } from '../-hooks/use-meetings';
 import { BookingPageDTO } from '../-types/meetings-types';
 import { publicBookingLink } from '../-utils/meetings-utils';
 import { BookingPageForm } from './BookingPageForm';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 interface BookingPagesManagerDialogProps {
     open: boolean;
@@ -42,16 +35,17 @@ interface BookingPagesManagerDialogProps {
 
 type ViewState = { mode: 'list' } | { mode: 'create' } | { mode: 'edit'; page: BookingPageDTO };
 
-const copyLink = async (link: string) => {
+const copyLink = async (link: string, t: TFunction) => {
     try {
         await navigator.clipboard.writeText(link);
-        toast.success('Booking link copied');
+        toast.success(t('toast.linkCopied'));
     } catch {
-        toast.error('Could not copy the link');
+        toast.error(t('toast.copyFailed'));
     }
 };
 
 export const BookingPagesManagerDialog = ({ open, onOpenChange }: BookingPagesManagerDialogProps) => {
+    const { t } = useTranslation('meetingsBookingPagesManagerDialog');
     const instituteId = getInstituteId();
     const currentUserId = getUserId();
     const [view, setView] = useState<ViewState>({ mode: 'list' });
@@ -96,23 +90,23 @@ export const BookingPagesManagerDialog = ({ open, onOpenChange }: BookingPagesMa
         if (!deleteTarget?.id || !instituteId) return;
         deletePage.mutate({ id: deleteTarget.id, instituteId }, {
             onSuccess: () => {
-                toast.success('Booking page deleted');
+                toast.success(t('toast.deleted'));
                 setDeleteTarget(null);
             },
-            onError: () => toast.error('Failed to delete the booking page'),
+            onError: () => toast.error(t('toast.deleteFailed')),
         });
     };
 
     const heading =
         view.mode === 'create'
-            ? 'New Booking Page'
+            ? t('heading.create')
             : view.mode === 'edit'
-              ? 'Edit Booking Page'
-              : 'Booking Pages';
+              ? t('heading.edit')
+              : t('heading.list');
 
     let body: React.ReactNode;
     if (!instituteId) {
-        body = <p className="text-body text-neutral-500">Missing institute context.</p>;
+        body = <p className="text-body text-neutral-500">{t('missingInstitute')}</p>;
     } else if (view.mode === 'create') {
         body = (
             <BookingPageForm
@@ -124,7 +118,9 @@ export const BookingPagesManagerDialog = ({ open, onOpenChange }: BookingPagesMa
                     // a failed create.
                     if (page.host_user_id && page.host_user_id !== currentUserId) {
                         toast.info(
-                            `Created — hosted by ${page.host_name || 'another user'}; it appears in their list.`
+                            t('toast.createdForOtherHost', {
+                                hostName: page.host_name || t('toast.anotherUser'),
+                            })
                         );
                     }
                     setView({ mode: 'list' });
@@ -146,29 +142,25 @@ export const BookingPagesManagerDialog = ({ open, onOpenChange }: BookingPagesMa
         body = (
             <div className="flex min-h-32 flex-col items-center justify-center gap-2">
                 <DashboardLoader />
-                <p className="text-caption text-neutral-500">Loading your booking pages…</p>
+                <p className="text-caption text-neutral-500">{t('loading')}</p>
             </div>
         );
     } else if (error) {
         body = (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-neutral-200 py-12 text-center">
-                <WarningCircle className="size-8 text-danger-600" />
-                <p className="text-body font-semibold text-neutral-700">
-                    Couldn&apos;t load your booking pages
-                </p>
-                <p className="text-caption text-neutral-500">
-                    Something went wrong. Please try again.
-                </p>
-                <MyButton
-                    type="button"
-                    buttonType="secondary"
-                    scale="small"
-                    className="mt-1 sm:min-w-0"
-                    onClick={() => refetch()}
-                >
-                    Retry
-                </MyButton>
-            </div>
+            <EmptyState
+                tone="danger"
+                title={t('error.title')}
+                description={t('error.description')}
+                action={<MyButton
+                        type="button"
+                        buttonType="secondary"
+                        scale="small"
+                        className="sm:min-w-0"
+                        onClick={() => refetch()}
+                    >
+                        {t('error.retry')}
+                    </MyButton>}
+            />
         );
     } else {
         const list = pages ?? [];
@@ -176,48 +168,42 @@ export const BookingPagesManagerDialog = ({ open, onOpenChange }: BookingPagesMa
             <div className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                        <p className="text-body font-semibold text-neutral-700">
-                            Your booking pages
+                        <p className="text-body font-semibold text-neutral-900">
+                            {t('list.title')}
                         </p>
-                        <p className="text-caption text-neutral-500">
-                            Each page has its own link people use to pick a slot on your calendar.
-                            Edit, copy, or open a page below.
-                        </p>
+                        <p className="text-caption text-neutral-600">{t('list.description')}</p>
                     </div>
-                    <MyButton
-                        type="button"
-                        buttonType="primary"
-                        scale="small"
-                        className="sm:min-w-0"
-                        onClick={() => setView({ mode: 'create' })}
-                    >
-                        <Plus className="mr-1 size-3.5" />
-                        New Booking Page
-                    </MyButton>
-                </div>
-
-                {list.length === 0 ? (
-                    <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-neutral-300 py-10 text-center">
-                        <Browsers className="size-8 text-neutral-300" />
-                        <p className="text-body font-semibold text-neutral-700">
-                            No booking pages yet
-                        </p>
-                        <p className="text-caption text-neutral-500">
-                            Create one to get a shareable booking link.
-                        </p>
+                    {list.length > 0 && (
                         <MyButton
                             type="button"
                             buttonType="primary"
                             scale="small"
-                            className="mt-1 sm:min-w-0"
                             onClick={() => setView({ mode: 'create' })}
                         >
-                            <Plus className="mr-1 size-3.5" />
-                            New Booking Page
+                            <Plus className="size-3.5" />
+                            {t('list.newBookingPage')}
                         </MyButton>
-                    </div>
+                    )}
+                </div>
+
+                {list.length === 0 ? (
+                    <EmptyState
+                        compact
+                        title={t('list.emptyTitle')}
+                        description={t('list.emptyDescription')}
+                        action={<MyButton
+                                type="button"
+                                buttonType="secondary"
+                                scale="small"
+                                className="sm:min-w-0"
+                                onClick={() => setView({ mode: 'create' })}
+                            >
+                                <Plus className="size-3.5" />
+                                {t('list.newBookingPage')}
+                            </MyButton>}
+                    />
                 ) : (
-                    <div className="flex flex-col gap-2">
+                    <div className="divide-y divide-neutral-100 rounded-xl border border-neutral-200">
                         {list.map((page) => {
                             const link = publicBookingLink(page.slug);
                             const audienceLabel = page.audience_id
@@ -226,29 +212,28 @@ export const BookingPagesManagerDialog = ({ open, onOpenChange }: BookingPagesMa
                             return (
                                 <div
                                     key={page.id}
-                                    className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-3 sm:flex-row sm:items-center sm:justify-between"
+                                    className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
                                 >
                                     <div className="min-w-0">
-                                        <p className="truncate text-body font-semibold text-neutral-700">
+                                        <p className="truncate text-body font-semibold text-neutral-900">
                                             {page.title}
                                         </p>
-                                        <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-neutral-500">
-                                            {page.duration_minutes != null && (
-                                                <span className="flex items-center gap-1">
-                                                    <Clock className="size-3.5" />
-                                                    {page.duration_minutes} min
-                                                </span>
-                                            )}
-                                            {audienceLabel && (
-                                                <span className="flex items-center gap-1">
-                                                    <UsersThree className="size-3.5" />
-                                                    {audienceTerm}: {audienceLabel}
-                                                </span>
-                                            )}
-                                            {link && (
-                                                <span className="max-w-64 truncate">{link}</span>
-                                            )}
-                                        </div>
+                                        <p className="mt-0.5 break-words text-caption text-neutral-600">
+                                            {[
+                                                page.duration_minutes != null &&
+                                                    t('list.durationMin', {
+                                                        count: page.duration_minutes,
+                                                    }),
+                                                audienceLabel &&
+                                                    t('list.audienceLabel', {
+                                                        term: audienceTerm,
+                                                        label: audienceLabel,
+                                                    }),
+                                                link,
+                                            ]
+                                                .filter(Boolean)
+                                                .join(' · ')}
+                                        </p>
                                     </div>
                                     <div className="flex shrink-0 items-center gap-1">
                                         {link && (
@@ -257,7 +242,7 @@ export const BookingPagesManagerDialog = ({ open, onOpenChange }: BookingPagesMa
                                                 buttonType="secondary"
                                                 scale="small"
                                                 layoutVariant="icon"
-                                                title="Open booking page"
+                                                title={t('actions.open')}
                                                 onClick={() =>
                                                     window.open(link, '_blank', 'noopener,noreferrer')
                                                 }
@@ -271,8 +256,8 @@ export const BookingPagesManagerDialog = ({ open, onOpenChange }: BookingPagesMa
                                                 buttonType="secondary"
                                                 scale="small"
                                                 layoutVariant="icon"
-                                                title="Copy booking link"
-                                                onClick={() => copyLink(link)}
+                                                title={t('actions.copy')}
+                                                onClick={() => copyLink(link, t)}
                                             >
                                                 <Copy className="size-3.5" />
                                             </MyButton>
@@ -282,23 +267,21 @@ export const BookingPagesManagerDialog = ({ open, onOpenChange }: BookingPagesMa
                                             buttonType="secondary"
                                             scale="small"
                                             layoutVariant="icon"
-                                            title="Edit booking page"
+                                            title={t('actions.edit')}
                                             onClick={() => setView({ mode: 'edit', page })}
                                         >
                                             <PencilSimple className="size-3.5" />
                                         </MyButton>
-                                        <div className="ml-1 flex items-center border-l border-neutral-200 pl-2">
-                                            <MyButton
-                                                type="button"
-                                                buttonType="secondary"
-                                                scale="small"
-                                                layoutVariant="icon"
-                                                title="Delete booking page"
-                                                onClick={() => setDeleteTarget(page)}
-                                            >
-                                                <Trash className="size-3.5 text-danger-600" />
-                                            </MyButton>
-                                        </div>
+                                        <MyButton
+                                            type="button"
+                                            buttonType="secondary"
+                                            scale="small"
+                                            layoutVariant="icon"
+                                            title={t('actions.delete')}
+                                            onClick={() => setDeleteTarget(page)}
+                                        >
+                                            <Trash className="size-3.5 text-danger-600" />
+                                        </MyButton>
                                     </div>
                                 </div>
                             );
@@ -326,23 +309,24 @@ export const BookingPagesManagerDialog = ({ open, onOpenChange }: BookingPagesMa
             <AlertDialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Delete booking page</AlertDialogTitle>
+                        <AlertDialogTitle>{t('deleteDialog.title')}</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Are you sure you want to delete &quot;{deleteTarget?.title}&quot;? Its
-                            booking link will stop working. This action cannot be undone.
+                            {t('deleteDialog.description', { title: deleteTarget?.title ?? '' })}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel disabled={deletePage.isPending}>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel disabled={deletePage.isPending}>
+                            {t('deleteDialog.cancel')}
+                        </AlertDialogCancel>
                         <AlertDialogAction
                             onClick={(e) => {
                                 e.preventDefault();
                                 handleDelete();
                             }}
                             disabled={deletePage.isPending}
-                            className="bg-danger-600 hover:bg-danger-700"
+                            className="bg-danger-600 text-white hover:bg-danger-700"
                         >
-                            {deletePage.isPending ? 'Deleting...' : 'Delete'}
+                            {deletePage.isPending ? t('deleteDialog.deleting') : t('deleteDialog.delete')}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

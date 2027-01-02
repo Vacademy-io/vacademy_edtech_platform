@@ -1,0 +1,12 @@
+{
+    "detailsReportTitle": "{{term}} бойынша толық есеп",
+    "learner": "Білім алушы",
+    "termColonName": "{{term}}: {{name}}",
+    "studySlide": "Оқу слайды",
+    "type": "Түрі",
+    "concentration": "Зейін",
+    "batchConcentrationAvg": "{{batchTerm}} зейіні (орташа)",
+    "timeSpent": "Жұмсалған уақыт",
+    "lastActive": "Соңғы белсенділік",
+    "notAvailable": "Жоқ"
+}

@@ -1,0 +1,32 @@
+{
+    "navHeading": "Panel de admisiones",
+    "filterBar": {
+        "title": "Embudo de admisiones",
+        "allClasses": "Todas las clases"
+    },
+    "kpi": {
+        "totalEnquiries": "Total de consultas",
+        "totalApplications": "Total de solicitudes",
+        "totalAdmissions": "Total de admisiones"
+    },
+    "conversion": {
+        "enquiryToApplication": "Consulta → Solicitud",
+        "applicationToAdmission": "Solicitud → Admisión",
+        "overall": "Conversión global"
+    },
+    "breakdown": {
+        "title": "Desglose de admisiones",
+        "fromEnquiry": {
+            "label": "Desde consulta",
+            "description": "Embudo completo: Consulta → Solicitud → Admisión"
+        },
+        "fromApplicationOnly": {
+            "label": "Solo desde solicitud",
+            "description": "Comenzó en la etapa de solicitud"
+        },
+        "direct": {
+            "label": "Directa (presencial)",
+            "description": "Sin consulta ni solicitud"
+        }
+    }
+}

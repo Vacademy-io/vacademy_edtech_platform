@@ -1,5 +1,7 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { getInstituteId } from '@/constants/helper';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { getAssessmentDetails } from '@/routes/assessment/create-assessment/$assessmentId/$examtype/-services/assessment-services';
@@ -28,8 +30,10 @@ import {
 } from '@/types/assessments/assessment-revaluate-question-wise';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import { actionName } from '@/lib/action-names';
 
 export function AssessmentGlobalLevelRevaluateQuestionWise() {
+    const { t } = useTranslation('homeworkCreationGlobalRevaluateQuestionWise');
     const [openDialog, setOpenDialog] = useState(false);
     const instituteId = getInstituteId();
     const [selectedFilter] = useState<SelectedFilterRevaluateInterface>({
@@ -107,13 +111,10 @@ export function AssessmentGlobalLevelRevaluateQuestionWise() {
             selectedFilter: SelectedFilterRevaluateInterface;
         }) => getRevaluateStudentResult(assessmentId, instituteId, methodType, selectedFilter),
         onSuccess: () => {
-            toast.success(
-                'Attempt for this assessment has been revaluated for all students. Participants need to check their email!',
-                {
-                    className: 'success-toast',
-                    duration: 4000,
-                }
-            );
+            toast.success(t('toasts.revaluateSuccess'), {
+                className: 'success-toast',
+                duration: 4000,
+            });
             setOpenDialog(false);
         },
         onError: (error: unknown) => {
@@ -148,33 +149,23 @@ export function AssessmentGlobalLevelRevaluateQuestionWise() {
                         buttonType="secondary"
                         className="font-medium"
                     >
-                        Question Wise
+                        {t('trigger.questionWise')}
                     </MyButton>
                 </DialogTrigger>
-                <DialogContent className="no-scrollbar !m-0 flex h-[90vh] !w-full !max-w-[90vw] flex-col !gap-0 overflow-y-auto !p-0">
+                <DialogContent className="no-scrollbar !m-0 flex max-h-dialog-tall !w-dialog-xl flex-col !gap-0 overflow-y-auto !p-0">
                     <Tabs
                         value={selectedSection}
                         onValueChange={setSelectedSection}
                         className="px-8"
                     >
                         <div className="sticky top-0 flex items-center justify-between">
-                            <TabsList className="mb-2 mt-6 inline-flex h-auto justify-start gap-4 rounded-none border-b !bg-transparent p-0">
+                            <TabsList variant="line" className="mb-2 mt-6">
                                 {sectionsInfo?.map((section) => (
                                     <TabsTrigger
                                         key={section.id}
                                         value={section.id}
-                                        className={`flex gap-1.5 rounded-none px-12 py-2 !shadow-none ${
-                                            selectedSection === section.id
-                                                ? 'rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                                : 'border-none bg-transparent'
-                                        }`}
                                     >
                                         <span
-                                            className={
-                                                selectedSection === section.id
-                                                    ? 'text-primary-500'
-                                                    : ''
-                                            }
                                         >
                                             {section.name}
                                         </span>
@@ -184,15 +175,15 @@ export function AssessmentGlobalLevelRevaluateQuestionWise() {
                         </div>
                         <TabsContent
                             value={selectedSection || ''}
-                            className="max-h-[calc(100vh-120px)] overflow-y-auto"
+                            className="max-h-dialog-tall overflow-y-auto"
                         >
                             <Table>
                                 <TableHeader className="bg-primary-200">
                                     <TableRow>
-                                        <TableHead>Q.No.</TableHead>
-                                        <TableHead>Question</TableHead>
+                                        <TableHead>{t('table.questionNumber')}</TableHead>
+                                        <TableHead>{t('table.question')}</TableHead>
                                         <TableHead>
-                                            <Checkbox
+                                            <Checkbox aria-label={actionName('selectAll')}
                                                 checked={
                                                     selectedQuestions[selectedSection!]?.length ===
                                                         selectedSectionData.length &&
@@ -221,12 +212,12 @@ export function AssessmentGlobalLevelRevaluateQuestionWise() {
                                                 <TableCell
                                                     dangerouslySetInnerHTML={{
                                                         __html:
-                                                            question.assessment_question_preview_dto
-                                                                .questionName || '',
+                                                            sanitizeContentHtml(question.assessment_question_preview_dto
+                                                                .questionName || ''),
                                                     }}
                                                 />
                                                 <TableCell>
-                                                    <Checkbox
+                                                    <Checkbox aria-label={actionName('selectRow')}
                                                         checked={
                                                             selectedQuestions[
                                                                 selectedSection!
@@ -259,7 +250,7 @@ export function AssessmentGlobalLevelRevaluateQuestionWise() {
                             buttonType="primary"
                             onClick={handleRevaluateStudent}
                         >
-                            Revaluate
+                            {t('actions.revaluate')}
                         </MyButton>
                     </div>
                 </DialogContent>

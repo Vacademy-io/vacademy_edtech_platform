@@ -1,0 +1,89 @@
+{
+    "channel": {
+        "WHATSAPP": "WhatsApp",
+        "EMAIL": "Email"
+    },
+    "choice": {
+        "title": "When someone replies",
+        "aria": "Who answers replies on {{channel}}",
+        "recommended": "Recommended"
+    },
+    "mode": {
+        "AI": {
+            "title": "AI answers",
+            "hint": "Answered within minutes, in their language. Anything sensitive comes to you."
+        },
+        "DRAFT": {
+            "title": "AI drafts, you send",
+            "hint": "The answer waits in your inbox, ready to check and send."
+        },
+        "PERSON": {
+            "title": "You answer",
+            "hint": "Replies come to your inbox with no draft."
+        }
+    },
+    "promise": {
+        "answers": "Answers their questions, fees included, only from your brief and documents",
+        "documents": "Sends the brochure or price sheet they ask for from this engine's documents",
+        "language": "Replies in the language they write in (Hinglish, Hindi, English and more)",
+        "handsOver": "Hands interested leads to your counsellors, after answering",
+        "never": "Never answers refunds, discounts, complaints or anything it is unsure of: those come to you with a ready draft, and the lead is told someone will get back to them"
+    },
+    "card": {
+        "title": "Replies",
+        "ready": "Ready to answer",
+        "gaps_one": "{{count}} thing to fix",
+        "gaps_other": "{{count}} things to fix",
+        "change": "Change",
+        "checksTitle": "Good answers need"
+    },
+    "check": {
+        "prices": {
+            "ok": "Fees: found in the brief or a price sheet",
+            "missing": "Fees: not in the brief and no price sheet, so fee questions come to you. Add your fees to the brief or upload a price sheet."
+        },
+        "documents": {
+            "ok": "Documents to send: uploaded",
+            "missing": "Documents to send: none yet. Upload a brochure so the AI can send it when asked."
+        },
+        "counsellor": {
+            "ok": "Interested leads: go to a counsellor",
+            "missing": "Interested leads: stay with the engine. Choose a 'Hand interested leads to' list so a counsellor calls them."
+        }
+    },
+    "label": {
+        "interested": "Interested",
+        "wants_pricing": "Wants pricing",
+        "wants_details": "Wants details",
+        "wants_call": "Wants a call",
+        "wants_demo": "Wants a demo",
+        "shared_contact": "Shared a contact",
+        "question": "Question",
+        "objection": "Objection",
+        "not_interested": "Not interested",
+        "opt_out": "Opted out",
+        "wrong_person": "Wrong person",
+        "automated": "Automated",
+        "complaint": "Complaint",
+        "refund_or_legal": "Refund or legal",
+        "other": "Other"
+    },
+    "autopilot": {
+        "title": "How it runs",
+        "on": {
+            "title": "Autopilot",
+            "hint": "Sends on its own from the first message, with no approvals. Replies go to a person (interested leads to their counsellor) unless you let the AI answer them."
+        },
+        "off": {
+            "title": "Supervised",
+            "hint": "Messages wait for approval until the engine has earned trust on each channel."
+        },
+        "safety": {
+            "person": "Holds back for 3 days when a counsellor calls or messages the lead",
+            "sensitive": "Refunds, discounts and complaints always come to a person",
+            "replyHold": "Waits while a reply is with a person (a stop request, a call-back, a question)",
+            "stepDown": "Switches itself to approvals if people push back (many opt-outs or complaints in a day)",
+            "limits": "Quiet hours, contact limits and opt-outs always apply"
+        }
+    }
+}

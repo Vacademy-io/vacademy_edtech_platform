@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createLazyFileRoute, useNavigate } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { ListChecks, PaperPlaneTilt } from '@phosphor-icons/react';
+import {
+    CheckCircle,
+    EnvelopeSimple,
+    ListChecks,
+    PaperPlaneTilt,
+    UsersThree,
+    WarningCircle,
+} from '@phosphor-icons/react';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { MyButton } from '@/components/design-system/button';
@@ -14,17 +22,33 @@ import {
 } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, RoleTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { PreviewPanel } from './-components/PreviewPanel';
-import { IssueSummary } from './-components/primitives';
+import { IssueSummary, SummaryRow } from './-components/primitives';
 import { BasicInfoStep } from './-components/steps/BasicInfoStep';
 import { RecipientsStep } from './-components/steps/RecipientsStep';
 import { DisplayLocationsStep } from './-components/steps/DisplayLocationsStep';
 import { DeliveryStep } from './-components/steps/DeliveryStep';
 import { ReviewStep } from './-components/steps/ReviewStep';
 import { useAnnouncementDraft } from './-hooks/useAnnouncementDraft';
-import { ANNOUNCEMENT_PRESETS, FORM_SECTIONS, defaultModeSettings } from './-utils/constants';
+import {
+    ANNOUNCEMENT_PRESETS,
+    FORM_SECTIONS,
+    buildMediumMeta,
+    buildModeMeta,
+    defaultModeSettings,
+} from './-utils/constants';
 import { mergeErrors, validateAll } from './-utils/validation';
 import { buildCreatePayload, expandRecipients, interpretApiError } from './-utils/payload';
 import type { FieldErrors, FormSectionId } from './-types';
+import { RecipientPreviewDialog } from '../-components/RecipientPreviewDialog';
+import { TestSendDialog } from '../-components/TestSendDialog';
+import { useAnnouncementEmailCost } from '../-hooks/useAnnouncementEmailCost';
+import { EmailCostEstimate } from '@/components/common/email-billing/EmailCostEstimate';
+import { PageHeader } from '@/components/design-system/page-header';
+import { SectionCard } from '@/components/design-system/section-card';
+import { cn } from '@/lib/utils';
+import { PAGE_MARGIN, PAGE_MARGIN_X } from '@/components/common/layout-container/page-margin';
+import { Steps, type StepItem, type StepState } from '@/components/design-system/steps';
+import { formatDateTime } from '@/lib/formatters';
 
 export const Route = createLazyFileRoute('/announcement/create/')({
     component: () => (
@@ -49,6 +73,12 @@ const SECTION_ID: Record<FormSectionId, string> = {
 };
 
 function CreateAnnouncementPage() {
+    const { t } = useTranslation('announcementCreateIndex');
+    const { t: tValidation } = useTranslation('announcementValidation');
+    const { t: tPayload } = useTranslation('announcementPayload');
+    const { t: tTools } = useTranslation('announcementCampaignTools');
+    const { t: tConstants } = useTranslation('announcementCreateConstants');
+    const { t: tDelivery } = useTranslation('announcementDeliveryStep');
     const { setNavHeading } = useNavHeadingStore();
     const navigate = useNavigate();
     const draft = useAnnouncementDraft();
@@ -61,8 +91,8 @@ function CreateAnnouncementPage() {
     const [reviewOpen, setReviewOpen] = useState(false);
 
     useEffect(() => {
-        setNavHeading('Create Announcement');
-    }, [setNavHeading]);
+        setNavHeading(t('navHeading'));
+    }, [setNavHeading, t]);
 
     const batchNoun = getTerminology(ContentTerms.Batch, SystemTerms.Batch).toLowerCase();
     const batchNounPlural = getTerminologyPlural(
@@ -120,7 +150,10 @@ function CreateAnnouncementPage() {
         ]
     );
 
-    const validation = useMemo(() => validateAll(validationInput), [validationInput]);
+    const validation = useMemo(
+        () => validateAll(tValidation, validationInput),
+        [tValidation, validationInput]
+    );
 
     const errors = useMemo<FieldErrors>(
         () => ({ ...mergeErrors(validation), ...serverErrors }),
@@ -155,6 +188,95 @@ function CreateAnnouncementPage() {
             ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, []);
 
+    const scrollToAnchor = (anchor: string) => {
+        if (typeof document === 'undefined') return;
+        document.getElementById(anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    // ------------------------------------------------------------------ progress rail
+    const deliveryErrorKeys = Object.keys(validation.delivery.errors);
+    const scheduleIssues = deliveryErrorKeys.filter((key) => key.startsWith('schedule.')).length;
+    const channelIssues = deliveryErrorKeys.length - scheduleIssues;
+    const railInput: Array<{ key: string; issues: number; complete: boolean; go: () => void }> = [
+        {
+            key: 'message',
+            issues: validation.basics.blockers.length,
+            complete: validation.basics.blockers.length === 0,
+            go: () => scrollToSection('basics'),
+        },
+        {
+            key: 'recipients',
+            issues: validation.recipients.blockers.length,
+            complete: draft.rules.length > 0 && validation.recipients.blockers.length === 0,
+            go: () => scrollToSection('recipients'),
+        },
+        {
+            key: 'placements',
+            issues: validation.placements.blockers.length,
+            complete: draft.modes.length > 0 && validation.placements.blockers.length === 0,
+            go: () => scrollToSection('placements'),
+        },
+        {
+            key: 'channels',
+            issues: channelIssues,
+            complete: started && channelIssues === 0,
+            go: () => scrollToSection('delivery'),
+        },
+        {
+            key: 'schedule',
+            issues: scheduleIssues,
+            complete: started && scheduleIssues === 0,
+            go: () => scrollToAnchor('announcement-schedule'),
+        },
+    ];
+    const firstOpen = railInput.findIndex((step) => !step.complete);
+    const railSteps: StepItem[] = [
+        ...railInput.map((step, index): StepItem => {
+            const state: StepState =
+                attempted && step.issues > 0
+                    ? 'error'
+                    : step.complete
+                      ? 'done'
+                      : index === firstOpen
+                        ? 'current'
+                        : 'todo';
+            return {
+                key: step.key,
+                label: t(`steps.${step.key}`),
+                state,
+                onSelect: step.go,
+            };
+        }),
+        {
+            key: 'review',
+            label: t('steps.review'),
+            state: firstOpen === -1 ? 'current' : 'todo',
+            onSelect: () => setReviewOpen(true),
+        },
+    ];
+    const stepsDone = railInput.filter((step) => step.complete).length;
+
+    // ------------------------------------------------------------------ "so far" summary
+    const modeLabels = buildModeMeta(tConstants)
+        .filter((meta) => draft.modes.includes(meta.type))
+        .map((meta) => meta.label);
+    const mediumLabels = buildMediumMeta(tConstants)
+        .filter((meta) => draft.mediums.includes(meta.type))
+        .map((meta) => meta.label);
+    const scheduleLabel =
+        draft.scheduleType === 'IMMEDIATE'
+            ? tDelivery('schedule.type.immediate.label')
+            : draft.scheduleType === 'ONE_TIME'
+              ? [
+                    tDelivery('schedule.type.oneTime.label'),
+                    draft.oneTimeStart ? formatDateTime(draft.oneTimeStart) : '',
+                ]
+                    .filter(Boolean)
+                    .join(' · ')
+              : [tDelivery('schedule.type.recurring.label'), draft.cronExpression.trim()]
+                    .filter(Boolean)
+                    .join(' · ');
+
     // ------------------------------------------------------------------ presets
     const applyPreset = (presetId: 'GENERAL' | 'PINNED') => {
         const preset = ANNOUNCEMENT_PRESETS.find((p) => p.id === presetId);
@@ -182,9 +304,65 @@ function CreateAnnouncementPage() {
         [draft.rules, draft.batchById, tagNameById]
     );
 
+    const buildPayload = () =>
+        buildCreatePayload({
+            title: draft.title,
+            htmlContent: draft.htmlContent,
+            previewText: draft.previewText,
+            createdBy: getUserId(),
+            createdByName: getUserName(),
+            createdByRole: draft.primaryRole,
+            rules: draft.rules,
+            batchById: draft.batchById,
+            tagNameById,
+            modes: draft.modes,
+            modeSettings: draft.modeSettings,
+            mediums: draft.mediums,
+            push: draft.push,
+            email: draft.email,
+            emailSenders: draft.emailSenders,
+            whatsapp: draft.whatsapp,
+            selectedWaTemplate: draft.selectedWaTemplate,
+            scheduleType: draft.scheduleType,
+            timezone: draft.timezone,
+            oneTimeStart: draft.oneTimeStart,
+            cronExpression: draft.cronExpression,
+        });
+
+    const [recipientPreviewOpen, setRecipientPreviewOpen] = useState(false);
+    const [testSendOpen, setTestSendOpen] = useState(false);
+
+    // A test only covers the email channel; WhatsApp / push / in-app are not sent.
+    const emailSelected = draft.mediums.includes('EMAIL');
+
+    // An email the institute cannot pay for is refused whole at delivery. Only a send that goes
+    // out now is held back here — credits may be added before a scheduled one runs.
+    const emailCost = useAnnouncementEmailCost(recipientsPreview, emailSelected, draft.htmlContent);
+    const creditBlocked = emailSelected && draft.scheduleType === 'IMMEDIATE' && !emailCost.allowed;
+    const buildTestPayload = () => {
+        const payload = buildPayload();
+        return {
+            title: payload.title || tTools('testSend.untitled'),
+            content: payload.content,
+            emailMedium: payload.mediums.find((m) => m.mediumType === 'EMAIL'),
+            createdByName: payload.createdByName,
+        };
+    };
+    const testBlockedReason = !emailSelected
+        ? tTools('testSend.needEmailChannel')
+        : !draft.htmlContent.replace(/<[^>]*>/g, '').trim()
+          ? tTools('testSend.needContent')
+          : null;
+
     const handleCreate = async () => {
         setAttempted(true);
         setServerErrors({});
+
+        if (creditBlocked) {
+            toast.error('Not enough free emails or credits for this send. Add credits first.');
+            scrollToSection('delivery');
+            return;
+        }
 
         if (blockers.length > 0) {
             const firstBroken = FORM_SECTIONS.find(
@@ -192,47 +370,23 @@ function CreateAnnouncementPage() {
                     definition.id !== 'review' && validation[definition.id].blockers.length > 0
             );
             if (firstBroken) scrollToSection(firstBroken.id);
-            toast.error(
-                `Fix ${blockers.length} ${blockers.length === 1 ? 'issue' : 'issues'} before creating this announcement.`
-            );
+            toast.error(t('fixIssues', { count: blockers.length }));
             return;
         }
 
         setSubmitting(true);
         try {
-            const payload = buildCreatePayload({
-                title: draft.title,
-                htmlContent: draft.htmlContent,
-                previewText: draft.previewText,
-                createdBy: getUserId(),
-                createdByName: getUserName(),
-                createdByRole: draft.primaryRole,
-                rules: draft.rules,
-                batchById: draft.batchById,
-                tagNameById,
-                modes: draft.modes,
-                modeSettings: draft.modeSettings,
-                mediums: draft.mediums,
-                push: draft.push,
-                email: draft.email,
-                emailSenders: draft.emailSenders,
-                whatsapp: draft.whatsapp,
-                selectedWaTemplate: draft.selectedWaTemplate,
-                scheduleType: draft.scheduleType,
-                timezone: draft.timezone,
-                oneTimeStart: draft.oneTimeStart,
-                cronExpression: draft.cronExpression,
-            });
+            const payload = buildPayload();
 
             await AnnouncementService.create(payload);
             toast.success(
                 draft.scheduleType === 'IMMEDIATE'
-                    ? 'Announcement created and queued for delivery.'
-                    : 'Announcement scheduled.'
+                    ? t('toast.createdImmediate')
+                    : t('toast.scheduled')
             );
             navigate({ to: '/announcement/history' });
         } catch (err) {
-            const failure = interpretApiError(err);
+            const failure = interpretApiError(tPayload, err);
             setServerErrors(failure.fieldErrors);
             toast.error(failure.message);
             if (failure.section) scrollToSection(failure.section);
@@ -251,6 +405,7 @@ function CreateAnnouncementPage() {
 
     const reviewBody = (
         <div className="space-y-6">
+            <EmailCostEstimate {...emailCost.estimateParams} enabled={emailSelected} />
             <ReviewStep
                 title={draft.title}
                 previewText={draft.previewText}
@@ -271,7 +426,7 @@ function CreateAnnouncementPage() {
                 onEditSection={scrollToSection}
             />
             <div className="space-y-2">
-                <h3 className="text-subtitle font-semibold">How it will look</h3>
+                <h3 className="text-title text-neutral-900">{t('sections.howItWillLook')}</h3>
                 <PreviewPanel
                     title={draft.title}
                     previewText={draft.previewText}
@@ -289,160 +444,270 @@ function CreateAnnouncementPage() {
 
     return (
         <div className="flex min-h-full flex-1 flex-col">
-            <div className="flex-1 px-4 py-6 sm:px-6">
-                <div className="mx-auto w-full max-w-5xl">
-                    <div className="min-w-0 space-y-6">
-                        {/* A pristine form shouldn't greet the user with advice about content
-                            they haven't written yet. */}
-                        <IssueSummary
-                            blockers={blockers}
-                            warnings={started || attempted ? warnings : []}
-                            showBlockers={attempted}
-                        />
+            <div className={cn('flex flex-1 flex-col', PAGE_MARGIN)}>
+                <div className="flex flex-col gap-6">
+                    <PageHeader title={t('navHeading')} description={t('header.subtitle')} />
 
-                        <section id={SECTION_ID.basics} className="scroll-mt-24">
-                            <BasicInfoStep
-                                title={draft.title}
-                                onTitleChange={draft.setTitle}
-                                previewText={draft.previewText}
-                                onPreviewTextChange={draft.setPreviewText}
-                                htmlContent={draft.htmlContent}
-                                onHtmlContentChange={draft.setHtmlContent}
-                                contentView={contentView}
-                                onContentViewChange={setContentView}
-                                modes={draft.modes}
-                                mediums={draft.mediums}
-                                onApplyPreset={applyPreset}
-                                errors={errors}
-                                showErrors={attempted}
-                            />
-                        </section>
+                    <Steps steps={railSteps} label={t('steps.label')} />
 
-                        <section id={SECTION_ID.recipients} className="scroll-mt-24">
-                            <RecipientsStep
-                                rules={draft.rules}
-                                onAddRule={draft.addRule}
-                                onUpdateRule={draft.updateRule}
-                                onRemoveRule={draft.removeRule}
-                                batches={draft.batches}
-                                batchesLoading={draft.batchesLoading}
-                                batchNoun={batchNoun}
-                                batchNounPlural={batchNounPlural}
-                                learnerNounPlural={learnerNounPlural}
-                                teacherNounPlural={teacherNounPlural}
-                                tags={draft.tags}
-                                tagsLoading={draft.tagsLoading}
-                                tagsError={draft.tagsError}
-                                onReloadTags={draft.reloadTags}
-                                campaigns={draft.campaigns}
-                                campaignsLoading={draft.campaignsLoading}
-                                campaignsError={draft.campaignsError}
-                                onReloadCampaigns={draft.reloadCampaigns}
-                                customFields={draft.customFields}
-                                tagReach={draft.tagReach}
-                                tagReachLoading={draft.tagReachLoading}
-                                errors={errors}
-                                showErrors={attempted}
-                            />
-                        </section>
+                    <div className="grid gap-6 xl:grid-cols-12">
+                        <div className="min-w-0 space-y-6 xl:col-span-8">
+                            {/* A pristine form shouldn't greet the user with advice about content
+                                they haven't written yet. On wide screens this sits in the rail. */}
+                            <div className="xl:hidden">
+                                <IssueSummary
+                                    blockers={blockers}
+                                    warnings={started || attempted ? warnings : []}
+                                    showBlockers={attempted}
+                                />
+                            </div>
 
-                        <section id={SECTION_ID.placements} className="scroll-mt-24">
-                            <DisplayLocationsStep
-                                modes={draft.modes}
-                                modeSettings={draft.modeSettings}
-                                allowedModes={draft.allowedModes}
-                                loading={draft.permissionsLoading}
-                                onToggle={draft.toggleMode}
-                                onSettingsChange={draft.updateModeSettings}
-                                errors={errors}
-                                showErrors={attempted}
-                            />
-                        </section>
+                            <section id={SECTION_ID.basics} className="scroll-mt-24">
+                                <BasicInfoStep
+                                    title={draft.title}
+                                    onTitleChange={draft.setTitle}
+                                    previewText={draft.previewText}
+                                    onPreviewTextChange={draft.setPreviewText}
+                                    htmlContent={draft.htmlContent}
+                                    onHtmlContentChange={draft.setHtmlContent}
+                                    contentView={contentView}
+                                    onContentViewChange={setContentView}
+                                    modes={draft.modes}
+                                    mediums={draft.mediums}
+                                    onApplyPreset={applyPreset}
+                                    errors={errors}
+                                    showErrors={attempted}
+                                />
+                            </section>
 
-                        <section id={SECTION_ID.delivery} className="scroll-mt-24">
-                            <DeliveryStep
-                                mediums={draft.mediums}
-                                onToggleMedium={draft.toggleMedium}
-                                push={draft.push}
-                                onPushChange={(patch) => {
-                                    draft.setPushSynced(false);
-                                    draft.setPush((prev) => ({ ...prev, ...patch }));
-                                }}
-                                pushSynced={draft.pushSynced}
-                                onPushSyncedChange={draft.setPushSynced}
-                                email={draft.email}
-                                onEmailChange={(patch) =>
-                                    draft.setEmail((prev) => ({ ...prev, ...patch }))
-                                }
-                                onApplyEmailTemplate={draft.applyEmailTemplate}
-                                applyingEmailTemplate={draft.applyingEmailTemplate}
-                                emailTemplates={draft.emailTemplates}
-                                emailTemplatesLoading={draft.emailTemplatesLoading}
-                                emailTemplatesError={draft.emailTemplatesError}
-                                onLoadEmailTemplates={draft.loadEmailTemplates}
-                                emailSenders={draft.emailSenders}
-                                emailSendersLoading={draft.emailSendersLoading}
-                                emailSendersError={draft.emailSendersError}
-                                onReloadEmailSenders={draft.reloadEmailSenders}
-                                announcementTitle={draft.title}
-                                whatsapp={draft.whatsapp}
-                                onWhatsAppChange={(patch) =>
-                                    draft.setWhatsapp((prev) => ({ ...prev, ...patch }))
-                                }
-                                whatsappTemplates={draft.approvedWaTemplates}
-                                selectedWhatsAppTemplate={draft.selectedWaTemplate}
-                                whatsappLoading={draft.waTemplatesLoading}
-                                whatsappError={draft.waTemplatesError}
-                                whatsappSyncing={draft.waSyncing}
-                                onLoadWhatsApp={draft.loadWhatsAppTemplates}
-                                onReloadWhatsApp={() => draft.loadWhatsAppTemplates(true)}
-                                onSyncWhatsApp={draft.syncWhatsAppTemplates}
-                                scheduleType={draft.scheduleType}
-                                onScheduleTypeChange={draft.setScheduleType}
-                                timezone={draft.timezone}
-                                onTimezoneChange={draft.setTimezone}
-                                oneTimeStart={draft.oneTimeStart}
-                                onOneTimeStartChange={draft.setOneTimeStart}
-                                cronExpression={draft.cronExpression}
-                                onCronExpressionChange={draft.setCronExpression}
-                                errors={errors}
-                                showErrors={attempted}
+                            <section id={SECTION_ID.recipients} className="scroll-mt-24">
+                                <RecipientsStep
+                                    rules={draft.rules}
+                                    onAddRule={draft.addRule}
+                                    onUpdateRule={draft.updateRule}
+                                    onRemoveRule={draft.removeRule}
+                                    batches={draft.batches}
+                                    batchesLoading={draft.batchesLoading}
+                                    batchNoun={batchNoun}
+                                    batchNounPlural={batchNounPlural}
+                                    learnerNounPlural={learnerNounPlural}
+                                    teacherNounPlural={teacherNounPlural}
+                                    tags={draft.tags}
+                                    tagsLoading={draft.tagsLoading}
+                                    tagsError={draft.tagsError}
+                                    onReloadTags={draft.reloadTags}
+                                    campaigns={draft.campaigns}
+                                    campaignsLoading={draft.campaignsLoading}
+                                    campaignsError={draft.campaignsError}
+                                    onReloadCampaigns={draft.reloadCampaigns}
+                                    customFields={draft.customFields}
+                                    tagReach={draft.tagReach}
+                                    tagReachLoading={draft.tagReachLoading}
+                                    errors={errors}
+                                    showErrors={attempted}
+                                />
+                            </section>
+
+                            <section id={SECTION_ID.placements} className="scroll-mt-24">
+                                <DisplayLocationsStep
+                                    modes={draft.modes}
+                                    modeSettings={draft.modeSettings}
+                                    allowedModes={draft.allowedModes}
+                                    loading={draft.permissionsLoading}
+                                    onToggle={draft.toggleMode}
+                                    onSettingsChange={draft.updateModeSettings}
+                                    errors={errors}
+                                    showErrors={attempted}
+                                />
+                            </section>
+
+                            <section id={SECTION_ID.delivery} className="scroll-mt-24">
+                                <DeliveryStep
+                                    mediums={draft.mediums}
+                                    onToggleMedium={draft.toggleMedium}
+                                    push={draft.push}
+                                    onPushChange={(patch) => {
+                                        draft.setPushSynced(false);
+                                        draft.setPush((prev) => ({ ...prev, ...patch }));
+                                    }}
+                                    pushSynced={draft.pushSynced}
+                                    onPushSyncedChange={draft.setPushSynced}
+                                    email={draft.email}
+                                    onEmailChange={(patch) =>
+                                        draft.setEmail((prev) => ({ ...prev, ...patch }))
+                                    }
+                                    onApplyEmailTemplate={draft.applyEmailTemplate}
+                                    applyingEmailTemplate={draft.applyingEmailTemplate}
+                                    emailTemplates={draft.emailTemplates}
+                                    emailTemplatesLoading={draft.emailTemplatesLoading}
+                                    emailTemplatesError={draft.emailTemplatesError}
+                                    onLoadEmailTemplates={draft.loadEmailTemplates}
+                                    emailSenders={draft.emailSenders}
+                                    emailSendersLoading={draft.emailSendersLoading}
+                                    emailSendersError={draft.emailSendersError}
+                                    onReloadEmailSenders={draft.reloadEmailSenders}
+                                    announcementTitle={draft.title}
+                                    whatsapp={draft.whatsapp}
+                                    onWhatsAppChange={(patch) =>
+                                        draft.setWhatsapp((prev) => ({ ...prev, ...patch }))
+                                    }
+                                    whatsappTemplates={draft.approvedWaTemplates}
+                                    selectedWhatsAppTemplate={draft.selectedWaTemplate}
+                                    whatsappLoading={draft.waTemplatesLoading}
+                                    whatsappError={draft.waTemplatesError}
+                                    whatsappSyncing={draft.waSyncing}
+                                    onLoadWhatsApp={draft.loadWhatsAppTemplates}
+                                    onReloadWhatsApp={() => draft.loadWhatsAppTemplates(true)}
+                                    onSyncWhatsApp={draft.syncWhatsAppTemplates}
+                                    scheduleType={draft.scheduleType}
+                                    onScheduleTypeChange={draft.setScheduleType}
+                                    timezone={draft.timezone}
+                                    onTimezoneChange={draft.setTimezone}
+                                    oneTimeStart={draft.oneTimeStart}
+                                    onOneTimeStartChange={draft.setOneTimeStart}
+                                    cronExpression={draft.cronExpression}
+                                    onCronExpressionChange={draft.setCronExpression}
+                                    errors={errors}
+                                    showErrors={attempted}
+                                />
+                                <EmailCostEstimate
+                                    {...emailCost.estimateParams}
+                                    enabled={emailSelected}
+                                    className="mt-4"
+                                />
+                            </section>
+                        </div>
+
+                        <aside className="hidden min-w-0 space-y-6 self-start xl:sticky xl:top-24 xl:col-span-4 xl:block">
+                            <IssueSummary
+                                blockers={blockers}
+                                warnings={started || attempted ? warnings : []}
+                                showBlockers={attempted}
                             />
-                        </section>
+                            <SectionCard
+                                title={t('rail.livePreview')}
+                            >
+                                    <PreviewPanel
+                                        title={draft.title}
+                                        previewText={draft.previewText}
+                                        htmlContent={draft.htmlContent}
+                                        contentText={draft.contentText}
+                                        modes={draft.modes}
+                                        push={draft.push}
+                                        whatsapp={draft.whatsapp}
+                                        whatsappTemplate={draft.selectedWaTemplate}
+                                        senderName={emailSenderLabel}
+                                    />
+                                </SectionCard>
+                            <SectionCard
+                                title={t('rail.soFar')}
+                            >
+                                    <dl className="divide-y divide-border">
+                                        <SummaryRow label={t('rail.audiences')}>
+                                            {draft.rules.length > 0
+                                                ? t('rail.audienceCount', {
+                                                      count: draft.rules.length,
+                                                  })
+                                                : t('rail.none')}
+                                        </SummaryRow>
+                                        <SummaryRow label={t('rail.appearsIn')}>
+                                            {modeLabels.length > 0
+                                                ? modeLabels.join(', ')
+                                                : t('rail.none')}
+                                        </SummaryRow>
+                                        <SummaryRow label={t('rail.channels')}>
+                                            {mediumLabels.length > 0
+                                                ? mediumLabels.join(', ')
+                                                : t('rail.inProductOnly')}
+                                        </SummaryRow>
+                                        <SummaryRow label={t('rail.when')}>
+                                            {scheduleLabel}
+                                        </SummaryRow>
+                                    </dl>
+                                </SectionCard>
+                        </aside>
                     </div>
                 </div>
             </div>
 
-            <div className="sticky bottom-0 z-20 border-t bg-background/95 px-4 py-3 backdrop-blur sm:px-6">
-                <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-end gap-3">
-                    <MyButton
-                        buttonType="secondary"
-                        scale="medium"
-                        onClick={() => setReviewOpen(true)}
-                        disable={submitting}
-                    >
-                        <ListChecks className="mr-1 size-4" />
-                        Review &amp; preview
-                    </MyButton>
-                    <MyButton
-                        buttonType="primary"
-                        scale="medium"
-                        onClick={handleCreate}
-                        disable={submitting}
-                        loadingText="Creating…"
-                    >
-                        <PaperPlaneTilt className="mr-1 size-4" />
-                        {submitting
-                            ? 'Creating…'
-                            : draft.scheduleType === 'IMMEDIATE'
-                              ? 'Create and send'
-                              : 'Schedule announcement'}
-                    </MyButton>
+            <div
+                data-assistant-fab="avoid-phone"
+                className={cn('sticky bottom-0 z-20 border-t bg-background py-3', PAGE_MARGIN_X)}
+            >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="hidden items-center gap-2 text-caption text-muted-foreground sm:flex">
+                        {attempted && blockers.length > 0 ? (
+                            <>
+                                <WarningCircle
+                                    className="size-4 shrink-0 text-danger-600"
+                                    weight="fill"
+                                />
+                                {t('footer.blocked', { count: blockers.length })}
+                            </>
+                        ) : blockers.length === 0 ? (
+                            <>
+                                <CheckCircle
+                                    className="size-4 shrink-0 text-success-600"
+                                    weight="fill"
+                                />
+                                <span className="font-semibold text-foreground">
+                                    {t('footer.ready')}
+                                </span>
+                            </>
+                        ) : (
+                            t('footer.progress', { done: stepsDone, total: railInput.length })
+                        )}
+                    </p>
+                    <div className="ms-auto flex flex-wrap items-center justify-end gap-3">
+                        <MyButton
+                            buttonType="text"
+                            scale="medium"
+                            onClick={() => setRecipientPreviewOpen(true)}
+                            disable={submitting}
+                        >
+                            <UsersThree size={16} />
+                            {tTools('actions.previewRecipients')}
+                        </MyButton>
+                        {emailSelected && (
+                            <MyButton
+                                buttonType="secondary"
+                                scale="medium"
+                                onClick={() => setTestSendOpen(true)}
+                                disable={submitting}
+                            >
+                                <EnvelopeSimple size={16} />
+                                {tTools('actions.sendTest')}
+                            </MyButton>
+                        )}
+                        <MyButton
+                            buttonType="secondary"
+                            scale="medium"
+                            onClick={() => setReviewOpen(true)}
+                            disable={submitting}
+                        >
+                            <ListChecks size={16} />
+                            {t('actions.reviewAndPreview')}
+                        </MyButton>
+                        <MyButton
+                            buttonType="primary"
+                            scale="medium"
+                            onClick={handleCreate}
+                            disable={submitting || creditBlocked}
+                            loadingText={t('actions.creating')}
+                        >
+                            <PaperPlaneTilt size={16} />
+                            {submitting
+                                ? t('actions.creating')
+                                : draft.scheduleType === 'IMMEDIATE'
+                                  ? t('actions.createAndSend')
+                                  : t('actions.scheduleAnnouncement')}
+                        </MyButton>
+                    </div>
                 </div>
             </div>
 
             <MyDialog
-                heading="Review & preview"
+                heading={t('dialog.reviewHeading')}
                 open={reviewOpen}
                 onOpenChange={setReviewOpen}
                 dialogWidth="max-w-4xl"
@@ -453,26 +718,40 @@ function CreateAnnouncementPage() {
                             scale="medium"
                             onClick={() => setReviewOpen(false)}
                         >
-                            Keep editing
+                            {t('actions.keepEditing')}
                         </MyButton>
                         <MyButton
                             buttonType="primary"
                             scale="medium"
-                            disable={submitting}
+                            disable={submitting || creditBlocked}
                             onClick={() => {
                                 setReviewOpen(false);
                                 void handleCreate();
                             }}
                         >
                             {draft.scheduleType === 'IMMEDIATE'
-                                ? 'Create and send'
-                                : 'Schedule announcement'}
+                                ? t('actions.createAndSend')
+                                : t('actions.scheduleAnnouncement')}
                         </MyButton>
                     </>
                 }
             >
                 {reviewBody}
             </MyDialog>
+
+            <RecipientPreviewDialog
+                open={recipientPreviewOpen}
+                onOpenChange={setRecipientPreviewOpen}
+                source={{ kind: 'draft', recipients: recipientsPreview }}
+                title={draft.title}
+            />
+
+            <TestSendDialog
+                open={testSendOpen}
+                onOpenChange={setTestSendOpen}
+                buildPayload={buildTestPayload}
+                blockedReason={testBlockedReason}
+            />
         </div>
     );
 }

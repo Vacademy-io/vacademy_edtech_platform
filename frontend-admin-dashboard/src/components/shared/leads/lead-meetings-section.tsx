@@ -12,7 +12,7 @@ import { useMemo, useState } from 'react';
 import { format } from 'date-fns';
 import {
     ArrowSquareOut,
-    CalendarBlank,
+    ClipboardText,
     CalendarPlus,
     User,
     WarningCircle,
@@ -28,15 +28,20 @@ import { parseUtc, statusToChip } from '@/routes/meetings/-utils/meetings-utils'
 import { CreateBookingDialog } from '@/routes/meetings/-components/create-booking-dialog';
 import { BookingInstanceDTO } from '@/routes/meetings/-types/meetings-types';
 import { cn } from '@/lib/utils';
+import { MeetingOutcomeDialog } from './lead-meeting-outcome-dialog';
+import { formatDate } from '@/lib/formatters';
 
 /** Statuses for which the join link is still actionable. */
 const JOINABLE_STATUSES = new Set(['CONFIRMED', 'PENDING']);
 
 const MeetingRow = ({ booking }: { booking: BookingInstanceDTO }) => {
+    const [outcomeOpen, setOutcomeOpen] = useState(false);
     const start = parseUtc(booking.scheduled_start_utc);
     const end = parseUtc(booking.scheduled_end_utc);
-    const joinable =
-        !!booking.meet_link && JOINABLE_STATUSES.has((booking.status || '').toUpperCase());
+    const open = JOINABLE_STATUSES.has((booking.status || '').toUpperCase());
+    // N2: a meeting that has ended but still reads as booked has no result yet.
+    const resultPending = open && end.getTime() < Date.now();
+    const joinable = !!booking.meet_link && open && !resultPending;
 
     return (
         <div className="flex items-center gap-3 px-3 py-2.5">
@@ -51,10 +56,18 @@ const MeetingRow = ({ booking }: { booking: BookingInstanceDTO }) => {
                         textSize="text-caption"
                         showIcon={false}
                     />
+                    {resultPending && (
+                        <StatusChip
+                            text="Result pending"
+                            status="WARNING"
+                            textSize="text-caption"
+                            showIcon={false}
+                        />
+                    )}
                 </div>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-caption text-neutral-500">
                     <span>
-                        {format(start, 'EEE, MMM d yyyy')} · {format(start, 'h:mm a')} –{' '}
+                        {formatDate(start, { weekday: 'short' })} · {format(start, 'h:mm a')} –{' '}
                         {format(end, 'h:mm a')}
                     </span>
                     {booking.host_name && (
@@ -80,6 +93,27 @@ const MeetingRow = ({ booking }: { booking: BookingInstanceDTO }) => {
                 >
                     <ArrowSquareOut className="size-3.5" />
                 </MyButton>
+            )}
+            {resultPending && (
+                <>
+                    <MyButton
+                        type="button"
+                        buttonType="secondary"
+                        scale="small"
+                        className="shrink-0"
+                        onClick={() => setOutcomeOpen(true)}
+                    >
+                        <ClipboardText className="size-3.5" />
+                        Record result
+                    </MyButton>
+                    {outcomeOpen && (
+                        <MeetingOutcomeDialog
+                            booking={booking}
+                            open={outcomeOpen}
+                            onOpenChange={setOutcomeOpen}
+                        />
+                    )}
+                </>
             )}
         </div>
     );
@@ -107,9 +141,12 @@ export const LeadMeetingsSection = ({ className }: { className?: string }) => {
 
     // Upcoming first, then past — both chronological within their half.
     const bookings = useMemo(() => {
-        const items = [...(query.data ?? [])];
+        // Guard the shape: a non-array answer must not crash the whole app.
+        const items = Array.isArray(query.data) ? [...query.data] : [];
         return items.sort(
-            (a, b) => parseUtc(a.scheduled_start_utc).getTime() - parseUtc(b.scheduled_start_utc).getTime()
+            (a, b) =>
+                parseUtc(a.scheduled_start_utc).getTime() -
+                parseUtc(b.scheduled_start_utc).getTime()
         );
     }, [query.data]);
 
@@ -120,7 +157,6 @@ export const LeadMeetingsSection = ({ className }: { className?: string }) => {
         <Card className={cn('border-neutral-200 shadow-none', className)}>
             <CardHeader className="flex-row items-center justify-between space-y-0 px-4 pb-3 pt-4">
                 <CardTitle className="flex items-center gap-2 text-sm font-semibold text-neutral-800">
-                    <CalendarBlank className="size-4 text-primary-500" />
                     Meetings
                 </CardTitle>
                 <MyButton
@@ -129,7 +165,7 @@ export const LeadMeetingsSection = ({ className }: { className?: string }) => {
                     scale="small"
                     onClick={() => setBookOpen(true)}
                 >
-                    <CalendarPlus className="mr-1 size-3.5" />
+                    <CalendarPlus className="size-3.5" />
                     Book meeting
                 </MyButton>
             </CardHeader>
@@ -144,7 +180,7 @@ export const LeadMeetingsSection = ({ className }: { className?: string }) => {
                         Couldn&apos;t load this lead&apos;s meetings. Try again.
                     </div>
                 ) : bookings.length === 0 ? (
-                    <p className="px-3 py-2.5 text-sm italic text-neutral-400">No meetings yet</p>
+                    <p className="px-3 py-2.5 text-sm italic text-neutral-500">No meetings yet</p>
                 ) : (
                     <div className="flex flex-col divide-y divide-neutral-100">
                         {bookings.map((booking) => (

@@ -1,0 +1,20 @@
+{
+    "header": {
+        "logoAlt": "логотип"
+    },
+    "generateMore": {
+        "triggerButton": "Создать ещё",
+        "dialogTitle": "Создать ещё вопросы",
+        "topicsPlaceholder": "Введите темы для создания вопросов",
+        "numQuestionsPlaceholder": "Количество вопросов (например, 5)",
+        "difficultyPlaceholder": "Сложность (лёгкая, средняя, сложная)",
+        "languagePlaceholder": "Язык (английский, хинди и т. д.)",
+        "submitButton": "Создать вопросы"
+    },
+    "closeButton": "Закрыть",
+    "questionCard": {
+        "duplicate": "Дублировать",
+        "delete": "Удалить"
+    },
+    "noQuestions": "Вопросов нет."
+}

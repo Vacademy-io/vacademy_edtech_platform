@@ -1,19 +1,18 @@
 /**
- * Shared building blocks for the Reports Center tabs — formatters, KPI cards,
- * breakdown bars, sortable table headers, and the canonical loading / empty /
+ * Shared building blocks for the Reports Center tabs — formatters, breakdown bars,
+ * sortable table headers, and the canonical loading / empty /
  * error states every tab renders.
  *
  * Everything here is purely presentational; data fetching stays in the tabs.
  */
-import { useId, useState, type ReactNode } from 'react';
-import {
-    CaretDown,
-    CaretRight,
-    CaretUp,
-    ChartBar,
-    CloudWarning,
-    DownloadSimple,
-} from '@phosphor-icons/react';
+import { useState, type ReactNode } from 'react';
+import { format, parseISO } from 'date-fns';
+import { useTranslation } from 'react-i18next';
+import { CaretDown, CaretUp, DownloadSimple } from '@phosphor-icons/react';
+import { BarRow } from '@/components/design-system/bar-row';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import type { MeterTone } from '@/components/design-system/meter';
+import { SectionCard } from '@/components/design-system/section-card';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -23,9 +22,13 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { isReportEndpointMissing } from '../-services/get-crm-reports';
 import { type CsvCell, exportCsv } from '../-utils/export-csv';
+import { useDataPrivacy } from '@/lib/privacy/data-privacy';
+import { TableHead } from '@/components/ui/table';
+import { formatDate, formatDateTime } from '@/lib/formatters';
 
 // ── Tab props contract ─────────────────────────────────────────────────
 
@@ -42,6 +45,12 @@ export interface ReportTabProps {
      *  "clean" lead-based tabs (whose queries join audience_response) honour it;
      *  the shared bar hides the picker on tabs where it can't filter cleanly. */
     audienceId?: string;
+    /** Centre (sub-org) ids picked in the shared bar; NONE = no centre. Only the reports that
+     *  can tell a lead's centre honour it. */
+    subOrgIds?: string[];
+    /** Drill to one counsellor: sets the shared counsellor filter (undefined clears it)
+     *  and, when `tab` is given, opens that report. Same filter the bar's picker sets. */
+    onCounsellorFilter?: (userId: string | undefined, name?: string, tab?: string) => void;
 }
 
 // ── Formatters ─────────────────────────────────────────────────────────
@@ -105,196 +114,125 @@ export function fmtCurrencyCompact(n: number | null | undefined, currency?: stri
     }
 }
 
+// ── Dates ──────────────────────────────────────────────────────────────
+// On screen a date reads as it does everywhere else ("4 Oct 2026"). Files keep dd/mm/yyyy,
+// which a spreadsheet can sort. Inputs are the API's ISO strings: a plain day
+// ("2026-10-04"), an institute-local time ("2026-10-04T14:30") or a full timestamp
+// ("2026-10-04T09:00:00Z"). parseISO reads the first two as local time, so a plain day
+// never shifts by a timezone.
+
+function parseReportDate(value: string | null | undefined): Date | null {
+    if (!value) return null;
+    const d = parseISO(value);
+    return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/** A value that carries no time of day: "2026-10-04", or exactly midnight. */
+const isDateOnly = (value: string, d: Date) =>
+    value.length <= 10 || (d.getHours() === 0 && d.getMinutes() === 0);
+
+/** "4 Oct 2026"; em-dash when missing. */
+export function fmtDay(value: string | null | undefined): string {
+    const d = parseReportDate(value);
+    return d ? formatDate(d) : '—';
+}
+
+/** "4 Oct": chart axis ticks, where the year is already in the filter bar. */
+export function fmtDayShort(value: string | null | undefined): string {
+    const d = parseReportDate(value);
+    return d ? formatDate(d, { year: undefined }) : '';
+}
+
+/** "2:30 pm": the time half of a timestamp, for two-line date cells. */
+export function fmtTime(value: string | null | undefined): string {
+    const d = parseReportDate(value);
+    return d ? formatDateTime(d, { day: undefined, month: undefined, year: undefined }) : '';
+}
+
+/** "4 Oct 2026, 2:30 pm"; the date alone when there is no time of day. */
+export function fmtDateTime(value: string | null | undefined): string {
+    const d = parseReportDate(value);
+    if (!d) return '—';
+    return isDateOnly(value!, d) ? formatDate(d) : formatDateTime(d);
+}
+
+/** "04/10/2026" for a file; empty when missing. */
+export function csvDay(value: string | null | undefined): string {
+    const d = parseReportDate(value);
+    return d ? format(d, 'dd/MM/yyyy') : '';
+}
+
+/** "04/10/2026, 02:30 PM" for a file; the date alone when there is no time of day. */
+export function csvDateTime(value: string | null | undefined): string {
+    const d = parseReportDate(value);
+    if (!d) return '';
+    return format(d, isDateOnly(value!, d) ? 'dd/MM/yyyy' : 'dd/MM/yyyy, hh:mm a');
+}
+
 /** Days with one decimal ("3.5d"); em-dash when unknown. */
 export function fmtDays(d: number | null | undefined): string {
     if (d == null || Number.isNaN(d)) return '—';
     return `${d.toFixed(1)}d`;
 }
 
-/** Conversion rate buckets — green ≥15%, amber 5–14.99%, red <5%. */
+/** A conversion rate of 15% or more is good news; anything else is just a number. */
 export function convRateClass(rate: number | null | undefined): string {
-    if (rate == null) return 'text-neutral-400';
-    if (rate >= 15) return 'text-green-700 font-semibold';
-    if (rate >= 5) return 'text-amber-700 font-medium';
-    return 'text-red-600 font-medium';
+    if (rate == null) return 'text-neutral-500';
+    return rate >= 15 ? 'font-medium text-success-700' : '';
 }
 
-/** TAT met buckets — green ≥80%, amber 50–79.99%, red <50%. */
+/** The answering time the institute promised: met four times in five, or missed more than half. */
 export function tatMetClass(rate: number | null | undefined): string {
-    if (rate == null) return 'text-neutral-400';
-    if (rate >= 80) return 'text-green-700 font-semibold';
-    if (rate >= 50) return 'text-amber-700 font-medium';
-    return 'text-red-600 font-medium';
+    if (rate == null) return 'text-neutral-500';
+    if (rate >= 80) return 'font-medium text-success-700';
+    return rate < 50 ? 'font-medium text-danger-600' : '';
 }
 
-/** Tier → static Tailwind bg-class. Static enumeration so Tailwind keeps the classes. */
-export function tierBgClass(tier: string): string {
+/** The usual three temperatures, for a tier the institute gave no colour. */
+export function tierTone(tier: string): MeterTone {
     switch (tier) {
         case 'HOT':
-            return 'bg-red-500';
+            return 'danger';
         case 'WARM':
-            return 'bg-amber-500';
+            return 'warning';
         case 'COLD':
-            return 'bg-blue-500';
+            return 'info';
         default:
-            return 'bg-neutral-400';
+            return 'neutral';
     }
-}
-
-/** Deterministic avatar palette from a name — keeps the same colour for the same counsellor. */
-const AVATAR_PALETTES = [
-    'bg-blue-100 text-blue-700',
-    'bg-green-100 text-green-700',
-    'bg-amber-100 text-amber-700',
-    'bg-red-100 text-red-700',
-    'bg-purple-100 text-purple-700',
-    'bg-pink-100 text-pink-700',
-    'bg-teal-100 text-teal-700',
-    'bg-indigo-100 text-indigo-700',
-] as const;
-export function avatarPalette(name: string): string {
-    let h = 0;
-    for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
-    // Non-null assertion is safe: (h % length) is always a valid index into a non-empty tuple.
-    return AVATAR_PALETTES[h % AVATAR_PALETTES.length]!;
-}
-
-// ── KPI card ───────────────────────────────────────────────────────────
-
-export interface KpiCardProps {
-    label: string;
-    value: string;
-    sub?: string;
-    icon?: ReactNode;
-    tone?: 'default' | 'primary' | 'success' | 'warning' | 'danger' | 'info';
-    loading?: boolean;
-    /** Drill-through — when set the card becomes clickable (cursor + hover affordance). */
-    onClick?: () => void;
-}
-export function KpiCard({
-    label,
-    value,
-    sub,
-    icon,
-    tone = 'default',
-    loading,
-    onClick,
-}: KpiCardProps) {
-    const toneToIconClass: Record<NonNullable<KpiCardProps['tone']>, string> = {
-        default: 'bg-neutral-100 text-neutral-600',
-        primary: 'bg-blue-100 text-blue-600',
-        success: 'bg-green-100 text-green-700',
-        warning: 'bg-amber-100 text-amber-700',
-        danger: 'bg-red-100 text-red-600',
-        info: 'bg-indigo-100 text-indigo-600',
-    };
-    return (
-        <div
-            className={cn(
-                'group flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md',
-                onClick && 'cursor-pointer hover:border-primary-200'
-            )}
-            onClick={onClick}
-            role={onClick ? 'button' : undefined}
-            tabIndex={onClick ? 0 : undefined}
-            onKeyDown={
-                onClick
-                    ? (e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              onClick();
-                          }
-                      }
-                    : undefined
-            }
-        >
-            <div className="flex items-start justify-between">
-                <span className="text-xs font-medium uppercase tracking-wide text-neutral-500">
-                    {label}
-                </span>
-                {icon && (
-                    <div
-                        className={cn(
-                            'flex size-10 items-center justify-center rounded-lg',
-                            toneToIconClass[tone]
-                        )}
-                    >
-                        {icon}
-                    </div>
-                )}
-            </div>
-            {loading ? (
-                <span className="h-8 w-24 animate-pulse rounded bg-neutral-100" />
-            ) : (
-                <span className="text-3xl font-bold tracking-tight text-neutral-900">{value}</span>
-            )}
-            {(sub || onClick) && (
-                <span className="flex items-center justify-between text-xs text-neutral-500">
-                    {sub}
-                    {onClick && (
-                        <CaretRight
-                            size={12}
-                            className="shrink-0 text-neutral-300 transition-colors group-hover:text-neutral-500"
-                        />
-                    )}
-                </span>
-            )}
-        </div>
-    );
 }
 
 // ── Section / breakdown shells ─────────────────────────────────────────
 
 export function ReportSection({
     title,
-    icon,
     actions,
     children,
     className,
 }: {
     title: string;
-    icon?: ReactNode;
     /** Right-aligned header slot (e.g. CSV export button, sub-stats). */
     actions?: ReactNode;
     children: ReactNode;
     className?: string;
 }) {
     return (
-        <section
-            className={cn(
-                'flex flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm',
-                className
-            )}
+        <SectionCard
+            title={title}
+            actions={actions}
+            className={className}
+            bodyClassName="flex flex-col gap-4"
         >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                    {icon && <span className="text-neutral-500">{icon}</span>}
-                    <h2 className="text-base font-semibold text-neutral-900">{title}</h2>
-                </div>
-                {actions}
-            </div>
             {children}
-        </section>
+        </SectionCard>
     );
 }
 
-export function BreakdownCard({
-    title,
-    icon,
-    children,
-}: {
-    title: string;
-    icon: ReactNode;
-    children: ReactNode;
-}) {
+export function BreakdownCard({ title, children }: { title: string; children: ReactNode }) {
     return (
-        <div className="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
-            <div className="flex items-center gap-2">
-                <span className="text-neutral-500">{icon}</span>
-                <h3 className="text-sm font-semibold text-neutral-900">{title}</h3>
-            </div>
-            <div className="flex flex-col gap-3">{children}</div>
-        </div>
+        <SectionCard title={title} bodyClassName="flex flex-col gap-1">
+            {children}
+        </SectionCard>
     );
 }
 
@@ -303,123 +241,52 @@ export interface BreakdownBarProps {
     count: number;
     total: number;
     converted?: number;
+    /** The colour the institute gave this tier or status. */
     colorHex?: string;
-    colorClass?: string;
+    tone?: MeterTone;
     /** Drill-through — when set the row becomes clickable. */
     onClick?: () => void;
 }
+/** One row of a breakdown; the dark part of the bar is what converted. */
 export function BreakdownBar({
     label,
     count,
     total,
     converted,
     colorHex,
-    colorClass,
+    tone,
     onClick,
 }: BreakdownBarProps) {
-    const pct = total > 0 ? Math.min(100, (count / total) * 100) : 0;
-    const cpct = converted != null && total > 0 ? Math.min(100, (converted / total) * 100) : 0;
+    const { t } = useTranslation('audienceManagerReportShared');
     return (
-        <div
-            className={cn(
-                'flex flex-col gap-1.5',
-                onClick && 'group -mx-1.5 cursor-pointer rounded-md px-1.5 py-1 hover:bg-neutral-50'
-            )}
+        <BarRow
+            stacked
+            label={label}
+            value={count}
+            max={total}
+            part={converted}
+            hint={converted != null ? t('breakdownBar.converted', { count: converted }) : undefined}
+            color={colorHex}
+            tone={tone}
             onClick={onClick}
-            role={onClick ? 'button' : undefined}
-            tabIndex={onClick ? 0 : undefined}
-            onKeyDown={
-                onClick
-                    ? (e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              onClick();
-                          }
-                      }
-                    : undefined
-            }
-        >
-            <div className="flex items-center justify-between text-sm">
-                <span className="truncate text-neutral-700">{label}</span>
-                <span className="flex items-center gap-1 font-medium text-neutral-900">
-                    {count}
-                    {converted != null && (
-                        <span className="ml-1 text-xs text-green-700">({converted} conv.)</span>
-                    )}
-                    {onClick && (
-                        <CaretRight
-                            size={12}
-                            className="text-neutral-300 transition-colors group-hover:text-neutral-500"
-                        />
-                    )}
-                </span>
-            </div>
-            <div className="relative h-2 w-full overflow-hidden rounded-full bg-neutral-100">
-                {colorHex ? (
-                    /* Per-institute catalog colour + dynamic width — inline style is the
-                       right call here, isolated to this rule. */
-                    <div
-                        className="absolute inset-y-0 left-0 rounded-full"
-                        style={{ width: `${pct}%`, backgroundColor: colorHex }}
-                    />
-                ) : (
-                    /* Width is data-driven; colour comes from a Tailwind utility class. */
-                    <div
-                        className={cn(
-                            'absolute inset-y-0 left-0 rounded-full',
-                            colorClass ?? 'bg-primary-500'
-                        )}
-                        style={{ width: `${pct}%` }}
-                    />
-                )}
-                {converted != null && (
-                    /* Overlay width is dynamic; isolated to this rule. */
-                    <div
-                        className="absolute inset-y-0 left-0 rounded-full bg-green-600"
-                        style={{ width: `${cpct}%` }}
-                    />
-                )}
-            </div>
-        </div>
+        />
     );
 }
 
 // ── Loading / empty / error states ─────────────────────────────────────
 
-export function EmptyHint({ message = 'No data in this range.' }: { message?: string }) {
-    return (
-        <div className="flex h-32 items-center justify-center text-sm text-neutral-400">
-            {message}
-        </div>
-    );
+export function EmptyHint({ message }: { message?: string }) {
+    const { t } = useTranslation('audienceManagerReportShared');
+    return <EmptyState compact title={message ?? t('emptyHint.default')} />;
 }
 
-/** Skeleton for a whole tab — KPI strip + a table block. */
+/** Skeleton for a whole tab — the numbers, then a table block. */
 export function ReportTabSkeleton() {
-    const id = useId();
+    const { t } = useTranslation('audienceManagerReportShared');
     return (
-        <div
-            className="flex animate-pulse flex-col gap-4"
-            aria-busy="true"
-            aria-label="Loading report"
-        >
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {[0, 1, 2, 3].map((i) => (
-                    <div
-                        key={`${id}-kpi-${i}`}
-                        className="h-28 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm"
-                    >
-                        <div className="h-3 w-20 rounded bg-neutral-100" />
-                        <div className="mt-4 h-7 w-24 rounded bg-neutral-100" />
-                    </div>
-                ))}
-            </div>
-            <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
-                <div className="h-4 w-40 rounded bg-neutral-100" />
-                {[0, 1, 2, 3, 4].map((i) => (
-                    <div key={`${id}-row-${i}`} className="h-8 rounded bg-neutral-50" />
-                ))}
-            </div>
+        <div className="flex flex-col gap-5" aria-busy="true" aria-label={t('skeleton.ariaLabel')}>
+            <Skeleton className="h-24 rounded-xl" />
+            <Skeleton className="h-72 rounded-xl" />
         </div>
     );
 }
@@ -430,30 +297,21 @@ export function ReportTabSkeleton() {
  * failure, and offers a retry for the latter.
  */
 export function ReportErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
-    const deployPending = isReportEndpointMissing(error);
+    const { t } = useTranslation('audienceManagerReportShared');
+    if (isReportEndpointMissing(error)) {
+        return (
+            <EmptyState
+                title={t('errorState.deployPendingTitle')}
+                description={t('errorState.deployPendingBody')}
+            />
+        );
+    }
     return (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-neutral-200 bg-white px-6 py-12 text-center shadow-sm">
-            <div className="flex size-12 items-center justify-center rounded-full bg-neutral-100 text-neutral-500">
-                {deployPending ? <CloudWarning size={24} /> : <ChartBar size={24} />}
-            </div>
-            <div className="flex flex-col gap-1">
-                <p className="text-sm font-semibold text-neutral-800">
-                    {deployPending
-                        ? 'This report needs the latest backend — deploy pending'
-                        : "Couldn't load this report"}
-                </p>
-                <p className="max-w-md text-xs text-neutral-500">
-                    {deployPending
-                        ? 'The endpoint powering this tab is not on this environment yet. It will light up automatically after the next backend deploy.'
-                        : 'Something went wrong while fetching the data. Check your connection and try again.'}
-                </p>
-            </div>
-            {!deployPending && onRetry && (
-                <Button size="sm" variant="outline" onClick={onRetry}>
-                    Retry
-                </Button>
-            )}
-        </div>
+        <ErrorState
+            title={t('errorState.genericTitle')}
+            message={t('errorState.genericBody')}
+            onRetry={onRetry}
+        />
     );
 }
 
@@ -462,12 +320,15 @@ export function ReportErrorState({ error, onRetry }: { error: unknown; onRetry?:
 export function ExportCsvButton({
     onClick,
     disabled,
-    label = 'Export CSV',
+    label,
 }: {
     onClick: () => void;
     disabled?: boolean;
     label?: string;
 }) {
+    const { t } = useTranslation('audienceManagerReportShared');
+    const { blockExport } = useDataPrivacy();
+    if (blockExport) return null;
     return (
         <Button
             size="sm"
@@ -477,7 +338,7 @@ export function ExportCsvButton({
             disabled={disabled}
         >
             <DownloadSimple size={14} />
-            {label}
+            {label ?? t('export.defaultLabel')}
         </Button>
     );
 }
@@ -491,13 +352,15 @@ export function ExportWithColumnPickerButton({
     filename,
     getHeadersAndRows,
     disabled,
-    label = 'Export CSV',
+    label,
 }: {
     filename: string;
     getHeadersAndRows: () => { headers: string[]; rows: CsvCell[][] };
     disabled?: boolean;
     label?: string;
 }) {
+    const { t } = useTranslation('audienceManagerReportShared');
+    const { blockExport } = useDataPrivacy();
     const [open, setOpen] = useState(false);
     const [headers, setHeaders] = useState<string[]>([]);
     const [rows, setRows] = useState<CsvCell[][]>([]);
@@ -529,6 +392,8 @@ export function ExportWithColumnPickerButton({
             return next;
         });
 
+    if (blockExport) return null;
+
     return (
         <>
             <Button
@@ -539,21 +404,21 @@ export function ExportWithColumnPickerButton({
                 disabled={disabled}
             >
                 <DownloadSimple size={14} />
-                {label}
+                {label ?? t('export.defaultLabel')}
             </Button>
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent className="sm:max-w-sm">
                     <DialogHeader>
-                        <DialogTitle>Choose export columns</DialogTitle>
+                        <DialogTitle>{t('export.dialogTitle')}</DialogTitle>
                     </DialogHeader>
                     <div className="flex flex-col gap-3 py-1">
-                        <div className="flex items-center gap-1.5 text-xs">
+                        <div className="flex items-center gap-1.5 text-caption">
                             <button
                                 type="button"
                                 onClick={() => setSelected(new Set(headers))}
                                 className="text-primary-600 hover:underline"
                             >
-                                Select all
+                                {t('export.selectAll')}
                             </button>
                             <span className="text-neutral-300">·</span>
                             <button
@@ -561,7 +426,7 @@ export function ExportWithColumnPickerButton({
                                 onClick={() => setSelected(new Set())}
                                 className="text-primary-600 hover:underline"
                             >
-                                Deselect all
+                                {t('export.deselectAll')}
                             </button>
                         </div>
                         <div className="flex max-h-64 flex-col gap-0.5 overflow-y-auto rounded-md border border-neutral-200 p-2">
@@ -580,20 +445,19 @@ export function ExportWithColumnPickerButton({
                         </div>
                     </div>
                     <DialogFooter className="items-center sm:justify-between">
-                        <span className="text-xs text-neutral-500">
-                            {selected.size} / {headers.length} columns
+                        <span className="text-caption text-neutral-500">
+                            {t('export.columnsSelected', {
+                                selected: selected.size,
+                                total: headers.length,
+                            })}
                         </span>
                         <div className="flex gap-2">
                             <Button variant="outline" size="sm" onClick={() => setOpen(false)}>
-                                Cancel
+                                {t('export.cancel')}
                             </Button>
-                            <Button
-                                size="sm"
-                                onClick={handleExport}
-                                disabled={selected.size === 0}
-                            >
-                                <DownloadSimple size={14} className="mr-1" />
-                                Export
+                            <Button size="sm" onClick={handleExport} disabled={selected.size === 0}>
+                                <DownloadSimple size={14} />
+                                {t('export.export')}
                             </Button>
                         </div>
                     </DialogFooter>
@@ -603,7 +467,7 @@ export function ExportWithColumnPickerButton({
     );
 }
 
-// ── Generic sortable header cell ───────────────────────────────────────
+// ── Sortable heading ───────────────────────────────────────────────────
 
 export interface SortableHeaderProps<K extends string> {
     label: string;
@@ -613,6 +477,9 @@ export interface SortableHeaderProps<K extends string> {
     onClick: (k: K) => void;
     align?: 'left' | 'right';
 }
+
+/** A column heading that sorts. The arrow sits on the inner side, so a number column's
+ *  heading stays flush with its numbers. */
 export function SortableHeader<K extends string>({
     label,
     sortKey,
@@ -623,23 +490,34 @@ export function SortableHeader<K extends string>({
 }: SortableHeaderProps<K>) {
     const active = current === sortKey;
     return (
-        <th
-            className={cn(
-                'cursor-pointer select-none py-2 pr-3 transition-colors hover:text-neutral-700',
-                align === 'right' ? 'text-right' : 'text-left',
-                active && 'text-neutral-700'
-            )}
-            onClick={() => onClick(sortKey)}
+        <TableHead
+            className={cn(align === 'right' && 'text-end')}
+            aria-sort={active ? (dir === 'asc' ? 'ascending' : 'descending') : undefined}
         >
-            <span
+            <button
+                type="button"
+                onClick={() => onClick(sortKey)}
                 className={cn(
-                    'inline-flex items-center gap-0.5',
-                    align === 'right' && 'justify-end'
+                    'inline-flex items-center gap-1 rounded-sm font-medium transition-colors hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    align === 'right' && 'flex-row-reverse',
+                    active && 'text-neutral-900'
                 )}
             >
                 {label}
                 {active && (dir === 'asc' ? <CaretUp size={10} /> : <CaretDown size={10} />)}
-            </span>
-        </th>
+            </button>
+        </TableHead>
     );
+}
+
+/**
+ * Recent Leads filters for one source row. A row named after a campaign type (see the backend's
+ * ReportSourceSql) filters on that type; any other row filters on its source.
+ */
+export function sourceDrillSearch(row: {
+    source_type: string | null;
+    campaign_type?: string | null;
+}): { source?: string; campaignType?: string } {
+    if (row.campaign_type) return { campaignType: row.campaign_type };
+    return { source: row.source_type ?? undefined };
 }

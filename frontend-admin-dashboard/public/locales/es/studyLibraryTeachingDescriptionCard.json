@@ -1,0 +1,24 @@
+{
+    "kind": {
+        "video": "vídeo",
+        "pdf": "PDF"
+    },
+    "action": {
+        "watch": "ver",
+        "read": "leer"
+    },
+    "toggle": {
+        "title": "Profesor de IA: qué enseña este {{what}}",
+        "described": "descrito",
+        "notDescribedYet": "aún sin describir",
+        "hide": "Ocultar",
+        "edit": "Editar"
+    },
+    "description": "El profesor de IA no puede ver ni leer este {{what}}. Escribe los puntos que cubre (3–10 frases). En el modo tutor, el profesor pide al estudiante que lo {{action}}, y luego comprueba esos puntos antes de continuar.",
+    "placeholder": "Este {{what}} explica…",
+    "save": "Guardar",
+    "toast": {
+        "saved": "Guardado. Abre la pestaña Modo tutor del curso y pulsa “Preparar para enseñar”.",
+        "saveError": "No se pudo guardar"
+    }
+}

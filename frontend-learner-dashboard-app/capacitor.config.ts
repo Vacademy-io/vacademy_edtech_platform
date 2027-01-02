@@ -6,8 +6,10 @@ const config: CapacitorConfig = {
   //   cleartext: true,
   // },
 
-  appId: "io.vacademy.student.app",
-  appName: "Vacademy Learner",
+  // A store build passes its own bundle id and name (scripts/store-build/README.md),
+  // so the capacitor.config.json copied into the app names that app, not this default.
+  appId: process.env.CAP_APP_ID || "io.vacademy.student.app",
+  appName: process.env.CAP_APP_NAME || "Vacademy Learner",
   // appName: "SSDC Horizon",
   webDir: "dist",
   android: {

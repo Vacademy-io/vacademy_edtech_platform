@@ -67,6 +67,19 @@ public class TelephonyConfigCache {
             String v = credentials.conf("callerId");
             return (v == null || v.isBlank()) ? null : v.trim();
         }
+
+        /** S9: every number of a dedicated AI line: its callerId first, then provider_config.callerIds. */
+        public java.util.List<String> getAiCallerIds() {
+            java.util.List<String> out = new java.util.ArrayList<>();
+            String main = getAiCallerId();
+            if (main != null) out.add(main);
+            if (isDedicatedAiCarrier() && credentials != null) {
+                for (String n : AiVoiceCarrierService.splitCallerIds(credentials.conf("callerIds"))) {
+                    if (!out.contains(n)) out.add(n);
+                }
+            }
+            return out;
+        }
     }
 
     /** The institute's PRIMARY (human-calling) config. */

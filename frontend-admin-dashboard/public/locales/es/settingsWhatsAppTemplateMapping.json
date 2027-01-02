@@ -1,0 +1,33 @@
+{
+    "header": {
+        "title": "Mapeo de plantilla",
+        "templateBody": "Cuerpo de la plantilla",
+        "noBodyContent": "Sin contenido en el cuerpo"
+    },
+    "errors": {
+        "loadFields": "Error al cargar los campos disponibles",
+        "saveMapping": "Error al guardar el mapeo de la plantilla. Inténtalo de nuevo."
+    },
+    "mappings": {
+        "sectionTitle": "Mapear valores dinámicos",
+        "dataCategory": "Categoría de datos",
+        "selectCategoryPlaceholder": "Selecciona una categoría de datos...",
+        "field": "Campo",
+        "selectFieldPlaceholder": "Selecciona un campo..."
+    },
+    "preview": {
+        "title": "Vista previa del mensaje de WhatsApp",
+        "completeAllToSeePreview": "Completa todos los mapeos para ver la vista previa completa"
+    },
+    "completionStatus": {
+        "title": "Estado de finalización",
+        "mapped": "mapeados",
+        "pending": "pendientes",
+        "allComplete": "¡Todos los mapeos completos!"
+    },
+    "footer": {
+        "cancel": "Cancelar",
+        "saving": "Guardando...",
+        "saveMapping": "Guardar mapeo"
+    }
+}

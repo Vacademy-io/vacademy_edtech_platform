@@ -1,0 +1,66 @@
+{
+    "facets": {
+        "subject": "Materia",
+        "level": "Grado / Examen",
+        "board": "Junta",
+        "language": "Idioma"
+    },
+    "describeSize": {
+        "sources_one": "{{formatted}} fuente",
+        "sources_many": "{{formatted}} de fuentes",
+        "sources_other": "{{formatted}} fuentes",
+        "pages_one": "{{formatted}} página",
+        "pages_many": "{{formatted}} de páginas",
+        "pages_other": "{{formatted}} páginas"
+    },
+    "card": {
+        "unlocked": "Desbloqueada",
+        "credits_one": "{{count}} crédito",
+        "credits_many": "{{count}} de créditos",
+        "credits_other": "{{count}} créditos",
+        "free": "Uso gratuito",
+        "syllabus": "Temario"
+    },
+    "intro": "Libros de texto y bibliotecas listos para usar de Vacademy, de uso gratuito. Elija una junta o examen, un grado y una materia, y cree de inmediato exámenes, evaluaciones y cursos, sin cargar nada ni esperar a que se procese un libro.",
+    "manageLibrary": "Administrar biblioteca",
+    "searchPlaceholder": "Buscar por título",
+    "clearFilters": "Borrar filtros",
+    "empty": {
+        "noneMatch": "Ninguna biblioteca coincide con esa búsqueda",
+        "noneYet": "Aún no hay bibliotecas publicadas",
+        "widenSearch": "Pruebe con otro título o borre la búsqueda.",
+        "willAppear": "Las bibliotecas publicadas por Vacademy aparecerán aquí a medida que se lancen.",
+        "notLoaded": "Aún no hay nada cargado para {{selection}}",
+        "onItsWay": "Estamos agregando libros de texto junta por junta y grado por grado. Mientras tanto, puede cargar su propio libro y usarlo del mismo modo.",
+        "addOwn": "Agregar su propio libro"
+    },
+    "footerNote": "Todas las bibliotecas de aquí son de uso gratuito, incluido el material que agreguemos más adelante.",
+    "otherLibrariesHeading": "Más bibliotecas",
+    "classLabel": "Grado {{number}}",
+    "picker": {
+        "trackBoard": "Junta escolar",
+        "trackExam": "Examen competitivo",
+        "board": "Junta",
+        "stateBoard": "Junta estatal…",
+        "stateBoardSelected": "{{name}}",
+        "optionWithCount": "{{name}} ({{count}})",
+        "class": "Grado",
+        "subject": "Materia",
+        "exam": "Examen",
+        "medium": "Medio de instrucción",
+        "all": "Todos",
+        "comingSoon": "Aún no cargado — próximamente",
+        "pickExam": "Elija un examen para ver los libros en los que se basa.",
+        "unavailable": "No se pudo cargar el selector de plan de estudios. Actualice la página."
+    },
+    "results": {
+        "count_one": "{{count}} libro · {{selection}}",
+        "count_many": "{{count}} de libros · {{selection}}",
+        "count_other": "{{count}} libros · {{selection}}"
+    },
+    "aliasNote": {
+        "board": "{{board}} prescribe los libros de texto de {{source}}, por lo que estos son los libros de {{source}}.",
+        "exam": "{{exam}} se basa en el temario de {{source}}: estos son los libros de los grados {{classes}}.",
+        "boardOverlap": "{{board}} no publica libros de texto propios; los libros de {{source}} cubren la mayor parte de su temario."
+    }
+}

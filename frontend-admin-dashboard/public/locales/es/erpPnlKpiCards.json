@@ -1,0 +1,22 @@
+{
+    "tiles": {
+        "revenue": {
+            "label": "Ingresos cobrados",
+            "hint": "Pagos de cuotas recibidos este mes: efectivo ingresado, no facturado"
+        },
+        "payrollCost": {
+            "label": "Costo de nómina",
+            "hint": "Costo total para el empleador: pago neto más aportes del empleador"
+        },
+        "margin": {
+            "label": "Margen",
+            "hintComputed": "Ingresos cobrados menos costo de nómina",
+            "hintReported": "Informado por el servicio de finanzas para este período"
+        },
+        "costToRevenue": {
+            "label": "Costo sobre ingresos",
+            "hintMissing": "Requiere ingresos cobrados y costo de nómina del mes",
+            "hintPresent": "Proporción de los ingresos cobrados destinada a nómina"
+        }
+    }
+}

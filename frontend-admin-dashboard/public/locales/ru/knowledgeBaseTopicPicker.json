@@ -1,0 +1,29 @@
+{
+    "emptySelection": "Ничего не выбрано — вопросник будет брать из всего.",
+    "selectedCount_one": "Выбрана {{count}} из {{total}} подтем",
+    "selectedCount_few": "Выбрано {{count}} из {{total}} подтем",
+    "selectedCount_many": "Выбрано {{count}} из {{total}} подтем",
+    "selectedCount_other": "Выбрано {{count}} из {{total}} подтем",
+    "actions": {
+        "clearAll": "Очистить все",
+        "selectAll": "Выбрать все",
+        "expandAll": "Развернуть все",
+        "collapseAll": "Свернуть все"
+    },
+    "selectTopicAriaLabel": "Выбрать: {{title}}",
+    "subtopicsPartial_one": "Подтем: {{count}} из {{total}}",
+    "subtopicsPartial_few": "Подтем: {{count}} из {{total}}",
+    "subtopicsPartial_many": "Подтем: {{count}} из {{total}}",
+    "subtopicsPartial_other": "Подтем: {{count}} из {{total}}",
+    "subtopicsTotal_one": "{{count}} подтема",
+    "subtopicsTotal_few": "{{count}} подтемы",
+    "subtopicsTotal_many": "{{count}} подтем",
+    "subtopicsTotal_other": "{{count}} подтемы",
+    "searchPlaceholder": "Поиск по главам, темам, подтемам…",
+    "noMatches": "По этому запросу ничего не найдено.",
+    "weightage": {
+        "total": "Весовая доля: {{percent}}%",
+        "placeholder": "—",
+        "ariaLabel": "Весовая доля для: {{title}}"
+    }
+}

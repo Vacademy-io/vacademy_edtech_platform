@@ -1,0 +1,49 @@
+{
+    "learn": {
+        "count_one": "{{count}} {{course}}",
+        "count_few": "{{count}} {{courses}}",
+        "count_many": "{{count}} {{courses}}",
+        "count_other": "{{count}} {{courses}}",
+        "searchLabel": "Поиск: {{courses}}",
+        "retry": "Повторить"
+    },
+    "course": {
+        "back": "Назад",
+        "progressLabel": "Прогресс: {{course}}",
+        "percentOfCourse": "{{percent}}% — {{course}}",
+        "sizeLabel": "Объём: {{course}}",
+        "countChip": "{{count}} {{term}}",
+        "doneOf": "Пройдено {{done}} из {{total}}: {{slides}}",
+        "levelEyebrow": "{{level}} {{index}}",
+        "levelDone": "{{count}} {{term}} · Готово",
+        "onlyUnfinished": "Только незавершённые",
+        "expandAll": "Развернуть все",
+        "collapseAll": "Свернуть все",
+        "searchSlides": "Поиск: {{slides}}",
+        "noSlides": "Пока нет: {{slides}}",
+        "continue": "Продолжить",
+        "locked": "Закрыто",
+        "quizTag": "Тест",
+        "pickUpEyebrow": "Продолжите с того места, где остановились",
+        "nextUpEyebrow": "Далее",
+        "pickUpCta": "Продолжить",
+        "inProgress": "В процессе",
+        "stateLabel": "{{state}}: {{title}}"
+    },
+    "lesson": {
+        "position": "{{index}} из {{total}}",
+        "positionLabel": "{{slide}} {{index}} из {{total}}",
+        "chapterProgress": "Прогресс: {{chapter}}",
+        "upNext": "Далее: {{title}}",
+        "upNextShort": "Далее",
+        "upNextLocked": "Далее: {{title}} · Закрыто",
+        "chapterComplete": "Завершено: {{chapter}}",
+        "dismiss": "Скрыть",
+        "navLabel": "Навигация: {{slide}}",
+        "close": "Закрыть: {{slide}}",
+        "outline": "Содержание: {{chapter}}",
+        "prevShort": "Назад",
+        "nextChapterShort": "Далее: {{chapter}}",
+        "feedback": "Отзыв"
+    }
+}

@@ -1,0 +1,7 @@
+{
+    "componentType": {
+        "earning": "Начисление",
+        "deduction": "Удержание",
+        "employerContribution": "Взнос работодателя"
+    }
+}

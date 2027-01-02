@@ -1,0 +1,16 @@
+{
+    "dialogs": {
+        "attentionLabel": "Назар аударыңыз",
+        "removeParticipant": {
+            "title": "Қатысушыны өшіру",
+            "confirmMessagePrefix": "Мына қатысушыны өшіруге сенімдісіз бе:",
+            "confirmMessageSuffix": "осы бағалаудан?",
+            "remove": "Өшіру"
+        }
+    },
+    "dropdown": {
+        "sendWhatsApp": "WhatsApp арқылы еске салу жіберу",
+        "sendEmail": "Электрондық пошта арқылы еске салу жіберу",
+        "removeParticipants": "Қатысушыларды өшіру"
+    }
+}

@@ -7,7 +7,8 @@
  * Only usable once the step already exists (editing, not creating) — a
  * trigger needs a real step id to attach to.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
     Select,
@@ -24,7 +25,7 @@ import { fetchInstituteWorkflows, type InstituteWorkflowOption } from '@/service
 import {
     fetchOnboardingStepTriggers,
     saveOnboardingStepTriggers,
-    ONBOARDING_STEP_TRIGGER_EVENTS,
+    buildOnboardingStepTriggerEvents,
     type OnboardingStepTrigger,
     type OnboardingStepTriggerEvent,
 } from '../-services/onboarding-service';
@@ -41,6 +42,8 @@ interface TriggerRow {
 }
 
 export function StepWorkflowTriggersCard({ instituteId, flowId, stepId }: StepWorkflowTriggersCardProps) {
+    const { t } = useTranslation('audienceManagerOnboardingService');
+    const triggerEvents = useMemo(() => buildOnboardingStepTriggerEvents(t), [t]);
     const [workflows, setWorkflows] = useState<InstituteWorkflowOption[]>([]);
     const [rows, setRows] = useState<TriggerRow[]>([]);
     const [loading, setLoading] = useState(true);
@@ -95,7 +98,7 @@ export function StepWorkflowTriggersCard({ instituteId, flowId, stepId }: StepWo
     return (
         <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 p-3">
             <div className="flex items-center gap-2">
-                <Lightning className="size-4 text-primary-500" weight="fill" />
+                <Lightning className="size-4 text-primary-500" />
                 <Label className="text-body font-medium text-neutral-800">
                     Workflow triggers for this step
                 </Label>
@@ -111,13 +114,13 @@ export function StepWorkflowTriggersCard({ instituteId, flowId, stepId }: StepWo
             ) : (
                 <>
                     {workflows.length === 0 && (
-                        <p className="text-caption text-neutral-400">
+                        <p className="text-caption text-neutral-500">
                             No workflows in this institute yet — create one under Automations first.
                         </p>
                     )}
 
                     {rows.length === 0 ? (
-                        <p className="text-caption text-neutral-400">No workflow triggers on this step yet.</p>
+                        <p className="text-caption text-neutral-500">No workflow triggers on this step yet.</p>
                     ) : (
                         rows.map((row, i) => (
                             <div
@@ -128,11 +131,11 @@ export function StepWorkflowTriggersCard({ instituteId, flowId, stepId }: StepWo
                                     value={row.triggerEventName}
                                     onValueChange={(v) => updateRow(i, 'triggerEventName', v)}
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger aria-label="When…">
                                         <SelectValue placeholder="When…" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        {ONBOARDING_STEP_TRIGGER_EVENTS.map((e) => (
+                                        {triggerEvents.map((e) => (
                                             <SelectItem key={e.key} value={e.key}>
                                                 {e.label}
                                             </SelectItem>
@@ -143,7 +146,7 @@ export function StepWorkflowTriggersCard({ instituteId, flowId, stepId }: StepWo
                                     value={row.workflowId}
                                     onValueChange={(v) => updateRow(i, 'workflowId', v)}
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger aria-label="Run workflow…">
                                         <SelectValue placeholder="Run workflow…" />
                                     </SelectTrigger>
                                     <SelectContent>

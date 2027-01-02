@@ -9,6 +9,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import vacademy.io.notification_service.features.webhook.dto.UnifiedWebhookEvent;
+import vacademy.io.notification_service.util.LogMask;
 
 import java.time.Instant;
 import java.util.Map;
@@ -53,7 +54,8 @@ public class WatiWebhookHandler implements VendorWebhookHandler {
             } else if (root.has("text") || root.has("type")) {
                 return parseIncomingMessage(root, rawPayload);
             } else {
-                log.warn("Unknown WATI payload structure: {}", payload);
+                // A body of null, or an empty one, has no fields.
+                log.warn("Unknown WATI payload structure: keys={}", rawPayload == null ? null : rawPayload.keySet());
                 return UnifiedWebhookEvent.builder()
                         .vendor(getVendorName())
                         .channel(UnifiedWebhookEvent.Channels.WHATSAPP)
@@ -125,8 +127,7 @@ public class WatiWebhookHandler implements VendorWebhookHandler {
         if (!listReply.isMissingNode() && !listReply.isNull() && listReply.isObject()) {
             String listId = listReply.path("id").asText(null);
             String listTitle = listReply.path("title").asText(null);
-            String listDesc = listReply.path("description").asText(null);
-            log.info("WATI listReply: id={}, title={}, description={}", listId, listTitle, listDesc);
+            log.info("WATI listReply: id={}, title={}", listId, LogMask.length(listTitle));
             // WATI list rows may not have IDs — use title as fallback ID for condition matching
             listReplyId = (listId != null && !listId.isBlank()) ? listId : listTitle;
             if (messageText == null || messageText.isBlank()) {

@@ -1,0 +1,53 @@
+{
+    "navHeading": "Оқытушы көмекшісі",
+    "pageTitle": "Оқытушы көмекшісі",
+    "pageDescription": "Оқытушы көмекшісімен дәрістеріңізді басқарыңыз, сабақтарды жазыңыз және нәтижелерді талдаңыз.",
+    "toast": {
+        "generationStarted": "Мазмұнды жасау сәтті басталды!",
+        "generationStartFailed": "Мазмұнды жасауды бастау мүмкін болмады.",
+        "logDeleted": "Журнал сәтті жойылды",
+        "logDeleteFailed": "Журналды жою мүмкін болмады",
+        "regenerationStarted": "Мазмұнды қайта жасау басталды!",
+        "regenerationFailed": "Мазмұнды қайта жасау мүмкін болмады",
+        "uploadingAudio": "Аудио файл жүктелуде...",
+        "processingTranscription": "Транскрипция өңделуде...",
+        "transcriptionCompleted": "Транскрипция аяқталды!",
+        "audioProcessFailed": "Аудио файлды өңдеу мүмкін болмады"
+    },
+    "status": {
+        "uploadingAudio": "Аудио файл жүктелуде...",
+        "creatingTranscriptionJob": "Транскрипция тапсырмасы жасалуда...",
+        "transcribingAudio": "Аудио транскрипцияланып жатыр...",
+        "transcriptionStatus": "Транскрипция күйі: {{status}}"
+    },
+    "confirmDeleteLog": "Осы журналды жоюға сенімдісіз бе?",
+    "back": "Артқа",
+    "untitledSession": "Атаусыз сабақ",
+    "generatedOn": "Жасалған күні: {{date}}",
+    "regenerating": "Қайта жасалуда...",
+    "waitCountdown": "Күтіңіз {{minutes}}:{{seconds}}",
+    "regenerateContent": "Мазмұнды қайта жасау",
+    "backToSelection": "Таңдауға оралу",
+    "recordAudio": "Аудио жазу",
+    "uploadAudio": "Аудио жүктеу",
+    "recordLectureDescription": "Тірі дәрісті тікелей жазыңыз.",
+    "uploadLectureDescription": "Алдын ала жазылған дәріс аудио файлын жүктеңіз.",
+    "generatingContent": "Мазмұн жасалуда...",
+    "cancel": "Бас тарту",
+    "backToMenu": "Мәзірге оралу",
+    "previousLectureLogs": "Алдыңғы дәріс жазбалары",
+    "logStatus": {
+        "ready": "Дайын",
+        "processing": "Өңделуде"
+    },
+    "contentGenerationInProgress": "Мазмұн жасалуда...",
+    "viewDetails": "Мәліметтерді қарау",
+    "noSessionsYet": "Әзірге сабақтар жоқ",
+    "startSessionToSeeLogs": "Журналдарыңызды осында көру үшін жаңа сабақ бастаңыз.",
+    "tabs": {
+        "lecture": "Дәріс",
+        "assessment": "Бағалау"
+    },
+    "assessmentTools": "Бағалау құралдары",
+    "comingSoon": "Жақында."
+}

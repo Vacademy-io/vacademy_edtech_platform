@@ -5,23 +5,32 @@
  * and auto-generates the workflow nodes.
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ArrowLeft, Wrench, Lightning, CheckCircle, ArrowRight, Sparkle } from '@phosphor-icons/react';
+import { SavedEmailTemplatePreview } from '@/components/messaging/EmailTemplatePreview';
+import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
+import { ArrowLeft, ArrowRight, CaretRight, Lightning, Plus, Wrench } from '@phosphor-icons/react';
+import type { TFunction } from 'i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { INIT_INSTITUTE, AUDIENCE_CAMPAIGNS_LIST, CREATE_MESSAGE_TEMPLATE, MESSAGE_TEMPLATE_EXISTS } from '@/constants/urls';
 import { getMessageTemplates } from '@/services/message-template-service';
+import { getTemplatesByTypeQuery, whatsappTemplateParamKeys, type TemplateItem } from '@/services/workflow-service';
 import { useWorkflowBuilderStore } from '../-stores/workflow-builder-store';
-import { getTemplatesForTrigger, type UseCaseTemplate, type WizardQuestion } from './use-case-templates';
-import { SAMPLE_TEMPLATES } from './sample-email-templates';
+import { declaredParamsKey, getTemplatesForTrigger, isQuestionApplicable, templateLanguageKey, whatsappSenderKey, type UseCaseTemplate, type WizardQuestion } from './use-case-templates';
+import { buildSampleTemplates } from './sample-email-templates';
 import { getInstituteId } from '@/constants/helper';
+import { Glyph } from '@/components/design-system/glyph';
+import { MyButton } from '@/components/design-system/button';
+import { codeToWords } from '@/lib/formatters';
+import { SearchField } from '@/components/design-system/search-field';
 
 // ─── Hooks for fetching dropdown options ───
 
-function useBatchOptions(instituteId: string) {
+function useBatchOptions(instituteId: string, t: TFunction) {
     return useQuery({
         queryKey: ['wizard-batches', instituteId],
         queryFn: async () => {
@@ -34,7 +43,7 @@ function useBatchOptions(instituteId: string) {
                 const session = (batch.session ?? {}) as Record<string, string>;
                 return {
                     value: (batch.id as string) ?? '',
-                    label: `${pkg.package_name ?? 'Unknown'} - ${level.level_name ?? ''} / ${session.session_name ?? ''}`.replace(/ - \/ $/, '').replace(/ \/ $/, ''),
+                    label: `${pkg.package_name ?? t('unknown')} - ${level.level_name ?? ''} / ${session.session_name ?? ''}`.replace(/ - \/ $/, '').replace(/ \/ $/, ''),
                 };
             });
         },
@@ -48,7 +57,7 @@ function useBatchOptions(instituteId: string) {
  * INIT_INSTITUTE response we already use for batches. Each batch carries its
  * parent package, so we dedupe on package_dto.id. No new backend endpoint needed.
  */
-function usePackageOptions(instituteId: string) {
+function usePackageOptions(instituteId: string, t: TFunction) {
     return useQuery({
         queryKey: ['wizard-packages', instituteId],
         queryFn: async () => {
@@ -62,7 +71,7 @@ function usePackageOptions(instituteId: string) {
                 const id = pkg.id;
                 if (id && !seen.has(id)) {
                     seen.add(id);
-                    packages.push({ value: id, label: pkg.package_name ?? 'Unknown course' });
+                    packages.push({ value: id, label: pkg.package_name ?? t('unknownCourse') });
                 }
             }
             return packages.sort((a, b) => a.label.localeCompare(b.label));
@@ -72,7 +81,7 @@ function usePackageOptions(instituteId: string) {
     });
 }
 
-function useAudienceOptions(instituteId: string) {
+function useAudienceOptions(instituteId: string, t: TFunction) {
     return useQuery({
         queryKey: ['wizard-audiences', instituteId],
         queryFn: async () => {
@@ -85,7 +94,7 @@ function useAudienceOptions(instituteId: string) {
             if (!Array.isArray(content)) return [];
             return content.map((item: Record<string, string>) => ({
                 value: item.campaign_id ?? item.id ?? '',
-                label: item.campaign_name ?? item.name ?? 'Unknown',
+                label: item.campaign_name ?? item.name ?? t('unknown'),
             }));
         },
         staleTime: 5 * 60 * 1000,
@@ -93,38 +102,54 @@ function useAudienceOptions(instituteId: string) {
     });
 }
 
-function useEmailTemplateOptions() {
+function useEmailTemplateOptions(t: TFunction) {
     return useQuery({
         queryKey: ['wizard-email-templates'],
         queryFn: async () => {
             const result = await getMessageTemplates('EMAIL', 0, 100);
-            return (result.templates ?? []).map((t: { name?: string; id?: string }) => ({
-                value: t.name ?? t.id ?? '',
-                label: t.name ?? 'Untitled',
+            return (result.templates ?? []).map((tmpl: { name?: string; id?: string }) => ({
+                value: tmpl.name ?? tmpl.id ?? '',
+                label: tmpl.name ?? t('untitled'),
             }));
         },
         staleTime: 5 * 60 * 1000,
     });
 }
 
-function useWhatsappTemplateOptions() {
-    return useQuery({
-        queryKey: ['wizard-whatsapp-templates'],
-        queryFn: async () => {
-            const result = await getMessageTemplates('WHATSAPP', 0, 100);
-            const seen = new Set<string>();
-            const options: Array<{ value: string; label: string }> = [];
-            for (const t of (result.templates ?? []) as Array<{ name?: string; id?: string }>) {
-                const value = t.name ?? t.id ?? '';
-                if (!value || seen.has(value)) continue;
-                seen.add(value);
-                options.push({ value, label: t.name ?? 'Untitled' });
-            }
-            return options;
-        },
-        staleTime: 5 * 60 * 1000,
-    });
+/**
+ * Approved WhatsApp templates for this institute.
+ *
+ * WhatsApp templates live in notification-service (`whatsapp-templates/list`,
+ * synced from Meta) — NOT in admin-core's `template` table that the paginated
+ * message-template endpoint reads, which has no WHATSAPP rows and so returned
+ * an always-empty list here. Reuse the same query the node-config panel uses so
+ * the wizard and the visual builder offer the same names off one cache entry.
+ */
+function useWhatsappTemplateOptions(instituteId: string, t: TFunction, sender?: string) {
+    // The chosen WhatsApp number's templates; no sender = the default number's.
+    const { data, isLoading } = useQuery(getTemplatesByTypeQuery(instituteId, 'WHATSAPP', sender || undefined));
+    const options = useMemo(() => {
+        const seen = new Set<string>();
+        const list: Array<{ value: string; label: string; params: string[]; language: string }> = [];
+        for (const tmpl of (data ?? []) as TemplateItem[]) {
+            // SEND_WHATSAPP sends by template NAME, so that is the answer value.
+            const value = tmpl.name ?? tmpl.id ?? '';
+            if (!value || seen.has(value)) continue;
+            seen.add(value);
+            // Carry the declared body placeholders so the generator can trim
+            // its templateVars to them — Meta rejects a mismatched count.
+            list.push({ value, label: tmpl.name ?? t('untitled'), params: whatsappTemplateParamKeys(tmpl), language: tmpl.language ?? '' });
+        }
+        return list;
+    }, [data, t]);
+    return { data: options, isLoading };
 }
+
+/**
+ * Show the search box only once a list is long enough to need it — a filter
+ * over four batches is noise, over four hundred it is the only way through.
+ */
+const SEARCHABLE_FROM = 8;
 
 // ─── Question renderer ───
 
@@ -134,19 +159,36 @@ function QuestionField({
     onChange,
     instituteId,
     useCaseId,
+    waSender,
 }: {
     question: WizardQuestion;
     value: string | number | string[] | undefined;
-    onChange: (val: string | number | string[]) => void;
+    /** For a WhatsApp template question: the number it sends from; '' = the default. */
+    waSender?: string;
+    /**
+     * `extras` lets a question record derived answers alongside its own value
+     * — the WhatsApp picker uses it to stash the template's declared body
+     * placeholders, which the generator needs and the name alone can't carry.
+     */
+    onChange: (val: string | number | string[], extras?: Record<string, string | number | string[]>) => void;
     instituteId: string;
     useCaseId?: string;
 }) {
-    const { data: batchOptions = [], isLoading: batchLoading } = useBatchOptions(instituteId);
-    const { data: packageOptions = [], isLoading: packageLoading } = usePackageOptions(instituteId);
-    const { data: audienceOptions = [], isLoading: audienceLoading } = useAudienceOptions(instituteId);
-    const { data: templateOptions = [], isLoading: templateLoading } = useEmailTemplateOptions();
-    const { data: waTemplateOptions = [], isLoading: waTemplateLoading } = useWhatsappTemplateOptions();
+    const { t } = useTranslation('workflowUseCaseWizardStep');
+    const { t: tSampleTemplate } = useTranslation('workflowSampleEmailTemplates');
+    const sampleTemplates = useMemo(() => buildSampleTemplates(tSampleTemplate), [tSampleTemplate]);
+    const { data: batchOptions = [], isLoading: batchLoading } = useBatchOptions(instituteId, t);
+    const { data: packageOptions = [], isLoading: packageLoading } = usePackageOptions(instituteId, t);
+    const { data: audienceOptions = [], isLoading: audienceLoading } = useAudienceOptions(instituteId, t);
+    const { data: templateOptions = [], isLoading: templateLoading } = useEmailTemplateOptions(t);
+    const { data: waTemplateOptions = [], isLoading: waTemplateLoading } = useWhatsappTemplateOptions(
+        instituteId,
+        t,
+        question.type === 'whatsapp_template_select' ? waSender : undefined
+    );
     const [creatingSample, setCreatingSample] = useState(false);
+    // One box per question is enough — a question renders at most one list.
+    const [search, setSearch] = useState('');
     const queryClient = useQueryClient();
 
     const renderDropdown = (
@@ -156,12 +198,12 @@ function QuestionField({
         allowEmpty = false
     ) => (
         <select
-            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm shadow-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
+            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
             value={(value as string) ?? ''}
             onChange={(e) => onChange(e.target.value)}
         >
-            <option value="">{allowEmpty ? `All (no restriction)` : placeholder}</option>
-            {loading && <option disabled>Loading...</option>}
+            <option value="">{allowEmpty ? t('dropdown.allNoRestriction') : placeholder}</option>
+            {loading && <option disabled>{t('dropdown.loading')}</option>}
             {options.map((opt) => (
                 <option key={opt.value} value={opt.value}>{opt.label}</option>
             ))}
@@ -186,16 +228,39 @@ function QuestionField({
                 : [...selected, id];
             onChange(next);
         };
+        // Filter the list, never the selection: an institute with hundreds of
+        // batches is unusable without search, but hiding an already-ticked row
+        // must not untick it. `selected` stays whole, and the counter below
+        // keeps reporting the true total while a search is active.
+        const needle = search.trim().toLowerCase();
+        const visible = needle
+            ? options.filter((opt) => opt.label.toLowerCase().includes(needle))
+            : options;
         return (
             <div className="space-y-2">
+                {options.length > SEARCHABLE_FROM && (
+                    <SearchField
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        onClear={() => setSearch('')}
+                        placeholder={t('multiSelect.searchPlaceholder')}
+                        size="sm"
+                        fill
+                    />
+                )}
                 <div className="max-h-48 overflow-y-auto rounded-lg border border-gray-300 bg-white">
                     {loading && (
-                        <div className="px-3 py-2 text-xs text-gray-400">Loading...</div>
+                        <div className="px-3 py-2 text-xs text-neutral-500">{t('dropdown.loading')}</div>
                     )}
                     {!loading && options.length === 0 && (
-                        <div className="px-3 py-2 text-xs text-gray-400">No options available</div>
+                        <div className="px-3 py-2 text-xs text-neutral-500">{t('dropdown.noOptions')}</div>
                     )}
-                    {options.map((opt) => {
+                    {!loading && options.length > 0 && visible.length === 0 && (
+                        <div className="px-3 py-2 text-xs text-neutral-500">
+                            {t('multiSelect.noMatches', { search: search.trim() })}
+                        </div>
+                    )}
+                    {visible.map((opt) => {
                         const checked = selected.includes(opt.value);
                         return (
                             <label
@@ -215,12 +280,15 @@ function QuestionField({
                         );
                     })}
                 </div>
-                <p className="text-[10px] text-gray-400">
+                <p className="text-2xs text-neutral-500">
                     {selected.length === 0
                         ? emptyLabel
-                        : selected.length === 1
-                            ? '1 selected'
-                            : `${selected.length} selected`}
+                        : t('multiSelect.selectedCount', { count: selected.length })}
+                    {/* Say so when the filter is hiding ticked rows, so the
+                        count above doesn't look wrong against what's visible. */}
+                    {needle && selected.length > 0
+                        && selected.some((id) => !visible.some((opt) => opt.value === id))
+                        && ` — ${t('multiSelect.someHiddenBySearch')}`}
                 </p>
             </div>
         );
@@ -228,28 +296,28 @@ function QuestionField({
 
     return (
         <div className="space-y-1.5">
-            <Label className="text-sm font-medium text-gray-700">
+            <Label>
                 {question.label}
-                {question.required && <span className="text-red-400 ml-1">*</span>}
+                {question.required && <span className="ms-0.5 text-danger-600">*</span>}
             </Label>
             {question.helpText && (
-                <p className="text-xs text-gray-400">{question.helpText}</p>
+                <p className="text-caption text-neutral-600">{question.helpText}</p>
             )}
 
-            {question.type === 'batch_select' && renderDropdown(batchOptions, batchLoading, '-- Select a batch --', !question.required)}
+            {question.type === 'batch_select' && renderDropdown(batchOptions, batchLoading, t('batch.selectPlaceholder'), !question.required)}
             {question.type === 'batch_multi_select' && renderMultiSelect(
                 batchOptions,
                 batchLoading,
                 question.required
-                    ? 'Select at least one batch.'
-                    : 'No selection — runs across all active batches in your institute.'
+                    ? t('batch.emptyRequired')
+                    : t('batch.emptyOptional')
             )}
             {question.type === 'audience_select' && renderMultiSelect(
                 audienceOptions,
                 audienceLoading,
                 question.required
-                    ? 'Select at least one campaign.'
-                    : 'No selection — runs across all campaigns.'
+                    ? t('audience.emptyRequired')
+                    : t('audience.emptyOptional')
             )}
             {question.type === 'template_select' && (() => {
                 // Resolve which sample (if any) to offer for this specific
@@ -258,16 +326,17 @@ function QuestionField({
                 // use-case has multiple template_select questions that need
                 // different samples (e.g. LIVE_SESSION_END recap: present vs absent).
                 const sampleKey = question.sampleTemplateKey ?? useCaseId;
-                const sample = sampleKey ? SAMPLE_TEMPLATES[sampleKey] : undefined;
+                const sample = sampleKey ? sampleTemplates[sampleKey] : undefined;
                 return (
                 <div className="space-y-2">
-                    {renderDropdown(templateOptions, templateLoading, '-- Select an email template --')}
+                    {renderDropdown(templateOptions, templateLoading, t('template.emailPlaceholder'))}
+                    <SavedEmailTemplatePreview name={value as string} collapsed />
                     {/* Sample template option */}
                     {sample && (
                         <button
                             type="button"
                             disabled={creatingSample}
-                            className="flex items-center gap-2 w-full rounded-lg border-2 border-dashed border-primary-200 bg-primary-50/50 px-3 py-2.5 text-left transition-all hover:border-primary-400 hover:bg-primary-50 disabled:opacity-50"
+                            className="flex w-full items-start gap-2 rounded-lg border border-neutral-200 bg-card px-3 py-2.5 text-start transition-colors hover:border-neutral-300 hover:bg-neutral-50 disabled:opacity-50"
                             onClick={async () => {
                                 if (!sample) return;
                                 setCreatingSample(true);
@@ -346,13 +415,13 @@ function QuestionField({
                                 }
                             }}
                         >
-                            <Sparkle size={16} weight="fill" className="text-primary-500 shrink-0" />
+                            <Plus size={16} className="mt-0.5 shrink-0 text-neutral-500" />
                             <div className="flex-1">
-                                <div className="text-xs font-semibold text-primary-700">
-                                    {creatingSample ? 'Creating...' : `Use sample: "${sample.name}"`}
+                                <div className="text-body font-medium text-neutral-900">
+                                    {creatingSample ? t('template.creating') : t('template.useSample', { name: sample.name })}
                                 </div>
-                                <div className="text-[10px] text-primary-400 mt-0.5">
-                                    Pre-built template with the right variables — added to your template library
+                                <div className="text-caption text-neutral-600">
+                                    {t('template.useSampleHint')}
                                 </div>
                             </div>
                         </button>
@@ -360,23 +429,63 @@ function QuestionField({
                 </div>
                 );
             })()}
-            {question.type === 'whatsapp_template_select' && (
+            {question.type === 'whatsapp_template_select' && (() => {
+                const selected = waTemplateOptions.find((opt) => opt.value === value);
+                return (
                 <div className="space-y-1">
-                    {renderDropdown(waTemplateOptions, waTemplateLoading, '-- Select a WhatsApp template --')}
+                    <WhatsAppSenderLine
+                        value={waSender ?? ''}
+                        onChange={(sender) =>
+                            onChange((value as string) ?? '', { [whatsappSenderKey(question.id)]: sender })
+                        }
+                    />
+                    {/* Not renderDropdown: picking a template also records the
+                        body placeholders it declares, which the generator needs
+                        to keep Meta's parameter count exact. */}
+                    <select
+                        className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
+                        value={(value as string) ?? ''}
+                        onChange={(e) => {
+                            const opt = waTemplateOptions.find((o) => o.value === e.target.value);
+                            onChange(e.target.value, {
+                                [declaredParamsKey(question.id)]: opt?.params ?? [],
+                                [templateLanguageKey(question.id)]: opt?.language ?? '',
+                            });
+                        }}
+                    >
+                        <option value="">{t('template.whatsappPlaceholder')}</option>
+                        {waTemplateLoading && <option disabled>{t('dropdown.loading')}</option>}
+                        {waTemplateOptions.map((opt) => (
+                            <option key={opt.value} value={opt.value}>{opt.label}</option>
+                        ))}
+                    </select>
                     {!waTemplateLoading && waTemplateOptions.length === 0 && (
-                        <p className="text-caption text-gray-400">
-                            No WhatsApp templates found. Create one in Settings → Templates (type WHATSAPP) first.
+                        <p className="text-caption text-neutral-600">
+                            {t('template.noWhatsappTemplates')}
+                        </p>
+                    )}
+                    {selected && selected.params.length > 0 && (
+                        // Meta needs a value for every declared placeholder and
+                        // rejects the send if the count is off. The generator
+                        // fills the ones it recognises by name; positional ones
+                        // ({{1}}, {{2}}) it cannot guess without putting wrong
+                        // text in front of a real person.
+                        <p className="text-caption text-warning-700">
+                            {t('template.whatsappVarsNeedMapping', {
+                                vars: selected.params.map((p) => `{{${p}}}`).join(', '),
+                            })}
                         </p>
                     )}
                 </div>
-            )}
-            {question.type === 'live_session_select' && renderDropdown([], false, '-- Select a live session --', !question.required)}
-            {question.type === 'invite_select' && renderDropdown([], false, '-- Select an invite --', !question.required)}
+                );
+            })()}
+            {question.type === 'live_session_select' && renderDropdown([], false, t('template.livesessionPlaceholder'), !question.required)}
+            {question.type === 'invite_select' && renderDropdown([], false, t('template.invitePlaceholder'), !question.required)}
 
             {question.type === 'package_select' && renderDropdown(
                 packageOptions,
                 packageLoading,
-                '-- Select a course --',
+                t('template.coursePlaceholder'),
                 !question.required,
             )}
 
@@ -389,7 +498,7 @@ function QuestionField({
                     try {
                         const parsed = JSON.parse(raw);
                         if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-                            parseError = 'Payload must be a JSON object (not an array or primitive).';
+                            parseError = t('jsonPayload.invalidObject');
                         }
                     } catch (e) {
                         parseError = e instanceof Error ? e.message : 'Invalid JSON.';
@@ -398,7 +507,7 @@ function QuestionField({
                 return (
                     <div className="space-y-1">
                         {question.jsonPayloadHint && (
-                            <p className="text-[11px] text-gray-500 leading-relaxed">{question.jsonPayloadHint}</p>
+                            <p className="text-caption text-neutral-600">{question.jsonPayloadHint}</p>
                         )}
                         <textarea
                             className={`w-full rounded-lg border bg-white px-3 py-2.5 text-xs font-mono shadow-sm focus:ring-1 ${
@@ -412,9 +521,9 @@ function QuestionField({
                             spellCheck={false}
                         />
                         {parseError ? (
-                            <p className="text-[11px] text-red-500">⚠ {parseError}</p>
+                            <p className="text-caption text-danger-600">{t('jsonPayload.errorPrefix', { error: parseError })}</p>
                         ) : raw.trim() ? (
-                            <p className="text-[11px] text-emerald-600">✓ Valid JSON</p>
+                            <p className="text-caption text-success-700">{t('jsonPayload.valid')}</p>
                         ) : null}
                     </div>
                 );
@@ -422,7 +531,7 @@ function QuestionField({
 
             {question.type === 'select' && (
                 <select
-                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm shadow-sm"
+                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm"
                     value={(value as string) ?? (question.defaultValue as string) ?? ''}
                     onChange={(e) => onChange(e.target.value)}
                 >
@@ -433,7 +542,7 @@ function QuestionField({
             )}
 
             {question.type === 'number' && (
-                <Input
+                <Input aria-label={question.label}
                     type="number"
                     value={value ?? question.defaultValue ?? ''}
                     onChange={(e) => onChange(parseInt(e.target.value) || 0)}
@@ -443,7 +552,7 @@ function QuestionField({
             )}
 
             {question.type === 'text' && (
-                <Input
+                <Input aria-label={question.label}
                     value={(value as string) ?? ''}
                     onChange={(e) => onChange(e.target.value)}
                 />
@@ -453,6 +562,10 @@ function QuestionField({
 }
 
 // ─── Main component ───
+
+// The name and description the last generated template wrote, so a second template can still
+// replace them while text the admin typed stays (see handleGenerate).
+const lastTemplateText = { name: '', description: '' };
 
 export function UseCaseWizardStep({
     onComplete,
@@ -465,8 +578,16 @@ export function UseCaseWizardStep({
     onBack: () => void;
     instituteId: string;
 }) {
-    const { workflowType, triggerConfig, setNodes, setEdges, setWorkflowName, setWorkflowDescription, setEditingWorkflowId, setEditingWorkflowStatus } = useWorkflowBuilderStore();
+    const { t } = useTranslation('workflowUseCaseWizardStep');
+    // Subscribing here is what makes the catalog below resolve: the template
+    // titles come from the 'workflowUseCaseTemplates' namespace via the
+    // i18next singleton, which only loads a namespace once something asks for
+    // it. Without this the cards render their raw keys, and this re-render on
+    // load is how they get replaced with real strings.
+    useTranslation('workflowUseCaseTemplates');
+    const { workflowType, triggerConfig, setNodes, setEdges, setWorkflowName, setWorkflowDescription, setEditingWorkflowId, setEditingWorkflowStatus, workflowName, workflowDescription, editingWorkflowId } = useWorkflowBuilderStore();
 
+    // Deliberately not memoised — a memo would capture the pre-load strings.
     const templates = getTemplatesForTrigger(triggerConfig.eventName || undefined, workflowType);
 
     const [selectedTemplate, setSelectedTemplate] = useState<UseCaseTemplate | null>(null);
@@ -489,14 +610,10 @@ export function UseCaseWizardStep({
 
     const canGenerate = selectedTemplate
         ? selectedTemplate.questions
-            // Skip required-but-hidden questions (conditional via showIf) — otherwise
-            // a hidden required question would permanently block the Generate button.
-            .filter((q) => {
-                if (!q.required) return false;
-                if (!q.showIf) return true;
-                const depVal = String(answers[q.showIf.questionId] ?? '');
-                return q.showIf.values.includes(depVal);
-            })
+            // Skip required-but-hidden questions (showIf, or answered by the
+            // trigger) — otherwise a hidden required question would permanently
+            // block the Generate button.
+            .filter((q) => q.required && isQuestionApplicable(q, answers, triggerConfig.eventName || undefined))
             .every((q) => {
                 const val = answers[q.id];
                 if (val === undefined) return false;
@@ -551,8 +668,20 @@ export function UseCaseWizardStep({
 
         setNodes(result.nodes);
         setEdges(result.edges);
-        if (result.workflowName) setWorkflowName(result.workflowName);
-        if (result.workflowDescription) setWorkflowDescription(result.workflowDescription);
+        // A name or description the admin typed for this new workflow stays. The template's
+        // own fills a blank, replaces one an earlier template wrote, and replaces those of a
+        // workflow that was being edited.
+        const keepTyped = !editingWorkflowId;
+        const typed = (current: string, lastFromTemplate: string) =>
+            keepTyped && !!current.trim() && current !== lastFromTemplate;
+        if (result.workflowName && !typed(workflowName, lastTemplateText.name)) {
+            setWorkflowName(result.workflowName);
+            lastTemplateText.name = result.workflowName;
+        }
+        if (result.workflowDescription && !typed(workflowDescription, lastTemplateText.description)) {
+            setWorkflowDescription(result.workflowDescription);
+            lastTemplateText.description = result.workflowDescription;
+        }
 
         onComplete();
     };
@@ -562,34 +691,36 @@ export function UseCaseWizardStep({
         return (
             <div className="space-y-6">
                 <div>
-                    <h2 className="text-xl font-semibold text-gray-800">How would you like to build this workflow?</h2>
+                    <h2 className="text-xl font-semibold text-gray-800">{t('picker.heading')}</h2>
                     <p className="mt-1 text-sm text-gray-500">
-                        Pick a ready-made template below, or build your workflow from scratch using the visual editor.
+                        {t('picker.subheading')}
                     </p>
                 </div>
 
                 {/* Template cards */}
                 {templates.length > 0 && (
                     <div className="space-y-3">
-                        <h3 className="text-sm font-semibold text-gray-600 uppercase tracking-wide">Templates for this trigger</h3>
+                        <h3 className="text-body font-semibold text-neutral-900">{t('picker.templatesForTrigger')}</h3>
                         <div className="grid grid-cols-1 gap-3">
                             {templates.map((tmpl) => (
                                 <button
                                     key={tmpl.id}
-                                    className="group rounded-xl border-2 border-gray-200 bg-white p-5 text-left transition-all hover:border-primary-400 hover:shadow-md"
+                                    className="rounded-xl border border-neutral-200 bg-white p-4 text-start transition-colors hover:border-neutral-300 hover:bg-neutral-50"
                                     onClick={() => setSelectedTemplate(tmpl)}
                                 >
-                                    <div className="flex items-start gap-4">
-                                        <span className="text-3xl">{tmpl.icon}</span>
+                                    <div className="flex items-start gap-3">
+                                        <Glyph of={tmpl.icon} className="mt-0.5" />
                                         <div className="flex-1">
-                                            <h4 className="text-base font-semibold text-gray-800 group-hover:text-primary-600 transition-colors">
+                                            <h4 className="text-title text-neutral-900">
                                                 {tmpl.name}
                                             </h4>
-                                            <p className="mt-1 text-sm text-gray-500">{tmpl.description}</p>
-                                            <div className="mt-2 flex items-center gap-1.5 text-xs text-primary-500 font-medium opacity-0 group-hover:opacity-100 transition-opacity">
-                                                Use this template <ArrowRight size={12} />
-                                            </div>
+                                            <p className="mt-0.5 text-body text-neutral-600">{tmpl.description}</p>
                                         </div>
+                                        <ArrowRight
+                                            size={16}
+                                            aria-hidden
+                                            className="mt-1 shrink-0 text-neutral-400 rtl:rotate-180"
+                                        />
                                     </div>
                                 </button>
                             ))}
@@ -598,9 +729,9 @@ export function UseCaseWizardStep({
                 )}
 
                 {templates.length === 0 && (
-                    <div className="rounded-xl border-2 border-dashed border-gray-200 bg-gray-50 p-8 text-center">
-                        <p className="text-sm text-gray-500">No pre-built templates available for this trigger yet.</p>
-                        <p className="mt-1 text-xs text-gray-400">Use the advanced builder to create your workflow from scratch.</p>
+                    <div className="rounded-xl bg-neutral-50 p-8 text-center">
+                        <p className="text-sm text-gray-500">{t('picker.noTemplates')}</p>
+                        <p className="mt-1 text-xs text-neutral-500">{t('picker.noTemplatesHint')}</p>
                     </div>
                 )}
 
@@ -608,23 +739,21 @@ export function UseCaseWizardStep({
                 <div className="relative">
                     <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-gray-200" /></div>
                     <div className="relative flex justify-center">
-                        <span className="bg-gray-50 px-4 text-xs text-gray-400 uppercase tracking-wider">or</span>
+                        <span className="bg-gray-50 px-4 text-xs text-neutral-500">{t('picker.or')}</span>
                     </div>
                 </div>
 
                 {/* Advanced mode button */}
                 <button
-                    className="w-full rounded-xl border-2 border-gray-200 bg-white p-5 text-left transition-all hover:border-gray-400 hover:shadow-sm"
+                    className="w-full rounded-xl border border-neutral-200 bg-white p-4 text-start transition-colors hover:border-neutral-300 hover:bg-neutral-50"
                     onClick={onAdvanced}
                 >
-                    <div className="flex items-center gap-4">
-                        <div className="rounded-lg bg-gray-100 p-3">
-                            <Wrench size={24} className="text-gray-500" />
-                        </div>
+                    <div className="flex items-start gap-3">
+                        <Wrench size={20} aria-hidden className="mt-0.5 shrink-0 text-neutral-500" />
                         <div>
-                            <h4 className="text-base font-semibold text-gray-800">Build from scratch</h4>
-                            <p className="mt-0.5 text-sm text-gray-500">
-                                Use the visual drag-and-drop editor to build a custom workflow with full control.
+                            <h4 className="text-title text-neutral-900">{t('picker.buildFromScratch')}</h4>
+                            <p className="mt-0.5 text-body text-neutral-600">
+                                {t('picker.buildFromScratchHint')}
                             </p>
                         </div>
                     </div>
@@ -632,7 +761,7 @@ export function UseCaseWizardStep({
 
                 <div className="flex justify-start">
                     <Button variant="outline" size="lg" onClick={onBack} className="gap-2">
-                        <ArrowLeft size={16} /> Back
+                        <ArrowLeft size={16} /> {t('picker.back')}
                     </Button>
                 </div>
             </div>
@@ -640,75 +769,80 @@ export function UseCaseWizardStep({
     }
 
     // ─── Question wizard view ───
-    const visibleQuestions = selectedTemplate.questions.filter((q) => {
-        if (!q.showIf) return true;
-        const depVal = String(answers[q.showIf.questionId] ?? '');
-        return q.showIf.values.includes(depVal);
-    });
+    const visibleQuestions = selectedTemplate.questions.filter((q) =>
+        isQuestionApplicable(q, answers, triggerConfig.eventName || undefined)
+    );
 
     return (
         <div className="space-y-6">
             <div>
                 <button
-                    className="flex items-center gap-1.5 text-sm text-primary-500 hover:text-primary-700 mb-3 transition-colors"
+                    type="button"
+                    className="mb-3 flex items-center gap-1.5 text-body font-medium text-neutral-600 transition-colors hover:text-neutral-900"
                     onClick={() => setSelectedTemplate(null)}
                 >
-                    <ArrowLeft size={14} /> Back to templates
+                    <ArrowLeft size={14} /> {t('wizard.backToTemplates')}
                 </button>
-                <div className="flex items-center gap-3">
-                    <span className="text-3xl">{selectedTemplate.icon}</span>
-                    <div>
-                        <h2 className="text-xl font-semibold text-gray-800">{selectedTemplate.name}</h2>
-                        <p className="text-sm text-gray-500">{selectedTemplate.description}</p>
-                    </div>
-                </div>
+                <h2 className="text-h3 text-neutral-900">{selectedTemplate.name}</h2>
+                <p className="text-body text-neutral-600">{selectedTemplate.description}</p>
             </div>
 
-            <div className="rounded-xl border bg-white p-6 space-y-5">
-                <h3 className="text-sm font-semibold text-gray-600 uppercase tracking-wide">Configure your workflow</h3>
+            <div className="space-y-5 rounded-xl border border-neutral-200 bg-card p-5">
+                <h3 className="text-body font-semibold text-neutral-900">{t('wizard.configureHeading')}</h3>
 
                 {visibleQuestions.map((q) => (
                     <QuestionField
                         key={q.id}
                         question={q}
                         value={answers[q.id]}
-                        onChange={(val) => setAnswers((prev) => ({ ...prev, [q.id]: val }))}
+                        onChange={(val, extras) => setAnswers((prev) => ({ ...prev, [q.id]: val, ...(extras ?? {}) }))}
                         instituteId={instituteId}
                         useCaseId={selectedTemplate.id}
+                        waSender={
+                            typeof answers[whatsappSenderKey(q.id)] === 'string'
+                                ? (answers[whatsappSenderKey(q.id)] as string)
+                                : ''
+                        }
                     />
                 ))}
             </div>
 
             {/* Preview — auto-detect pipeline shape from template */}
-            <div className="rounded-xl border border-primary-100 bg-primary-50/50 p-4">
-                <h4 className="text-xs font-semibold text-primary-600 uppercase tracking-wide mb-2">What will be created</h4>
-                <div className="flex flex-wrap items-center gap-1.5 text-sm text-primary-700">
+            <div className="rounded-xl bg-neutral-50 p-4">
+                <h4 className="text-caption font-medium text-neutral-900 mb-2">{t('wizard.whatWillBeCreated')}</h4>
+                <div className="flex flex-wrap items-center gap-1.5 text-body text-neutral-800">
                     {(() => {
-                        // Generate a preview by running the generator with placeholder answers
-                        const previewAnswers: Record<string, string | number> = {};
+                        // Run the generator against what the user has actually
+                        // answered, falling back to defaults/placeholders only
+                        // for questions still untouched. Building this purely
+                        // from defaults made the preview permanently show the
+                        // default channel's nodes (SEND_EMAIL) even after the
+                        // user picked WhatsApp.
+                        const previewAnswers: Record<string, string | number | string[]> = {};
                         selectedTemplate.questions.forEach((q) => {
-                            if (q.defaultValue !== undefined) previewAnswers[q.id] = q.defaultValue;
+                            const given = answers[q.id];
+                            const hasGiven = Array.isArray(given)
+                                ? given.length > 0
+                                : given !== undefined && given !== '';
+                            if (hasGiven) previewAnswers[q.id] = given!;
+                            else if (q.defaultValue !== undefined) previewAnswers[q.id] = q.defaultValue;
                             else if (q.type === 'text') previewAnswers[q.id] = 'admin@example.com';
                             else if (q.type === 'number') previewAnswers[q.id] = 1;
                             else previewAnswers[q.id] = 'preview';
                         });
                         const preview = selectedTemplate.generateWorkflow(previewAnswers, triggerConfig.eventName || undefined);
 
-                        const nodeColors: Record<string, string> = {
-                            TRIGGER: 'bg-green-100 text-green-700',
-                            QUERY: 'bg-cyan-100 text-cyan-700',
-                            SEND_EMAIL: 'bg-purple-100 text-purple-700',
-                            SEND_WHATSAPP: 'bg-emerald-100 text-emerald-700',
-                            DELAY: 'bg-slate-100 text-slate-700',
-                            CONDITION: 'bg-yellow-100 text-yellow-700',
-                            FILTER: 'bg-teal-100 text-teal-700',
-                        };
-
                         return preview.nodes.map((n, i) => (
                             <span key={n.id} className="flex items-center gap-1.5">
-                                {i > 0 && <span className="text-gray-300">→</span>}
-                                <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${nodeColors[n.data.nodeType as string] ?? 'bg-blue-100 text-blue-700'}`}>
-                                    {(n.data.nodeType as string).replace(/_/g, ' ')}
+                                {i > 0 && (
+                                    <CaretRight
+                                        size={12}
+                                        aria-hidden
+                                        className="text-neutral-400 rtl:rotate-180"
+                                    />
+                                )}
+                                <span className="rounded border border-neutral-200 bg-card px-2 py-0.5 text-caption">
+                                    {codeToWords(n.data.nodeType as string)}
                                 </span>
                             </span>
                         ));
@@ -717,12 +851,12 @@ export function UseCaseWizardStep({
             </div>
 
             <div className="flex justify-between">
-                <Button variant="outline" size="lg" onClick={() => setSelectedTemplate(null)} className="gap-2">
-                    <ArrowLeft size={16} /> Back
-                </Button>
-                <Button size="lg" onClick={handleGenerate} disabled={!canGenerate} className="gap-2 px-8">
-                    <CheckCircle size={16} /> Generate Workflow
-                </Button>
+                <MyButton buttonType="secondary" onClick={() => setSelectedTemplate(null)}>
+                    <ArrowLeft size={16} className="rtl:rotate-180" /> {t('wizard.back')}
+                </MyButton>
+                <MyButton onClick={handleGenerate} disable={!canGenerate}>
+                    {t('wizard.generate')}
+                </MyButton>
             </div>
         </div>
     );

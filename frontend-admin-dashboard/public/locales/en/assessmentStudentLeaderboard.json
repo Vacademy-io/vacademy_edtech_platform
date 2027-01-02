@@ -1,0 +1,14 @@
+{
+    "header": {
+        "title": "Leaderboard"
+    },
+    "toasts": {
+        "pdfExportSuccess": "PDF downloaded",
+        "csvExportSuccess": "CSV downloaded"
+    },
+    "studentCard": {
+        "duration": "{{minutes}} min {{seconds}} sec",
+        "percentile": "Percentile",
+        "marks": "Marks"
+    }
+}

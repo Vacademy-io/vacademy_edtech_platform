@@ -1,0 +1,10 @@
+{
+    "free": "Gratis",
+    "planStatus": "Estado del plan",
+    "planLabel": "Plan {{plan}}",
+    "awaitingAdmin": "A la espera del administrador",
+    "noPlan": "Sin plan",
+    "totalLearners": "Total de estudiantes",
+    "totalSeats": "Total de plazas",
+    "adminOutstanding": "Pendiente del administrador"
+}

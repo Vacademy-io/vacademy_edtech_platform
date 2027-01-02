@@ -1,0 +1,275 @@
+{
+    "common": {
+        "footer": "С уважением,<br/>{{instituteName}}"
+    },
+    "emailBatchStudents": {
+        "subject": "Важная информация для вас, {{fullName}}",
+        "greeting": "Здравствуйте, {{fullName}}!",
+        "body1": "У нас есть для вас важная информация. Подробности — в вашем личном кабинете.",
+        "body2": "Если у вас есть вопросы, обращайтесь к нам."
+    },
+    "welcomeEnrolledStudent": {
+        "subject": "Добро пожаловать, {{fullName}}! Ваше зачисление подтверждено",
+        "heroTitle": "Добро пожаловать!",
+        "greeting": "Здравствуйте, {{fullName}}!",
+        "body1": "Поздравляем! Ваше зачисление подтверждено. Мы рады, что вы с нами.",
+        "credentialsHeading": "Ваши данные для входа",
+        "usernameLabel": "Имя пользователя:",
+        "usernameValue": "{{username}}",
+        "passwordLabel": "Пароль:",
+        "passwordValue": "{{password}}",
+        "credentialsNote": "Смените пароль после первого входа.",
+        "nextStepsIntro": "Что делать дальше:",
+        "step1": "Войдите в личный кабинет учащегося с указанными выше данными",
+        "step2": "Заполните свой профиль",
+        "step3": "Изучите свои курсы и материалы",
+        "body2": "Если вам нужна помощь на старте, наша команда всегда готова помочь."
+    },
+    "emailParentsBatch": {
+        "subject": "Информация об учащемся {{fullName}}",
+        "greeting": "Уважаемый родитель!",
+        "body1": "Сообщаем вам важную информацию о вашем ребёнке <strong>{{fullName}}</strong>.",
+        "body2": "Подробности смотрите на портале учащегося. Если у вас есть вопросы, свяжитесь с нами."
+    },
+    "terminationNotice": {
+        "subject": "{{fullName}}, ваше членство изменено",
+        "greeting": "Здравствуйте, {{fullName}}!",
+        "body1": "Сообщаем, что статус вашего членства изменён. Ваш доступ к организации прекращён.",
+        "body2": "Если вы считаете, что это ошибка, или у вас есть вопросы, свяжитесь с администратором."
+    },
+    "audienceLeadConfirmation": {
+        "subject": "Спасибо за ваш интерес, {{parentName}}!",
+        "heroTitle": "Спасибо!",
+        "greeting": "Здравствуйте, {{parentName}}!",
+        "body1": "Спасибо за интерес! Мы получили ваш запрос, и наша команда скоро свяжется с вами.",
+        "body2": "А пока вы можете подробнее узнать о наших программах на нашем сайте."
+    },
+    "leadFollowupEmail": {
+        "subject": "{{parentName}}, по поводу вашего запроса",
+        "greeting": "Здравствуйте, {{parentName}}!",
+        "body1": "Недавно вы проявили интерес к нашим программам. Хотим узнать, не осталось ли у вас вопросов.",
+        "body2": "Наша команда готова помочь вам:",
+        "item1": "Информация о курсах и учебной программе",
+        "item2": "Стоимость обучения и варианты оплаты",
+        "item3": "Порядок и сроки поступления",
+        "body3": "Просто ответьте на это письмо или позвоните нам, чтобы начать!"
+    },
+    "paymentFailedEmail": {
+        "subject": "{{fullName}}, проблема с оплатой — требуется действие",
+        "bannerTitle": "Оплата не прошла",
+        "bannerBody": "Ваш недавний платёж не удалось обработать.",
+        "greetingLabel": "Здравствуйте,",
+        "greetingName": "{{fullName}}",
+        "body1": "Нам не удалось обработать ваш платёж. Это может быть связано с нехваткой средств, истёкшим сроком действия карты или временной проблемой на стороне банка.",
+        "nextStepsHeading": "Что делать дальше:",
+        "step1": "Проверьте данные способа оплаты",
+        "step2": "Убедитесь, что на счёте достаточно средств",
+        "step3": "Повторите оплату в личном кабинете",
+        "body2": "Если проблема сохраняется, обратитесь в службу поддержки."
+    },
+    "abandonedCartReminder": {
+        "subject": "{{fullName}}, остался один шаг! Завершите зачисление",
+        "greeting": "Здравствуйте, {{fullName}}!",
+        "body1": "Вы начали оформлять зачисление, но не завершили оплату. Ваше место всё ещё свободно!",
+        "body2": "Завершите зачисление сейчас, чтобы закрепить за собой место и сразу приступить к занятиям.",
+        "cta": "Завершить зачисление",
+        "footNote": "Если у вас есть вопросы о стоимости или нужна помощь, просто ответьте на это письмо."
+    },
+    "sessionStartReminder": {
+        "subject": "{{fullName}}, ваше онлайн-занятие начинается!",
+        "bannerTitle": "Онлайн-занятие начинается!",
+        "greetingLabel": "Здравствуйте,",
+        "greetingName": "{{fullName}}",
+        "body1": "Ваше онлайн-занятие начинается. Присоединяйтесь сейчас, чтобы ничего не пропустить!",
+        "body2": "Убедитесь, что у вас стабильное интернет-соединение и работают звук и видео.",
+        "signoff": "До встречи!"
+    },
+    "postSessionFollowup": {
+        "subject": "{{fullName}}, занятие завершено — запись и следующие шаги",
+        "greeting": "Здравствуйте, {{fullName}}!",
+        "body1": "Спасибо, что посетили сегодняшнее занятие! Коротко о главном:",
+        "item1": "Запись занятия появится в вашем личном кабинете",
+        "item2": "Повторите материалы, которыми делились на занятии",
+        "item3": "Выполните задания до следующего занятия",
+        "body2": "Нам важно ваше мнение. Пожалуйста, поделитесь впечатлениями.",
+        "signoff": "До следующей встречи!<br/>{{instituteName}}"
+    },
+    "scheduledFeeReminder": {
+        "subject": "Напоминание об оплате обучения — {{dueDate}}",
+        "bannerTitle": "Напоминание об оплате",
+        "greetingLabel": "Здравствуйте,",
+        "greetingName": "{{recipientName}}",
+        "body1": "Напоминаем о предстоящей оплате обучения учащегося <strong>{{studentName}}</strong>.",
+        "dueDateLabel": "Срок оплаты",
+        "dueDateValue": "{{dueDate}}",
+        "totalAmountLabel": "Общая сумма",
+        "totalAmountValue": "{{amountExpected}}",
+        "alreadyPaidLabel": "Уже оплачено",
+        "alreadyPaidValue": "{{amountPaid}}",
+        "remainingLabel": "Остаток",
+        "remainingValue": "{{remainingAmount}}",
+        "body2": "Пожалуйста, внесите оплату до указанного срока, чтобы избежать пени за просрочку."
+    },
+    "scheduledBatchReport": {
+        "subject": "{{fullName}}, ваш отчёт о посещаемости ({{startDate}} - {{endDate}})",
+        "heading": "Отчёт о посещаемости",
+        "intro": "Здравствуйте, <strong>{{fullName}}</strong>! Ваша сводка посещаемости с <strong>{{startDate}}</strong> по <strong>{{endDate}}</strong>:",
+        "percentValue": "{{attendancePercentage}}",
+        "attendanceRateLabel": "Посещаемость",
+        "sessionsSummary": "Посещено занятий: {{sessionsAttended}} из {{totalSessions}} &middot; всего {{totalDurationMinutes}} мин",
+        "sessionDetailsHeading": "Сведения о занятиях",
+        "cta": "Открыть полный отчёт и скачать PDF",
+        "body1": "Регулярное посещение — ключ к успеху.",
+        "concentrationScoreLabel": "* Оценка концентрации",
+        "concentrationScoreBody": "= 80 баллов за время присутствия + 20 баллов за активность (чат, выступления, поднятия руки, эмодзи, опросы). Разбивка по занятиям — в полном отчёте."
+    },
+    "scheduledEngagementSummary": {
+        "subject": "{{fullName}}, ваш еженедельный отчёт об активности",
+        "heading": "Еженедельный отчёт об активности",
+        "intro": "Здравствуйте, <strong>{{fullName}}</strong>! Ваша активность за эту неделю:",
+        "percentValue": "{{attendancePercentage}}",
+        "attendanceLabel": "Посещаемость",
+        "sessionsValue": "{{sessionsAttended}}/{{totalSessions}}",
+        "sessionsLabel": "Занятия",
+        "minutesValue": "{{totalDurationMinutes}}",
+        "minutesLabel": "Минуты",
+        "chatsValue": "{{totalChats}}",
+        "chatsLabel": "Сообщения",
+        "sessionDetailsHeading": "Сведения о занятиях",
+        "period": "Период: с {{startDate}} по {{endDate}}",
+        "signoff": "Продолжайте учиться!<br/>{{instituteName}}"
+    },
+    "scheduledParentsAttendance": {
+        "subject": "Еженедельная посещаемость: {{fullName}} ({{startDate}} - {{endDate}})",
+        "heading": "Еженедельная сводка посещаемости",
+        "greeting": "Уважаемый родитель!",
+        "intro": "Еженедельная сводка посещаемости учащегося <strong>{{fullName}}</strong> ({{startDate}} - {{endDate}}):",
+        "percentValue": "{{attendancePercentage}}",
+        "attendanceRateLabel": "Посещаемость",
+        "sessionsSummary": "Посещено занятий: {{sessionsAttended}} из {{totalSessions}}",
+        "sessionDetailsHeading": "Сведения о занятиях",
+        "body1": "Если вас беспокоит посещаемость, свяжитесь с нами."
+    },
+    "membershipExpiryReminder": {
+        "subject": "{{fullName}}, срок вашего членства скоро истекает",
+        "bannerTitle": "Членство скоро истекает",
+        "greetingLabel": "Здравствуйте,",
+        "greetingName": "{{fullName}}",
+        "body1": "Срок вашего членства подходит к концу. Продлите его сейчас, чтобы сохранить непрерывный доступ ко всем курсам и материалам.",
+        "cta": "Продлить сейчас",
+        "footNote": "Не теряйте свой прогресс! Продление займёт всего минуту."
+    },
+    "scheduledExpiryCheck": {
+        "subject": "{{fullName}}, продлите членство",
+        "greeting": "Здравствуйте, {{fullName}}!",
+        "body1": "Срок вашего членства скоро истечёт. Продлите его сегодня, чтобы не потерять доступ к курсам.",
+        "body2": "Если у вас есть вопросы о вариантах продления, свяжитесь с нами."
+    },
+    "assessmentCreatedNotify": {
+        "subject": "{{fullName}}, для вас доступно новое тестирование",
+        "bannerTitle": "Доступно новое тестирование",
+        "greetingLabel": "Здравствуйте,",
+        "greetingName": "{{fullName}}",
+        "body1": "Для вас опубликовано новое тестирование. Войдите в личный кабинет, чтобы посмотреть подробности и начать.",
+        "goodLuck": "Удачи!"
+    },
+    "assessmentEmailBatch": {
+        "subject": "{{fullName}}, тестирование успешно отправлено",
+        "heroTitle": "Тестирование отправлено!",
+        "greetingLabel": "Здравствуйте,",
+        "greetingName": "{{fullName}}",
+        "body1": "Ваша работа успешно отправлена. Результаты будут сообщены после завершения проверки."
+    },
+    "inviteNotifyBatch": {
+        "subject": "Новая возможность зачисления",
+        "greeting": "Здравствуйте, {{fullName}}!",
+        "body1": "Создано новое приглашение на зачисление. Подробности и инструкции — в вашем личном кабинете."
+    },
+    "scheduledAudienceFollowup": {
+        "subject": "{{parentName}}, мы ждём вашего ответа",
+        "greeting": "Здравствуйте, {{parentName}}!",
+        "body1": "Недавно вы интересовались нашими программами. Хотим узнать, не осталось ли у вас вопросов и не нужна ли дополнительная информация.",
+        "body2": "Наша приёмная комиссия с радостью поможет. Просто ответьте на это письмо!"
+    },
+    "liveSessionRecapPresent": {
+        "subject": "Спасибо за участие в занятии «{{sessionTitle}}»",
+        "heroTitle": "Рады были вас видеть!",
+        "greeting": "Здравствуйте, {{fullName}}!",
+        "body1": "Спасибо за участие в занятии <strong>{{sessionTitle}}</strong> {{date}} в {{time}}. Надеемся, оно было полезным.",
+        "body2": "Продолжайте в том же духе — до встречи на следующем занятии!"
+    },
+    "liveSessionRecapAbsent": {
+        "subject": "Вы пропустили занятие «{{sessionTitle}}»",
+        "heroTitle": "Нам вас не хватало!",
+        "greeting": "Здравствуйте, {{fullName}}!",
+        "body1": "Вы не смогли присоединиться к занятию <strong>{{sessionTitle}}</strong> {{date}} в {{time}}.",
+        "body2": "Ничего страшного — постарайтесь посетить следующее онлайн-занятие, чтобы не отстать."
+    },
+    "leadAssignedToCounselor": {
+        "subject": "Назначен новый лид: {{leadName}}",
+        "greeting": "Здравствуйте, {{counselorName}}!",
+        "body1": "Вам назначен новый лид.",
+        "nameLabel": "Имя:",
+        "nameValue": "{{leadName}}",
+        "mobileLabel": "Телефон:",
+        "mobileValue": "{{leadMobile}}",
+        "emailLabel": "Эл. почта:",
+        "emailValue": "{{leadEmail}}",
+        "campaignLabel": "Кампания:",
+        "campaignValue": "{{campaignName}}",
+        "body2": "Свяжитесь с ним в течение {{tat}}."
+    },
+    "leadReattempt": {
+        "subject": "Повторное обращение: новый запрос от {{leadName}}",
+        "greeting": "Здравствуйте, {{counselorName}}!",
+        "body1": "Один из ваших лидов отправил новый запрос.",
+        "nameLabel": "Имя:",
+        "nameValue": "{{leadName}}",
+        "mobileLabel": "Телефон:",
+        "mobileValue": "{{leadMobile}}",
+        "emailLabel": "Эл. почта:",
+        "emailValue": "{{leadEmail}}",
+        "sourceLabel": "Повторно пришёл через:",
+        "sourceValue": "{{reattemptSource}}",
+        "campaignLabel": "Кампания:",
+        "campaignValue": "{{campaignName}}",
+        "body2": "Интерес проявлен снова. Пожалуйста, позвоните как можно скорее."
+    },
+    "leadTatReminderBefore": {
+        "subject": "Напоминание: ответьте лиду {{leadName}} (осталось минут: {{minutesToBreach}})",
+        "heading": "Лид ждёт вашего ответа",
+        "greeting": "Здравствуйте, {{counselorName}}!",
+        "body1": "Лиду нужно ответить в течение <strong>{{minutesToBreach}} мин.</strong>:",
+        "leadName": "{{leadName}}",
+        "leadMobile": "{{leadMobile}}",
+        "campaignLine": "Кампания: {{campaignName}}",
+        "dueAtLine": "Срок по SLA: {{dueAt}}"
+    },
+    "leadTatOverdue": {
+        "subject": "Просрочено: с лидом {{leadName}} не связались",
+        "heading": "Срок обработки лида (TAT) истёк",
+        "body1": "Здравствуйте, {{counselorName}}! Срок по SLA для этого лида истёк:",
+        "leadName": "{{leadName}}",
+        "leadMobile": "{{leadMobile}}",
+        "campaignLine": "Кампания: {{campaignName}}",
+        "dueAtLine": "Срок: {{dueAt}}",
+        "body2": "Пожалуйста, обработайте этот лид как можно скорее."
+    },
+    "followUpDue": {
+        "subject": "Пора связаться повторно: {{leadName}}",
+        "heading": "Запланированный повторный контакт",
+        "body1": "Здравствуйте, {{counselorName}}! До следующего контакта с <strong>{{leadName}}</strong> ({{leadMobile}}) осталось <strong>{{minutesToBreach}}</strong> мин. (в {{dueAt}})."
+    },
+    "followUpOverdue": {
+        "subject": "Повторный контакт просрочен: {{leadName}}",
+        "heading": "Повторный контакт просрочен",
+        "body1": "Здравствуйте, {{counselorName}}! Повторный контакт с <strong>{{leadName}}</strong> ({{leadMobile}}) просрочен (срок был {{dueAt}}).",
+        "body2": "Пожалуйста, обработайте этот лид сейчас."
+    },
+    "leadStatusChanged": {
+        "subject": "Статус лида обновлён: {{leadName}} → {{newStatus}}",
+        "heading": "Статус лида обновлён",
+        "greeting": "Здравствуйте, {{counselorName}}!",
+        "body1": "Статус лида <strong>{{leadName}}</strong> изменён с <strong>{{oldStatus}}</strong> на <strong>{{newStatus}}</strong> (<em>{{changeType}}</em>)."
+    }
+}

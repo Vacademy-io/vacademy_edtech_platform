@@ -1,0 +1,43 @@
+{
+    "validation": {
+        "batchRequired": "Кемінде бір топты таңдаңыз"
+    },
+    "toast": {
+        "noDataToExport": "Экспорттайтын деректер әлі жоқ",
+        "exportSuccess": "Есеп экспортталды",
+        "exportFailed": "PDF экспорттау сәтсіз аяқталды",
+        "csvExportSuccess": "CSV экспортталды",
+        "csvExportFailed": "CSV экспорттау сәтсіз аяқталды"
+    },
+    "form": {
+        "generateReport": "Есеп жасау"
+    },
+    "report": {
+        "exporting": "Экспортталуда...",
+        "exportPdf": "PDF экспорттау",
+        "subjectWiseOverview": "{{term}} бойынша шолу",
+        "exportCsv": "CSV экспорттау",
+        "multiBatchTitle": "{{term}} есебі · {{count}} таңдалды",
+        "batchLoadFailed": "{{name}} үшін есепті жүктеу мүмкін болмады."
+    },
+    "pdf": {
+        "batchSubjectWiseProgress": "{{batchTerm}}: {{subjectTerm}} бойынша прогресс",
+        "learnerProgressReport": "Білім алушының прогресс есебі",
+        "learnerLabel": "Білім алушы",
+        "termCompleted": "{{term}} аяқталды",
+        "termsTracked": "Бақыланатын {{term}}",
+        "termWiseProgress": "{{term}} бойынша прогресс",
+        "termColonName": "{{term}}: {{name}}",
+        "completed": "Аяқталды",
+        "dailyTimeAvg": "Күндік уақыт (орташа)",
+        "termDailyTimeAvg": "{{term}} күндік уақыты (орташа)",
+        "termWiseProgressReport": "{{term}} бойынша прогресс есебі",
+        "learningProgressReport": "Оқу прогресінің есебі"
+    },
+    "csv": {
+        "fileStem": "learning-progress",
+        "title": "{{term}} бойынша прогресс",
+        "moduleCompletedByBatch": "{{batch}} аяқтаған {{module}} (%)",
+        "dailyTimeByBatchMin": "{{batch}} жұмсаған орташа күндік уақыт (мин)"
+    }
+}

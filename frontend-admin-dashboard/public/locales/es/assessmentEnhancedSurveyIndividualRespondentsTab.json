@@ -1,0 +1,42 @@
+{
+    "questionType": {
+        "mcqs": "Opción única",
+        "mcqm": "Opción múltiple",
+        "trueFalse": "Verdadero/Falso",
+        "numeric": "Numérica",
+        "oneWord": "Una palabra",
+        "longAnswer": "Respuesta larga"
+    },
+    "response": {
+        "noResponse": "Sin respuesta",
+        "unknownAnswerFormat": "Formato de respuesta desconocido",
+        "noCorrectAnswerAvailable": "No hay respuesta correcta disponible",
+        "noCorrectOptionsAvailable": "No hay opciones correctas disponibles",
+        "unknownCorrectAnswerFormat": "Formato de respuesta correcta desconocido"
+    },
+    "states": {
+        "loading": "Cargando datos de la encuesta mejorada...",
+        "errorPrefix": "Error:",
+        "noRespondentsFound": "No se encontraron encuestados.",
+        "noResponsesAvailable": "No hay respuestas disponibles para este encuestado."
+    },
+    "header": {
+        "batch": "Grupo:",
+        "correctCount": "{{correct}}/{{total}} correctas",
+        "accuracy": "{{value}}% de precisión"
+    },
+    "navigation": {
+        "previous": "Anterior",
+        "of": "de {{total}}",
+        "next": "Siguiente"
+    },
+    "question": {
+        "numberedTitle": "P{{order}}. {{content}}",
+        "userAnswer": "Respuesta del usuario:",
+        "markedForReview": "Marcada para revisión",
+        "correctAnswer": "Respuesta correcta:",
+        "allOptions": "Todas las opciones:",
+        "timeTakenSeconds": "{{count}} s",
+        "questionNumber": "Pregunta n.º {{order}}"
+    }
+}

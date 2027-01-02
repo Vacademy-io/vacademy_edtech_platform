@@ -1,0 +1,10 @@
+{
+    "tabs": {
+        "internalParticipants": "Internal Participants",
+        "externalParticipants": "External Participants"
+    },
+    "toasts": {
+        "pdfExportSuccess": "PDF downloaded",
+        "csvExportSuccess": "CSV downloaded"
+    }
+}

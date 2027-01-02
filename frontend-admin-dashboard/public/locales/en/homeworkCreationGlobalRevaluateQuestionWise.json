@@ -1,0 +1,15 @@
+{
+    "trigger": {
+        "questionWise": "Question Wise"
+    },
+    "table": {
+        "questionNumber": "Q.No.",
+        "question": "Question"
+    },
+    "toasts": {
+        "revaluateSuccess": "The selected questions are marked again for all students. They will get an email."
+    },
+    "actions": {
+        "revaluate": "Revaluate"
+    }
+}

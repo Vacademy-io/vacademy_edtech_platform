@@ -27,10 +27,10 @@ export function OtaUpdateBanner() {
     // while the new bundle downloads + applies in place. No user action needed.
     if (otaAutoUpdating) {
         return (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm pt-safe pb-safe">
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/50 p-4 pt-safe pb-safe">
                 <div className="flex w-full max-w-sm flex-col items-center rounded-lg bg-white p-6 text-center shadow-lg">
                     <CircleNotch className="mb-4 size-10 animate-spin text-primary-500" />
-                    <h2 className="mb-1 text-subtitle font-semibold text-neutral-700">
+                    <h2 className="mb-1 text-title text-neutral-900">
                         Updating app…
                     </h2>
                     {otaVersion && (
@@ -60,9 +60,9 @@ export function OtaUpdateBanner() {
     // Force update: full-screen blocking overlay.
     if (otaForceUpdate) {
         return (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm pt-safe pb-safe">
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/50 p-4 pt-safe pb-safe">
                 <div className="w-full max-w-sm rounded-lg bg-white p-6 text-center shadow-lg">
-                    <h2 className="mb-1 text-subtitle font-semibold text-neutral-700">
+                    <h2 className="mb-1 text-title text-neutral-900">
                         Update required
                     </h2>
                     {otaVersion && (

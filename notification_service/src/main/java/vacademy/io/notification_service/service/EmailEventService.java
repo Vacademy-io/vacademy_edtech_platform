@@ -2,9 +2,12 @@ package vacademy.io.notification_service.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import vacademy.io.notification_service.dto.SesEventDTO;
 import vacademy.io.notification_service.features.bounced_emails.service.BouncedEmailService;
+import vacademy.io.notification_service.features.credential_text.CredentialMailText;
+import vacademy.io.notification_service.features.credential_text.KeptText;
 import vacademy.io.notification_service.features.notification_log.entity.NotificationLog;
 import vacademy.io.notification_service.features.notification_log.repository.NotificationLogRepository;
 
@@ -14,6 +17,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -24,6 +28,13 @@ public class EmailEventService {
 
     private final NotificationLogRepository notificationLogRepository;
     private final BouncedEmailService bouncedEmailService;
+
+    private CredentialMailText credentialMailText = CredentialMailText.keeping();
+
+    @Autowired(required = false)
+    public void setCredentialMailText(CredentialMailText credentialMailText) {
+        this.credentialMailText = credentialMailText;
+    }
 
     public void processEmailEvent(SesEventDTO sesEvent) {
         try {
@@ -44,8 +55,11 @@ public class EmailEventService {
             
             // Process all SES events (back to original working behavior)
             
-            // Find original notification log ID
-            String originalLogId = findOriginalNotificationLogId(recipient, timestamp);
+            // Find original notification log ID: the message's own tag says, else guess
+            String originalLogId = findTaggedNotificationLogId(sesEvent);
+            if (originalLogId == null) {
+                originalLogId = findOriginalNotificationLogId(recipient, timestamp);
+            }
             log.debug("Original log ID found: {} for recipient: {}", originalLogId, recipient);
             
             // Use atomic operation to prevent race conditions
@@ -371,8 +385,10 @@ public class EmailEventService {
 
             // Inherit institute_id from the parent EMAIL log so the Hub can scope this event row too.
             if (originalLogId != null) {
-                notificationLogRepository.findById(originalLogId)
-                        .ifPresent(parent -> eventLog.setInstituteId(parent.getInstituteId()));
+                notificationLogRepository.findById(originalLogId).ifPresent(parent -> {
+                    eventLog.setInstituteId(parent.getInstituteId());
+                    leaveOutTheLogin(eventLog, parent);
+                });
             }
 
             // Save with transaction
@@ -389,6 +405,24 @@ public class EmailEventService {
         }
     }
     
+    /**
+     * An event names the subject of its mail, and a click the link with the values in it. Of a mail
+     * whose own row has a note in place of the text, {@code credential-mails.text=drop} keeps the link
+     * up to its query; and where that row does not have the subject, neither has this one.
+     */
+    private void leaveOutTheLogin(NotificationLog eventLog, NotificationLog parent) {
+        if (!EmailService.CONFIDENTIAL_NOTE.equals(parent.getBody())) {
+            return;
+        }
+        if (credentialMailText.drops()) {
+            eventLog.setBody(eventLog.getBody().replaceFirst("(?m)^(Link: [^?\\n]*)\\?.*$", "$1"));
+        }
+        if (parent.getMessagePayload() != null
+                && parent.getMessagePayload().contains("\"subject\":\"" + KeptText.SUBJECT + "\"")) {
+            eventLog.setBody(eventLog.getBody().replaceFirst("(?m)^Subject: .*$", "Subject: " + KeptText.SUBJECT));
+        }
+    }
+
     /**
      * Check if an event already exists for the same source and event type
      * Prevents duplicate events of the same type for the same email (source)
@@ -432,6 +466,23 @@ public class EmailEventService {
         }
     }
     
+    /**
+     * The EMAIL row of this event's message, from the tag EmailService put on it. Null for a message
+     * without the tag (OTP mail, anything sent before the tag existed) or whose row isn't saved yet;
+     * those are left to the recipient-and-time guess, which picks the latest email to that address
+     * and so loses a later event of an earlier email.
+     */
+    private String findTaggedNotificationLogId(SesEventDTO sesEvent) {
+        Map<String, String[]> tags = sesEvent.getMail() != null ? sesEvent.getMail().getTags() : null;
+        String[] ref = tags != null ? tags.get(EmailService.SES_TAG_MESSAGE_REF) : null;
+        if (ref == null || ref.length == 0) {
+            return null;
+        }
+        List<NotificationLog> rows = notificationLogRepository
+                .findBySourceIdAndNotificationType(EmailService.messageIdOf(ref[0]), "EMAIL");
+        return rows.isEmpty() ? null : rows.get(0).getId();
+    }
+
     private String findOriginalNotificationLogId(String recipient, String timestamp) {
         try {
             // Parse the event timestamp as UTC Instant (SES timestamps are always UTC).

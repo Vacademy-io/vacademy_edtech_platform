@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { WorkflowExecutionLogDTO } from '@/types/workflow/workflow-types';
 import { Badge } from '@/components/ui/badge';
 
@@ -12,10 +13,11 @@ const statusColor: Record<string, string> = {
     FAILED: 'bg-red-500',
     PARTIAL_SUCCESS: 'bg-yellow-500',
     SKIPPED: 'bg-gray-400',
-    RUNNING: 'bg-blue-500',
+    RUNNING: 'bg-info-500',
 };
 
 export function ExecutionTimeline({ logs, selectedNodeId, onSelectNode }: Props) {
+    const { t } = useTranslation('workflowExecutionTimeline');
     if (logs.length === 0) return null;
 
     // Calculate time range
@@ -29,7 +31,7 @@ export function ExecutionTimeline({ logs, selectedNodeId, onSelectNode }: Props)
 
     return (
         <div className="border rounded-lg p-3 space-y-1.5">
-            <div className="text-xs font-semibold mb-2">Execution Timeline</div>
+            <div className="text-xs font-semibold mb-2">{t('title')}</div>
             {logs.map((log) => {
                 const start = log.started_at ? new Date(log.started_at).getTime() : minTime;
                 const end = log.completed_at
@@ -44,11 +46,11 @@ export function ExecutionTimeline({ logs, selectedNodeId, onSelectNode }: Props)
                     <div
                         key={log.id}
                         className={`flex items-center gap-2 h-7 cursor-pointer rounded px-1 transition-colors ${
-                            isSelected ? 'bg-blue-50' : 'hover:bg-muted/50'
+                            isSelected ? 'bg-primary-50' : 'hover:bg-muted/50'
                         }`}
                         onClick={() => onSelectNode(log.node_template_id)}
                     >
-                        <Badge variant="outline" className="text-[9px] w-20 shrink-0 justify-center uppercase">
+                        <Badge variant="outline" className="text-caption w-20 shrink-0 justify-center capitalize">
                             {log.node_type}
                         </Badge>
                         <div className="flex-1 relative h-4 bg-muted/30 rounded overflow-hidden">
@@ -57,7 +59,7 @@ export function ExecutionTimeline({ logs, selectedNodeId, onSelectNode }: Props)
                                 style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
                             />
                         </div>
-                        <span className="text-[10px] text-muted-foreground w-12 text-right shrink-0">
+                        <span className="text-2xs text-muted-foreground w-12 text-end shrink-0">
                             {log.execution_time_ms != null
                                 ? log.execution_time_ms < 1000
                                     ? `${Math.round(log.execution_time_ms)}ms`

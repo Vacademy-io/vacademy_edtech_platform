@@ -1,0 +1,71 @@
+{
+    "previousSchool": {
+        "heading": "Алдыңғы мектеп мәліметтері",
+        "schoolName": {
+            "label": "Мектеп атауы",
+            "placeholder": "Алдыңғы мектеп атауын енгізіңіз"
+        },
+        "previousClass": {
+            "label": "Алдыңғы сынып",
+            "placeholder": "Сыныпты таңдаңыз"
+        },
+        "board": {
+            "label": "Білім беру кеңесі",
+            "placeholder": "Кеңесті таңдаңыз"
+        },
+        "yearOfPassing": {
+            "label": "Бітірген жылы",
+            "placeholder": "ЖЖЖЖ"
+        },
+        "percentage": {
+            "label": "Пайыз",
+            "placeholder": "%"
+        },
+        "percentageScience": {
+            "label": "Жаратылыстану пәнінен пайыз",
+            "placeholder": "%"
+        },
+        "percentageMaths": {
+            "label": "Математикадан пайыз",
+            "placeholder": "%"
+        },
+        "previousAdmissionNo": {
+            "label": "Алдыңғы қабылдау нөмірі",
+            "placeholder": "Нөмірді енгізіңіз"
+        }
+    },
+    "otherDetails": {
+        "heading": "Басқа мәліметтер",
+        "religion": {
+            "label": "Дін",
+            "placeholder": "Дінді енгізіңіз"
+        },
+        "caste": {
+            "label": "Каста",
+            "placeholder": "Кастаны енгізіңіз"
+        },
+        "motherTongue": {
+            "label": "Ана тілі",
+            "placeholder": "Ана тілін енгізіңіз"
+        },
+        "bloodGroup": {
+            "label": "Қан тобы",
+            "placeholder": "Топты таңдаңыз"
+        },
+        "nationality": {
+            "label": "Ұлты",
+            "placeholder": "мысалы, үнділік"
+        },
+        "howDidYouKnow": {
+            "label": "Біз туралы қалай білдіңіз",
+            "placeholder": "Опцияны таңдаңыз",
+            "options": {
+                "socialMedia": "Әлеуметтік желілер",
+                "friendsFamily": "Достар/Отбасы",
+                "advertisement": "Жарнама",
+                "website": "Веб-сайт",
+                "other": "Басқа"
+            }
+        }
+    }
+}

@@ -1,0 +1,27 @@
+{
+    "trigger": {
+        "createLink": "{{term}} сілтемесін жасау"
+    },
+    "dialog": {
+        "title": "Курс пен топтарды таңдаңыз"
+    },
+    "courseSelect": {
+        "label": "{{term}} таңдау",
+        "placeholder": "Курсты таңдаңыз"
+    },
+    "addBatch": {
+        "heading": "Топ қосу",
+        "sessionPlaceholder": "Сессияны таңдаңыз",
+        "levelPlaceholder": "Деңгейді таңдаңыз",
+        "button": "Топ қосу"
+    },
+    "selectedBatches": {
+        "heading": "Таңдалған топтар",
+        "parentHint": "(Негізгі топты таңдаңыз — оның мәліметтері шақыру сілтемесінің мәліметтері ретінде пайдаланылады)",
+        "parentBadge": "Негізгі топ"
+    },
+    "actions": {
+        "cancel": "Бас тарту",
+        "continue": "Жалғастыру"
+    }
+}

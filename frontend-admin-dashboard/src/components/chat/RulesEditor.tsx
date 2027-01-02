@@ -129,7 +129,7 @@ export function RulesEditor({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="flex max-h-[90vh] w-full max-w-xl flex-col p-0">{/* design-lint-ignore: vh-based dialog height matches MyDialog primitive */}
                 <DialogHeader className="border-b border-neutral-200 px-5 py-4">
-                    <DialogTitle className="text-base font-semibold text-neutral-700">
+                    <DialogTitle>
                         Edit Community Rules
                     </DialogTitle>
                 </DialogHeader>
@@ -137,7 +137,7 @@ export function RulesEditor({
                 <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
                     {/* Guidelines */}
                     <section>
-                        <label className="mb-1 block text-sm font-medium text-neutral-700">
+                        <label className="mb-1 block text-body font-medium text-neutral-800">
                             Guidelines title
                         </label>
                         <Input
@@ -200,7 +200,7 @@ export function RulesEditor({
                                 Members must accept the rules before posting.
                             </div>
                         </div>
-                        <Switch
+                        <Switch aria-label="Require acknowledgement"
                             checked={form.acknowledgementRequired}
                             onCheckedChange={(v) =>
                                 setForm((f) => ({ ...f, acknowledgementRequired: v }))
@@ -210,13 +210,13 @@ export function RulesEditor({
 
                     {/* Posting */}
                     <section className="space-y-3">
-                        <h3 className="text-sm font-semibold text-neutral-700">Posting controls</h3>
+                        <h3 className="text-body font-semibold text-neutral-900">Posting controls</h3>
                         <div className="grid grid-cols-2 gap-3">
                             <div>
-                                <label className="mb-1 block text-xs font-medium text-neutral-600">
+                                <label className="mb-1 block text-caption font-medium text-neutral-600">
                                     Slow mode (seconds)
                                 </label>
-                                <Input
+                                <Input aria-label="Slow mode (seconds)"
                                     type="number"
                                     min={0}
                                     value={form.slowModeSeconds}
@@ -229,10 +229,10 @@ export function RulesEditor({
                                 />
                             </div>
                             <div>
-                                <label className="mb-1 block text-xs font-medium text-neutral-600">
+                                <label className="mb-1 block text-caption font-medium text-neutral-600">
                                     New-member read-only (minutes)
                                 </label>
-                                <Input
+                                <Input aria-label="New-member read-only (minutes)"
                                     type="number"
                                     min={0}
                                     value={form.newMemberReadonlyMinutes}
@@ -247,14 +247,14 @@ export function RulesEditor({
                         </div>
                         <div className="flex items-center justify-between rounded-md border border-neutral-200 px-3 py-2">
                             <span className="text-sm text-neutral-700">Allow links</span>
-                            <Switch
+                            <Switch aria-label="Allow links"
                                 checked={form.allowLinks}
                                 onCheckedChange={(v) => setForm((f) => ({ ...f, allowLinks: v }))}
                             />
                         </div>
                         <div className="flex items-center justify-between rounded-md border border-neutral-200 px-3 py-2">
                             <span className="text-sm text-neutral-700">Allow attachments</span>
-                            <Switch
+                            <Switch aria-label="Allow attachments"
                                 checked={form.allowAttachments}
                                 onCheckedChange={(v) =>
                                     setForm((f) => ({ ...f, allowAttachments: v }))
@@ -265,7 +265,7 @@ export function RulesEditor({
 
                     {/* Auto-moderation */}
                     <section className="space-y-3">
-                        <h3 className="text-sm font-semibold text-neutral-700">Auto-moderation</h3>
+                        <h3 className="text-body font-semibold text-neutral-900">Auto-moderation</h3>
                         <div>
                             <label className="mb-1 block text-xs font-medium text-neutral-600">
                                 Banned keywords
@@ -274,7 +274,7 @@ export function RulesEditor({
                                 {form.bannedKeywords.map((kw) => (
                                     <span
                                         key={kw}
-                                        className="flex items-center gap-1 rounded-full bg-danger-50 px-2.5 py-1 text-xs text-danger-600"
+                                        className="flex items-center gap-1 rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-700"
                                     >
                                         {kw}
                                         <button
@@ -312,7 +312,7 @@ export function RulesEditor({
                             </div>
                         </div>
                         <div>
-                            <label className="mb-1 block text-xs font-medium text-neutral-600">
+                            <label className="mb-1 block text-caption font-medium text-neutral-600">
                                 Action on match
                             </label>
                             <Select
@@ -321,7 +321,7 @@ export function RulesEditor({
                                     setForm((f) => ({ ...f, action: v as 'BLOCK' | 'FLAG' }))
                                 }
                             >
-                                <SelectTrigger className="w-full">
+                                <SelectTrigger aria-label="Action on match" className="w-full">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -340,7 +340,7 @@ export function RulesEditor({
                     <Button
                         onClick={handleSave}
                         disabled={isSaving}
-                        className="bg-primary-500 hover:bg-primary-600"
+                        className="bg-primary-500 text-primary-foreground hover:opacity-90"
                     >
                         {isSaving ? <SpinnerGap size={16} className="animate-spin" /> : 'Save rules'}
                     </Button>

@@ -1,0 +1,44 @@
+{
+    "loadingAccounts": "Cargando cuentas de Zoom…",
+    "notSetUpMessage": "La integración de Zoom no está configurada para este instituto. Añade una cuenta de Zoom en <strong>Configuración → Sesión en vivo → Integración con Zoom</strong>, o pega un enlace de reunión en el campo Enlace de clase en vivo de abajo.",
+    "zoomMeetingSettings": "Configuración de la reunión de Zoom",
+    "zoomAccount": "Cuenta de Zoom",
+    "defaultSuffix": "(predeterminada)",
+    "section": {
+        "entrySecurity": "Entrada y seguridad",
+        "audioVideoDefaults": "Valores predeterminados de audio/vídeo",
+        "inMeetingFeatures": "Funciones durante la reunión"
+    },
+    "field": {
+        "enableWaitingRoom": "Activar sala de espera",
+        "allowJoinBeforeHost": "Permitir unirse antes que el anfitrión",
+        "requireZoomLogin": "Exigir inicio de sesión en Zoom para unirse",
+        "registrationApproval": "Aprobación del registro",
+        "alternativeHosts": "Anfitriones alternativos (correos separados por comas)",
+        "alternativeHostsPlaceholder": "p. ej. cohost1@inst.edu, cohost2@inst.edu",
+        "muteOnEntry": "Silenciar a los participantes al entrar",
+        "startHostVideoOn": "Iniciar con el vídeo del anfitrión activado",
+        "startParticipantVideoOn": "Iniciar con el vídeo de los participantes activado",
+        "audio": "Audio",
+        "enableBreakoutRooms": "Activar salas de grupos",
+        "startInFocusMode": "Iniciar en modo de enfoque",
+        "allowMultipleDevices": "Permitir unirse desde varios dispositivos",
+        "addIdentityWatermark": "Añadir marca de agua de identidad",
+        "automaticRecording": "Grabación automática"
+    },
+    "approval": {
+        "noneRequired": "No se requiere registro",
+        "automatic": "Aprobar automáticamente",
+        "manual": "Aprobar manualmente"
+    },
+    "audio": {
+        "computerAndTelephony": "Ordenador + Telefonía",
+        "computerOnly": "Solo audio del ordenador",
+        "telephonyOnly": "Solo telefonía"
+    },
+    "recording": {
+        "cloud": "Grabar en la nube de Zoom",
+        "local": "Grabación local (equipo del anfitrión)",
+        "none": "No grabar"
+    }
+}

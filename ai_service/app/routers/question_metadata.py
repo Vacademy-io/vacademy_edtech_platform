@@ -11,6 +11,7 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from ..core.caller_rules import staff_of_body_institute
 from ..core.security import get_optional_user
 from ..db import db_dependency
 from ..schemas.question_metadata import (
@@ -24,7 +25,9 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/ai/question-metadata", tags=["AI Question Metadata"])
 
 
-@router.post("/extract", response_model=QuestionMetadataExtractResponse)
+@router.post(
+    "/extract", response_model=QuestionMetadataExtractResponse, dependencies=[Depends(staff_of_body_institute)]
+)
 async def extract(
     req: QuestionMetadataExtractRequest,
     db: Session = Depends(db_dependency),

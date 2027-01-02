@@ -1,0 +1,38 @@
+{
+    "title": "Encaissements par centre",
+    "subtitle": "Frais encaissés et restants, centre par centre.",
+    "loading": "Chargement des encaissements…",
+    "error": "Impossible de charger les encaissements.",
+    "retry": "Réessayer",
+    "empty": "Aucun frais enregistré pour le moment.",
+    "noCentre": "Siège / sans centre",
+    "royaltyLabel": "Redevance %",
+    "royaltyNote": "Estimation sur le montant encaissé. Les règles de redevance par centre et les relevés mensuels sont configurés séparément.",
+    "exportCsv": "Exporter en CSV",
+    "totalRow": "Total",
+    "kpi": {
+        "total": "Total des frais",
+        "collected": "Encaissé",
+        "outstanding": "Restant dû",
+        "overdue": "En retard"
+    },
+    "col": {
+        "centre": "Centre",
+        "students": "Élèves",
+        "total": "Total des frais",
+        "collected": "Encaissé",
+        "outstanding": "Restant dû",
+        "overdue": "En retard",
+        "percent": "Encaissement %",
+        "royalty": "Redevance"
+    },
+    "student": {
+        "name": "Élève",
+        "phone": "Téléphone",
+        "plan": "Formule",
+        "total": "Total",
+        "paid": "Payé",
+        "due": "Dû",
+        "status": "Statut"
+    }
+}

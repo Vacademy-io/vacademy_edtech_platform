@@ -1,0 +1,37 @@
+{
+    "header": {
+        "title": "Confidentialité des données",
+        "description": "Masque les coordonnées des prospects pour ce rôle. Elles sont seulement masquées à l’écran."
+    },
+    "rows": {
+        "maskLeadNames": {
+            "label": "Masquer les noms des prospects",
+            "hint": "Seule la première lettre de chaque nom est affichée."
+        },
+        "maskPhoneNumbers": {
+            "label": "Masquer les numéros de téléphone",
+            "hint": "Seuls les deux derniers chiffres sont affichés."
+        },
+        "showPhoneCountryCode": {
+            "label": "Afficher l'indicatif pays sur les numéros masqués",
+            "hint": "Les numéros masqués gardent leur indicatif pays, par ex. +971 ••••••••67, pour distinguer les numéros indiens des internationaux."
+        },
+        "maskEmails": {
+            "label": "Masquer les adresses e-mail",
+            "hint": "Seule la première lettre de l’adresse et du domaine est affichée."
+        },
+        "blockExport": {
+            "label": "Bloquer l’exportation",
+            "hint": "Masque les boutons d’exportation et bloque les téléchargements CSV et Excel."
+        },
+        "blockImport": {
+            "label": "Bloquer l’importation",
+            "hint": "Masque les boutons d’importation et bloque les envois groupés."
+        }
+    },
+    "toast": {
+        "exportBlocked": "L’exportation est désactivée pour votre rôle.",
+        "importBlocked": "L’importation est désactivée pour votre rôle.",
+        "editBlocked": "Votre rôle ne peut ni enregistrer ni envoyer les coordonnées masquées."
+    }
+}

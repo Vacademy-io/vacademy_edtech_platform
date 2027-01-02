@@ -1,0 +1,9 @@
+{
+    "selectedCount_one": "[{{count}}] таңдалды",
+    "selectedCount_other": "[{{count}}] таңдалды",
+    "reset": "Қалпына келтіру",
+    "bulkActions": "Жаппай әрекеттер",
+    "selectAll_one": "Барлық {{count}} таңдау",
+    "selectAll_other": "Барлық {{count}} таңдау",
+    "selectingAll": "Барлығы таңдалуда…"
+}

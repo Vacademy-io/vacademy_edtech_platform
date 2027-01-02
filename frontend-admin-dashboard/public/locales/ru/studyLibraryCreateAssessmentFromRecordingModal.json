@@ -1,0 +1,134 @@
+{
+    "dialog": {
+        "headingPreview": "Предпросмотр оценивания",
+        "headingCreate": "Создать оценивание из записи",
+        "close": "Закрыть",
+        "cancel": "Отмена"
+    },
+    "toast": {
+        "generatedQuestions_one": "Сгенерирован {{count}} вопрос",
+        "generatedQuestions_few": "Сгенерировано {{count}} вопроса",
+        "generatedQuestions_many": "Сгенерировано {{count}} вопросов",
+        "generatedQuestions_other": "Сгенерировано {{count}} вопроса",
+        "generationFailed": "Не удалось выполнить генерацию",
+        "createFailed": "Не удалось создать оценивание",
+        "dateTimeRequired": "Укажите дату и время начала и окончания",
+        "endAfterStart": "Дата и время окончания должны быть позже начала",
+        "questionCountRange": "Количество вопросов должно быть от 1 до 50",
+        "pickQuestionType": "Выберите хотя бы один тип вопросов",
+        "publishSuccess": "Оценивание опубликовано",
+        "publishFailed": "Не удалось опубликовать оценивание"
+    },
+    "loading": {
+        "generating_one": "ИИ генерирует {{count}} вопрос",
+        "generating_few": "ИИ генерирует {{count}} вопроса",
+        "generating_many": "ИИ генерирует {{count}} вопросов",
+        "generating_other": "ИИ генерирует {{count}} вопроса",
+        "withIllustrations": " + иллюстрации",
+        "hintWithImages": "Обычно занимает 30–90 секунд: LLM выбирает несколько вопросов, где поможет схема, и мы иллюстрируем только их. Не закрывайте это окно.",
+        "hintPlain": "Обычно занимает 15–45 секунд. Не закрывайте это окно."
+    },
+    "failure": {
+        "title": "Не удалось выполнить генерацию",
+        "unknownError": "Неизвестная ошибка",
+        "tryAgain": "Повторить"
+    },
+    "generate": "Сгенерировать оценивание",
+    "picker": {
+        "pickTypes": "Выберите типы вопросов",
+        "selectedCount_one": "Выбран {{count}}",
+        "selectedCount_few": "Выбрано {{count}}",
+        "selectedCount_many": "Выбрано {{count}}",
+        "selectedCount_other": "Выбрано {{count}}",
+        "note": "Примечание: пока LLM надёжно генерирует только вопросы с выбором ответа (MCQ). Другие типы сохраняются в оценивании, но могут вернуться в виде MCQ, пока не появится их поддержка в промпте.",
+        "howMany": "Сколько вопросов?",
+        "rangeHint": "От 1 до 50. Это можно изменить и на следующем шаге.",
+        "includeImages": "Генерировать иллюстрации к вопросам и вариантам ответа"
+    },
+    "form": {
+        "titleGroup": "Название",
+        "titleLabel": "Название оценивания",
+        "titlePlaceholderLoading": "Подбираем по расшифровке…",
+        "titlePlaceholderEmpty": "Оставьте пустым, чтобы сгенерировать по лекции",
+        "scheduleGroup": "Расписание",
+        "startLabel": "Дата и время начала",
+        "endLabel": "Дата и время окончания",
+        "timezoneHint": "Время указано в вашем часовом поясе:",
+        "markingGroup": "Выставление баллов",
+        "marksLabel": "Баллов за вопрос",
+        "durationLabel": "Общая длительность теста",
+        "negativeMarkingLabel": "Включить штрафные баллы",
+        "deductLabel": "Вычитать",
+        "perWrongAnswer": "за неверный ответ",
+        "attemptsGroup": "Попытки и предпросмотр",
+        "reattemptLabel": "Разрешено повторных попыток",
+        "reattemptHint": "Повторы после первой отправки. 0 = одна попытка.",
+        "previewTimeLabel": "Время предпросмотра (минуты)",
+        "previewTimeHint": "Время на экране инструкций/обложки до запуска таймера.",
+        "contentGroup": "Содержимое и доступ",
+        "numQuestionsLabel": "Количество вопросов",
+        "fixedAtGeneration": "задано при генерации",
+        "visibilityLabel": "Видимость",
+        "visibilityPrivate": "Закрытое",
+        "visibilityPrivateHint": "только для потока",
+        "visibilityPublic": "Открытое",
+        "visibilityPublicHint": "свободный доступ"
+    },
+    "context": {
+        "hideBatchList": "Скрыть список потоков",
+        "viewBatches": "Показать прикреплённые потоки",
+        "assignedToBatches_one": "Назначено {{count}} потоку",
+        "assignedToBatches_few": "Назначено {{count}} потокам",
+        "assignedToBatches_many": "Назначено {{count}} потокам",
+        "assignedToBatches_other": "Назначено {{count}} потока",
+        "noBatches": "Потоки не прикреплены — оценивание не будет назначено автоматически",
+        "languageHint": "Вопросы будут сгенерированы на языке: {{language}}."
+    },
+    "duration": {
+        "hoursAria": "Часы",
+        "hoursUnit": "ч",
+        "minutesAria": "Минуты",
+        "minutesUnit": "мин"
+    },
+    "preview": {
+        "untitled": "Без названия",
+        "titleAria": "Название оценивания",
+        "questionsCount_one": "{{count}} вопрос",
+        "questionsCount_few": "{{count}} вопроса",
+        "questionsCount_many": "{{count}} вопросов",
+        "questionsCount_other": "{{count}} вопроса",
+        "batchesCount_one": "{{count}} поток",
+        "batchesCount_few": "{{count}} потока",
+        "batchesCount_many": "{{count}} потоков",
+        "batchesCount_other": "{{count}} потока",
+        "assignedBatchesHeader": "Назначенные потоки ({{count}})",
+        "publishedBanner_one": "Опубликовано на вкладке «Оценивания» учреждения — зарегистрирован {{count}} поток.",
+        "publishedBanner_few": "Опубликовано на вкладке «Оценивания» учреждения — зарегистрировано {{count}} потока.",
+        "publishedBanner_many": "Опубликовано на вкладке «Оценивания» учреждения — зарегистрировано {{count}} потоков.",
+        "publishedBanner_other": "Опубликовано на вкладке «Оценивания» учреждения — зарегистрировано {{count}} потока.",
+        "reviewHintPrefix": "Проверьте вопросы выше. Откройте",
+        "reviewHintSuffix": "чтобы задать название, расписание и баллы — опубликовать можно прямо из этого окна.",
+        "addToCourse": "Добавить в курс",
+        "createAssessment": "Создать оценивание",
+        "addToCourseAsSlide": "Добавить в курс как слайд",
+        "defaultTitle": "Оценивание"
+    },
+    "config": {
+        "heading": "Создать оценивание",
+        "description": "Задайте название, расписание, баллы и видимость — эти значения передаются при публикации, поэтому учащиеся получат именно то, что вы видите здесь.",
+        "cancel": "Отмена",
+        "publishing": "Публикация…",
+        "publish": "Опубликовать оценивание"
+    },
+    "questions": {
+        "empty": "Пока нет вопросов для предпросмотра.",
+        "multipleChoice": "Выбор ответа",
+        "questionLabel": "Вопрос {{number}}",
+        "difficultyMedium": "Средний",
+        "answer": "Ответ",
+        "why": "Почему:"
+    },
+    "timezone": {
+        "fallback": "ваш местный часовой пояс"
+    }
+}

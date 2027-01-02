@@ -1,31 +1,30 @@
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { createLazyFileRoute, useNavigate } from '@tanstack/react-router';
 import { Helmet } from 'react-helmet';
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useId, useMemo, useCallback, useRef } from 'react';
 import { MyButton } from '@/components/design-system/button';
 import {
     ArrowLeft,
-    RefreshCw,
-    Trash2,
+    ArrowsClockwise,
+    Trash,
     FileText,
     Video,
     Code,
-    FileQuestion,
-    ClipboardList,
+    Exam,
+    ClipboardText,
     FileCode,
     CheckCircle,
-    Loader2,
-    Layers,
     File,
     Notebook,
-    Puzzle,
-    GripVertical,
-    Edit2,
+    PuzzlePiece,
+    DotsSixVertical,
+    PencilSimple,
     X,
     Link,
     Upload,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import { motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import {
     Accordion,
     AccordionContent,
@@ -63,6 +62,9 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
+import { PageTitle } from '@/components/design-system/page-header';
+import { actionName } from '@/lib/action-names';
 
 export const Route = createLazyFileRoute('/study-library/ai-copilot/course-outline/generating/viewer/')({
     component: RouteComponent,
@@ -102,12 +104,12 @@ const CircularProgress = ({ value, size = 24, strokeWidth = 3, className = '' }:
                     fill="none"
                     strokeDasharray={circumference}
                     strokeDashoffset={offset}
-                    className="text-indigo-600 transition-all duration-300"
+                    className="text-primary-600 transition-all duration-300"
                     strokeLinecap="round"
                 />
             </svg>
             {value < 100 && (
-                <span className="absolute inset-0 flex items-center justify-center text-[10px] font-medium text-neutral-600">
+                <span className="absolute inset-0 flex items-center justify-center text-2xs font-medium text-neutral-600">
                     {Math.round(value)}%
                 </span>
             )}
@@ -191,6 +193,7 @@ const SortableSessionItem = ({
     setEditSessionTitle,
     children,
 }: SortableSessionItemProps) => {
+    const { t } = useTranslation('studyLibraryCourseOutlineViewer');
     const isEditing = editingSessionId === session.sessionId;
     const {
         attributes,
@@ -227,10 +230,11 @@ const SortableSessionItem = ({
                             <button
                                 {...attributes}
                                 {...listeners}
+                                title={actionName('drag')}
                                 className="cursor-grab active:cursor-grabbing text-neutral-400 hover:text-neutral-600 opacity-0 group-hover:opacity-100 transition-opacity"
                                 onClick={(e) => e.stopPropagation()}
                             >
-                                <GripVertical className="h-4 w-4" />
+                                <DotsSixVertical className="h-4 w-4" />
                             </button>
                             {isEditing ? (
                                 <Input
@@ -245,7 +249,7 @@ const SortableSessionItem = ({
                                     autoFocus
                                 />
                             ) : (
-                                <h3 className="text-base font-semibold text-neutral-900">
+                                <h3 className="text-title text-neutral-900">
                                     {getTerminology(ContentTerms.Chapters, SystemTerms.Chapters)} {sessionIndex + 1}: {session.sessionTitle}
                                 </h3>
                             )}
@@ -258,10 +262,10 @@ const SortableSessionItem = ({
                                             e.stopPropagation();
                                             onStartEdit(session.sessionId, session.sessionTitle);
                                         }}
-                                        className="rounded p-1 text-xs text-indigo-600 hover:bg-indigo-50 opacity-0 group-hover:opacity-100 transition-opacity"
-                                        title="Edit"
+                                        className="rounded p-1 text-xs text-primary-600 hover:bg-primary-50 opacity-0 group-hover:opacity-100 transition-opacity"
+                                        title={t('session.edit')}
                                     >
-                                        <Edit2 className="h-3.5 w-3.5" />
+                                        <PencilSimple className="h-3.5 w-3.5" />
                                     </button>
                                     <button
                                         onClick={(e) => {
@@ -269,9 +273,9 @@ const SortableSessionItem = ({
                                             onDelete(session.sessionId);
                                         }}
                                         className="rounded p-1 text-xs text-red-600 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-opacity"
-                                        title="Delete"
+                                        title={t('session.delete')}
                                     >
-                                        <Trash2 className="h-3.5 w-3.5" />
+                                        <Trash className="h-3.5 w-3.5" />
                                     </button>
                                 </div>
                             )}
@@ -282,8 +286,8 @@ const SortableSessionItem = ({
                                             e.stopPropagation();
                                             handleSaveEdit();
                                         }}
-                                        className="rounded p-1 text-xs text-indigo-600 hover:bg-indigo-50"
-                                        title="Save"
+                                        className="rounded p-1 text-xs text-primary-600 hover:bg-primary-50"
+                                        title={t('session.save')}
                                     >
                                         <CheckCircle className="h-3.5 w-3.5" />
                                     </button>
@@ -293,14 +297,14 @@ const SortableSessionItem = ({
                                             onCancelEdit();
                                         }}
                                         className="rounded p-1 text-xs text-neutral-600 hover:bg-neutral-100"
-                                        title="Cancel"
+                                        title={t('session.cancel')}
                                     >
                                         <X className="h-3.5 w-3.5" />
                                     </button>
                                 </div>
                             )}
                             <div className="text-xs text-neutral-500">
-                                {completedCount}/{session.slides.length} pages
+                                {t('session.pagesProgress', { completed: completedCount, count: session.slides.length })}
                             </div>
                             {session.progress < 100 && (
                                 <CircularProgress value={session.progress} size={32} strokeWidth={3} />
@@ -329,8 +333,7 @@ interface SortableSlideItemProps {
 
 // Helper function to process document content and convert mermaid diagrams to images
 const processDocumentContent = (content: string): string => {
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = content;
+    const tempDiv = new DOMParser().parseFromString('<body>' + content, 'text/html').body;
 
     // Find all code blocks
     const codeBlocks = tempDiv.querySelectorAll('pre code, pre');
@@ -377,6 +380,7 @@ const processDocumentContent = (content: string): string => {
 };
 
 const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, onRegenerate, onContentEdit }: SortableSlideItemProps) => {
+    const { t } = useTranslation('studyLibraryCourseOutlineViewer');
     const [isEditing, setIsEditing] = useState(false);
     const [editValue, setEditValue] = useState(slide.slideTitle);
     const [codeContent, setCodeContent] = useState('');
@@ -390,6 +394,12 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
     const [uploadedVideoFile, setUploadedVideoFile] = useState<File | null>(null);
     const [uploadedVideoUrl, setUploadedVideoUrl] = useState<string>('');
     const fileInputRef = useRef<HTMLInputElement>(null);
+
+    /* Radio groups are document-wide: every completed slide renders its quiz
+     * editor at once, so a bare `correct-${qIndex}` made question 1 of slide A
+     * and question 1 of slide B one group — picking an answer in one silently
+     * unchecked the other. Scope the group to this slide's component instance. */
+    const quizGroupId = useId();
 
     const {
         attributes,
@@ -409,8 +419,7 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
     // Initialize code content from slide content
     useEffect(() => {
         if (slide.content && (slide.slideType === 'video-code-editor' || slide.slideType === 'video-jupyter' || slide.slideType === 'video-scratch' || slide.slideType === 'topic')) {
-            const tempDiv = document.createElement('div');
-            tempDiv.innerHTML = slide.content;
+            const tempDiv = new DOMParser().parseFromString('<body>' + slide.content, 'text/html').body;
             const codeBlocks = tempDiv.querySelectorAll('pre code, pre');
 
             // For topic slides, extract regular code (excluding mermaid)
@@ -490,8 +499,7 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
             } catch (e) {
                 // If not JSON, try to parse as HTML (new document format)
                 if (slide.content && slide.content.includes('<h3>') && slide.content.includes('Question')) {
-                    const tempDiv = document.createElement('div');
-                    tempDiv.innerHTML = slide.content;
+                    const tempDiv = new DOMParser().parseFromString('<body>' + slide.content, 'text/html').body;
                     const questionHeaders = tempDiv.querySelectorAll('h3');
 
                     if (questionHeaders.length > 0) {
@@ -632,8 +640,7 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
     }, [isResizing]);
 
     const parseCodeContent = (content: string): string => {
-        const tempDiv = document.createElement('div');
-        tempDiv.innerHTML = content;
+        const tempDiv = new DOMParser().parseFromString('<body>' + content, 'text/html').body;
         const codeBlock = tempDiv.querySelector('pre code, pre');
         if (codeBlock) {
             return codeBlock.textContent || '';
@@ -642,8 +649,7 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
     };
 
     const parseVideoContent = (content: string): { videoUrl?: string; script?: string } => {
-        const tempDiv = document.createElement('div');
-        tempDiv.innerHTML = content;
+        const tempDiv = new DOMParser().parseFromString('<body>' + content, 'text/html').body;
 
         const youtubeMatch = content.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]+)/);
         const videoUrl = youtubeMatch ? `https://www.youtube.com/embed/${youtubeMatch[1]}` : undefined;
@@ -666,15 +672,14 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
 
     const renderSlideContent = () => {
         if (!slide.content) {
-            return <div className="text-center text-neutral-500 py-8">No content available</div>;
+            return <div className="text-center text-neutral-500 py-8">{t('slide.noContent')}</div>;
         }
 
         const { slideType, content } = slide;
 
         // Topic pages - always render as video + code (especially "Topic 1: What is Python?")
         if (slideType === 'topic') {
-            const tempDiv = document.createElement('div');
-            tempDiv.innerHTML = content;
+            const tempDiv = new DOMParser().parseFromString('<body>' + content, 'text/html').body;
             const codeBlocks = tempDiv.querySelectorAll('pre code, pre');
 
             // Check if topic has code blocks (excluding mermaid)
@@ -701,8 +706,7 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
             }
 
             // Extract video script (everything except regular code blocks)
-            const scriptDiv = document.createElement('div');
-            scriptDiv.innerHTML = content;
+            const scriptDiv = new DOMParser().parseFromString('<body>' + content, 'text/html').body;
             const scriptCodeBlocks = scriptDiv.querySelectorAll('pre code, pre');
             scriptCodeBlocks.forEach((block) => {
                 const codeText = block.textContent || '';
@@ -886,7 +890,7 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
                             onContentEdit(slide.id, updatedContent);
                         }
                     } else {
-                        alert('Please select a video file');
+                        alert(t('slide.selectVideoFileAlert'));
                     }
                 }
                 // Reset input
@@ -911,16 +915,16 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
                                 <div className="bg-neutral-100 px-4 py-2 border-b flex items-center justify-between flex-shrink-0">
                                     <div className="flex items-center gap-2">
                                         <Code className="h-4 w-4 text-green-600" />
-                                        <span className="text-sm font-semibold">Code Editor</span>
+                                        <span className="text-sm font-semibold">{t('slide.codeEditor')}</span>
                                     </div>
                                     {onRegenerate && (
                                         <button
                                             onClick={() => onRegenerate(slide.id, 'code')}
-                                            className="rounded p-1.5 text-xs text-indigo-600 hover:bg-indigo-50 transition-colors flex items-center gap-1"
-                                            title="Regenerate Code"
+                                            className="rounded p-1.5 text-xs text-primary-600 hover:bg-primary-50 transition-colors flex items-center gap-1"
+                                            title={t('slide.regenerateCode')}
                                         >
-                                            <RefreshCw className="h-3.5 w-3.5" />
-                                            <span>Regenerate</span>
+                                            <ArrowsClockwise className="h-3.5 w-3.5" />
+                                            <span>{t('slide.regenerate')}</span>
                                         </button>
                                     )}
                                 </div>
@@ -942,7 +946,7 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
                             </div>
                             <div
                                 ref={resizerRef}
-                                className="w-1 bg-neutral-300 hover:bg-indigo-500 cursor-col-resize flex-shrink-0 transition-colors"
+                                className="w-1 bg-neutral-300 hover:bg-primary-500 cursor-col-resize flex-shrink-0 transition-colors"
                                 onMouseDown={handleMouseDown}
                                 style={{ cursor: isResizing ? 'col-resize' : 'col-resize' }}
                             />
@@ -953,13 +957,13 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
                                 <div className="bg-neutral-100 px-4 py-2 border-b flex items-center justify-between flex-shrink-0">
                                     <div className="flex items-center gap-2">
                                         <Video className="h-4 w-4 text-red-600" />
-                                        <span className="text-sm font-semibold">Video Player</span>
+                                        <span className="text-sm font-semibold">{t('slide.videoPlayer')}</span>
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <button
                                             onClick={handleUploadClick}
-                                            className="rounded p-1.5 text-xs text-indigo-600 hover:bg-indigo-50 transition-colors flex items-center gap-1"
-                                            title="Upload Video from Device"
+                                            className="rounded p-1.5 text-xs text-primary-600 hover:bg-primary-50 transition-colors flex items-center gap-1"
+                                            title={t('slide.uploadVideoFromDevice')}
                                         >
                                             <Upload className="h-3.5 w-3.5" />
                                         </button>
@@ -972,19 +976,19 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
                                         />
                                         <button
                                             onClick={handleOpenVideoUrlDialog}
-                                            className="rounded p-1.5 text-xs text-indigo-600 hover:bg-indigo-50 transition-colors flex items-center gap-1"
-                                            title="Add Video URL"
+                                            className="rounded p-1.5 text-xs text-primary-600 hover:bg-primary-50 transition-colors flex items-center gap-1"
+                                            title={t('slide.addVideoUrl')}
                                         >
                                             <Link className="h-3.5 w-3.5" />
                                         </button>
                                         {onRegenerate && (
                                             <button
                                                 onClick={() => onRegenerate(slide.id, 'video')}
-                                                className="rounded p-1.5 text-xs text-indigo-600 hover:bg-indigo-50 transition-colors flex items-center gap-1"
-                                                title="Regenerate Video"
+                                                className="rounded p-1.5 text-xs text-primary-600 hover:bg-primary-50 transition-colors flex items-center gap-1"
+                                                title={t('slide.regenerateVideo')}
                                             >
-                                                <RefreshCw className="h-3.5 w-3.5" />
-                                                <span>Regenerate</span>
+                                                <ArrowsClockwise className="h-3.5 w-3.5" />
+                                                <span>{t('slide.regenerate')}</span>
                                             </button>
                                         )}
                                     </div>
@@ -1016,8 +1020,8 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
                                         <div className="w-full aspect-video bg-black flex items-center justify-center min-h-[300px]">
                                             <div className="text-center text-white">
                                                 <Video className="h-16 w-16 mx-auto mb-4 opacity-50" />
-                                                <p className="text-lg">Video Player</p>
-                                                <p className="text-sm opacity-75">Click the upload or URL icon to add a video</p>
+                                                <p className="text-lg">{t('slide.videoPlayer')}</p>
+                                                <p className="text-sm opacity-75">{t('slide.uploadOrUrlHint')}</p>
                                             </div>
                                         </div>
                                     )}
@@ -1029,15 +1033,15 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
                     <Dialog open={videoUrlDialogOpen} onOpenChange={setVideoUrlDialogOpen}>
                         <DialogContent className="sm:max-w-[500px]">
                             <DialogHeader>
-                                <DialogTitle>Add Video URL</DialogTitle>
+                                <DialogTitle>{t('slide.addVideoUrl')}</DialogTitle>
                             </DialogHeader>
                             <div className="py-4">
-                                <Label className="text-sm font-medium mb-2 block">Video URL</Label>
+                                <Label className="mb-2 block">{t('slide.videoUrlLabel')}</Label>
                                 <Input
                                     type="url"
                                     value={tempVideoUrl}
                                     onChange={(e) => setTempVideoUrl(e.target.value)}
-                                    placeholder="https://www.youtube.com/watch?v=..."
+                                    placeholder={t('slide.videoUrlPlaceholder')}
                                     className="w-full"
                                 />
                             </div>
@@ -1046,7 +1050,7 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
                                     buttonType="primary"
                                     onClick={handleSaveVideoUrl}
                                 >
-                                    Save
+                                    {t('slide.save')}
                                 </MyButton>
                             </DialogFooter>
                         </DialogContent>
@@ -1067,19 +1071,19 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
                     <div className="mb-3">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
-                                <FileText className="h-4 w-4 text-blue-600" />
+                                <FileText className="h-4 w-4 text-neutral-500" />
                                 <span className="text-sm font-semibold text-neutral-900">
-                                    {slideType === 'objectives' ? 'Learning Objectives' : 'Document'}
+                                    {slideType === 'objectives' ? t('slide.learningObjectives') : t('slide.document')}
                                 </span>
                             </div>
                             {onRegenerate && (
                                 <button
                                     onClick={() => onRegenerate(slide.id)}
-                                    className="rounded p-1.5 text-xs text-indigo-600 hover:bg-indigo-50 transition-colors flex items-center gap-1"
-                                    title="Regenerate"
+                                    className="rounded p-1.5 text-xs text-primary-600 hover:bg-primary-50 transition-colors flex items-center gap-1"
+                                    title={t('slide.regenerate')}
                                 >
-                                    <RefreshCw className="h-3.5 w-3.5" />
-                                    <span>Regenerate</span>
+                                    <ArrowsClockwise className="h-3.5 w-3.5" />
+                                    <span>{t('slide.regenerate')}</span>
                                 </button>
                             )}
                         </div>
@@ -1112,29 +1116,29 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
                             <div className="aspect-video w-full rounded-lg bg-black flex items-center justify-center">
                                 <div className="text-center text-white">
                                     <Video className="h-16 w-16 mx-auto mb-4 opacity-50" />
-                                    <p className="text-lg">Video Player</p>
-                                    <p className="text-sm opacity-75">Video will be displayed here</p>
+                                    <p className="text-lg">{t('slide.videoPlayer')}</p>
+                                    <p className="text-sm opacity-75">{t('slide.videoWillBeDisplayed')}</p>
                                 </div>
                             </div>
                         )}
                         {script && (
                             <div className="mt-4 p-4 bg-white rounded-lg">
                                 <div className="flex items-center justify-between mb-2">
-                                    <h4 className="font-semibold">Video Script</h4>
+                                    <h4 className="font-semibold">{t('slide.videoScript')}</h4>
                                     {onRegenerate && (
                                         <button
                                             onClick={() => onRegenerate(slide.id)}
-                                            className="rounded p-1.5 text-xs text-indigo-600 hover:bg-indigo-50 transition-colors flex items-center gap-1"
-                                            title="Regenerate Video Script"
+                                            className="rounded p-1.5 text-xs text-primary-600 hover:bg-primary-50 transition-colors flex items-center gap-1"
+                                            title={t('slide.regenerateVideoScript')}
                                         >
-                                            <RefreshCw className="h-3.5 w-3.5" />
-                                            <span>Regenerate</span>
+                                            <ArrowsClockwise className="h-3.5 w-3.5" />
+                                            <span>{t('slide.regenerate')}</span>
                                         </button>
                                     )}
                                 </div>
                                 <div
                                     className="prose max-w-none text-sm"
-                                    dangerouslySetInnerHTML={{ __html: script }}
+                                    dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(script) }}
                                 />
                             </div>
                         )}
@@ -1152,16 +1156,16 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
                                 <Code className="h-4 w-4 text-green-600" />
-                                <span className="text-sm font-semibold text-neutral-900">Code Editor</span>
+                                <span className="text-sm font-semibold text-neutral-900">{t('slide.codeEditor')}</span>
                             </div>
                             {onRegenerate && (
                                 <button
                                     onClick={() => onRegenerate(slide.id)}
-                                    className="rounded p-1.5 text-xs text-indigo-600 hover:bg-indigo-50 transition-colors flex items-center gap-1"
-                                    title="Regenerate Code"
+                                    className="rounded p-1.5 text-xs text-primary-600 hover:bg-primary-50 transition-colors flex items-center gap-1"
+                                    title={t('slide.regenerateCode')}
                                 >
-                                    <RefreshCw className="h-3.5 w-3.5" />
-                                    <span>Regenerate</span>
+                                    <ArrowsClockwise className="h-3.5 w-3.5" />
+                                    <span>{t('slide.regenerate')}</span>
                                 </button>
                             )}
                         </div>
@@ -1194,7 +1198,7 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
                         >
                             <div className="bg-neutral-100 px-4 py-2 border-b flex items-center gap-2 flex-shrink-0">
                                 <Code className="h-4 w-4 text-green-600" />
-                                <span className="text-sm font-semibold">Code Editor</span>
+                                <span className="text-sm font-semibold">{t('slide.codeEditor')}</span>
                             </div>
                             <div className="flex-1 overflow-hidden" style={{ minHeight: 0 }}>
                                 <Editor
@@ -1213,7 +1217,7 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
                             </div>
                         </div>
                         <div
-                            className="w-1 bg-neutral-300 hover:bg-indigo-500 cursor-col-resize flex-shrink-0 transition-colors"
+                            className="w-1 bg-neutral-300 hover:bg-primary-500 cursor-col-resize flex-shrink-0 transition-colors"
                             onMouseDown={handleMouseDown}
                             style={{ cursor: isResizing ? 'col-resize' : 'col-resize' }}
                         />
@@ -1223,7 +1227,7 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
                         >
                             <div className="bg-neutral-100 px-4 py-2 border-b flex items-center gap-2 flex-shrink-0">
                                 <Video className="h-4 w-4 text-red-600" />
-                                <span className="text-sm font-semibold">Video Player</span>
+                                <span className="text-sm font-semibold">{t('slide.videoPlayer')}</span>
                             </div>
                             <div className="flex-1 overflow-auto">
                                 {videoUrl ? (
@@ -1239,8 +1243,8 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
                                     <div className="w-full aspect-video bg-black flex items-center justify-center min-h-[300px]">
                                         <div className="text-center text-white">
                                             <Video className="h-16 w-16 mx-auto mb-4 opacity-50" />
-                                            <p className="text-lg">Video Player</p>
-                                            <p className="text-sm opacity-75">Video will be displayed here</p>
+                                            <p className="text-lg">{t('slide.videoPlayer')}</p>
+                                            <p className="text-sm opacity-75">{t('slide.videoWillBeDisplayed')}</p>
                                         </div>
                                     </div>
                                 )}
@@ -1372,26 +1376,26 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
                 <div className="mt-3 ml-8 bg-neutral-50 rounded-md border border-neutral-200 p-4">
                     <div className="flex items-center justify-between mb-4">
                         <div className="flex items-center gap-2">
-                            <FileQuestion className="h-4 w-4 text-purple-600" />
-                            <Label className="text-sm font-semibold text-neutral-900">Quiz Content</Label>
+                            <Exam className="h-4 w-4 text-neutral-500" />
+                            <Label className="text-sm font-semibold text-neutral-900">{t('quiz.content')}</Label>
                         </div>
                         <div className="flex items-center gap-2">
                             <button
                                 onClick={addQuestion}
-                                className="flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium text-indigo-600 hover:bg-indigo-50 transition-colors border border-indigo-200"
-                                title="Add Question"
+                                className="flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium text-primary-600 hover:bg-primary-50 transition-colors border border-neutral-200"
+                                title={t('quiz.addQuestion')}
                             >
                                 <span>+</span>
-                                Add Question
+                                {t('quiz.addQuestion')}
                             </button>
                             {onRegenerate && (
                                 <button
                                     onClick={() => onRegenerate(slide.id)}
-                                    className="rounded p-1.5 text-xs text-indigo-600 hover:bg-indigo-50 transition-colors flex items-center gap-1"
-                                    title="Regenerate Quiz"
+                                    className="rounded p-1.5 text-xs text-primary-600 hover:bg-primary-50 transition-colors flex items-center gap-1"
+                                    title={t('slide.regenerateQuiz')}
                                 >
-                                    <RefreshCw className="h-3.5 w-3.5" />
-                                    <span>Regenerate</span>
+                                    <ArrowsClockwise className="h-3.5 w-3.5" />
+                                    <span>{t('slide.regenerate')}</span>
                                 </button>
                             )}
                         </div>
@@ -1399,7 +1403,7 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
                     <div className="space-y-6">
                         {quizQuestions.length === 0 ? (
                             <div className="text-center py-8 text-neutral-500">
-                                <p className="mb-4">No questions yet. Click "Add Question" to get started.</p>
+                                <p className="mb-4">{t('quiz.noQuestions')}</p>
                             </div>
                         ) : (
                             <>
@@ -1412,43 +1416,43 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
                                         className="bg-white rounded-lg border border-neutral-200 p-4 space-y-4"
                                     >
                                         <div className="flex items-center justify-between">
-                                            <h4 className="text-sm font-semibold text-neutral-900">Question {qIndex + 1}</h4>
+                                            <h4 className="text-body font-semibold text-neutral-900">{t('quiz.questionLabel', { number: qIndex + 1 })}</h4>
                                             <button
                                                 onClick={() => deleteQuestion(qIndex)}
                                                 className="text-xs text-red-600 hover:text-red-700 hover:bg-red-50 rounded px-2 py-1 transition-colors"
-                                                title="Delete Question"
+                                                title={t('quiz.delete')}
                                             >
-                                                Delete
+                                                {t('quiz.delete')}
                                             </button>
                                         </div>
 
                                         <div>
-                                            <Label className="text-xs text-neutral-700 mb-1 block">Question Text</Label>
+                                            <Label className="mb-1 block text-caption text-neutral-600">{t('quiz.questionText')}</Label>
                                             <Textarea
                                                 value={question.question || ''}
                                                 onChange={(e) => {
                                                     updateQuestion(qIndex, 'question', e.target.value);
                                                     setTimeout(saveQuizQuestions, 100);
                                                 }}
-                                                placeholder="Enter your question here..."
+                                                placeholder={t('quiz.questionPlaceholder')}
                                                 className="min-h-[80px] text-sm"
                                             />
                                         </div>
 
                                         <div>
-                                            <Label className="text-xs text-neutral-700 mb-2 block">Options</Label>
+                                            <Label className="text-xs text-neutral-700 mb-2 block">{t('quiz.options')}</Label>
                                             <div className="space-y-2">
                                                 {(question.options || []).map((option, optIndex) => (
                                                     <div key={optIndex} className="flex items-center gap-2">
                                                         <input
                                                             type="radio"
-                                                            name={`correct-${qIndex}`}
+                                                            name={`correct-${quizGroupId}-${qIndex}`}
                                                             checked={Number(question.correctAnswerIndex ?? 0) === optIndex}
                                                             onChange={() => {
                                                                 updateQuestion(qIndex, 'correctAnswerIndex', optIndex);
                                                                 setTimeout(saveQuizQuestions, 100);
                                                             }}
-                                                            className="h-4 w-4 text-indigo-600"
+                                                            className="h-4 w-4 text-primary-600"
                                                         />
                                                         <Input
                                                             value={option || ''}
@@ -1458,7 +1462,7 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
                                                                 updateQuestion(qIndex, 'options', newOptions);
                                                                 setTimeout(saveQuizQuestions, 100);
                                                             }}
-                                                            placeholder={`Option ${optIndex + 1}`}
+                                                            placeholder={t('quiz.optionPlaceholder', { number: optIndex + 1 })}
                                                             className="flex-1 text-sm"
                                                         />
                                                         {(question.options || []).length > 2 && (
@@ -1468,7 +1472,7 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
                                                                     setTimeout(saveQuizQuestions, 100);
                                                                 }}
                                                                 className="text-xs text-red-600 hover:text-red-700 px-2 py-1"
-                                                                title="Remove Option"
+                                                                title={t('quiz.removeOption')}
                                                             >
                                                                 ×
                                                             </button>
@@ -1480,9 +1484,9 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
                                                         addOption(qIndex);
                                                         setTimeout(saveQuizQuestions, 100);
                                                     }}
-                                                    className="text-xs text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 rounded px-2 py-1 transition-colors"
+                                                    className="text-xs text-primary-600 hover:text-primary-700 hover:bg-primary-50 rounded px-2 py-1 transition-colors"
                                                 >
-                                                    + Add Option
+                                                    {t('quiz.addOption')}
                                                 </button>
                                             </div>
                                         </div>
@@ -1492,11 +1496,11 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
                                 <div className="flex justify-center pt-2">
                                     <button
                                         onClick={addQuestion}
-                                        className="flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium text-indigo-600 hover:bg-indigo-50 transition-colors border border-indigo-200"
-                                        title="Add Question"
+                                        className="flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium text-primary-600 hover:bg-primary-50 transition-colors border border-neutral-200"
+                                        title={t('quiz.addQuestion')}
                                     >
                                         <span>+</span>
-                                        Add Question
+                                        {t('quiz.addQuestion')}
                                     </button>
                                 </div>
                             </>
@@ -1513,26 +1517,26 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
                     <div className="mb-3">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
-                                <FileText className="h-4 w-4 text-purple-600" />
+                                <FileText className="h-4 w-4 text-neutral-500" />
                                 <span className="text-sm font-semibold text-neutral-900">
-                                    {slideType === 'homework' ? 'Homework' : 'Assignment'}
+                                    {slideType === 'homework' ? t('slide.homework') : t('slide.assignment')}
                                 </span>
                             </div>
                             {onRegenerate && (
                                 <button
                                     onClick={() => onRegenerate(slide.id)}
-                                    className="rounded p-1.5 text-xs text-indigo-600 hover:bg-indigo-50 transition-colors flex items-center gap-1"
-                                    title="Regenerate Assignment"
+                                    className="rounded p-1.5 text-xs text-primary-600 hover:bg-primary-50 transition-colors flex items-center gap-1"
+                                    title={t('slide.regenerateAssignment')}
                                 >
-                                    <RefreshCw className="h-3.5 w-3.5" />
-                                    <span>Regenerate</span>
+                                    <ArrowsClockwise className="h-3.5 w-3.5" />
+                                    <span>{t('slide.regenerate')}</span>
                                 </button>
                             )}
                         </div>
                     </div>
                     <div
                         className="prose max-w-none"
-                        dangerouslySetInnerHTML={{ __html: content }}
+                        dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(content) }}
                     />
                 </div>
             );
@@ -1544,15 +1548,15 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
             return (
                 <div className="mt-3 ml-8 bg-neutral-50 rounded-md border border-neutral-200 p-4">
                     <div className="flex items-center justify-between mb-4">
-                        <h3 className="text-xl font-semibold">Solution Code</h3>
+                        <h3 className="text-xl font-semibold">{t('slide.solutionCode')}</h3>
                         {onRegenerate && (
                             <button
                                 onClick={() => onRegenerate(slide.id)}
-                                className="rounded p-1.5 text-xs text-indigo-600 hover:bg-indigo-50 transition-colors flex items-center gap-1"
-                                title="Regenerate Solution"
+                                className="rounded p-1.5 text-xs text-primary-600 hover:bg-primary-50 transition-colors flex items-center gap-1"
+                                title={t('slide.regenerateSolution')}
                             >
-                                <RefreshCw className="h-3.5 w-3.5" />
-                                <span>Regenerate</span>
+                                <ArrowsClockwise className="h-3.5 w-3.5" />
+                                <span>{t('slide.regenerate')}</span>
                             </button>
                         )}
                     </div>
@@ -1583,9 +1587,10 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
                 <button
                     {...attributes}
                     {...listeners}
+                    title={actionName('drag')}
                     className="cursor-grab active:cursor-grabbing text-neutral-400 hover:text-neutral-600 opacity-0 group-hover:opacity-100 transition-opacity"
                 >
-                    <GripVertical className="h-4 w-4" />
+                    <DotsSixVertical className="h-4 w-4" />
                 </button>
 
                 <div className="flex items-center gap-2 flex-1">
@@ -1611,15 +1616,15 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
                         <>
                             <button
                                 onClick={handleSaveEdit}
-                                className="rounded p-1 text-xs text-indigo-600 hover:bg-indigo-50"
-                                title="Save"
+                                className="rounded p-1 text-xs text-primary-600 hover:bg-primary-50"
+                                title={t('slide.save')}
                             >
                                 <CheckCircle className="h-3.5 w-3.5" />
                             </button>
                             <button
                                 onClick={handleCancelEdit}
                                 className="rounded p-1 text-xs text-neutral-600 hover:bg-neutral-100"
-                                title="Cancel"
+                                title={t('slide.cancel')}
                             >
                                 <X className="h-3.5 w-3.5" />
                             </button>
@@ -1628,17 +1633,17 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
                         <>
                             <button
                                 onClick={() => setIsEditing(true)}
-                                className="rounded p-1 text-xs text-indigo-600 hover:bg-indigo-50 opacity-0 group-hover:opacity-100 transition-opacity"
-                                title="Edit"
+                                className="rounded p-1 text-xs text-primary-600 hover:bg-primary-50 opacity-0 group-hover:opacity-100 transition-opacity"
+                                title={t('slide.edit')}
                             >
-                                <Edit2 className="h-3.5 w-3.5" />
+                                <PencilSimple className="h-3.5 w-3.5" />
                             </button>
                             <button
                                 onClick={() => onDelete(slide.id)}
                                 className="rounded p-1 text-xs text-red-600 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-opacity"
-                                title="Delete"
+                                title={t('slide.delete')}
                             >
-                                <Trash2 className="h-3.5 w-3.5" />
+                                <Trash className="h-3.5 w-3.5" />
                             </button>
                         </>
                     )}
@@ -1654,16 +1659,16 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
                 <Dialog open={videoUrlDialogOpen} onOpenChange={setVideoUrlDialogOpen}>
                     <DialogContent className="sm:max-w-[500px]">
                         <DialogHeader>
-                            <DialogTitle>Add Video URL</DialogTitle>
+                            <DialogTitle>{t('slide.addVideoUrl')}</DialogTitle>
                         </DialogHeader>
                         <div className="py-4">
-                            <Label htmlFor="video-url-input" className="text-sm font-medium mb-2 block">Video URL</Label>
+                            <Label htmlFor="video-url-input" className="mb-2 block">{t('slide.videoUrlLabel')}</Label>
                             <Input
                                 id="video-url-input"
                                 type="url"
                                 value={videoUrlInput}
                                 onChange={(e) => setVideoUrlInput(e.target.value)}
-                                placeholder="https://www.youtube.com/watch?v=..."
+                                placeholder={t('slide.videoUrlPlaceholder')}
                                 className="w-full"
                             />
                         </div>
@@ -1702,7 +1707,7 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
                                     setVideoUrlDialogOpen(false);
                                 }}
                             >
-                                Save
+                                {t('slide.save')}
                             </MyButton>
                         </DialogFooter>
                     </DialogContent>
@@ -1715,6 +1720,7 @@ const SortableSlideItem = React.memo(({ slide, onEdit, onDelete, getSlideIcon, o
 SortableSlideItem.displayName = 'SortableSlideItem';
 
 function RouteComponent() {
+    const { t } = useTranslation('studyLibraryCourseOutlineViewer');
     const navigate = useNavigate();
     const [slides, setSlides] = useState<SlideGeneration[]>([]);
     const [expandedSessions, setExpandedSessions] = useState<Set<string>>(new Set());
@@ -1806,7 +1812,7 @@ function RouteComponent() {
 
             return {
                 sessionId,
-                sessionTitle: firstSlide?.sessionTitle || 'Untitled Session',
+                sessionTitle: firstSlide?.sessionTitle || t('session.untitled'),
                 slides: sessionSlides,
                 progress,
             };
@@ -1816,7 +1822,7 @@ function RouteComponent() {
     const getSlideIcon = (slideType: SlideType) => {
         switch (slideType) {
             case 'objectives':
-                return <FileText className="h-4 w-4 text-blue-600" />;
+                return <FileText className="h-4 w-4 text-neutral-500" />;
             case 'topic':
                 return (
                     <div className="flex items-center gap-1">
@@ -1825,26 +1831,26 @@ function RouteComponent() {
                     </div>
                 );
             case 'quiz':
-                return <FileQuestion className="h-4 w-4 text-purple-600" />;
+                return <Exam className="h-4 w-4 text-neutral-500" />;
             case 'homework':
             case 'assignment':
-                return <ClipboardList className="h-4 w-4 text-orange-600" />;
+                return <ClipboardText className="h-4 w-4 text-orange-600" />;
             case 'solution':
-                return <FileCode className="h-4 w-4 text-indigo-600" />;
+                return <FileCode className="h-4 w-4 text-neutral-500" />;
             case 'doc':
-                return <FileText className="h-4 w-4 text-blue-600" />;
+                return <FileText className="h-4 w-4 text-neutral-500" />;
             case 'pdf':
                 return <File className="h-4 w-4 text-red-600" />;
             case 'video':
                 return <Video className="h-4 w-4 text-red-600" />;
             case 'ai-video':
-                return <Video className="h-4 w-4 text-purple-600" />;
+                return <Video className="h-4 w-4 text-neutral-500" />;
             case 'jupyter':
                 return <Notebook className="h-4 w-4 text-orange-600" />;
             case 'code-editor':
                 return <Code className="h-4 w-4 text-green-600" />;
             case 'scratch':
-                return <Puzzle className="h-4 w-4 text-purple-600" />;
+                return <PuzzlePiece className="h-4 w-4 text-neutral-500" />;
             case 'video-jupyter':
                 return (
                     <div className="flex items-center gap-1">
@@ -1863,7 +1869,7 @@ function RouteComponent() {
                 return (
                     <div className="flex items-center gap-1">
                         <Video className="h-4 w-4 text-red-600" />
-                        <Puzzle className="h-4 w-4 text-purple-600" />
+                        <PuzzlePiece className="h-4 w-4 text-neutral-500" />
                     </div>
                 );
             default:
@@ -1917,7 +1923,7 @@ function RouteComponent() {
     };
 
     const handleSessionDelete = (sessionId: string) => {
-        if (confirm('Are you sure you want to delete this session?')) {
+        if (confirm(t('session.confirmDelete'))) {
             setSlides((prev) => prev.filter((slide) => slide.sessionId !== sessionId));
         }
     };
@@ -1961,7 +1967,7 @@ function RouteComponent() {
     };
 
     const handleSlideDelete = (slideId: string) => {
-        if (confirm(`Are you sure you want to delete this ${getTerminology(ContentTerms.Slides, SystemTerms.Slides).toLowerCase()}?`)) {
+        if (confirm(t('slide.confirmDelete', { term: getTerminology(ContentTerms.Slides, SystemTerms.Slides).toLowerCase() }))) {
             setSlides((prev) => prev.filter((slide) => slide.id !== slideId));
         }
     };
@@ -1999,7 +2005,7 @@ function RouteComponent() {
             if (section === 'video') {
                 // If already regenerated twice, prevent further regeneration
                 if (regenerationCount >= 2) {
-                    alert('You have already regenerated this video content twice. Further regeneration is not allowed.');
+                    alert(t('regenerationLimitAlert.video'));
                     return;
                 }
                 // Show warning inside the regenerate dialog for video
@@ -2028,7 +2034,7 @@ function RouteComponent() {
 
         // If already regenerated twice, prevent further regeneration
         if ((isDocumentWithImage || isVideoType) && regenerationCount >= 2) {
-            alert('You have already regenerated this content twice. Further regeneration is not allowed.');
+            alert(t('regenerationLimitAlert.generic'));
             return;
         }
 
@@ -2119,11 +2125,11 @@ function RouteComponent() {
     return (
         <LayoutContainer>
             <Helmet>
-                <title>Course Content Viewer</title>
-                <meta name="description" content="View your generated course content" />
+                <title>{t('meta.title')}</title>
+                <meta name="description" content={t('meta.description')} />
             </Helmet>
 
-            <div className="min-h-screen bg-gradient-to-b from-indigo-50 via-white to-purple-50">
+            <div className="min-h-screen bg-background">
                 <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
                     {/* Header */}
                     <motion.div
@@ -2135,10 +2141,10 @@ function RouteComponent() {
                         <div className="mb-4 flex items-center justify-between">
                             <button
                                 onClick={() => setBackToLibraryDialogOpen(true)}
-                                className="flex items-center gap-2 text-sm font-medium text-neutral-600 transition-colors hover:text-indigo-600"
+                                className="flex items-center gap-2 text-sm font-medium text-neutral-600 transition-colors hover:text-primary-700"
                             >
                                 <ArrowLeft className="h-4 w-4" />
-                                Back to Course Library
+                                {t('header.backToLibrary')}
                             </button>
 
                             {/* Create CTA Button */}
@@ -2149,32 +2155,32 @@ function RouteComponent() {
                                     console.log('Create course');
                                 }}
                             >
-                                Create
+                                {t('header.create')}
                             </MyButton>
                         </div>
 
                         <div>
-                            <h1 className="mb-2 text-3xl font-semibold text-neutral-900">
-                                Final Step: Confirm Your Course
-                            </h1>
+                            <PageTitle className="mb-2">
+                                {t('header.heading')}
+                            </PageTitle>
                             <p className="text-base text-gray-600">
-                                Review the complete course content carefully. Make any last edits before creating your course.
+                                {t('header.subheading')}
                             </p>
                         </div>
                     </motion.div>
 
                     {/* Sessions List */}
                     {sessionsWithProgress.length === 0 ? (
-                        <div className="rounded-xl bg-white p-6 shadow-md">
+                        <div className="rounded-xl bg-white p-6 shadow-sm">
                             <div className="text-center py-12">
-                                <p className="text-neutral-600 mb-4">No course content available.</p>
+                                <p className="text-neutral-600 mb-4">{t('empty.noContent')}</p>
                                 <p className="text-sm text-neutral-500">
-                                    Please generate course content first from the generating page.
+                                    {t('empty.generateFirst')}
                                 </p>
                             </div>
                         </div>
                     ) : (
-                        <div className="rounded-xl bg-white p-6 shadow-md">
+                        <div className="rounded-xl bg-white p-6 shadow-sm">
                             <DndContext
                                 sensors={sensors}
                                 collisionDetection={closestCenter}
@@ -2247,14 +2253,20 @@ function RouteComponent() {
             <Dialog open={regenerateWarningDialogOpen} onOpenChange={setRegenerateWarningDialogOpen}>
                 <DialogContent className="sm:max-w-[500px]">
                     <DialogHeader>
-                        <DialogTitle>Regeneration Limit Warning</DialogTitle>
+                        <DialogTitle>{t('regenerateWarningDialog.title')}</DialogTitle>
                         <DialogDescription>
-                            You can only regenerate this content twice. This is your {slides.find(s => s.id === pendingRegenerateSlideId)?.regenerationCount === 0 ? 'first' : 'second'} regeneration.
+                            {t('regenerateWarningDialog.description', {
+                                replace: {
+                                    ordinal: slides.find(s => s.id === pendingRegenerateSlideId)?.regenerationCount === 0
+                                        ? t('ordinal.first')
+                                        : t('ordinal.second'),
+                                },
+                            })}
                         </DialogDescription>
                     </DialogHeader>
                     <div className="py-4">
                         <p className="text-sm text-neutral-600">
-                            Please review your content carefully before proceeding. After two regenerations, you will not be able to regenerate this content again.
+                            {t('regenerateWarningDialog.body')}
                         </p>
                     </div>
                     <DialogFooter>
@@ -2262,13 +2274,13 @@ function RouteComponent() {
                             buttonType="secondary"
                             onClick={handleCancelRegenerateWarning}
                         >
-                            Cancel
+                            {t('regenerateWarningDialog.cancel')}
                         </MyButton>
                         <MyButton
                             buttonType="primary"
                             onClick={handleConfirmRegenerateWarning}
                         >
-                            Proceed
+                            {t('regenerateWarningDialog.proceed')}
                         </MyButton>
                     </DialogFooter>
                 </DialogContent>
@@ -2285,7 +2297,7 @@ function RouteComponent() {
             }}>
                 <DialogContent className="w-[80vw] max-w-[80vw] max-h-[90vh] flex flex-col p-0">
                     <DialogHeader className="px-6 pt-6 pb-4 flex-shrink-0 border-b">
-                        <DialogTitle>Regenerate Page</DialogTitle>
+                        <DialogTitle>{t('regenerateDialog.title')}</DialogTitle>
                     </DialogHeader>
                     <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
                         {(() => {
@@ -2315,11 +2327,15 @@ function RouteComponent() {
                                                 </svg>
                                             </div>
                                             <div className="flex-1">
-                                                <h4 className="text-sm font-semibold text-amber-800 mb-1">
-                                                    Regeneration Limit Warning
+                                                <h4 className="mb-1 text-body font-semibold text-neutral-900">
+                                                    {t('regenerateDialog.warningTitle')}
                                                 </h4>
                                                 <p className="text-sm text-amber-700">
-                                                    You can regenerate this content only twice. This is your {regenerationCount === 0 ? 'first' : 'second'} regeneration. After two regenerations, you will not be able to regenerate this content again.
+                                                    {t('regenerateDialog.warningBody', {
+                                                        replace: {
+                                                            ordinal: regenerationCount === 0 ? t('ordinal.first') : t('ordinal.second'),
+                                                        },
+                                                    })}
                                                 </p>
                                             </div>
                                         </div>
@@ -2333,7 +2349,7 @@ function RouteComponent() {
                                 ref={regenerationPromptTextareaRef}
                                 value={regenerationPrompt}
                                 onChange={(e) => setRegenerationPrompt(e.target.value)}
-                                placeholder="Enter a prompt describing how you want this page to be regenerated... (Optional - leave empty for simple regeneration)"
+                                placeholder={t('regenerateDialog.promptPlaceholder')}
                                 className="min-h-[150px] text-sm"
                             />
                         </div>
@@ -2343,7 +2359,7 @@ function RouteComponent() {
                             buttonType="primary"
                             onClick={handleConfirmRegenerate}
                         >
-                            Regenerate
+                            {t('regenerateDialog.regenerate')}
                         </MyButton>
                     </div>
                 </DialogContent>
@@ -2356,9 +2372,9 @@ function RouteComponent() {
             >
                 <DialogContent className="max-w-md">
                     <DialogHeader>
-                        <DialogTitle>Go Back to Course Library?</DialogTitle>
+                        <DialogTitle>{t('backToLibraryDialog.title')}</DialogTitle>
                         <DialogDescription className="text-neutral-600">
-                            Are you sure you want to go back to course library? You can either discard your current course or save it to drafts.
+                            {t('backToLibraryDialog.description')}
                         </DialogDescription>
                     </DialogHeader>
                     <div className="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-neutral-200">
@@ -2367,21 +2383,21 @@ function RouteComponent() {
                             onClick={() => setBackToLibraryDialogOpen(false)}
                             className="min-w-[100px]"
                         >
-                            Cancel
+                            {t('backToLibraryDialog.cancel')}
                         </MyButton>
                         <MyButton
                             buttonType="secondary"
                             onClick={handleDiscardCourse}
                             className="min-w-[120px] border-red-300 text-red-600 hover:text-red-700 hover:bg-red-50 hover:border-red-400"
                         >
-                            Discard Course
+                            {t('backToLibraryDialog.discard')}
                         </MyButton>
                         <MyButton
                             buttonType="primary"
                             onClick={handleSaveToDrafts}
                             className="min-w-[130px]"
                         >
-                            Save to Drafts
+                            {t('backToLibraryDialog.saveToDrafts')}
                         </MyButton>
                     </div>
                 </DialogContent>

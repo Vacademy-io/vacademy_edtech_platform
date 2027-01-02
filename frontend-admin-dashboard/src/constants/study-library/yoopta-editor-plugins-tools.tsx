@@ -20,6 +20,7 @@ import LinkTool, { DefaultLinkToolRender } from '@yoopta/link-tool';
 import { getPublicUrl, UploadFileInS3 } from '@/services/upload_file';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '../auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { MultiLangCodePlugin } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-components/yoopta-editor-customizations/python-editor';
 import { JupyterNotebookPlugin } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-components/yoopta-editor-customizations/jupyter-notebook';
 import { ScratchPlugin } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-components/yoopta-editor-customizations/scratch-editor';
@@ -92,9 +93,7 @@ export const plugins: YooptaPlugin<Record<string, SlateElement>, Record<string, 
         options: {
             async onUpload(file) {
                 try {
-                    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-                    const data = getTokenDecodedData(accessToken);
-                    const INSTITUTE_ID = data && Object.keys(data.authorities)[0];
+                    const INSTITUTE_ID = getCurrentInstituteId();
                     const userId = getUserIdFromToken();
 
                     // Get actual image dimensions and upload in parallel
@@ -129,9 +128,7 @@ export const plugins: YooptaPlugin<Record<string, SlateElement>, Record<string, 
         options: {
             async onUpload(file) {
                 try {
-                    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-                    const data = getTokenDecodedData(accessToken);
-                    const INSTITUTE_ID = data && Object.keys(data.authorities)[0];
+                    const INSTITUTE_ID = getCurrentInstituteId();
                     const userId = getUserIdFromToken();
                     const fileId = await UploadFileInS3(
                         file,
@@ -167,9 +164,7 @@ export const plugins: YooptaPlugin<Record<string, SlateElement>, Record<string, 
     File.extend({
         options: {
             onUpload: async (file) => {
-                const accessToken = getTokenFromCookie(TokenKey.accessToken);
-                const data = getTokenDecodedData(accessToken);
-                const INSTITUTE_ID = data && Object.keys(data.authorities)[0];
+                const INSTITUTE_ID = getCurrentInstituteId();
                 const userId = getUserIdFromToken();
                 const fileId = await UploadFileInS3(
                     file,

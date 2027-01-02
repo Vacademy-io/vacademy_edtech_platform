@@ -1,0 +1,73 @@
+{
+    "loading": "Cargando datos de la consulta…",
+    "loadError": "No se pudieron cargar los datos de la consulta.",
+    "duplicateBanner": {
+        "message": "Este lead está duplicado.",
+        "primaryLabel": "Principal: {{id}}…"
+    },
+    "header": {
+        "trackingId": "ID de seguimiento",
+        "copy": "Copiar",
+        "copiedToast": "¡ID de seguimiento copiado!",
+        "enquiryStatus": "Estado de la consulta",
+        "overallStatus": "Estado general"
+    },
+    "sections": {
+        "child": {
+            "title": "Estudiante / menor",
+            "name": "Nombre",
+            "dob": "Fecha de nacimiento",
+            "gender": "Género",
+            "applyingForClass": "Clase a la que solicita ingreso",
+            "academicYear": "Año académico",
+            "previousSchool": "Escuela anterior"
+        },
+        "parent": {
+            "title": "Padre/madre / tutor",
+            "name": "Nombre",
+            "email": "Correo electrónico",
+            "phone": "Teléfono",
+            "address": "Dirección",
+            "city": "Ciudad",
+            "pinCode": "Código postal"
+        },
+        "enquiryInfo": {
+            "title": "Información de la consulta",
+            "mode": "Modalidad",
+            "referenceSource": "Origen de la referencia",
+            "leadInterestScore": "Puntuación de interés del lead",
+            "feeRangeExpectation": "Rango de cuotas esperado",
+            "transportRequirement": "Requisito de transporte",
+            "currentStage": "Etapa actual",
+            "createdAt": "Creado el",
+            "updatedAt": "Actualizado el",
+            "notes": "Notas"
+        },
+        "campaign": {
+            "title": "Consulta",
+            "enquiry": "Consulta",
+            "source": "Origen",
+            "classLevel": "Clase / nivel",
+            "session": "Sesión"
+        },
+        "applicationStatus": {
+            "title": "Estado de la solicitud",
+            "applied": "Solicitó",
+            "applicantId": "ID del solicitante",
+            "assignedCounselor": "Orientador asignado",
+            "yes": "Sí",
+            "no": "No"
+        },
+        "customFields": {
+            "title": "Campos personalizados"
+        }
+    },
+    "status": {
+        "NEW": "Nuevo",
+        "CONTACTED": "Contactado",
+        "QUALIFIED": "Calificado",
+        "NOT_ELIGIBLE": "No elegible",
+        "ENQUIRY": "Consulta",
+        "APPLICATION": "Solicitud"
+    }
+}

@@ -1,0 +1,74 @@
+{
+    "sheet": {
+        "title": "Auditoría para desarrolladores",
+        "internalBadge": "interno",
+        "pipelineBadge": "pipeline {{version}}",
+        "targetBadge": "objetivo: {{stage}}",
+        "copyAuditButton": "Copiar auditoría completa como JSON",
+        "copySuccess": "JSON de la auditoría copiado al portapapeles",
+        "copyError": "Error al copiar"
+    },
+    "section": {
+        "configuration": "Configuración",
+        "routingDecisions": "Decisiones de enrutamiento",
+        "modelsAndCosts": "Modelos y costos",
+        "pipelinePath": "Ruta del pipeline",
+        "perShotLedger": "Registro por plano ({{count}})",
+        "artifactsAndCurl": "Artefactos y curl",
+        "rawJson": "JSON sin procesar"
+    },
+    "routing": {
+        "noSnapshot": "No se guardó ninguna instantánea de enrutamiento de intención (video anterior).",
+        "none": "ninguno"
+    },
+    "models": {
+        "aiVideoHeading": "Video con IA (Veo)"
+    },
+    "pipelinePath": {
+        "shotIndex": "plano {{index}}",
+        "shotCount_one": "({{count}} plano)",
+        "shotCount_many": "({{count}} planos)",
+        "shotCount_other": "({{count}} planos)"
+    },
+    "synthesizedPath": {
+        "noLiveLog": "No hay registro de eventos en vivo para esta ejecución (cargada desde el historial). Ruta sintetizada a partir del estado guardado.",
+        "reviewModeStopped": "Ejecución en modo de revisión: se detuvo en {{stage}}.",
+        "filmingStage_one": "Filmación ({{count}} plano)",
+        "filmingStage_many": "Filmación ({{count}} planos)",
+        "filmingStage_other": "Filmación ({{count}} planos)"
+    },
+    "shotLedger": {
+        "empty": "Aún no hay datos por plano.",
+        "header": {
+            "type": "tipo",
+            "intent": "intención",
+            "background": "fondo",
+            "audio": "audio",
+            "duration": "dur.",
+            "words": "palabras",
+            "veoCredits": "cr. veo",
+            "veoRequest": "sol. veo"
+        },
+        "audioPolicy": {
+            "intrinsic": "intrínseco",
+            "narrate": "narrar"
+        }
+    },
+    "artifacts": {
+        "shotMetaCount_one": "timeline.meta.shots[] tiene {{count}} entrada por plano",
+        "shotMetaCount_many": "timeline.meta.shots[] tiene {{count}} entradas por plano",
+        "shotMetaCount_other": "timeline.meta.shots[] tiene {{count}} entradas por plano"
+    },
+    "kvGrid": {
+        "empty": "(ninguno)"
+    },
+    "urlRow": {
+        "notPresent": "no presente",
+        "copyLabel": "copiar",
+        "openInNewTab": "Abrir en una pestaña nueva"
+    },
+    "copy": {
+        "copyTitle": "Copiar: {{value}}",
+        "copyButtonTitle": "Copiar"
+    }
+}

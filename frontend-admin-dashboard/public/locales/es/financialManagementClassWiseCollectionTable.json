@@ -1,0 +1,11 @@
+{
+    "heading": "Rendimiento por clase",
+    "columns": {
+        "className": "Nombre de la clase",
+        "projected": "Proyectado",
+        "expected": "Esperado",
+        "collected": "Cobrado",
+        "collectionRate": "Tasa de cobro"
+    },
+    "unlinkedNote": "Los cobros que no pertenecen a ninguna clase se cuentan en «Sin clase asignada»."
+}

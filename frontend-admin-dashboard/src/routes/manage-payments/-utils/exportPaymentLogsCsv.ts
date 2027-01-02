@@ -1,7 +1,11 @@
 import Papa from 'papaparse';
+import { paymentCourseNames, paymentShares } from './paymentGroup';
+import { readRecordedPaymentDetails } from '@/services/offline-payment-modes';
 import { fetchPaymentLogs } from '@/services/payment-logs';
+import { resolvePaymentLogInvoices } from './resolvePaymentLogInvoices';
 import type { PaymentLogEntry, PaymentLogsRequest } from '@/types/payment-logs';
 import { resolveEntryCurrency } from '@/utils/payment-currency';
+import { getPlanQuantity } from './planQuantity';
 
 // Fetch in large pages to keep the number of round-trips small, and cap total rows so an
 // accidental "All Time" export on a huge institute can't hang the browser.
@@ -63,8 +67,56 @@ const toCsvTimestamp = (log: PaymentLogEntry['payment_log']): string => {
     return '';
 };
 
-const toCsvRow = (entry: PaymentLogEntry): Record<string, string | number> => {
+/** Invoice number by payment log id, for the Invoice Number column. */
+export type InvoiceNumbersByPaymentLog = Record<string, string>;
+
+// The backend lookup silently drops ids past 500, so ask in slices of this.
+const INVOICE_LOOKUP_BATCH = 500;
+
+/**
+ * Invoice number per payment log for the entries being exported — the same lookup the Invoice
+ * column on the table uses, so the file shows the number on screen. Rows that ARE an invoice carry
+ * theirs inline and are skipped. A failed lookup yields what it has: the CSV must still download,
+ * with that column blank, rather than the whole export failing.
+ */
+export const fetchInvoiceNumbersForEntries = async (
+    instituteId: string | undefined,
+    entries: PaymentLogEntry[]
+): Promise<InvoiceNumbersByPaymentLog> => {
+    const numbers: InvoiceNumbersByPaymentLog = {};
+    if (!instituteId) return numbers;
+    const inputs = entries
+        .filter((entry) => entry?.payment_log?.id && !entry.invoice)
+        .map((entry) => ({
+            paymentLogId: entry.payment_log.id,
+            userId: entry?.user?.id ?? entry.payment_log.user_id ?? null,
+        }));
+    for (let i = 0; i < inputs.length; i += INVOICE_LOOKUP_BATCH) {
+        try {
+            // eslint-disable-next-line no-await-in-loop
+            const found = await resolvePaymentLogInvoices(
+                instituteId,
+                inputs.slice(i, i + INVOICE_LOOKUP_BATCH)
+            );
+            Object.entries(found).forEach(([paymentLogId, invoice]) => {
+                if (invoice?.invoice_number) numbers[paymentLogId] = invoice.invoice_number;
+            });
+        } catch {
+            // best-effort — see above
+        }
+    }
+    return numbers;
+};
+
+const toCsvRow = (
+    entry: PaymentLogEntry,
+    invoiceNumbers: InvoiceNumbersByPaymentLog = {}
+): Record<string, string | number> => {
     const { payment_log: log, user_plan: plan, user } = entry;
+    // One payment for several courses (package payment / multi-course checkout) is one line: its
+    // total under Amount, every course named, and the per-course shares in the last column.
+    const shares = paymentShares(entry);
+    const courseNames = paymentCourseNames(entry);
     return {
         'Date & Time': toCsvTimestamp(log),
         'User Name': user?.full_name ?? '',
@@ -75,13 +127,30 @@ const toCsvRow = (entry: PaymentLogEntry): Record<string, string | number> => {
         Currency: resolveEntryCurrency(entry),
         'Payment Status': entry.current_payment_status ?? log?.payment_status ?? '',
         'Payment Method': log?.vendor ?? '',
+        // Offline payments: how it was paid, as the admin recorded it.
+        'Paid Via': readRecordedPaymentDetails(log)?.label ?? '',
+        'Payment Reference': log?.payment_reference ?? '',
+        'Invoice Number':
+            entry.invoice?.invoice_number ?? (log?.id ? (invoiceNumbers[log.id] ?? '') : ''),
         'Plan Status': plan?.status ?? '',
         'Payment Type': derivePaymentTypeLabel(entry),
-        'Course / Membership': plan?.enroll_invite?.name ?? '',
+        'Course / Membership':
+            courseNames.length > 1 ? courseNames.join(' + ') : (plan?.enroll_invite?.name ?? ''),
+        // Copies on the plan; blank for invoice rows, which have no plan behind them.
+        Quantity: plan ? getPlanQuantity(plan) : '',
         'Invite Code': plan?.enroll_invite?.invite_code ?? '',
         Organization: plan?.source === 'SUB_ORG' ? (plan?.sub_org_details?.name ?? '') : '',
         'Payment Plan': plan?.payment_plan_dto?.name ?? '',
         'Transaction ID': log?.transaction_id ?? '',
+        'Course Split':
+            shares.length > 1
+                ? shares
+                      .map(
+                          (line) =>
+                              `${line?.user_plan?.enroll_invite?.name ?? '-'}: ${line?.payment_log?.payment_amount ?? ''}`
+                      )
+                      .join('; ')
+                : '',
     };
 };
 
@@ -108,7 +177,7 @@ export const fetchAllPaymentLogs = async (
 };
 
 const triggerDownload = (csv: string, fileName: string): void => {
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
@@ -125,11 +194,13 @@ const triggerDownload = (csv: string, fileName: string): void => {
  */
 export const exportPaymentLogsToCsv = async (
     requestFilters: Omit<PaymentLogsRequest, 'institute_id'>,
-    instituteName?: string
+    instituteName?: string,
+    instituteId?: string
 ): Promise<ExportResult> => {
     const { entries, truncated } = await fetchAllPaymentLogs(requestFilters);
+    const invoiceNumbers = await fetchInvoiceNumbersForEntries(instituteId, entries);
 
-    const csv = Papa.unparse(entries.map(toCsvRow));
+    const csv = Papa.unparse(entries.map((entry) => toCsvRow(entry, invoiceNumbers)));
     const datePart = new Date().toISOString().slice(0, 10);
     const namePart = (instituteName || 'institute')
         .toLowerCase()
@@ -146,9 +217,10 @@ export const exportPaymentLogsToCsv = async (
  */
 export const exportEntriesToCsv = (
     entries: PaymentLogEntry[],
-    instituteName?: string
+    instituteName?: string,
+    invoiceNumbers: InvoiceNumbersByPaymentLog = {}
 ): number => {
-    const csv = Papa.unparse(entries.map(toCsvRow));
+    const csv = Papa.unparse(entries.map((entry) => toCsvRow(entry, invoiceNumbers)));
     const datePart = new Date().toISOString().slice(0, 10);
     const namePart = (instituteName || 'institute')
         .toLowerCase()

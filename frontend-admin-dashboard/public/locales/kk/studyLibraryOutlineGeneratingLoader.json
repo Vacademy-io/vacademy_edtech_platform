@@ -1,0 +1,20 @@
+{
+    "title": {
+        "generatingOutline": "{{aiName}} жоспарыңызды жасап жатыр"
+    },
+    "steps": {
+        "analyzingTopic": "Тақырыбыңыз талдануда...",
+        "structuringOutline": "Жоспар құрылымдалуда...",
+        "organizing": "{{terms}} және тақырыптар ұйымдастырылуда...",
+        "creatingObjectives": "Оқу мақсаттары жасалуда...",
+        "finalizingOutline": "Жоспарыңыз аяқталуда..."
+    },
+    "description": {
+        "estimatedTimeMinutes_one": "Болжамды уақыт: {{minutes}} мин {{seconds}} с",
+        "estimatedTimeMinutes_other": "Болжамды уақыт: {{minutes}} мин {{seconds}} с",
+        "estimatedTimeSeconds_one": "Болжамды уақыт: {{seconds}} с",
+        "estimatedTimeSeconds_other": "Болжамды уақыт: {{seconds}} с",
+        "stillWorking": "Әлі жұмыс істеп жатыр — аз қалды...",
+        "craftingStructure": "{{aiName}} курс құрылымын жасап жатыр. Бұл біраз уақыт алуы мүмкін."
+    }
+}

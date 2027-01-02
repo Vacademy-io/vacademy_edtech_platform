@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
 import { Badge } from '@/components/ui/badge';
@@ -15,9 +17,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Plus, Trash, Info } from 'phosphor-react';
+import { Plus, Trash, Info } from '@phosphor-icons/react';
 import type { DripCondition, DripConditionRule } from '@/types/course-settings';
 import { formatDripRule } from '@/utils/drip-conditions';
+import type { BatchUnitCompleteParams } from '@/types/course-settings';
+import { BatchUnitRuleField, useBatchUnitRuleAvailable } from './syllabus/BatchUnitRuleField';
 
 // Helper functions to convert between ISO string and local datetime-local format
 function toLocalDateTimeString(isoString: string): string {
@@ -56,6 +60,7 @@ export function ChapterDripConditionDialog({
     onSave,
     allChapters = [],
 }: ChapterDripConditionDialogProps) {
+    const { t } = useTranslation('studyLibraryCourseDetailsChapterDripConditionDialog');
     const [editingConditionId, setEditingConditionId] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
 
@@ -120,13 +125,11 @@ export function ChapterDripConditionDialog({
         // Check if condition is enabled
         const isEnabled = conditionToDelete.drip_condition?.[0]?.is_enabled;
         if (isEnabled) {
-            alert(
-                'Cannot delete an enabled condition. Please disable the chapter drip condition first.'
-            );
+            alert(t('alerts.cannotDeleteEnabled'));
             return;
         }
 
-        if (!confirm('Are you sure you want to delete this drip condition?')) return;
+        if (!confirm(t('alerts.confirmDelete'))) return;
 
         try {
             setSaving(true);
@@ -147,14 +150,14 @@ export function ChapterDripConditionDialog({
         <MyDialog
             open={open}
             onOpenChange={onClose}
-            heading={`Drip Conditions - ${chapterName || 'Chapter'}`}
+            heading={t('dialog.heading', { chapterName: chapterName || t('dialog.defaultChapterName') })}
         >
             <div className="space-y-4">
                 {hasPackageConflict && (
-                    <Alert className="border-blue-200 bg-blue-50">
-                        <Info className="size-4 text-blue-600" />
-                        <AlertDescription className="text-sm text-blue-900">
-                            <div className="mb-2 font-semibold">Course-Level Conditions Active</div>
+                    <Alert className="border-neutral-200 bg-neutral-50">
+                        <Info className="size-4 text-neutral-500" />
+                        <AlertDescription className="text-sm text-neutral-700">
+                            <div className="mb-2 font-semibold">{t('packageConflict.title')}</div>
                             <div className="space-y-2">
                                 {packageChapterConditions.map((condition) => {
                                     // Find chapter-targeting configs in the array
@@ -167,18 +170,18 @@ export function ChapterDripConditionDialog({
                                     return chapterConfigs.map((config, configIdx) => (
                                         <div
                                             key={`${condition.id}-${configIdx}`}
-                                            className="rounded-md border border-blue-200 bg-white p-3"
+                                            className="rounded-md border border-neutral-200 bg-white p-3"
                                         >
                                             <div className="mb-2 flex items-start gap-2">
                                                 <Badge
                                                     variant="outline"
-                                                    className="bg-purple-100 text-purple-700"
+                                                    className="bg-neutral-50 text-neutral-700"
                                                 >
-                                                    Course Level
+                                                    {t('packageConflict.courseLevel')}
                                                 </Badge>
                                                 <Badge
                                                     variant="outline"
-                                                    className="bg-blue-100 text-blue-700"
+                                                    className="bg-info-50 text-info-700"
                                                 >
                                                     {config.behavior}
                                                 </Badge>
@@ -192,10 +195,8 @@ export function ChapterDripConditionDialog({
                                     ));
                                 })}
                             </div>
-                            <div className="mt-3 text-xs text-blue-700">
-                                These course-level conditions apply to all chapters.
-                                Chapter-specific conditions are disabled when course conditions
-                                target chapters.
+                            <div className="mt-3 text-xs text-neutral-700">
+                                {t('packageConflict.explanation')}
                             </div>
                         </AlertDescription>
                     </Alert>
@@ -204,8 +205,8 @@ export function ChapterDripConditionDialog({
                 {!hasPackageConflict && (
                     <>
                         <div className="flex items-center justify-between">
-                            <h3 className="text-sm font-semibold text-gray-900">
-                                Chapter Drip Conditions
+                            <h3 className="text-body font-semibold text-neutral-900">
+                                {t('dialog.chapterDripConditions')}
                             </h3>
                             {!editingConditionId && (
                                 <MyButton
@@ -214,16 +215,16 @@ export function ChapterDripConditionDialog({
                                     onClick={handleAddCondition}
                                     disabled={saving}
                                 >
-                                    <Plus size={16} weight="bold" />
-                                    <span>Add Condition</span>
+                                    <Plus size={16} />
+                                    <span>{t('actions.addCondition')}</span>
                                 </MyButton>
                             )}
                         </div>
 
                         {chapterConditions.length === 0 && !editingConditionId && (
-                            <div className="rounded-lg border-2 border-dashed border-gray-200 p-8 text-center">
+                            <div className="text-center px-4 py-8 text-body text-neutral-600">
                                 <p className="text-sm text-gray-500">
-                                    No drip conditions for this chapter yet.
+                                    {t('dialog.emptyState')}
                                 </p>
                             </div>
                         )}
@@ -234,6 +235,7 @@ export function ChapterDripConditionDialog({
                                     <ConditionForm
                                         condition={condition}
                                         chapterId={chapterId!}
+                                        packageId={packageId}
                                         onSave={handleSaveCondition}
                                         saving={saving}
                                         allChapters={allChapters}
@@ -244,10 +246,10 @@ export function ChapterDripConditionDialog({
                                             <div className="flex items-center gap-2">
                                                 <Badge
                                                     variant="outline"
-                                                    className="bg-blue-100 text-blue-700"
+                                                    className="bg-info-50 text-info-700"
                                                 >
                                                     {condition.drip_condition[0]?.behavior ||
-                                                        'lock'}
+                                                        t('behavior.lock')}
                                                 </Badge>
                                             </div>
                                             <div className="flex gap-1">
@@ -260,7 +262,7 @@ export function ChapterDripConditionDialog({
                                                     disabled={saving}
                                                     className="h-8 px-2"
                                                 >
-                                                    Edit
+                                                    {t('actions.edit')}
                                                 </Button>
                                                 {!condition.drip_condition?.[0]?.is_enabled && (
                                                     <Button
@@ -271,7 +273,7 @@ export function ChapterDripConditionDialog({
                                                         }
                                                         disabled={saving}
                                                         className="h-8 px-2 text-red-600 hover:bg-red-50 hover:text-red-700"
-                                                        title="Delete condition"
+                                                        title={t('actions.deleteConditionTitle')}
                                                     >
                                                         <Trash size={16} />
                                                     </Button>
@@ -293,6 +295,7 @@ export function ChapterDripConditionDialog({
                         {editingConditionId === 'new' && (
                             <ConditionForm
                                 chapterId={chapterId!}
+                                packageId={packageId}
                                 onSave={handleSaveCondition}
                                 saving={saving}
                                 allChapters={allChapters}
@@ -303,7 +306,7 @@ export function ChapterDripConditionDialog({
 
                 <div className="flex justify-end border-t pt-4">
                     <MyButton buttonType="secondary" onClick={onClose}>
-                        Close
+                        {t('actions.close')}
                     </MyButton>
                 </div>
             </div>
@@ -314,6 +317,7 @@ export function ChapterDripConditionDialog({
 interface ConditionFormProps {
     condition?: DripCondition;
     chapterId: string;
+    packageId: string | null;
     onSave: (condition: Omit<DripCondition, 'id'>) => void;
     saving: boolean;
     allChapters?: Array<{ id: string; name: string }>;
@@ -322,10 +326,13 @@ interface ConditionFormProps {
 function ConditionForm({
     condition,
     chapterId,
+    packageId,
     onSave,
     saving,
     allChapters = [],
 }: ConditionFormProps) {
+    const { t } = useTranslation('studyLibraryCourseDetailsChapterDripConditionDialog');
+    const unitRuleOn = useBatchUnitRuleAvailable();
     const target = 'chapter';
 
     // Extract first config from array or create default
@@ -368,6 +375,9 @@ function ConditionForm({
                     params: { requires_previous: true, threshold: 100 },
                 };
                 break;
+            case 'batch_unit_complete':
+                newRules[index] = { type: 'batch_unit_complete', params: { unit_id: '' } };
+                break;
         }
         setRules(newRules);
     };
@@ -389,8 +399,8 @@ function ConditionForm({
                 const params = rule.params as { unlock_date: string };
                 return (
                     <div className="space-y-2">
-                        <Label>Release Date</Label>
-                        <Input
+                        <Label>{t('form.releaseDate')}</Label>
+                        <Input aria-label={t('form.releaseDate')}
                             type="datetime-local"
                             value={
                                 params.unlock_date ? toLocalDateTimeString(params.unlock_date) : ''
@@ -416,26 +426,26 @@ function ConditionForm({
                 return (
                     <div className="space-y-2">
                         <div>
-                            <Label>Metric</Label>
+                            <Label>{t('form.metric')}</Label>
                             <Select
                                 value={params.metric}
                                 onValueChange={(value) => handleRuleChange(index, 'metric', value)}
                             >
-                                <SelectTrigger>
+                                <SelectTrigger aria-label={t('form.metric')}>
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="average_of_all">Average of All</SelectItem>
+                                    <SelectItem value="average_of_all">{t('form.averageOfAll')}</SelectItem>
                                     <SelectItem value="average_of_last_n">
-                                        Average of Last N
+                                        {t('form.averageOfLastN')}
                                     </SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
                         {params.metric === 'average_of_last_n' && (
                             <div>
-                                <Label>Count</Label>
-                                <Input
+                                <Label>{t('form.count')}</Label>
+                                <Input aria-label={t('form.count')}
                                     type="number"
                                     min="0"
                                     value={params.count || 0}
@@ -446,8 +456,8 @@ function ConditionForm({
                             </div>
                         )}
                         <div>
-                            <Label>Threshold %</Label>
-                            <Input
+                            <Label>{t('form.thresholdPercent')}</Label>
+                            <Input aria-label={t('form.thresholdPercent')}
                                 type="number"
                                 min="0"
                                 max="100"
@@ -470,7 +480,7 @@ function ConditionForm({
                 return (
                     <div className="space-y-2">
                         <div>
-                            <Label>Required Chapters</Label>
+                            <Label>{t('form.requiredChapters')}</Label>
                             <MultiSelect
                                 options={allChapters.map((ch) => ({
                                     label: ch.name,
@@ -480,15 +490,15 @@ function ConditionForm({
                                 onChange={(ids) =>
                                     handleRuleChange(index, 'required_chapters', ids)
                                 }
-                                placeholder="Select chapters"
+                                placeholder={t('form.selectChapters')}
                             />
                             <p className="text-xs text-muted-foreground">
-                                Select the chapters that must be completed before unlocking
+                                {t('form.requiredChaptersHint')}
                             </p>
                         </div>
                         <div>
-                            <Label>Completion Threshold %</Label>
-                            <Input
+                            <Label>{t('form.completionThresholdPercent')}</Label>
+                            <Input aria-label={t('form.completionThresholdPercent')}
                                 type="number"
                                 min="0"
                                 max="100"
@@ -498,7 +508,7 @@ function ConditionForm({
                                 }
                             />
                             <p className="text-xs text-muted-foreground">
-                                Percentage completion required for prerequisite chapters
+                                {t('form.prerequisiteThresholdHint')}
                             </p>
                         </div>
                     </div>
@@ -523,12 +533,12 @@ function ConditionForm({
                                 htmlFor={`sequential-chapter-${index}`}
                                 className="cursor-pointer"
                             >
-                                Requires previous chapter completion
+                                {t('form.requiresPreviousCompletion')}
                             </Label>
                         </div>
                         <div>
-                            <Label>Completion Threshold %</Label>
-                            <Input
+                            <Label>{t('form.completionThresholdPercent')}</Label>
+                            <Input aria-label={t('form.completionThresholdPercent')}
                                 type="number"
                                 min="0"
                                 max="100"
@@ -538,12 +548,25 @@ function ConditionForm({
                                 }
                             />
                             <p className="text-xs text-muted-foreground">
-                                Percentage completion required for previous chapter
+                                {t('form.sequentialThresholdHint')}
                             </p>
                         </div>
                     </div>
                 );
             }
+
+            case 'batch_unit_complete':
+                return (
+                    <BatchUnitRuleField
+                        packageId={packageId}
+                        value={rule.params as BatchUnitCompleteParams}
+                        onChange={(params) => {
+                            const next = [...rules];
+                            next[index] = { type: 'batch_unit_complete', params };
+                            setRules(next);
+                        }}
+                    />
+                );
 
             default:
                 return null;
@@ -553,6 +576,9 @@ function ConditionForm({
     const handleSubmit = () => {
         // Validate
         const hasEmptyFields = rules.some((rule) => {
+            if (rule.type === 'batch_unit_complete') {
+                return !(rule.params as BatchUnitCompleteParams).unit_id;
+            }
             if (rule.type === 'date_based') {
                 const params = rule.params as { unlock_date: string };
                 return !params.unlock_date;
@@ -569,7 +595,7 @@ function ConditionForm({
         });
 
         if (hasEmptyFields) {
-            alert('Please fill in all required fields');
+            alert(t('alerts.fillRequiredFields'));
             return;
         }
 
@@ -593,26 +619,26 @@ function ConditionForm({
     return (
         <div className="space-y-4 rounded-lg border-2 p-4">
             <div className="space-y-2">
-                <Label>Behavior</Label>
+                <Label>{t('form.behavior')}</Label>
                 <Select value={behavior} onValueChange={(v) => setBehavior(v as any)}>
-                    <SelectTrigger>
+                    <SelectTrigger aria-label={t('form.behavior')}>
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                        <SelectItem value="lock">Lock (show but prevent access)</SelectItem>
-                        <SelectItem value="hide">Hide (completely hidden)</SelectItem>
+                        <SelectItem value="lock">{t('behaviorOptions.lock')}</SelectItem>
+                        <SelectItem value="hide">{t('behaviorOptions.hide')}</SelectItem>
                     </SelectContent>
                 </Select>
             </div>
 
             <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                    <Label>Unlock Rule</Label>
+                    <Label>{t('form.unlockRule')}</Label>
                 </div>
 
                 {rules.length === 0 ? (
-                    <div className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
-                        No rule configured. Please configure an unlock rule below.
+                    <div className="text-center px-4 py-6 text-body text-neutral-600">
+                        {t('form.noRuleConfigured')}
                     </div>
                 ) : (
                     rules.map((rule, index) => (
@@ -626,12 +652,15 @@ function ConditionForm({
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="date_based">Date-based</SelectItem>
+                                        <SelectItem value="date_based">{t('ruleTypes.dateBased')}</SelectItem>
                                         <SelectItem value="completion_based">
-                                            Completion-based
+                                            {t('ruleTypes.completionBased')}
                                         </SelectItem>
-                                        <SelectItem value="prerequisite">Prerequisite</SelectItem>
-                                        <SelectItem value="sequential">Sequential</SelectItem>
+                                        <SelectItem value="prerequisite">{t('ruleTypes.prerequisite')}</SelectItem>
+                                        <SelectItem value="sequential">{t('ruleTypes.sequential')}</SelectItem>
+                                        {(unitRuleOn || rule.type === 'batch_unit_complete') && (
+                                            <SelectItem value="batch_unit_complete">When the batch completes a unit</SelectItem>
+                                        )}
                                     </SelectContent>
                                 </Select>
                             </div>
@@ -646,10 +675,10 @@ function ConditionForm({
             <div className="flex items-center justify-between rounded-lg border p-3">
                 <div className="flex flex-col gap-1">
                     <Label htmlFor="chapter-condition-enabled" className="font-medium">
-                        Enable this chapter condition
+                        {t('form.enableConditionLabel')}
                     </Label>
                     <p className="text-xs text-muted-foreground">
-                        Controls whether this drip condition is active
+                        {t('form.enableConditionHint')}
                     </p>
                 </div>
                 <Switch
@@ -661,7 +690,7 @@ function ConditionForm({
 
             <div className="flex justify-end gap-2 pt-2">
                 <MyButton onClick={handleSubmit} disabled={saving || rules.length === 0}>
-                    {saving ? 'Saving...' : 'Save Condition'}
+                    {saving ? t('actions.saving') : t('actions.saveCondition')}
                 </MyButton>
             </div>
         </div>

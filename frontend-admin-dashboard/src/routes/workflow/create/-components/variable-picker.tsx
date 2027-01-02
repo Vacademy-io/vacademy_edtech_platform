@@ -1,10 +1,13 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { fetchContextSchema, ContextVariableDTO } from '@/services/workflow-service';
 import { useWorkflowBuilderStore } from '../-stores/workflow-builder-store';
-import { Code, MagicWand } from '@phosphor-icons/react';
+import { Code } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
+import { SearchField } from '@/components/design-system/search-field';
 
 interface Props {
     value: string;
@@ -14,6 +17,7 @@ interface Props {
 }
 
 export function VariablePicker({ value, onChange, placeholder, nodeId }: Props) {
+    const { t } = useTranslation('workflowVariablePicker');
     const [advanced, setAdvanced] = useState(false);
     const [variables, setVariables] = useState<ContextVariableDTO[]>([]);
     const [showDropdown, setShowDropdown] = useState(false);
@@ -82,17 +86,17 @@ export function VariablePicker({ value, onChange, placeholder, nodeId }: Props) 
                     <Input
                         value={value}
                         onChange={(e) => onChange(e.target.value)}
-                        placeholder={placeholder ?? "#ctx['variable']"}
+                        placeholder={placeholder ?? t('advancedPlaceholder')}
                         className="font-mono text-xs"
                     />
                     <Button
                         variant="ghost"
                         size="sm"
                         onClick={() => setAdvanced(false)}
-                        title="Switch to visual picker"
+                        title={t('switchToVisualPicker')}
                         className="h-8 w-8 p-0"
                     >
-                        <MagicWand size={14} />
+                        <AiMark size={14} />
                     </Button>
                 </div>
             </div>
@@ -107,13 +111,13 @@ export function VariablePicker({ value, onChange, placeholder, nodeId }: Props) 
                         value={value}
                         onChange={(e) => onChange(e.target.value)}
                         onFocus={() => setShowDropdown(true)}
-                        placeholder={placeholder ?? 'Click to pick a variable...'}
+                        placeholder={placeholder ?? t('visualPlaceholder')}
                         className="text-xs pr-8"
                         readOnly
                     />
                     {value && (
-                        <Badge variant="outline" className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px]">
-                            SpEL
+                        <Badge variant="outline" className="absolute end-2 top-1/2 -translate-y-1/2 text-2xs">
+                            {t('spelBadge')}
                         </Badge>
                     )}
                 </div>
@@ -121,7 +125,7 @@ export function VariablePicker({ value, onChange, placeholder, nodeId }: Props) 
                     variant="ghost"
                     size="sm"
                     onClick={() => setAdvanced(true)}
-                    title="Switch to raw SpEL input"
+                    title={t('switchToRawSpelInput')}
                     className="h-8 w-8 p-0"
                 >
                     <Code size={14} />
@@ -133,32 +137,34 @@ export function VariablePicker({ value, onChange, placeholder, nodeId }: Props) 
                     <div className="fixed inset-0 z-40" onClick={() => setShowDropdown(false)} />
                     <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-white border rounded-lg shadow-lg max-h-64 overflow-y-auto">
                         <div className="p-2 border-b">
-                            <Input
+                            <SearchField
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
-                                placeholder="Search variables..."
-                                className="h-7 text-xs"
+                                onClear={() => setSearch('')}
+                                placeholder={t('searchPlaceholder')}
                                 autoFocus
+                                size="sm"
+                                fill
                             />
                         </div>
                         {filteredGroups.length === 0 ? (
                             <div className="p-4 text-center space-y-1.5">
-                                <p className="text-xs font-medium text-gray-500">No variables available</p>
-                                <p className="text-[10px] text-gray-400">
-                                    Connect this node to upstream nodes (like Trigger or Query) to see their output data here.
+                                <p className="text-xs font-medium text-gray-500">{t('noVariablesAvailable')}</p>
+                                <p className="text-2xs text-neutral-500">
+                                    {t('noVariablesHint')}
                                 </p>
                                 <button
-                                    className="mt-1 text-[10px] text-primary hover:underline"
+                                    className="mt-1 text-2xs text-primary hover:underline"
                                     onClick={() => { setShowDropdown(false); setAdvanced(true); }}
                                 >
-                                    Or switch to Advanced mode to type a SpEL expression manually
+                                    {t('switchToAdvancedHint')}
                                 </button>
                             </div>
                         ) : (
                             filteredGroups.map(({ group, vars }) => (
                                 <div key={group}>
-                                    <div className="px-3 py-1.5 text-[10px] font-semibold text-muted-foreground bg-muted/50 uppercase">
-                                        From: {group}
+                                    <div className="px-3 py-1.5 text-2xs font-medium text-muted-foreground bg-muted/50">
+                                        {t('fromGroup', { group })}
                                     </div>
                                     {vars.map((v) => (
                                         <button
@@ -172,9 +178,9 @@ export function VariablePicker({ value, onChange, placeholder, nodeId }: Props) 
                                         >
                                             <div className="flex items-center gap-2">
                                                 <span className="text-xs font-medium">{v.key}</span>
-                                                <Badge variant="outline" className="text-[9px]">{v.type}</Badge>
+                                                <Badge variant="outline" className="text-2xs">{v.type}</Badge>
                                             </div>
-                                            <div className="text-[10px] text-muted-foreground">{v.description}</div>
+                                            <div className="text-2xs text-muted-foreground">{v.description}</div>
                                         </button>
                                     ))}
                                 </div>

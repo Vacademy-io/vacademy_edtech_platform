@@ -1,0 +1,33 @@
+{
+    "untitled": "{{term}} sin título",
+    "helmet": {
+        "title": "Gestionar {{termPlural}}",
+        "titleWithName": "{{name}} — Gestionar {{termPlural}}"
+    },
+    "backToList": "Volver a {{termPlural}}",
+    "subtitle": {
+        "manage": "Gestione el pago del administrador, los estudiantes, las facturas y los miembros del equipo de {{term}}.",
+        "view": "Consulte el pago del administrador, los estudiantes, las facturas y los miembros del equipo de {{term}}."
+    },
+    "editTerm": "Editar {{term}}",
+    "resync": {
+        "action": "Resincronizar invitaciones",
+        "inProgress": "Resincronizando…",
+        "failed": "No se pudieron resincronizar las invitaciones",
+        "alreadyInSync": "Ya está sincronizado: no se necesitan cambios",
+        "createdSummary": "Resincronizadas {{invites}} en {{courses}}",
+        "inviteCount_one": "{{count}} invitación",
+        "inviteCount_many": "{{count}} invitaciones",
+        "inviteCount_other": "{{count}} invitaciones",
+        "courseCount_one": "{{count}} curso",
+        "courseCount_many": "{{count}} cursos",
+        "courseCount_other": "{{count}} cursos",
+        "renamedSummary_one": "{{count}} renombrada para coincidir con su configuración de nombres",
+        "renamedSummary_many": "{{count}} renombradas para coincidir con su configuración de nombres",
+        "renamedSummary_other": "{{count}} renombradas para coincidir con su configuración de nombres"
+    },
+    "notFound": {
+        "message": "No se encontró {{term}} que coincida con este enlace.",
+        "goingBack": "Volviendo a la lista…"
+    }
+}

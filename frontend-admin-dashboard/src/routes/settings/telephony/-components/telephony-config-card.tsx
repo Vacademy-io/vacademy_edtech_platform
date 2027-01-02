@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Phone, CheckCircle, WarningCircle } from '@phosphor-icons/react';
+import { CheckCircle, WarningCircle } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -166,9 +166,8 @@ export function TelephonyConfigCard() {
 
             <div className="mb-4 flex items-start justify-between">
                 <div className="flex items-center gap-2">
-                    <Phone className="size-5 text-primary-600" />
                     <div>
-                        <h2 className="text-base font-semibold text-neutral-900">Calling provider</h2>
+                        <h2 className="text-title text-neutral-900">Calling provider</h2>
                         <p className="text-sm text-neutral-500">
                             Choose your calling service and enter the keys it gave you. Once saved,
                             the call button next to each lead starts working.
@@ -189,7 +188,7 @@ export function TelephonyConfigCard() {
                     <div className="space-y-1.5">
                         <Label>Calling service</Label>
                         <Select value={providerType} onValueChange={setProviderType}>
-                            <SelectTrigger className="h-10">
+                            <SelectTrigger aria-label="Calling service" className="h-10">
                                 <SelectValue placeholder="Select a provider" />
                             </SelectTrigger>
                             <SelectContent>
@@ -239,7 +238,7 @@ export function TelephonyConfigCard() {
                                 value={defaultSelectorKey}
                                 onValueChange={(v) => setDefaultSelectorKey(v as SelectorKey)}
                             >
-                                <SelectTrigger className="h-10">
+                                <SelectTrigger aria-label="Which number should leads see?" className="h-10">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -279,14 +278,14 @@ export function TelephonyConfigCard() {
                     )}
 
                     {has('RECORDING') && (
-                        <div className="flex items-center justify-between rounded-md border border-neutral-200 px-3 py-2">
+                        <div className="flex items-center justify-between gap-4 border-t border-neutral-100 pt-4 md:col-span-2">
                             <div>
                                 <Label className="cursor-pointer">Record calls</Label>
                                 <p className="text-xs text-neutral-500">
                                     Needed to play back recordings from the lead's activity timeline.
                                 </p>
                             </div>
-                            <Switch checked={recordCalls} onCheckedChange={setRecordCalls} />
+                            <Switch aria-label="Record calls" checked={recordCalls} onCheckedChange={setRecordCalls} />
                         </div>
                     )}
                 </div>

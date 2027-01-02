@@ -28,6 +28,8 @@ export const SUPPORTED_LOCALES = [
     'as',
     'es',
     'fr',
+    'ru',
+    'kk',
 ] as const;
 
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
@@ -62,6 +64,8 @@ export const LOCALE_LABELS: Record<SupportedLocale, string> = {
     as: 'অসমীয়া',
     es: 'Español',
     fr: 'Français',
+    ru: 'Русский',
+    kk: 'Қазақша',
 };
 
 /** Writing script per locale (useful for font stacks / content pipelines). */
@@ -81,6 +85,8 @@ export const LOCALE_SCRIPTS: Record<SupportedLocale, string> = {
     as: 'bengali',
     es: 'latin',
     fr: 'latin',
+    ru: 'cyrillic',
+    kk: 'cyrillic',
 };
 
 export function isSupportedLocale(value: unknown): value is SupportedLocale {

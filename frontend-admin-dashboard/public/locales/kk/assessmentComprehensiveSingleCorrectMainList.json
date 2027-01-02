@@ -1,0 +1,20 @@
+{
+    "emptyState": "Сұрақ мәліметтерін көрсету үшін сұрақ қосыңыз",
+    "header": {
+        "questionsSettings": "Сұрақ параметрлері",
+        "questionTypeLabel": "Сұрақ түрі"
+    },
+    "comprehensionText": "Түсіну мәтіні",
+    "question": {
+        "label": "Сұрақ"
+    },
+    "answer": {
+        "label": "Жауап:"
+    },
+    "explanation": {
+        "label": "Түсініктеме:"
+    },
+    "optionLabelFormat": "({{letter}}.)",
+    "addOption": "Нұсқа қосу",
+    "removeOption": "Нұсқаны жою"
+}

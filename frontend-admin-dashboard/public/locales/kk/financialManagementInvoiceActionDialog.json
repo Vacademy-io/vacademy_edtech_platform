@@ -1,0 +1,10 @@
+{
+    "title": "Шот жасау",
+    "invoiceFor": "Шот алушы",
+    "generating": "Жасалуда...",
+    "downloadInvoice": "Шотты жүктеу",
+    "sendInvoiceViaEmail": "Шотты электрондық поштамен жіберу",
+    "recipientEmail": "Алушының электрондық поштасы",
+    "sending": "Жіберілуде...",
+    "sendEmail": "Хат жіберу"
+}

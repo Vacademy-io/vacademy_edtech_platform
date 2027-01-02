@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { MyDialog } from '@/components/design-system/dialog';
+import { useTranslation } from 'react-i18next';
 
 export default function Calculator({
     open,
@@ -11,6 +12,7 @@ export default function Calculator({
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }) {
+    const { t } = useTranslation('evaluationCalculator');
     const [display, setDisplay] = useState('0');
     const [firstOperand, setFirstOperand] = useState<number | null>(null);
     const [operator, setOperator] = useState<string | null>(null);
@@ -115,7 +117,7 @@ export default function Calculator({
     };
 
     return (
-        <MyDialog heading="Calculator" open={open} onOpenChange={onOpenChange}>
+        <MyDialog heading={t('calculator')} open={open} onOpenChange={onOpenChange}>
             <div className="mx-auto flex size-3/4 flex-col overflow-hidden rounded-2xl bg-slate-50">
                 {/* Display */}
                 <div className="relative flex h-1/4 items-end justify-end bg-slate-100 p-6 text-black">
@@ -124,7 +126,7 @@ export default function Calculator({
                             {operator}
                         </div>
                     )}
-                    <div className="truncate text-5xl font-light">{display}</div>
+                    <div className="truncate text-5xl">{display}</div>
                 </div>
 
                 {/* Keypad */}
@@ -150,7 +152,7 @@ export default function Calculator({
                     </Button>
                     <Button
                         onClick={() => handleOperator('÷')}
-                        className={`bg-orange-500 text-white hover:bg-orange-400 ${
+                        className={`bg-primary-500 text-primary-foreground hover:bg-primary-solid-hover ${
                             operator === '÷' && waitingForSecondOperand
                                 ? 'bg-white text-orange-500'
                                 : ''
@@ -180,7 +182,7 @@ export default function Calculator({
                     </Button>
                     <Button
                         onClick={() => handleOperator('×')}
-                        className={`bg-orange-500 text-white hover:bg-orange-400 ${
+                        className={`bg-primary-500 text-primary-foreground hover:bg-primary-solid-hover ${
                             operator === '×' && waitingForSecondOperand
                                 ? 'bg-white text-orange-500'
                                 : ''
@@ -210,7 +212,7 @@ export default function Calculator({
                     </Button>
                     <Button
                         onClick={() => handleOperator('-')}
-                        className={`bg-orange-500 text-white hover:bg-orange-400 ${
+                        className={`bg-primary-500 text-primary-foreground hover:bg-primary-solid-hover ${
                             operator === '-' && waitingForSecondOperand
                                 ? 'bg-white text-orange-500'
                                 : ''
@@ -240,7 +242,7 @@ export default function Calculator({
                     </Button>
                     <Button
                         onClick={() => handleOperator('+')}
-                        className={`bg-orange-500 text-white hover:bg-orange-400 ${
+                        className={`bg-primary-500 text-primary-foreground hover:bg-primary-solid-hover ${
                             operator === '+' && waitingForSecondOperand
                                 ? 'bg-white text-orange-500'
                                 : ''
@@ -264,7 +266,7 @@ export default function Calculator({
                     </Button>
                     <Button
                         onClick={calculate}
-                        className="bg-orange-500 text-white hover:bg-orange-400"
+                        className="bg-primary-500 text-primary-foreground hover:bg-primary-solid-hover"
                     >
                         =
                     </Button>

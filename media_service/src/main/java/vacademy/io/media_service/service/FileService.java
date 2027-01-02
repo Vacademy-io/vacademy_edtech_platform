@@ -29,6 +29,9 @@ public interface FileService {
 
     PreSignedUrlResponse getPreSignedUrl(String fileName, String fileType, String source, String sourceId);
 
+    /** A new upload link for a file that already has an id, so a failed upload can be tried again under it. */
+    PreSignedUrlResponse getUploadUrlForFile(String fileId, String requiredSource);
+
     String getPublicUrlWithExpiry(String key, Integer days) throws FileDownloadException;
 
     String getPublicUrlWithExpiryAndId(String id) throws FileDownloadException;
@@ -46,6 +49,12 @@ public interface FileService {
 
     String getUrlWithExpiryAndId(String id, Integer days) throws FileDownloadException;
 
+    /**
+     * A time-limited GET link for a stored object key (private CDN when configured, else an
+     * S3 presign). The caller decides who may have it.
+     */
+    String signedGetUrlUntil(String key, java.util.Date expiresAt);
+
     FileDetailsDTO getFileDetailsWithExpiryAndId(String id, Integer days) throws FileDownloadException;
 
     List<FileDetailsDTO> getMultipleFileDetailsWithExpiryAndId(String ids, Integer days) throws FileDownloadException;
@@ -54,9 +63,22 @@ public interface FileService {
 
     PreSignedUrlResponse getPublicPreSignedUrl(String fileName, String fileType, String source, String sourceId);
 
+    /**
+     * As {@link #getPublicPreSignedUrl(String, String, String, String)}, with the object stored under
+     * {@code <source>/<sourceId>/form-<formId>/} when a form id is given. The recorded source id is
+     * unchanged.
+     */
+    PreSignedUrlResponse getPublicPreSignedUrl(String fileName, String fileType, String source, String sourceId,
+            String formId);
+
     String getPublicBucketUrl(String fileId, Integer expiryDays) throws FileDownloadException;
 
     String getPublicUrl(String id);
+
+    /** Same, saying whether the caller is signed in or a signed internal client. */
+    default String getPublicUrl(String id, boolean callerTrusted) {
+        return getPublicUrl(id);
+    }
 
     FileDetailsDTO uploadFileToKey(MultipartFile multipartFile, String key) throws FileUploadException, IOException;
 
@@ -66,4 +88,22 @@ public interface FileService {
      * HeadObject ETag the first time a given file is asked about here.
      */
     List<OfflineAssetDetailsDTO> getOfflineAssetDetails(List<String> fileIds);
+
+    /**
+     * As {@link #getPublicUrl(String, boolean)}; a file still only in the private bucket is
+     * copied to the public one only when {@code mayPublish} accepts it. The URL is the same.
+     */
+    String getPublicUrl(String id, boolean callerTrusted, java.util.function.Predicate<vacademy.io.media_service.entity.FileMetadata> mayPublish);
+
+    /** As {@link #acknowledgeClientUploadAndGetPublicUrl(AcknowledgeRequest)}, copying only when {@code mayPublish} accepts the file. */
+    FileDetailsDTO acknowledgeClientUploadAndGetPublicUrl(AcknowledgeRequest acknowledgeRequest,
+            java.util.function.Predicate<vacademy.io.media_service.entity.FileMetadata> mayPublish);
+
+    java.util.Optional<vacademy.io.media_service.entity.FileMetadata> findMetadata(String id);
+
+    /** True when the object is in the public bucket; false when it is not, or could not be checked. */
+    boolean isInPublicBucket(String key);
+
+    /** Fresh signed links for stored CDN links in signed-link folders; other links unchanged. */
+    java.util.Map<String, String> signStoredCdnLinks(java.util.List<String> urls, int hours);
 }

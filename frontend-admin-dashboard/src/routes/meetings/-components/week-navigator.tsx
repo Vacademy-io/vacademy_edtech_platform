@@ -1,6 +1,9 @@
-import { addWeeks, endOfWeek, format, startOfWeek } from 'date-fns';
+import { addWeeks, endOfWeek, startOfWeek } from 'date-fns';
+import { useTranslation } from 'react-i18next';
 import { CaretLeft, CaretRight } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
+import { formatDayRange } from '@/lib/formatters';
+import { isoDay } from '@/routes/dashboard/-utils/crm-dashboard';
 
 export const weekBoundsFor = (anchor: Date) => {
     const start = startOfWeek(anchor, { weekStartsOn: 1 });
@@ -14,42 +17,45 @@ interface WeekNavigatorProps {
 }
 
 export const WeekNavigator = ({ weekStart, onChange }: WeekNavigatorProps) => {
+    const { t } = useTranslation('meetingsWeekNavigator');
     const { start, end } = weekBoundsFor(weekStart);
-    const sameYear = start.getFullYear() === end.getFullYear();
-    const label = `${format(start, sameYear ? 'MMM d' : 'MMM d, yyyy')} – ${format(end, 'MMM d, yyyy')}`;
 
     return (
         <div className="flex flex-wrap items-center gap-2">
             <MyButton
                 type="button"
                 buttonType="secondary"
-                scale="small"
+                scale="medium"
                 layoutVariant="icon"
-                title="Previous week"
+                title={t('previousWeek')}
+                aria-label={t('previousWeek')}
                 onClick={() => onChange(addWeeks(start, -1))}
             >
-                <CaretLeft className="size-3.5" />
+                <CaretLeft className="size-4 rtl:-scale-x-100" />
             </MyButton>
             <MyButton
                 type="button"
                 buttonType="secondary"
-                scale="small"
+                scale="medium"
                 className="sm:min-w-0"
                 onClick={() => onChange(new Date())}
             >
-                Today
+                {t('today')}
             </MyButton>
             <MyButton
                 type="button"
                 buttonType="secondary"
-                scale="small"
+                scale="medium"
                 layoutVariant="icon"
-                title="Next week"
+                title={t('nextWeek')}
+                aria-label={t('nextWeek')}
                 onClick={() => onChange(addWeeks(start, 1))}
             >
-                <CaretRight className="size-3.5" />
+                <CaretRight className="size-4 rtl:-scale-x-100" />
             </MyButton>
-            <span className="text-body font-semibold text-neutral-600">{label}</span>
+            <span className="ms-1 text-body font-semibold text-neutral-900">
+                {formatDayRange(isoDay(start), isoDay(end))}
+            </span>
         </div>
     );
 };

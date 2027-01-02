@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vacademy.io.admin_core_service.features.user_resolution.dto.PaginatedUserIdResponse;
 import vacademy.io.admin_core_service.features.user_resolution.dto.CentralizedRecipientResolutionRequest;
+import vacademy.io.admin_core_service.features.common.util.CustomFieldValueSql;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -76,17 +77,7 @@ public class CentralizedRecipientResolutionService {
 
         } catch (Exception e) {
             log.error("Error in centralized recipient resolution for institute: {}", request.getInstituteId(), e);
-            return new PaginatedUserIdResponse(
-                    new ArrayList<>(),
-                    request.getPageNumber(),
-                    request.getPageSize(),
-                    0,
-                    0,
-                    false,
-                    request.getPageNumber() > 0,
-                    request.getPageNumber() == 0,
-                    true
-            );
+            throw e;
         }
     }
 
@@ -209,11 +200,13 @@ public class CentralizedRecipientResolutionService {
                         "SELECT DISTINCT ssigm.user_id FROM student_session_institute_group_mapping ssigm " +
                         "WHERE ssigm.package_session_id = ?" + paramOffset + " AND ssigm.status = 'ACTIVE' " +
                         "  AND ssigm.user_id IS NOT NULL " +
-                        "  AND ssigm.comma_separated_org_roles IS NOT NULL " +
-                        "  AND EXISTS (" +
-                        "    SELECT 1 FROM unnest(string_to_array(ssigm.comma_separated_org_roles, ',')) AS role " +
-                        "    WHERE trim(role) = ANY(string_to_array(?" + (paramOffset + 1) + ", ','))" +
-                        "  ) " +
+                        // An enrolment with no org role belongs to no organisation: it is a plain
+                        // learner of the batch, so a LEARNER target includes it.
+                        "  AND (EXISTS (" +
+                        "    SELECT 1 FROM unnest(string_to_array(COALESCE(ssigm.comma_separated_org_roles, ''), ',')) AS role " +
+                        "    WHERE trim(role) <> '' AND trim(role) = ANY(string_to_array(?" + (paramOffset + 1) + ", ','))" +
+                        "  ) OR (trim(COALESCE(ssigm.comma_separated_org_roles, '')) = '' " +
+                        "    AND 'LEARNER' = ANY(string_to_array(?" + (paramOffset + 1) + ", ',')))) " +
                         "UNION " +
                         "SELECT DISTINCT fspm.user_id FROM faculty_subject_package_session_mapping fspm " +
                         "WHERE fspm.package_session_id = ?" + paramOffset + " AND fspm.status = 'ACTIVE' " +
@@ -304,7 +297,12 @@ public class CentralizedRecipientResolutionService {
         List<String> filterSubqueries = new ArrayList<>();
         for (CentralizedRecipientResolutionRequest.RecipientWithExclusions.CustomFieldFilter f : filters) {
             QueryWithParams sub = singleFilterSubquery(null /* institute scoping is on the base side */, f, paramOffset);
-            if (sub == null) continue;
+            if (sub == null) {
+                // A filter that cannot be read must not widen the audience to the whole
+                // population: it matches nobody.
+                filterSubqueries.add("SELECT CAST(NULL AS text) AS user_id WHERE FALSE");
+                continue;
+            }
             filterSubqueries.add(sub.sql);
             base.params.addAll(sub.params);
             paramOffset += sub.params.size();
@@ -355,82 +353,150 @@ public class CentralizedRecipientResolutionService {
         return combined;
     }
 
+    /** Binds positional parameters for one fragment, numbered from the fragment offset. */
+    private static final class Binder {
+        private final int start;
+        private final List<Object> params;
+
+        Binder(int start, List<Object> params) {
+            this.start = start;
+            this.params = params;
+        }
+
+        String bind(Object value) {
+            params.add(value);
+            return "?" + (start + params.size() - 1);
+        }
+    }
+
     /**
-     * Build a single-filter subquery returning `user_id`. If instituteId is non-null we
-     * scope via institute_custom_fields (standalone CUSTOM_FIELD_FILTER); otherwise we
-     * scope only by the filter's customFieldId/fieldName (narrowing an existing population).
+     * Single-filter subquery returning `user_id`: the users whose learner answer for the
+     * field satisfies the filter. The learner answer is the USER answer, or the answer
+     * stored on an enrolment when the user has no USER answer for the field, the same
+     * value the learner list shows. Dropdown filters carry several values and match any
+     * of them. Option values match tolerantly (case, spacing, punctuation, singular or
+     * plural), see CustomFieldValueSql.matchesAnyOfLoosely. If instituteId is non-null
+     * the field is scoped through institute_custom_fields and enrolment answers to that
+     * institute (standalone CUSTOM_FIELD_FILTER); otherwise the filter only narrows an
+     * existing population.
      */
     private QueryWithParams singleFilterSubquery(
             String instituteId,
             CentralizedRecipientResolutionRequest.RecipientWithExclusions.CustomFieldFilter f,
             int paramOffset) {
 
-        if (f == null || f.getFieldValue() == null) return null;
-
-        String operator = f.getOperator() != null ? f.getOperator().toLowerCase() : "equals";
-
-        StringBuilder sql = new StringBuilder();
-        QueryWithParams q = new QueryWithParams(null);
-
-        if (instituteId != null) {
-            sql.append("SELECT cfv.source_id AS user_id ")
-               .append("FROM custom_field_values cfv ")
-               .append("JOIN institute_custom_fields icf ON icf.custom_field_id = cfv.custom_field_id ")
-               .append("WHERE icf.institute_id = ?").append(paramOffset).append(" ")
-               .append("  AND UPPER(TRIM(icf.status)) = 'ACTIVE' ")
-               .append("  AND cfv.source_type = 'USER' ");
-            q.params.add(instituteId);
-            paramOffset++;
-        } else {
-            sql.append("SELECT cfv.source_id AS user_id ")
-               .append("FROM custom_field_values cfv ")
-               .append("WHERE cfv.source_type = 'USER' ");
+        if (f == null) return null;
+        List<String> values = new ArrayList<>();
+        if (f.getFieldValue() != null) {
+            for (String v : f.getFieldValue()) {
+                if (v != null && !v.isBlank()) values.add(v.trim());
+            }
         }
-
-        if (f.getCustomFieldId() != null && !f.getCustomFieldId().isBlank()) {
-            sql.append("AND cfv.custom_field_id = ?").append(paramOffset).append(" ");
-            q.params.add(f.getCustomFieldId());
-            paramOffset++;
-        } else if (f.getFieldName() != null && !f.getFieldName().isBlank()) {
-            sql.append("AND EXISTS (")
-               .append("  SELECT 1 FROM custom_fields cf ")
-               .append("  WHERE cf.id = cfv.custom_field_id AND LOWER(cf.field_name) = LOWER(?")
-               .append(paramOffset).append(")")
-               .append(") ");
-            q.params.add(f.getFieldName());
-            paramOffset++;
-        } else {
+        if (values.isEmpty()) {
+            log.warn("Custom field filter on {} has no value; skipping", f.getCustomFieldId() != null ? f.getCustomFieldId() : f.getFieldName());
+            return null;
+        }
+        boolean byId = f.getCustomFieldId() != null && !f.getCustomFieldId().isBlank();
+        boolean byName = !byId && f.getFieldName() != null && !f.getFieldName().isBlank();
+        if (!byId && !byName) {
             log.warn("Custom field filter missing both customFieldId and fieldName");
             return null;
         }
+        String operator = f.getOperator() != null ? f.getOperator().trim().toLowerCase(Locale.ROOT) : "equals";
 
+        QueryWithParams q = new QueryWithParams(null);
+        Binder b = new Binder(paramOffset, q.params);
+
+        // USER answers
+        StringBuilder userArm = new StringBuilder("SELECT cfv.source_id AS user_id FROM custom_field_values cfv ")
+                .append("WHERE cfv.source_type = 'USER' ")
+                .append(fieldCondition("cfv", byId, f, instituteId, b))
+                .append("AND ").append(valueCondition("cfv.value", operator, values, b)).append(" ");
+
+        // Enrolment answers, standing only where the user has no USER answer for the field
+        StringBuilder enrolmentArm = new StringBuilder("SELECT ssigm_cf.user_id AS user_id FROM custom_field_values cfv ")
+                .append("JOIN student_session_institute_group_mapping ssigm_cf ON ssigm_cf.id = cfv.source_id ")
+                .append("WHERE cfv.source_type IN ").append(CustomFieldValueSql.ENROLMENT_SOURCE_TYPES).append(" ")
+                .append(fieldCondition("cfv", byId, f, instituteId, b));
+        if (instituteId != null) {
+            enrolmentArm.append("AND ssigm_cf.institute_id = ").append(b.bind(instituteId)).append(" ");
+        }
+        enrolmentArm.append("AND ").append(CustomFieldValueSql.noUserAnswer("ssigm_cf.user_id", "cfv.custom_field_id")).append(" ")
+                .append("AND ").append(valueCondition("cfv.value", operator, values, b)).append(" ");
+
+        q.sql = userArm + "UNION " + enrolmentArm;
+        return q;
+    }
+
+    /** Field part of a filter arm: by id (preferred) or by name, scoped to the institute when given. */
+    private static String fieldCondition(String alias, boolean byId,
+            CentralizedRecipientResolutionRequest.RecipientWithExclusions.CustomFieldFilter f,
+            String instituteId, Binder b) {
+        StringBuilder sql = new StringBuilder();
+        if (byId) {
+            sql.append("AND ").append(alias).append(".custom_field_id = ").append(b.bind(f.getCustomFieldId())).append(" ");
+        } else {
+            sql.append("AND EXISTS (SELECT 1 FROM custom_fields cf WHERE cf.id = ").append(alias)
+                    .append(".custom_field_id AND LOWER(cf.field_name) = LOWER(").append(b.bind(f.getFieldName())).append(")) ");
+        }
+        if (instituteId != null) {
+            sql.append("AND EXISTS (SELECT 1 FROM institute_custom_fields icf WHERE icf.custom_field_id = ").append(alias)
+                    .append(".custom_field_id AND icf.institute_id = ").append(b.bind(instituteId))
+                    .append(" AND UPPER(TRIM(icf.status)) = 'ACTIVE') ");
+        }
+        return sql.toString();
+    }
+
+    /**
+     * Value part of a filter arm. equals / not_equals compare options tolerantly against
+     * any of the values. The text operators are case-insensitive, any value may match
+     * (not_contains: none may), and treat % and _ in the value literally.
+     */
+    private static String valueCondition(String col, String operator, List<String> values, Binder b) {
         switch (operator) {
             case "contains":
-                sql.append("AND cfv.value LIKE ('%' || ?").append(paramOffset).append(" || '%')");
-                break;
+                return anyLike(col, values, b, "%", "%", false);
             case "not_contains":
-                sql.append("AND cfv.value NOT LIKE ('%' || ?").append(paramOffset).append(" || '%')");
-                break;
+                return anyLike(col, values, b, "%", "%", true);
             case "startswith":
             case "starts_with":
-                sql.append("AND cfv.value LIKE (?").append(paramOffset).append(" || '%')");
-                break;
+                return anyLike(col, values, b, "", "%", false);
             case "endswith":
             case "ends_with":
-                sql.append("AND cfv.value LIKE ('%' || ?").append(paramOffset).append(")");
-                break;
+                return anyLike(col, values, b, "%", "", false);
             case "not_equals":
-                sql.append("AND LOWER(cfv.value) <> LOWER(?").append(paramOffset).append(")");
-                break;
+                return "NOT " + looseMatch(col, values, b);
             case "equals":
             default:
-                sql.append("AND LOWER(cfv.value) = LOWER(?").append(paramOffset).append(")");
-                break;
+                return looseMatch(col, values, b);
         }
-        q.params.add(f.getFieldValue());
+    }
 
-        q.sql = sql.toString();
-        return q;
+    /** Joins a list into one text parameter, split back in SQL by {@link #listParam}. */
+    private static final char LIST_SEPARATOR = '\u001f';
+
+    private static String looseMatch(String col, List<String> values, Binder b) {
+        String raw = String.join(String.valueOf(LIST_SEPARATOR), CustomFieldValueSql.rawValues(values));
+        String keys = String.join(String.valueOf(LIST_SEPARATOR), CustomFieldValueSql.matchKeys(values));
+        return CustomFieldValueSql.matchesAnyOfLoosely(col, () -> listParam(b, raw), () -> listParam(b, keys));
+    }
+
+    /**
+     * A list bound as ONE text parameter and unnested in SQL, for use inside IN (...). Positional
+     * parameters are never bound to collections here, so nothing depends on how the JPA provider
+     * expands a list.
+     */
+    private static String listParam(Binder b, String joined) {
+        return "SELECT unnest(string_to_array(" + b.bind(joined) + ", chr(31)))";
+    }
+
+    private static String anyLike(String col, List<String> values, Binder b, String prefix, String suffix, boolean negate) {
+        List<String> parts = new ArrayList<>();
+        for (String v : values) {
+            String pattern = prefix + v.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + suffix;
+            parts.add(col + (negate ? " NOT ILIKE " : " ILIKE ") + b.bind(pattern) + " ESCAPE '\\'");
+        }
+        return "(" + String.join(negate ? " AND " : " OR ", parts) + ")";
     }
 
     private static void applyParams(Query q, List<Object> params) {

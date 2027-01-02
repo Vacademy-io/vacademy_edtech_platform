@@ -1,0 +1,26 @@
+{
+    "header": {
+        "title": "Қызметтерді пайдалану",
+        "subtitle": "Ең белсенді қызметтер мен API"
+    },
+    "tooltip": {
+        "usage": "Пайдалану: {{value}}",
+        "users": "Пайдаланушылар: {{value}}",
+        "avgResponse": "Орташа жауап: {{value}}мс"
+    },
+    "empty": {
+        "message": "Қызмет деректері жоқ"
+    },
+    "error": {
+        "widgetName": "қызметтерді пайдалану"
+    },
+    "list": {
+        "users_one": "{{count}} пайдаланушы",
+        "users_other": "{{count}} пайдаланушы",
+        "responseTime": "{{value}} мс ішінде жауап береді"
+    },
+    "footer": {
+        "avgResponseTime": "Орташа жауап уақыты:",
+        "ms": "{{value}}мс"
+    }
+}

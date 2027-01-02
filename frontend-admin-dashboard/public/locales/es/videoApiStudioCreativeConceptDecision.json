@@ -1,0 +1,37 @@
+{
+    "header": {
+        "title": "Dirección creativa"
+    },
+    "fields": {
+        "controlling_idea": {
+            "label": "Idea central",
+            "hint": "el único argumento que defiende el video"
+        },
+        "tonal_register": {
+            "label": "Tono",
+            "hint": "p. ej., seguro, lúdico, documental"
+        },
+        "emotional_arc": {
+            "label": "Arco emocional",
+            "hint": "de → a"
+        },
+        "visual_metaphor": {
+            "label": "Metáfora visual",
+            "hint": "la idea animable"
+        },
+        "signature_device": {
+            "label": "Recurso distintivo",
+            "hint": "un gesto visual recurrente"
+        }
+    },
+    "directions": {
+        "draftLabel": "Dirección {{letter}} · borrador",
+        "label": "Dirección {{letter}}",
+        "draftWhyThisWorks": "La dirección en borrador."
+    },
+    "actions": {
+        "letAiDecide": "Que decida la IA",
+        "saveAndContinue": "Guardar y continuar",
+        "approveDirection": "Aprobar dirección"
+    }
+}

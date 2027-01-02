@@ -1,0 +1,16 @@
+{
+    "emptyState": {
+        "noQuestions": "Agregue una pregunta para mostrar sus detalles"
+    },
+    "label": {
+        "comprehensionText": "Texto de comprensión",
+        "question": "Pregunta",
+        "answer": "Respuesta"
+    },
+    "placeholder": {
+        "correctAnswer": "Ingrese la respuesta correcta"
+    },
+    "explanation": {
+        "defaultLabel": "Explicación:"
+    }
+}

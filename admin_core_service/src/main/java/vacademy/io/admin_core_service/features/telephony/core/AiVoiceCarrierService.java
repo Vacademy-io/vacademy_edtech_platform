@@ -55,12 +55,34 @@ public class AiVoiceCarrierService {
     /** A Plivo subaccount used only by the AI. */
     public static final String MODE_DEDICATED = "DEDICATED";
 
+    /**
+     * {@code provider_config} key marking a line WE set up on the platform's own Plivo account
+     * (a Telleo trial line). The customer may use it but not edit, unlink or read its account
+     * id: on a shared account, a free-text caller-ID would let them call out as any number on
+     * that account, another customer's included.
+     */
+    public static final String PLATFORM_MANAGED_KEY = "platformManaged";
+    public static final String PLATFORM_MANAGED_MESSAGE =
+            "This calling line is managed by Telleo, so it can't be changed here. Contact Telleo support to change it.";
+
     private final InstituteTelephonyConfigRepository repo;
     private final TelephonyConfigCache configCache;
     private final TelephonyProviderRegistry registry;
     private final TokenEncryptionService tokenEncryption;
 
     // ── Read ────────────────────────────────────────────────────────────────────
+
+    /** S9: the rotation, for the per-number answer rates; optional so a context without it starts. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private AiCallerIdRotation callerIdRotation;
+
+    /** S9: calls and answer rate per number of the dedicated AI line (empty without one). */
+    public java.util.List<Map<String, Object>> callerIdStats(String instituteId) {
+        if (callerIdRotation == null) return java.util.List.of();
+        var ai = configCache.getForAi(instituteId).filter(TelephonyConfigCache.Resolved::isDedicatedAiCarrier).orElse(null);
+        if (ai == null) return java.util.List.of();
+        return callerIdRotation.report(instituteId, ai.getAiCallerIds());
+    }
 
     public AiVoiceCarrierViewDTO view(String instituteId) {
         InstituteTelephonyConfig primary = repo.findPrimaryByInstituteId(instituteId).orElse(null);
@@ -73,6 +95,7 @@ public class AiVoiceCarrierService {
 
         Map<String, String> aiConfig = ai == null
                 ? Map.of() : TelephonyJson.read(ai.getProviderConfig());
+        boolean managed = isPlatformManaged(aiConfig);
 
         AiVoiceCarrierViewDTO.AiVoiceCarrierViewDTOBuilder out = AiVoiceCarrierViewDTO.builder()
                 .mode(ai != null ? MODE_DEDICATED : MODE_PRIMARY)
@@ -81,9 +104,12 @@ public class AiVoiceCarrierService {
                 .primaryCanCarryAi(primaryCanCarryAi)
                 .dedicatedConfigured(ai != null)
                 .dedicatedEnabled(dedicatedActive)
-                .authId(aiConfig.get("authId"))
-                .appId(aiConfig.get("appId"))
+                .platformManaged(managed)
+                // The platform account's id is not the customer's to see.
+                .authId(managed ? null : aiConfig.get("authId"))
+                .appId(managed ? null : aiConfig.get("appId"))
                 .callerId(aiConfig.get("callerId"))
+                .extraCallerIds(splitCallerIds(aiConfig.get("callerIds")))
                 .authTokenSet(ai != null && notBlank(ai.getProviderSecretsEnc()))
                 .webhookTokenSet(ai != null && notBlank(ai.getWebhookTokenEnc()))
                 .recordCalls(ai == null ? null : ai.getRecordCalls())
@@ -130,6 +156,7 @@ public class AiVoiceCarrierService {
 
     @Transactional
     public AiVoiceCarrierViewDTO save(String instituteId, AiVoiceCarrierDTO body) {
+        requireNotPlatformManaged(instituteId);
         String mode = body.getMode() == null ? "" : body.getMode().trim().toUpperCase();
         if (MODE_PRIMARY.equals(mode)) {
             return unlink(instituteId);
@@ -159,6 +186,15 @@ public class AiVoiceCarrierService {
         if (body.getAuthId() != null) config.put("authId", body.getAuthId().trim());
         if (body.getAppId() != null) putOrRemove(config, "appId", body.getAppId());
         if (body.getCallerId() != null) putOrRemove(config, "callerId", normalizeCallerId(body.getCallerId()));
+        if (body.getExtraCallerIds() != null) {
+            // S9: stored as one comma-separated value, as provider_config holds strings only.
+            java.util.LinkedHashSet<String> extra = new java.util.LinkedHashSet<>();
+            for (String raw : body.getExtraCallerIds()) {
+                String n = normalizeCallerId(raw);
+                if (n != null && !n.isBlank() && !n.equals(config.get("callerId"))) extra.add(n);
+            }
+            putOrRemove(config, "callerIds", String.join(",", extra));
+        }
 
         // Blank secret = "leave the stored one alone" — the form never echoes it back, so
         // treating blank as a clear would silently unlink the line on every re-save.
@@ -200,6 +236,7 @@ public class AiVoiceCarrierService {
      */
     @Transactional
     public AiVoiceCarrierViewDTO unlink(String instituteId) {
+        requireNotPlatformManaged(instituteId);
         repo.findAiVoiceByInstituteId(instituteId).ifPresent(cfg -> {
             repo.delete(cfg);
             log.info("ai carrier: institute {} unlinked its dedicated AI line — "
@@ -207,6 +244,25 @@ public class AiVoiceCarrierService {
         });
         evictAfterCommit(instituteId);
         return view(instituteId);
+    }
+
+    // ── Platform-managed lines ──────────────────────────────────────────────────
+
+    public static boolean isPlatformManaged(Map<String, String> providerConfig) {
+        return providerConfig != null && "true".equalsIgnoreCase(providerConfig.get(PLATFORM_MANAGED_KEY));
+    }
+
+    /** True when this institute's AI line was set up by us on the platform's account. */
+    public boolean isPlatformManaged(String instituteId) {
+        return repo.findAiVoiceByInstituteId(instituteId)
+                .map(cfg -> isPlatformManaged(TelephonyJson.read(cfg.getProviderConfig())))
+                .orElse(false);
+    }
+
+    private void requireNotPlatformManaged(String instituteId) {
+        if (isPlatformManaged(instituteId)) {
+            throw new VacademyException(org.springframework.http.HttpStatus.FORBIDDEN, PLATFORM_MANAGED_MESSAGE);
+        }
     }
 
     // ── helpers ─────────────────────────────────────────────────────────────────
@@ -244,6 +300,14 @@ public class AiVoiceCarrierService {
         if (digits.length() == 10) return "+91" + digits;
         if (digits.length() == 11 && digits.startsWith("0")) return "+91" + digits.substring(1);
         return "+" + digits;
+    }
+
+    /** S9: the stored comma-separated extra numbers as a list (empty when none). */
+    public static java.util.List<String> splitCallerIds(String stored) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (stored == null) return out;
+        for (String n : stored.split("[,\\s]+")) if (!n.isBlank()) out.add(n.trim());
+        return out;
     }
 
     private static void putOrRemove(Map<String, String> map, String key, String value) {

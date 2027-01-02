@@ -1,0 +1,47 @@
+{
+    "kpi": {
+        "totalLeads": {
+            "label": "Total des leads",
+            "sub": "{{active}} actifs · {{lost}} perdus"
+        },
+        "conversionRate": {
+            "label": "Taux de conversion",
+            "sub": "{{converted}} admissions · {{total}} nouveaux leads"
+        },
+        "avgResponseTime": {
+            "label": "Temps de réponse moyen",
+            "sub_one": "{{count}} lead a répondu",
+            "sub_many": "{{count}} de leads ont répondu",
+            "sub_other": "{{count}} leads ont répondu",
+            "median": "Médiane {{value}}"
+        },
+        "tatMet": {
+            "label": "Délai respecté",
+            "subCount": "{{count}} dans les délais",
+            "subDisabled": "Délai désactivé dans les paramètres"
+        }
+    },
+    "status": {
+        "title": "Répartition par statut",
+        "donutAriaLabel": "Graphique en anneau de répartition par statut",
+        "totalUnit": "leads",
+        "noStatus": "Aucun statut"
+    },
+    "trend": {
+        "title": "Tendance quotidienne",
+        "submittedLegend": "Nouveaux leads",
+        "convertedLegend": "Admissions",
+        "noData": "Aucune donnée",
+        "ariaLabel": "Nouveaux leads et admissions par jour",
+        "empty": "Aucun nouveau lead ni admission à ces dates."
+    },
+    "breakdown": {
+        "bySource": "Par source",
+        "byTier": "Par palier"
+    },
+    "tier": {
+        "hot": "Chaud",
+        "warm": "Tiède",
+        "cold": "Froid"
+    }
+}

@@ -1,0 +1,38 @@
+{
+    "empty": {
+        "noData": "Для этой отправки нет данных о тестовых случаях."
+    },
+    "verdict": {
+        "accepted": "Принято",
+        "partial": "Частично",
+        "rejected": "Отклонено",
+        "error": "Ошибка",
+        "timedOut": "Превышено время"
+    },
+    "score": {
+        "points": "{{score}} б."
+    },
+    "pasteAttempts_one": "{{count}} попытка вставки",
+    "pasteAttempts_few": "{{count}} попытки вставки",
+    "pasteAttempts_many": "{{count}} попыток вставки",
+    "pasteAttempts_other": "{{count}} попытки вставки",
+    "testCases": {
+        "passedLabel": "Пройдено тестов:",
+        "gradedSuffixHidden": "скрытые",
+        "gradedSuffixSample": "примеры",
+        "sampleBreakdown": "Примеры {{passed}}/{{total}}",
+        "hiddenTag": "(скрытый)",
+        "fallbackLabel": "Тест {{number}}"
+    },
+    "runtime": {
+        "timeLabel": "Время:",
+        "memoryLabel": "Память:",
+        "timeValue": "{{value}} мс",
+        "memoryValue": "{{value}} КБ",
+        "timeAllowed": "/ допустимо {{value}} мс",
+        "memoryAllowed": "/ допустимо {{value}} КБ"
+    },
+    "sourceCode": {
+        "toggleLabel": "Показать отправленный исходный код"
+    }
+}

@@ -1,0 +1,34 @@
+{
+    "toast": {
+        "approved": "Түзету бекітілді",
+        "rejected": "Түзету қабылданбады",
+        "reviewFailed": "Түзетуді қарау мүмкін болмады"
+    },
+    "errors": {
+        "unableToLoad": "Күтілетін бекітулерді жүктеу мүмкін болмады",
+        "tryAgain": "Қайталап көріңіз."
+    },
+    "empty": {
+        "noPendingApprovals": "Күтілетін бекітулер жоқ",
+        "allReviewed": "Түзетуге арналған барлық өтінімдер қаралды."
+    },
+    "table": {
+        "student": "Оқушы",
+        "feeType": "Төлем түрі",
+        "cpoPlan": "CPO / Жоспар",
+        "type": "Түрі",
+        "expected": "Күтілетін",
+        "amount": "Сома",
+        "reason": "Себеп",
+        "dueDate": "Төлеу мерзімі",
+        "actions": "Әрекеттер"
+    },
+    "adjustmentType": {
+        "concession": "Жеңілдік",
+        "penalty": "Айыппұл"
+    },
+    "actions": {
+        "approve": "Бекіту",
+        "reject": "Қабылдамау"
+    }
+}

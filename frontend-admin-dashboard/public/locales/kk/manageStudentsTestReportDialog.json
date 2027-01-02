@@ -1,0 +1,103 @@
+{
+    "title": "Студенттің тест есебі",
+    "toast": {
+        "exportPdfSuccess": "PDF үшін тест есебінің деректері сәтті экспортталды!",
+        "exportPdfFailed": "Есепті экспорттау мүмкін болмады. Қайталап көріңіз."
+    },
+    "info": {
+        "subject": "Пән:",
+        "attemptDate": "Тапсырған күні:",
+        "marks": "Балл:",
+        "completionTime": "Орындау уақыты:",
+        "minutes": "{{value}} мин",
+        "startTime": "Басталу уақыты:",
+        "endTime": "Аяқталу уақыты:"
+    },
+    "score": {
+        "heading": "Балл есебі",
+        "rank": "Орын",
+        "percentile": "Перцентиль",
+        "marks": "Балл"
+    },
+    "response": {
+        "heading": "Жауаптар талдауы",
+        "attempted": "Жауап берілген:",
+        "skipped": "Өткізілген:"
+    },
+    "marksBreakdown": {
+        "heading": "Балдар талдауы",
+        "correctRespondents": "Дұрыс жауап бергендер:",
+        "partiallyCorrectRespondents": "Ішінара дұрыс жауап бергендер:",
+        "wrongRespondents": "Қате жауап бергендер:",
+        "skipped": "Өткізілген:"
+    },
+    "review": {
+        "heading": "Жауаптарды шолу",
+        "question": "Сұрақ ({{number}}.)",
+        "timeTakenSeconds_one": "{{count}} сек",
+        "timeTakenSeconds_other": "{{count}} сек",
+        "studentAnswer": "Студенттің жауабы:",
+        "marksLabel": "{{marks}} балл",
+        "correctAnswer": "Дұрыс жауап:",
+        "explanation": "Түсіндірме:",
+        "noResponse": "Жауап жоқ",
+        "empty": "Жауаптарды шолу қолжетімсіз"
+    },
+    "meta": {
+        "timeRange": "{{start}} – {{end}}"
+    },
+    "stats": {
+        "score": "Балл",
+        "rank": "Орын",
+        "percentile": "Перцентиль",
+        "timeTaken": "Жұмсалған уақыт"
+    },
+    "duration": {
+        "seconds": "{{value}} сек",
+        "minutes": "{{minutes}} мин",
+        "minutesSeconds": "{{minutes}} мин {{seconds}} сек",
+        "hoursMinutes": "{{hours}} сағ {{minutes}} мин"
+    },
+    "charts": {
+        "attempted": "Жауап берілген",
+        "skipped": "Өткізілген",
+        "correct": "Дұрыс",
+        "partial": "Ішінара дұрыс",
+        "wrong": "Қате",
+        "attemptedCenter": "жауап берілген",
+        "marksCenter": "балл"
+    },
+    "filter": {
+        "ariaLabel": "Сұрақтарды нәтиже бойынша сүзу",
+        "all": "Барлығы ({{n}})",
+        "correct": "Дұрыс ({{n}})",
+        "partial": "Ішінара ({{n}})",
+        "wrong": "Қате ({{n}})",
+        "pending": "Бағаланбаған ({{n}})",
+        "skipped": "Өткізілген ({{n}})"
+    },
+    "status": {
+        "correct": "Дұрыс",
+        "partial": "Ішінара дұрыс",
+        "wrong": "Қате",
+        "pending": "Әлі бағаланбаған",
+        "skipped": "Өткізілген"
+    },
+    "answer": {
+        "questionShort": "С{{number}}",
+        "marks": "{{marks}} балл",
+        "learnerChoice": "Студенттің таңдауы",
+        "correct": "Дұрыс",
+        "learnerAnswer": "Студенттің жауабы",
+        "correctAnswer": "Дұрыс жауап",
+        "noOptionChosen": "Ешбір нұсқа таңдалмаған",
+        "choiceNotOnPaper": "Студент таңдаған нұсқа бұл сұрақта енді жоқ; ол тесттен кейін өзгертілген.",
+        "optionsUnavailable": "Бұл сұрақтың нұсқаларын жүктеу мүмкін болмады.",
+        "explanation": "Түсіндірме",
+        "teacherRemark": "Мұғалімнің пікірі",
+        "aiFeedback": "AI пікірі",
+        "noMatch": "Бұл сүзгіге сәйкес сұрақтар жоқ.",
+        "sectionFallback": "{{number}}-бөлім"
+    },
+    "openSubmission": "Тапсырылған жұмысты ашу"
+}

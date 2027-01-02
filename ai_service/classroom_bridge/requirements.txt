@@ -1,0 +1,41 @@
+# The class room bridge runs in its OWN virtual environment (/opt/classroom, see
+# the Dockerfile): these kits need protobuf >= 5, while the main service is held
+# below 5 by mediapipe. Nothing here is installed into the main environment.
+#
+# Every package is pinned, direct and indirect, to the set that was run in a
+# real room on 2026-12-24/25 (Python 3.11). To move one, install the two kits
+# afresh in a clean environment, test a class in a real room, and write the new
+# full list here.
+livekit==1.3.0
+spatius==1.2.1
+
+# what the two kits bring with them
+aiofiles==25.1.0
+aiohappyeyeballs==2.7.1
+aiohttp==3.14.5
+aiosignal==1.4.0
+attrs==26.1.0
+certifi==2026.11.20
+charset-normalizer==3.5.3
+frozenlist==1.8.0
+googleapis-common-protos==1.76.0
+idna==3.22
+multidict==7.3.0
+nanoid==2.0.0
+numpy==2.4.6
+opentelemetry-api==1.46.2
+opentelemetry-exporter-http-transport==0.67b2
+opentelemetry-exporter-otlp-common==0.67b2
+opentelemetry-exporter-otlp-proto-common==1.46.2
+opentelemetry-exporter-otlp-proto-http==1.46.2
+opentelemetry-proto==1.46.2
+opentelemetry-sdk==1.46.2
+opentelemetry-semantic-conventions==0.67b2
+propcache==0.5.4
+protobuf==7.37.1
+requests==2.34.2
+types-protobuf==7.37.0.20261223
+typing-extensions==4.16.0
+urllib3==2.8.1
+websockets==17.4
+yarl==1.25.1

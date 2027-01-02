@@ -108,6 +108,21 @@ public class MetaLeadPollingJob {
                     // the cursor (would strand them), and page ops: this shouldn't
                     // happen at 10-min cadence and needs a manual backfill / bigger cap.
                     alertTruncated(connector, result.fetched());
+                } else if (result.failed() > 0) {
+                    // Read from Meta but not saved (e.g. the database was busy). Moving the
+                    // cursor on would lose them for good, so the same window is read again
+                    // next tick. maxLookback bounds how long one bad lead can hold it.
+                    boolean firstFailure = connector.getLastPolledAt() != null
+                            && connector.getLastPolledAt().isAfter(pollStart.minusMinutes(15));
+                    String message = "MetaLeadPollingJob: {} of {} lead(s) not saved for connector {} (form {}), "
+                            + "cursor unchanged, will retry next tick";
+                    if (firstFailure) {
+                        log.error(message, result.failed(), result.fetched(), connector.getId(),
+                                connector.getPlatformFormId());
+                    } else {
+                        log.warn(message, result.failed(), result.fetched(), connector.getId(),
+                                connector.getPlatformFormId());
+                    }
                 } else {
                     // Targeted cursor write (not a full-entity save) so we can't clobber
                     // a token-refresh / status write another scheduler made to this row.

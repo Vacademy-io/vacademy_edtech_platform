@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import vacademy.io.admin_core_service.core.security.ReadRule;
+import vacademy.io.admin_core_service.core.security.ReadTestsCourseContent;
 import vacademy.io.admin_core_service.features.slide.dto.SlideContentHistoryDTO;
 import vacademy.io.admin_core_service.features.slide.dto.SlideContentRestoreResponseDTO;
 import vacademy.io.admin_core_service.features.slide.service.SlideContentHistoryService;
@@ -27,12 +29,15 @@ import java.util.List;
 public class SlideContentHistoryController {
 
     private final SlideContentHistoryService slideContentHistoryService;
+    private final ReadRule readRule;
+    private final ReadTestsCourseContent readTests;
 
     @GetMapping
     public ResponseEntity<List<SlideContentHistoryDTO>> getHistory(@RequestParam String slideId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "30") int size,
             @RequestAttribute("user") CustomUserDetails user) {
+        readRule.require("slide.contentHistory", "not_staff", user, () -> readTests.authorsSlide(user, slideId));
         return ResponseEntity.ok(slideContentHistoryService.getHistoryForSlide(slideId, page, size));
     }
 
@@ -40,6 +45,8 @@ public class SlideContentHistoryController {
     public ResponseEntity<SlideContentHistoryDTO> getHistoryDetail(@RequestParam String slideId,
             @RequestParam Long historyId,
             @RequestAttribute("user") CustomUserDetails user) {
+        readRule.require("slide.contentHistoryDetail", "not_staff", user,
+                () -> readTests.authorsSlide(user, slideId));
         return ResponseEntity.ok(slideContentHistoryService.getHistoryDetail(slideId, historyId));
     }
 

@@ -1,0 +1,116 @@
+{
+    "otaUpdate": {
+        "version": "Нұсқа {{version}}",
+        "autoUpdating": {
+            "title": "Қолданба жаңартылуда…",
+            "pleaseWait": "Біраз күте тұрыңыз"
+        },
+        "forceUpdate": {
+            "title": "Жаңарту қажет",
+            "downloading": "Жаңарту жүктелуде...",
+            "updateNow": "Қазір жаңарту"
+        },
+        "banner": {
+            "updateAvailable": "{{version}} жаңартуы қолжетімді",
+            "releaseNotesSuffix": " — {{notes}}",
+            "downloading": "Жүктелуде...",
+            "update": "Жаңарту",
+            "dismiss": "Жабу"
+        }
+    },
+    "tutorialsHelpButton": {
+        "ariaLabel": "Анықтама және оқулықтар",
+        "viewedAriaLabel": "Қаралды",
+        "title": "Оқулықтар",
+        "description": "Қолданба бойынша қысқа нұсқаулықтар. Бастау үшін біреуін таңдаңыз.",
+        "pdfGuide": {
+            "preparing": "Нұсқаулығыңыз дайындалуда...",
+            "label": "Толық пайдалану нұсқаулығы (PDF)",
+            "description": "Жоғарыдағылардың барлығы бойынша қадамдық нұсқаулықты жүктеп алыңыз."
+        },
+        "toast": {
+            "downloadFailed": "Нұсқаулықты жүктеп алу мүмкін болмады. Қайталап көріңіз."
+        }
+    },
+    "notificationInitializer": {
+        "newNotification": "Жаңа хабарландыру"
+    },
+    "modernDesignShowcase": {
+        "header": {
+            "title": "Заманауи дизайн жүйесі",
+            "subtitle": "Заманауи компоненттері, әдемі анимациялары және ыңғайлы өзара әрекеттесуі бар біздің толық дизайн жүйемізбен танысыңыз."
+        },
+        "notification": {
+            "initiated": "{{action}} басталды...",
+            "completed": "{{action}} сәтті аяқталды!"
+        },
+        "actions": {
+            "play": "Ойнату",
+            "download": "Жүктеп алу",
+            "formSubmit": "Форманы жіберу"
+        },
+        "buttons": {
+            "buttonComponents": "Түйме компоненттері",
+            "primaryActions": "Негізгі әрекеттер",
+            "startLearning": "Оқуды бастау",
+            "downloadResources": "Ресурстарды жүктеп алу",
+            "quickAction": "Жылдам әрекет",
+            "secondaryActions": "Қосымша әрекеттер",
+            "settings": "Параметрлер",
+            "share": "Бөлісу",
+            "like": "Ұнату"
+        },
+        "cards": {
+            "progressTracker": "Үлгерімді бақылау",
+            "courseCompletionRate": "{{course}} аяқтау көрсеткіші",
+            "notificationsTitle": "Хабарландырулар",
+            "notificationsDescription": "Оқу үлгеріміңізден хабардар болыңыз",
+            "enableNotifications": "Хабарландыруларды қосу",
+            "quickStats": "Жылдам статистика",
+            "coursesLabel": "{{courses}}",
+            "completedLabel": "Аяқталды"
+        },
+        "forms": {
+            "formComponents": "Форма компоненттері",
+            "standardInputs": "Стандартты енгізу өрістері",
+            "fullNameLabel": "Толық аты-жөні",
+            "fullNamePlaceholder": "Толық аты-жөніңізді енгізіңіз",
+            "emailLabel": "Электрондық пошта мекенжайы",
+            "emailPlaceholder": "Электрондық поштаңызды енгізіңіз",
+            "emailHelper": "Электрондық поштаңызды ешкімге бермейміз",
+            "passwordLabel": "Құпиясөз",
+            "passwordPlaceholder": "Құпиясөзіңізді енгізіңіз",
+            "passwordError": "Құпиясөз кемінде 8 таңбадан тұруы керек",
+            "enhancedInputs": "Жетілдірілген енгізу өрістері",
+            "searchLabel": "Іздеу",
+            "searchPlaceholder": "{{courses}} іздеу...",
+            "usernameLabel": "Пайдаланушы аты",
+            "usernamePlaceholder": "Пайдаланушы атын таңдаңыз",
+            "usernameHelper": "Бұл пайдаланушы аты бос!",
+            "loadingExampleLabel": "Жүктеу мысалы",
+            "loadingExamplePlaceholder": "Қолжетімділік тексерілуде...",
+            "submitForm": "Форманы жіберу",
+            "reset": "Қалпына келтіру"
+        },
+        "animations": {
+            "title": "Анимация мысалдары",
+            "hoverLift": {
+                "title": "Үстіне апарғанда көтерілу",
+                "description": "Үстіне апарғанда жеңіл көтерілу"
+            },
+            "scaleEffect": {
+                "title": "Масштаб әсері",
+                "description": "Үстіне апарғанда жеңіл үлкею"
+            },
+            "clickEffect": {
+                "title": "Басу әсері",
+                "description": "Белсенді күйдің кері байланысы"
+            }
+        },
+        "footer": {
+            "description": "Бұл дизайн жүйесі заманауи, қолжетімді және жылдам пайдаланушы интерфейстерін құруға берік негіз болады.",
+            "viewDocumentation": "Құжаттаманы көру",
+            "githubRepository": "GitHub репозиторийі"
+        }
+    }
+}

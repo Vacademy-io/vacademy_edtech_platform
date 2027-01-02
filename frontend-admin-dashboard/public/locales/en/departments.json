@@ -1,0 +1,38 @@
+{
+    "title": "Departments",
+    "subtitle": "Group your {{courses}} the way your institute is organised: schools, faculties, departments or wings. A department can sit inside another, and can collect its own fees.",
+    "new": "New department",
+    "edit": "Edit",
+    "archive": "Archive",
+    "cancel": "Cancel",
+    "save": "Save",
+    "search": "Search",
+    "saved": "Department saved",
+    "archived": "Department archived",
+    "failed": "That did not work. Please try again.",
+    "noCourses": "No {{courses}} yet",
+    "collectsAs": "Collects its fees as {{centre}}",
+    "organisesOnly": "Organises only; fees are collected by the institute",
+    "archiveTitle": "Archive {{name}}?",
+    "archiveText": "Its {{courses}} stay as they are and simply belong to no department. Anything inside it moves to the top.",
+    "empty": {
+        "title": "No departments yet",
+        "hint": "You only need these if your institute is split into schools, faculties or wings. Applications and reports can then be read department by department."
+    },
+    "form": {
+        "new": "New department",
+        "edit": "Edit department",
+        "name": "Name",
+        "namePlaceholder": "e.g. School of Engineering",
+        "code": "Short code (optional)",
+        "codePlaceholder": "e.g. ENG",
+        "partOf": "Part of",
+        "partOfNothing": "Nothing: it is at the top",
+        "chooseCourses": "Choose {{courses}}",
+        "moving": "Courses moving here from another department: {{count}}",
+        "money": "Who collects its fees",
+        "moneyNone": "The institute (the department only organises)",
+        "moneyHint": "Pick a centre and students admitted to this department's courses are billed under it: its own receipts, receipt numbers and collection reports.",
+        "noCentres": "The institute collects the fees. To let a department collect its own, first create a centre for it under Centres."
+    }
+}

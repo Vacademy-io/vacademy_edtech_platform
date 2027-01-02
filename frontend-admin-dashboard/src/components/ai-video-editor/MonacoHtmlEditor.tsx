@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, type MutableRefObject } from 'react';
 import Editor, { OnMount } from '@monaco-editor/react';
 
 // Monaco's types live in `monaco-editor` which isn't installed as a direct
@@ -50,11 +50,48 @@ function formatBytes(n: number): string {
     return `${(n / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+/**
+ * Finds the quoted attribute value (href="…", src="…") on `line` that holds the
+ * 0-based column span [from, to), or null. Values with spaces don't count, so a
+ * cursor between two attributes never matches.
+ */
+export function quotedValueAround(
+    line: string,
+    from: number,
+    to: number
+): { start: number; end: number } | null {
+    const re = /(["'])([^"'\s<>]*)\1/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(line)) !== null) {
+        const start = m.index + 1;
+        const end = start + (m[2]?.length ?? 0);
+        if (from >= start && to <= end) return { start, end };
+    }
+    return null;
+}
+
+/** What a parent can do with the editor once it is mounted. */
+export interface MonacoHtmlEditorApi {
+    /**
+     * Puts `text` in place of the link at the cursor: the whole quoted attribute
+     * value the cursor or selection sits in (click anywhere inside href="…"), else
+     * the selected text. Returns false and changes nothing when there is neither.
+     */
+    replaceLinkAtCursor: (text: string) => boolean;
+}
+
 interface MonacoHtmlEditorProps {
     value: string;
     onChange: (next: string) => void;
     /** Triggered on ⌘/Ctrl + Enter. */
     onApply?: () => void;
+    /**
+     * For an editor inside a scrolling page or dialog: once the code is scrolled
+     * to its top or bottom, the mouse wheel scrolls the page instead of stopping.
+     */
+    scrollPageAtEnds?: boolean;
+    /** Filled with the editor's API on mount, cleared on unmount. */
+    apiRef?: MutableRefObject<MonacoHtmlEditorApi | null>;
 }
 
 /**
@@ -63,48 +100,119 @@ interface MonacoHtmlEditorProps {
  * marker line and reveals an image thumbnail on hover. The underlying text is
  * never modified — folding is a pure display transform.
  */
-export function MonacoHtmlEditor({ value, onChange, onApply }: MonacoHtmlEditorProps) {
+export function MonacoHtmlEditor({
+    value,
+    onChange,
+    onApply,
+    scrollPageAtEnds = false,
+    apiRef,
+}: MonacoHtmlEditorProps) {
     const editorRef = useRef<MonacoEditor | null>(null);
     const monacoRef = useRef<MonacoNs | null>(null);
     // Hits are recomputed on every content change; refolding happens after.
     const hitsRef = useRef<Base64Hit[]>([]);
+    // The text this editor last reported through onChange. When `value` comes
+    // back equal to it, the change was typed here and must not refold.
+    const lastEmittedRef = useRef<string | null>(null);
     const onApplyRef = useRef(onApply);
     onApplyRef.current = onApply;
 
-    const foldAllBase64 = useCallback(() => {
+    const foldAllBase64 = useCallback((only?: Base64Hit[]) => {
         const ed = editorRef.current;
-        const monaco = monacoRef.current;
-        if (!ed || !monaco || hitsRef.current.length === 0) return;
-        const model = ed.getModel();
-        if (!model) return;
-        const selections = hitsRef.current.map((h) => {
-            const start = model.getPositionAt(h.start);
-            const end = model.getPositionAt(h.end);
-            return {
-                startLineNumber: start.lineNumber,
-                startColumn: start.column,
-                endLineNumber: end.lineNumber,
-                endColumn: end.column,
-            };
+        const model = ed?.getModel();
+        const hits = only ?? hitsRef.current;
+        if (!ed || !model || hits.length === 0) return;
+        const lines = [...new Set(hits.map((h) => model.getPositionAt(h.start).lineNumber - 1))];
+        // levels + direction fold the innermost region at each line and leave it
+        // folded if it already is. Without them Monaco folds "the first uncollapsed
+        // parent" instead, so each refold closed one more level of the document.
+        ed.trigger('base64-collapser', 'editor.fold', {
+            levels: 1,
+            direction: 'up',
+            selectionLines: lines,
         });
-        // Monaco's fold action works on the current selections; set them, fold, restore.
-        const prev = ed.getSelections();
-        ed.setSelections(
-            selections.map((r) => ({
-                selectionStartLineNumber: r.startLineNumber,
-                selectionStartColumn: r.startColumn,
-                positionLineNumber: r.endLineNumber,
-                positionColumn: r.endColumn,
-            }))
-        );
-        ed.trigger('base64-collapser', 'editor.fold', {});
-        if (prev) ed.setSelections(prev);
     }, []);
 
     const handleMount: OnMount = useCallback(
         (ed, monaco) => {
             editorRef.current = ed;
             monacoRef.current = monaco;
+
+            if (apiRef) {
+                apiRef.current = {
+                    replaceLinkAtCursor: (text) => {
+                        const model = ed.getModel();
+                        const sel = ed.getSelection();
+                        if (!model || !sel) return false;
+                        let range: {
+                            startLineNumber: number;
+                            startColumn: number;
+                            endLineNumber: number;
+                            endColumn: number;
+                        } | null = null;
+                        if (sel.startLineNumber === sel.endLineNumber) {
+                            const quoted = quotedValueAround(
+                                model.getLineContent(sel.startLineNumber),
+                                sel.startColumn - 1,
+                                sel.endColumn - 1
+                            );
+                            if (quoted) {
+                                range = {
+                                    startLineNumber: sel.startLineNumber,
+                                    startColumn: quoted.start + 1,
+                                    endLineNumber: sel.startLineNumber,
+                                    endColumn: quoted.end + 1,
+                                };
+                            }
+                        }
+                        if (!range && !sel.isEmpty()) {
+                            range = {
+                                startLineNumber: sel.startLineNumber,
+                                startColumn: sel.startColumn,
+                                endLineNumber: sel.endLineNumber,
+                                endColumn: sel.endColumn,
+                            };
+                        }
+                        if (!range) return false;
+                        ed.executeEdits('replace-link', [{ range, text, forceMoveMarkers: true }]);
+                        const inserted = model.getPositionAt(
+                            model.getOffsetAt({
+                                lineNumber: range.startLineNumber,
+                                column: range.startColumn,
+                            }) + text.length
+                        );
+                        const insertedRange = {
+                            startLineNumber: range.startLineNumber,
+                            startColumn: range.startColumn,
+                            endLineNumber: inserted.lineNumber,
+                            endColumn: inserted.column,
+                        };
+                        ed.setSelection(insertedRange);
+                        ed.revealRangeInCenterIfOutsideViewport(insertedRange);
+                        ed.focus();
+                        return true;
+                    },
+                };
+            }
+
+            // A paste is typed into the editor, so the value effect below skips it;
+            // fold the base64 the pasted text brings with it here instead. Only the
+            // pasted part: a block the admin opened elsewhere stays open.
+            ed.onDidPaste((e) => {
+                const model = ed.getModel();
+                if (!model) return;
+                hitsRef.current = scanBase64(model.getValue());
+                const from = model.getOffsetAt({
+                    lineNumber: e.range.startLineNumber,
+                    column: e.range.startColumn,
+                });
+                const to = model.getOffsetAt({
+                    lineNumber: e.range.endLineNumber,
+                    column: e.range.endColumn,
+                });
+                const pasted = hitsRef.current.filter((h) => h.start >= from && h.end <= to);
+                if (pasted.length > 0) setTimeout(() => foldAllBase64(pasted), 0);
+            });
 
             // Hover: show a thumbnail for image data URIs.
             const hoverDisposable = monaco.languages.registerHoverProvider('html', {
@@ -174,31 +282,36 @@ export function MonacoHtmlEditor({ value, onChange, onApply }: MonacoHtmlEditorP
             if (model) {
                 hitsRef.current = scanBase64(model.getValue());
                 // Defer: folding must run after the provider has been consulted.
-                setTimeout(foldAllBase64, 0);
+                setTimeout(() => foldAllBase64(), 0);
             }
 
             ed.onDidDispose(() => {
                 hoverDisposable.dispose();
                 foldingDisposable.dispose();
+                if (apiRef) apiRef.current = null;
             });
         },
-        [foldAllBase64]
+        [foldAllBase64, apiRef]
     );
 
     // When the incoming `value` prop changes (external update: undo, remake,
-    // different entry selected), rescan + refold.
+    // different entry selected), rescan + refold. Edits typed here only rescan:
+    // refolding on every keystroke kept closing the code being edited.
     useEffect(() => {
-        const ed = editorRef.current;
-        if (!ed) return;
-        const model = ed.getModel();
-        if (!model) return;
         hitsRef.current = scanBase64(value);
+        if (value === lastEmittedRef.current) return;
+        // An outside change: forget the typed text, so going back to it later
+        // (switching entries) counts as outside too and folds again.
+        lastEmittedRef.current = null;
+        const ed = editorRef.current;
+        if (!ed?.getModel()) return;
         // Let the folding provider re-run, then collapse.
-        setTimeout(foldAllBase64, 0);
+        setTimeout(() => foldAllBase64(), 0);
     }, [value, foldAllBase64]);
 
     const handleChange = useCallback(
         (next: string | undefined) => {
+            lastEmittedRef.current = next ?? '';
             onChange(next ?? '');
         },
         [onChange]
@@ -224,6 +337,8 @@ export function MonacoHtmlEditor({ value, onChange, onApply }: MonacoHtmlEditorP
                 foldingStrategy: 'auto',
                 renderLineHighlight: 'line',
                 automaticLayout: true,
+                // Only read when the editor is created, so it can't change later.
+                scrollbar: { alwaysConsumeMouseWheel: !scrollPageAtEnds },
             }}
         />
     );

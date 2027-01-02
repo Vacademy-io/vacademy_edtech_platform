@@ -1,31 +1,34 @@
 import { useState, useMemo } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft } from '@phosphor-icons/react';
+import { MyButton } from '@/components/design-system/button';
 import dayjs from 'dayjs';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
+import { useFeeRefusalToast } from '@/components/fee-controls/parts';
+import { SectionCard } from '@/components/design-system/section-card';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableFooter,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import { StudentFeePaymentRowDTO, StudentFeeDueDTO } from '@/types/manage-finances';
 import { allocateSelectedPayment, AllocatePaymentResponse, getStudentDuesQueryKey } from '@/services/manage-finances';
 import { getInstituteId } from '@/constants/helper';
-import { cn } from '@/lib/utils';
 import { ConfirmPaymentDialog } from './ConfirmPaymentDialog';
-
-// ─── Types ──────────────────────────────────────────────────────────────────
-
-type PaymentMode = 'CASH' | 'ONLINE' | 'UPI' | 'CARD' | 'CHEQUE';
-
-const PAYMENT_MODES: { value: PaymentMode; label: string }[] = [
-    { value: 'CASH', label: 'Cash' },
-    { value: 'ONLINE', label: 'Online' },
-    { value: 'UPI', label: 'UPI' },
-    { value: 'CARD', label: 'Card' },
-    { value: 'CHEQUE', label: 'Cheque' },
-];
-
-// ─── Helpers ────────────────────────────────────────────────────────────────
-
-const formatCurrency = (amount: number) =>
-    new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(amount);
+import { AdjustmentAmount, FeeStatusPill, StudentLine, rupees } from './parts';
+import { OfflinePaymentFields } from '@/components/common/payments/OfflinePaymentFields';
+import {
+    findActiveMode,
+    toOfflinePaymentDetailsPayload,
+    useOfflinePaymentModes,
+    type OfflinePaymentDetails,
+} from '@/services/offline-payment-modes';
 
 // ─── Component ──────────────────────────────────────────────────────────────
 
@@ -43,9 +46,17 @@ export function PaymentDetailsStep({
     onSuccess,
 }: PaymentDetailsStepProps) {
     const queryClient = useQueryClient();
-
-    const [paymentMode, setPaymentMode] = useState<PaymentMode>('CASH');
-    const [transactionId, setTransactionId] = useState('');
+    const { t } = useTranslation('financialManagementPaymentDetailsStep');
+    const showRefusal = useFeeRefusalToast();
+    // How it was paid: the institute's offline payment modes (Settings → Payment Settings).
+    const { data: offlineModes } = useOfflinePaymentModes();
+    const [details, setDetails] = useState<OfflinePaymentDetails>({});
+    const [detailsError, setDetailsError] = useState<string | null>(null);
+    const mode = findActiveMode(offlineModes, details.mode);
+    const modeLabel = mode
+        ? [mode.label, mode.sub_modes?.find((s) => s.code === details.sub_mode)?.label].filter(Boolean).join(' · ')
+        : '';
+    const transactionId = details.reference ?? '';
     const [amount, setAmount] = useState('');
     const [remarks, setRemarks] = useState('');
     const [showConfirm, setShowConfirm] = useState(false);
@@ -80,11 +91,13 @@ export function PaymentDetailsStep({
     const mutation = useMutation<AllocatePaymentResponse, unknown>({
         mutationFn: () => {
             const instituteId = getInstituteId();
-            if (!instituteId) throw new Error('Institute ID not found');
+            if (!instituteId) throw new Error(t('errors.instituteIdNotFound'));
 
+            // The remarks text stays as before for the allocation ledger and older receipts;
+            // the structured details travel in payment_details.
             const remarkParts: string[] = [];
-            remarkParts.push(`Mode: ${paymentMode}`);
-            if (transactionId.trim()) remarkParts.push(`Txn ID: ${transactionId.trim()}`);
+            if (modeLabel) remarkParts.push(`${t('remarks.modePrefix')}: ${modeLabel}`);
+            if (transactionId.trim()) remarkParts.push(`${t('remarks.txnIdPrefix')}: ${transactionId.trim()}`);
             if (remarks.trim()) remarkParts.push(remarks.trim());
 
             return allocateSelectedPayment(student.student_id, {
@@ -92,17 +105,18 @@ export function PaymentDetailsStep({
                 student_fee_payment_ids: selectedDues.map((d) => d.id),
                 amount: parsedAmount,
                 remarks: remarkParts.join(' | '),
+                payment_details: toOfflinePaymentDetailsPayload(details),
             });
         },
         onSuccess: (data) => {
-            toast.success('Payment submitted successfully');
+            toast.success(t('toast.paymentSubmitted'));
             queryClient.invalidateQueries({
                 queryKey: getStudentDuesQueryKey(student.student_id),
             });
             onSuccess(parsedAmount, data);
         },
-        onError: (err: any) => {
-            toast.error(err?.response?.data?.ex || err?.message || 'Payment failed');
+        onError: (err: unknown) => {
+            showRefusal(err, t('toast.paymentFailed'));
         },
     });
 
@@ -117,251 +131,177 @@ export function PaymentDetailsStep({
     };
 
     return (
-        <div className="space-y-6">
-            {/* Header */}
-            <div className="flex items-center gap-4 bg-white rounded-xl shadow-sm border border-gray-100 p-4">
-                <button
-                    onClick={onBack}
-                    className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-blue-600 transition-colors"
+        <div className="space-y-4">
+            <StudentLine
+                name={student.student_name}
+                phone={student.phone}
+                backLabel={t('backToInstallments')}
+                onBack={onBack}
+            />
+
+            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+                <SectionCard
+                    flush
+                    className="lg:col-span-2"
+                    title={t('selectedInstallments', { count: selectedDues.length })}
                 >
-                    <ArrowLeft size={16} />
-                    Back to Installments
-                </button>
-                <div className="h-5 w-px bg-gray-200" />
-                <div>
-                    <span className="font-semibold text-gray-800">{student.student_name}</span>
-                    {student.phone && (
-                        <span className="ml-2 text-sm text-gray-400">{student.phone}</span>
-                    )}
-                </div>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* ── Left: Receipt Preview ── */}
-                <div className="lg:col-span-2 bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-                    <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/60">
-                        <h3 className="text-sm font-bold text-gray-700 uppercase tracking-wider">
-                            Selected Installments ({selectedDues.length})
-                        </h3>
-                    </div>
-                    <div className="overflow-auto max-h-[400px]">
-                        <table className="w-full text-left border-collapse">
-                            <thead className="sticky top-0 z-10">
-                                <tr className="border-b border-gray-200 bg-gray-50/95">
-                                    <th className="py-2.5 px-4 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
-                                        Fee Type
-                                    </th>
-                                    <th className="py-2.5 px-4 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
-                                        CPO / Plan
-                                    </th>
-                                    <th className="py-2.5 px-4 text-[11px] font-semibold text-gray-500 uppercase tracking-wider text-right">
-                                        Expected
-                                    </th>
-                                    {showAdjustmentColumn && (
-                                        <th className="py-2.5 px-4 text-[11px] font-semibold text-gray-500 uppercase tracking-wider text-right">
-                                            Adjustment
-                                        </th>
-                                    )}
-                                    <th className="py-2.5 px-4 text-[11px] font-semibold text-gray-500 uppercase tracking-wider text-right">
-                                        Paid
-                                    </th>
-                                    <th className="py-2.5 px-4 text-[11px] font-semibold text-gray-500 uppercase tracking-wider text-right">
-                                        Outstanding
-                                    </th>
-                                    <th className="py-2.5 px-4 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
-                                        Due Date
-                                    </th>
-                                    <th className="py-2.5 px-4 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
-                                        Status
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-gray-100 text-sm font-medium">
-                                {selectedDues.map((inst) => {
-                                    const approvedAdj = inst.adjustment_status === 'APPROVED';
-                                    const isConcession = approvedAdj && inst.adjustment_type === 'CONCESSION';
-                                    const isPenalty = approvedAdj && inst.adjustment_type === 'PENALTY';
-                                    return (
-                                    <tr key={inst.id} className="hover:bg-gray-50/40">
-                                        <td className="py-2.5 px-4 text-gray-800 font-semibold">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>{t('table.feeType')}</TableHead>
+                                <TableHead className="text-end">{t('table.expected')}</TableHead>
+                                {showAdjustmentColumn && (
+                                    <TableHead className="text-end">
+                                        {t('table.adjustment')}
+                                    </TableHead>
+                                )}
+                                <TableHead className="text-end">{t('table.paid')}</TableHead>
+                                <TableHead className="text-end">{t('table.outstanding')}</TableHead>
+                                <TableHead>{t('table.dueDate')}</TableHead>
+                                <TableHead>{t('table.status')}</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {selectedDues.map((inst) => (
+                                <TableRow key={inst.id}>
+                                    <TableCell>
+                                        <span className="font-medium text-neutral-900">
                                             {inst.fee_type_name}
-                                        </td>
-                                        <td className="py-2.5 px-4 text-gray-600">
-                                            {inst.cpo_name || '\u2014'}
-                                        </td>
-                                        <td className="py-2.5 px-4 text-gray-700 text-right">
-                                            {formatCurrency(inst.amount_expected)}
-                                        </td>
-                                        {showAdjustmentColumn && (
-                                            <td className="py-2.5 px-4 text-right">
-                                                {isConcession ? (
-                                                    <span className={cn('text-xs font-semibold text-emerald-600')}>
-                                                        - {formatCurrency(inst.adjustment_amount || 0)} <span className="font-normal">(Concession)</span>
-                                                    </span>
-                                                ) : isPenalty ? (
-                                                    <span className={cn('text-xs font-semibold text-red-600')}>
-                                                        + {formatCurrency(inst.adjustment_amount || 0)} <span className="font-normal">(Penalty)</span>
-                                                    </span>
-                                                ) : (
-                                                    <span className="text-gray-400">{'\u2014'}</span>
-                                                )}
-                                            </td>
+                                        </span>
+                                        {inst.cpo_name && (
+                                            <span className="block text-caption text-neutral-600">
+                                                {inst.cpo_name}
+                                            </span>
                                         )}
-                                        <td className="py-2.5 px-4 text-emerald-700 font-semibold text-right">
-                                            {formatCurrency(inst.amount_paid)}
-                                        </td>
-                                        <td className="py-2.5 px-4 text-red-600 font-semibold text-right">
-                                            {formatCurrency(inst.amount_due)}
-                                        </td>
-                                        <td className="py-2.5 px-4 text-gray-600">
-                                            {inst.due_date
-                                                ? dayjs(inst.due_date).format('D MMM YYYY')
-                                                : '\u2014'}
-                                        </td>
-                                        <td className="py-2.5 px-4">
-                                            {inst.is_overdue ? (
-                                                <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase bg-red-50 text-red-700">
-                                                    <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
-                                                    Overdue
-                                                </span>
+                                    </TableCell>
+                                    <TableCell className="text-end tabular-nums">
+                                        {rupees(inst.amount_expected)}
+                                    </TableCell>
+                                    {showAdjustmentColumn && (
+                                        <TableCell className="text-end">
+                                            {inst.adjustment_status === 'APPROVED' ? (
+                                                <AdjustmentAmount
+                                                    type={inst.adjustment_type}
+                                                    amount={inst.adjustment_amount || 0}
+                                                />
                                             ) : (
-                                                <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase bg-amber-50 text-amber-700">
-                                                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                                                    {inst.status === 'PARTIAL_PAID' ? 'Partial' : 'Pending'}
-                                                </span>
+                                                <span className="text-neutral-500">{'\u2014'}</span>
                                             )}
-                                        </td>
-                                    </tr>
-                                    );
-                                })}
-                            </tbody>
-                            <tfoot>
-                                {showAdjustmentColumn && totalConcession > 0 && (
-                                    <tr className="bg-gray-50/40">
-                                        <td colSpan={3} className="py-1.5 px-4 text-xs font-semibold text-gray-500 text-right uppercase tracking-wide">
-                                            Total Concession
-                                        </td>
-                                        <td className="py-1.5 px-4 text-sm font-semibold text-emerald-600 text-right">
-                                            - {formatCurrency(totalConcession)}
-                                        </td>
-                                        <td colSpan={4} />
-                                    </tr>
-                                )}
-                                {showAdjustmentColumn && totalPenalty > 0 && (
-                                    <tr className="bg-gray-50/40">
-                                        <td colSpan={3} className="py-1.5 px-4 text-xs font-semibold text-gray-500 text-right uppercase tracking-wide">
-                                            Total Penalty
-                                        </td>
-                                        <td className="py-1.5 px-4 text-sm font-semibold text-red-600 text-right">
-                                            + {formatCurrency(totalPenalty)}
-                                        </td>
-                                        <td colSpan={4} />
-                                    </tr>
-                                )}
-                                <tr className="border-t-2 border-gray-200 bg-gray-50/60">
-                                    <td
-                                        colSpan={showAdjustmentColumn ? 5 : 4}
-                                        className="py-3 px-4 text-sm font-bold text-gray-700 text-right"
-                                    >
-                                        Total Outstanding:
-                                    </td>
-                                    <td className="py-3 px-4 text-base font-extrabold text-red-600 text-right">
-                                        {formatCurrency(totalDue)}
-                                    </td>
-                                    <td colSpan={2} />
-                                </tr>
-                            </tfoot>
-                        </table>
-                    </div>
-                </div>
-
-                {/* ── Right: Payment Form ── */}
-                <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 space-y-5 h-fit">
-                    <h3 className="text-sm font-bold text-gray-700 uppercase tracking-wider">
-                        Payment Details
-                    </h3>
-
-                    {/* Payment Mode */}
-                    <div className="space-y-2">
-                        <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                            Payment Mode
-                        </label>
-                        <div className="grid grid-cols-2 gap-2">
-                            {PAYMENT_MODES.map((mode) => (
-                                <button
-                                    key={mode.value}
-                                    type="button"
-                                    onClick={() => setPaymentMode(mode.value)}
-                                    className={`px-3 py-2 text-sm font-semibold rounded-lg border transition-colors ${
-                                        paymentMode === mode.value
-                                            ? 'bg-blue-50 text-blue-700 border-blue-300'
-                                            : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
-                                    }`}
-                                >
-                                    {mode.label}
-                                </button>
+                                        </TableCell>
+                                    )}
+                                    <TableCell className="text-end tabular-nums">
+                                        {rupees(inst.amount_paid)}
+                                    </TableCell>
+                                    <TableCell className="text-end font-medium tabular-nums text-neutral-900">
+                                        {rupees(inst.amount_due)}
+                                    </TableCell>
+                                    <TableCell className="whitespace-nowrap">
+                                        {inst.due_date
+                                            ? dayjs(inst.due_date).format('D MMM YYYY')
+                                            : '\u2014'}
+                                    </TableCell>
+                                    <TableCell>
+                                        <FeeStatusPill
+                                            status={inst.is_overdue ? 'OVERDUE' : inst.status}
+                                        />
+                                    </TableCell>
+                                </TableRow>
                             ))}
-                        </div>
-                    </div>
+                        </TableBody>
+                        <TableFooter>
+                            {showAdjustmentColumn && totalConcession > 0 && (
+                                <TableRow className="font-normal">
+                                    <TableCell colSpan={2}>{t('totals.totalConcession')}</TableCell>
+                                    <TableCell className="text-end tabular-nums">
+                                        {'\u2212'}
+                                        {rupees(totalConcession)}
+                                    </TableCell>
+                                    <TableCell colSpan={4} />
+                                </TableRow>
+                            )}
+                            {showAdjustmentColumn && totalPenalty > 0 && (
+                                <TableRow className="font-normal">
+                                    <TableCell colSpan={2}>{t('totals.totalPenalty')}</TableCell>
+                                    <TableCell className="text-end tabular-nums">
+                                        +{rupees(totalPenalty)}
+                                    </TableCell>
+                                    <TableCell colSpan={4} />
+                                </TableRow>
+                            )}
+                            <TableRow>
+                                <TableCell colSpan={showAdjustmentColumn ? 4 : 3}>
+                                    {t('totals.totalOutstanding')}
+                                </TableCell>
+                                <TableCell className="text-end tabular-nums text-neutral-900">
+                                    {rupees(totalDue)}
+                                </TableCell>
+                                <TableCell colSpan={2} />
+                            </TableRow>
+                        </TableFooter>
+                    </Table>
+                </SectionCard>
 
-                    {/* Transaction ID */}
-                    <div className="space-y-2">
-                        <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                            Transaction ID <span className="text-gray-400 normal-case">(optional)</span>
-                        </label>
-                        <Input
-                            value={transactionId}
-                            onChange={(e) => setTransactionId(e.target.value)}
-                            placeholder="e.g. TXN123456"
-                            className="text-sm"
-                        />
-                    </div>
+                <SectionCard title={t('paymentDetails')} bodyClassName="space-y-4">
+                    {/* How it was paid: mode, option (e.g. PhonePe), reference, proof. */}
+                    <OfflinePaymentFields
+                        value={details}
+                        onChange={setDetails}
+                        onErrorChange={setDetailsError}
+                        showDate
+                        numbering={{
+                            userPlanId: selectedDues[0]?.user_plan_id ?? null,
+                            userId: student.student_id,
+                        }}
+                    />
 
-                    {/* Amount */}
-                    <div className="space-y-2">
-                        <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                            Amount
-                        </label>
+                    <div className="space-y-1.5">
+                        <Label htmlFor="payment-amount">{t('amount')}</Label>
                         <div className="relative">
-                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-medium">
+                            <span className="absolute start-3 top-1/2 -translate-y-1/2 text-body text-neutral-600">
                                 {'\u20B9'}
                             </span>
                             <Input
+                                id="payment-amount"
+                                inputMode="decimal"
                                 value={amount}
                                 onChange={(e) => handleAmountChange(e.target.value)}
                                 placeholder={totalDue.toString()}
-                                className="pl-7 text-sm font-semibold"
+                                className="ps-7 tabular-nums"
                             />
                         </div>
                         {parsedAmount > totalDue && (
-                            <p className="text-xs text-amber-600">
-                                Amount exceeds total due. Excess will remain unallocated.
-                            </p>
+                            <p className="text-caption text-warning-700">{t('amountExceedsDue')}</p>
                         )}
                     </div>
 
-                    {/* Remarks */}
-                    <div className="space-y-2">
-                        <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                            Remarks <span className="text-gray-400 normal-case">(optional)</span>
-                        </label>
+                    <div className="space-y-1.5">
+                        <Label htmlFor="payment-remarks">
+                            {t('remarksLabel')}{' '}
+                            <span className="font-normal text-neutral-600">({t('optional')})</span>
+                        </Label>
                         <Input
+                            id="payment-remarks"
                             value={remarks}
                             onChange={(e) => setRemarks(e.target.value)}
-                            placeholder="e.g. Cash collected at counter"
-                            className="text-sm"
+                            placeholder={t('placeholders.remarks')}
                         />
                     </div>
 
-                    {/* Submit */}
-                    <button
+                    <MyButton
+                        type="button"
+                        buttonType="primary"
+                        scale="large"
+                        className="w-full"
                         onClick={handleSubmit}
-                        disabled={parsedAmount <= 0 || mutation.isPending}
-                        className="w-full px-5 py-3 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                        disable={parsedAmount <= 0 || mutation.isPending || !!detailsError}
                     >
-                        {mutation.isPending ? 'Processing...' : `Submit Payment \u2014 ${formatCurrency(parsedAmount || 0)}`}
-                    </button>
-                </div>
+                        {mutation.isPending
+                            ? t('processing')
+                            : parsedAmount > 0
+                              ? `${t('submitPayment')} · ${rupees(parsedAmount)}`
+                              : t('submitPayment')}
+                    </MyButton>
+                </SectionCard>
             </div>
 
             <ConfirmPaymentDialog
@@ -370,7 +310,7 @@ export function PaymentDetailsStep({
                 studentName={student.student_name}
                 amount={parsedAmount}
                 installmentCount={selectedDues.length}
-                paymentMode={paymentMode}
+                paymentMode={modeLabel}
                 transactionId={transactionId.trim() || undefined}
                 isSubmitting={mutation.isPending}
                 onConfirm={handleConfirm}

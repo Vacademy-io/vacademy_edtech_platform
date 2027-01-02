@@ -1,0 +1,371 @@
+{
+    "design": {
+        "heading": "Diseño"
+    },
+    "sections": {
+        "spacing": "Espaciado",
+        "layoutWidth": "Disposición y ancho",
+        "background": "Fondo",
+        "buttons": "Botones",
+        "borderShadow": "Borde y sombra",
+        "premiumEffects": "Efectos premium",
+        "decorations": "Decoraciones",
+        "effects": "Efectos",
+        "typography": "Tipografía",
+        "animation": "Animación",
+        "visibility": "Visibilidad"
+    },
+    "buttons": {
+        "hint": "Color de los botones principales de esta sección (botones del hero, tarjetas de cursos, Descargar, Sing Along…). Si no se define: el color primario del sitio.",
+        "color": {
+            "label": "Color del botón"
+        },
+        "textColor": {
+            "label": "Color del texto del botón"
+        }
+    },
+    "presetRow": {
+        "custom": "Personalizado ({{value}})"
+    },
+    "spacing": {
+        "paddingTop": "Relleno superior",
+        "paddingBottom": "Relleno inferior",
+        "paddingLeft": "Relleno izquierdo",
+        "paddingRight": "Relleno derecho",
+        "marginTop": "Margen superior",
+        "marginBottom": "Margen inferior"
+    },
+    "layoutWidth": {
+        "description": "Estructura de la sección: el fondo ocupa todo el ancho de la página mientras el contenido permanece en una columna centrada. Deje todo desactivado para la disposición clásica de un solo bloque.",
+        "contentWidth": {
+            "label": "Ancho del contenido",
+            "options": {
+                "off": "Desactivado",
+                "text": "Texto",
+                "narrow": "Estrecho",
+                "default": "Predeterminado",
+                "wide": "Ancho",
+                "full": "Completo"
+            }
+        },
+        "customMaxWidth": {
+            "label": "Ancho máximo personalizado",
+            "placeholder": "p. ej., 820px (reemplaza el valor predefinido)"
+        },
+        "overlapTop": {
+            "label": "Superponer la sección anterior",
+            "options": {
+                "none": "Ninguno"
+            }
+        },
+        "overlapHint": "Las superposiciones se aplanan automáticamente en dispositivos móviles.",
+        "zIndex": {
+            "label": "Orden de apilamiento (z-index)",
+            "options": {
+                "auto": "Automático"
+            }
+        },
+        "minHeight": {
+            "label": "Altura mínima",
+            "options": {
+                "off": "Desactivado",
+                "fullScreen": "Pantalla completa"
+            }
+        },
+        "verticalAlign": {
+            "label": "Alineación vertical (dentro de la altura mínima)",
+            "options": {
+                "top": "Arriba",
+                "center": "Centro",
+                "bottom": "Abajo"
+            }
+        },
+        "sticky": {
+            "label": "Fijar al desplazarse (sticky)",
+            "options": {
+                "off": "Desactivado",
+                "top80": "Superior 80",
+                "top96": "Superior 96",
+                "top120": "Superior 120"
+            },
+            "hint": "Fija este bloque dentro de una disposición en columnas: configure la alineación vertical de la disposición en Estirar para que tenga espacio para desplazarse."
+        }
+    },
+    "background": {
+        "color": {
+            "label": "Color de fondo",
+            "sectionHint": "Este es el color propio de la sección: elegirlo aquí también lo cambia allí."
+        },
+        "image": {
+            "label": "Imagen de fondo",
+            "placeholder": "URL de la imagen o carga"
+        },
+        "size": {
+            "label": "Tamaño del fondo",
+            "options": {
+                "cover": "Cubrir",
+                "contain": "Contener",
+                "auto": "Automático"
+            }
+        },
+        "overlayColor": {
+            "label": "Color de superposición"
+        },
+        "gradient": {
+            "label": "Degradado",
+            "enabled": "Activado",
+            "off": "Desactivado",
+            "type": {
+                "label": "Tipo",
+                "options": {
+                    "linear": "Lineal",
+                    "radial": "Radial"
+                }
+            },
+            "angle": {
+                "label": "Ángulo ({{angle}}°)"
+            },
+            "stop": {
+                "label": "Parada {{index}}"
+            },
+            "addStop": "+ Agregar parada"
+        }
+    },
+    "borderShadow": {
+        "borderWidth": {
+            "label": "Grosor del borde"
+        },
+        "borderColor": {
+            "label": "Color del borde"
+        },
+        "borderStyle": {
+            "label": "Estilo del borde",
+            "options": {
+                "solid": "Sólido",
+                "dashed": "Discontinuo",
+                "dotted": "Punteado"
+            }
+        },
+        "borderRadius": {
+            "label": "Radio del borde",
+            "options": {
+                "none": "Ninguno",
+                "full": "Completo"
+            }
+        },
+        "boxShadow": {
+            "label": "Sombra del cuadro",
+            "options": {
+                "none": "Ninguna",
+                "sm": "SM",
+                "md": "MD",
+                "lg": "LG",
+                "xl": "XL",
+                "xxl": "2XL"
+            }
+        }
+    },
+    "premiumEffects": {
+        "glassSurface": {
+            "label": "Superficie de vidrio",
+            "options": {
+                "off": "Desactivado",
+                "subtle": "Sutil",
+                "medium": "Medio",
+                "strong": "Fuerte"
+            }
+        },
+        "glow": {
+            "label": "Resplandor",
+            "options": {
+                "off": "Desactivado",
+                "soft": "Suave",
+                "medium": "Medio",
+                "bold": "Intenso"
+            }
+        },
+        "borderGradient": {
+            "label": "Degradado del borde",
+            "options": {
+                "off": "Desactivado",
+                "primary": "Primario",
+                "bold": "Intenso",
+                "aurora": "Aurora"
+            },
+            "hint": "El borde degradado ocupa la superficie: las capas de fondo y las imágenes se ignoran mientras esté activado."
+        },
+        "meshBackground": {
+            "label": "Fondo de malla",
+            "options": {
+                "off": "Desactivado",
+                "soft": "Suave",
+                "bold": "Intenso",
+                "aurora": "Aurora"
+            }
+        },
+        "imageOverlay": {
+            "label": "Superposición de imagen",
+            "options": {
+                "off": "Desactivado",
+                "scrim": "Velo",
+                "bottom": "Inferior",
+                "light": "Claro",
+                "brand": "Marca"
+            }
+        }
+    },
+    "decorations": {
+        "ornaments": {
+            "label": "Adornos",
+            "off": "Desactivado"
+        },
+        "ornamentsHint": "Formas ambientales dibujadas detrás del contenido, coloreadas según el tema activo. Sutiles por diseño.",
+        "divider": {
+            "labelTop": "Separador · Borde superior",
+            "labelBottom": "Separador · Borde inferior",
+            "options": {
+                "off": "Desactivado",
+                "wave": "Onda",
+                "angle": "Ángulo",
+                "curve": "Curva"
+            }
+        },
+        "dividerHeight": {
+            "label": "Altura del separador",
+            "options": {
+                "s": "S",
+                "m": "M",
+                "l": "L"
+            },
+            "hint": "El separador se recorta con el color de fondo de la página, integrando esta sección con las vecinas. Asigne a la sección su propio fondo para que la forma se distinga."
+        }
+    },
+    "effects": {
+        "opacity": {
+            "label": "Opacidad ({{percent}}%)"
+        },
+        "maxWidth": {
+            "label": "Ancho máximo",
+            "layoutHint": "El ancho lo controla Disposición y ancho mientras la estructura de la sección esté activada (use allí el Ancho máximo personalizado).",
+            "options": {
+                "none": "Ninguno"
+            }
+        },
+        "minHeight": {
+            "label": "Altura mínima (personalizada: valores predefinidos en Disposición y ancho)",
+            "placeholder": "p. ej., 400px"
+        },
+        "customClass": {
+            "label": "Clase CSS personalizada",
+            "placeholder": "p. ej., my-hero-section"
+        }
+    },
+    "typography": {
+        "fontFamily": {
+            "label": "Familia tipográfica",
+            "default": "Predeterminada",
+            "serifSuffix": "{{label}} (serif)"
+        },
+        "fontSize": {
+            "label": "Tamaño de fuente"
+        },
+        "fontWeight": {
+            "label": "Grosor de fuente",
+            "options": {
+                "regular": "Normal",
+                "medium": "Medio",
+                "semi": "Seminegrita",
+                "bold": "Negrita",
+                "extra": "Extranegrita"
+            }
+        },
+        "lineHeight": {
+            "label": "Altura de línea ({{value}})"
+        },
+        "letterSpacing": {
+            "label": "Espaciado entre letras",
+            "options": {
+                "tight": "Reducido",
+                "normal": "Normal",
+                "wide": "Amplio",
+                "wider": "Más amplio"
+            }
+        },
+        "textColor": {
+            "label": "Color del texto"
+        },
+        "textAlign": {
+            "label": "Alineación del texto",
+            "options": {
+                "left": "Izquierda",
+                "center": "Centro",
+                "right": "Derecha"
+            }
+        },
+        "textTransform": {
+            "label": "Transformación del texto",
+            "options": {
+                "none": "Ninguna",
+                "upper": "MAYÚSCULAS",
+                "lower": "minúsculas",
+                "title": "Título"
+            }
+        }
+    },
+    "animation": {
+        "entrance": {
+            "label": "Animación de entrada",
+            "options": {
+                "none": "Ninguna",
+                "fadeIn": "Aparecer",
+                "fadeUp": "Aparecer hacia arriba",
+                "fadeDown": "Aparecer hacia abajo",
+                "fadeLeft": "Aparecer hacia la izquierda",
+                "fadeRight": "Aparecer hacia la derecha",
+                "scaleUp": "Ampliar",
+                "slideUp": "Deslizar hacia arriba"
+            }
+        },
+        "stagger": {
+            "label": "Escalonar elementos hijos (tarjetas/elementos en cascada)",
+            "options": {
+                "off": "Desactivado",
+                "fast": "Rápido",
+                "normal": "Normal",
+                "slow": "Lento"
+            }
+        },
+        "duration": {
+            "label": "Duración ({{ms}} ms)"
+        },
+        "delay": {
+            "label": "Retraso ({{ms}} ms)"
+        },
+        "easing": {
+            "label": "Suavizado",
+            "options": {
+                "ease": "Suave",
+                "easeIn": "Entrada suave",
+                "easeOut": "Salida suave",
+                "easeInOut": "Entrada y salida suaves"
+            }
+        },
+        "hover": {
+            "label": "Efecto al pasar el cursor",
+            "options": {
+                "none": "Ninguno",
+                "lift": "Elevar",
+                "glow": "Resplandor",
+                "scale": "Escalar",
+                "brighten": "Aclarar"
+            }
+        }
+    },
+    "visibility": {
+        "viewports": {
+            "desktop": "Escritorio",
+            "tablet": "Tableta",
+            "mobile": "Móvil"
+        }
+    }
+}

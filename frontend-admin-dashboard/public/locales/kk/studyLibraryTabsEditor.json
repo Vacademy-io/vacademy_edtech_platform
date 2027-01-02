@@ -1,0 +1,26 @@
+{
+    "tabbedContent": "Қойындылы мазмұн",
+    "addTab": "+ Қойынды қосу",
+    "preview": "Алдын ала қарау",
+    "edit": "Өңдеу",
+    "switchOrRenameHint": "Ауысу үшін басыңыз · Атын өзгерту үшін екі рет басыңыз",
+    "untitled": "Атаусыз",
+    "renameTab": "Қойынды атын өзгерту",
+    "removeTab": "Қойындыны алып тастау",
+    "tabColorLabel": "Қойынды түсі:",
+    "defaultTabLabel": "{{number}}-қойынды",
+    "genericTab": "Қойынды",
+    "contentPlaceholder": "\"{{label}}\" мазмұны…",
+    "emptyTabContent": "Бос қойынды мазмұны",
+    "tabColors": {
+        "default": "Әдепкі",
+        "blue": "Көк",
+        "green": "Жасыл",
+        "red": "Қызыл",
+        "orange": "Қызғылт сары",
+        "purple": "Күлгін",
+        "teal": "Көкшіл жасыл",
+        "pink": "Қызғылт",
+        "gray": "Сұр"
+    }
+}

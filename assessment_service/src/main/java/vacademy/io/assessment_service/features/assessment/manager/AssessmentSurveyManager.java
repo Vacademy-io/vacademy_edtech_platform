@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
+import vacademy.io.assessment_service.features.question_core.util.CbeConfigRedactor;
 import vacademy.io.assessment_service.features.assessment.dto.AssessmentQuestionPreviewDto;
 import vacademy.io.assessment_service.features.assessment.dto.survey_dto.*;
 import vacademy.io.assessment_service.features.assessment.dto.survey_dto.request.IndividualResponseRequestFilter;
@@ -24,6 +25,7 @@ import vacademy.io.assessment_service.features.assessment.service.AssessmentSurv
 import vacademy.io.assessment_service.features.assessment.service.assessment_get.AssessmentService;
 import vacademy.io.assessment_service.features.learner_assessment.entity.QuestionWiseMarks;
 import vacademy.io.assessment_service.features.learner_assessment.repository.QuestionWiseMarksRepository;
+import vacademy.io.assessment_service.features.learner_assessment.service.SurveyReportScope;
 import vacademy.io.assessment_service.features.assessment.repository.SectionRepository;
 import vacademy.io.assessment_service.features.question_core.entity.Question;
 import vacademy.io.assessment_service.features.rich_text.dto.AssessmentRichTextDataDTO;
@@ -49,6 +51,10 @@ public class AssessmentSurveyManager {
 
         @Autowired
         SectionRepository sectionRepository;
+
+        /** The learner's own survey report is for surveys, and made of the answers to that survey. */
+        @Autowired
+        SurveyReportScope surveyReportScope;
 
         public ResponseEntity<SurveyOverviewDetailDto> getOverViewDetailsForInstitute(
                         CustomUserDetails userDetails,
@@ -208,6 +214,7 @@ public class AssessmentSurveyManager {
 
         public ResponseEntity<StudentSurveyReportResponse> getStudentSurveyReport(CustomUserDetails userDetails,
                         String assessmentId, String userId, String instituteId) {
+                VacademyException refused;
                 try {
                         // Get assessment details
                         Optional<Assessment> assessmentOpt = assessmentService.getAssessmentFromId(assessmentId);
@@ -221,20 +228,27 @@ public class AssessmentSurveyManager {
                                         .findStudentSurveyResponsesByAssessmentAndUser(assessmentId, userId,
                                                         instituteId);
 
-                        if (studentResponses.isEmpty()) {
-                                throw new VacademyException(
-                                                "No survey responses found for user: " + userId + " in assessment: "
-                                                                + assessmentId);
+                        SurveyReportScope.Decision decision = surveyReportScope.decide(userDetails, assessmentId,
+                                        assessment, studentResponses);
+                        refused = decision.refusal();
+                        if (refused == null) {
+                                if (decision.rows().isEmpty()) {
+                                        throw new VacademyException(
+                                                        "No survey responses found for user: " + userId
+                                                                        + " in assessment: " + assessmentId);
+                                }
+
+                                // Build the comprehensive response
+                                StudentSurveyReportResponse response = buildStudentSurveyReportResponse(assessment,
+                                                decision.rows());
+
+                                return ResponseEntity.ok(response);
                         }
-
-                        // Build the comprehensive response
-                        StudentSurveyReportResponse response = buildStudentSurveyReportResponse(assessment,
-                                        studentResponses);
-
-                        return ResponseEntity.ok(response);
                 } catch (Exception e) {
                         throw new VacademyException("Error fetching student survey report: " + e.getMessage());
                 }
+                // Outside the try, so the refusal keeps its own status.
+                throw refused;
         }
 
         private StudentSurveyReportResponse buildStudentSurveyReportResponse(Assessment assessment,
@@ -357,7 +371,9 @@ public class AssessmentSurveyManager {
                                 .defaultQuestionTimeMins(question.getDefaultQuestionTimeMins())
                                 .mediaId(question.getMediaId())
                                 .optionsJson(question.getOptionsJson())
-                                .autoEvaluationJson(question.getAutoEvaluationJson())
+                                // Learner-facing (the caller's own survey report): no CBE solution.
+                                .autoEvaluationJson(CbeConfigRedactor.redact(question.getAutoEvaluationJson(),
+                                                question.getQuestionType()))
                                 .studentAnswer(studentAnswer)
                                 .questionMarks(questionMarks)
                                 .build();

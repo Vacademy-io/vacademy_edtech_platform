@@ -1,0 +1,28 @@
+{
+    "instituteLogoAlt": "Institute Logo",
+    "heading": "Create your account",
+    "subheading": "Choose what you want to use.",
+    "continueWithGoogle": "Continue with Google",
+    "continueWithGithub": "Continue with GitHub",
+    "orContinueWith": "or continue with",
+    "createFreeAccount": "Create free account",
+    "alreadyHaveAccount": "Already have an account?",
+    "login": "Sign in",
+    "items": {
+        "assess": {
+            "description": "Set and check exams"
+        },
+        "lms": {
+            "description": "Complete learning management system"
+        },
+        "volt": {
+            "description": "Interactive live classroom experience"
+        },
+        "vsmart": {
+            "description": "AI-powered learning assistant"
+        }
+    },
+    "validation": {
+        "selectAtLeastOne": "You have to select at least one item."
+    }
+}

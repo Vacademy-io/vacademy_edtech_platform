@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from "@/lib/sanitize-content-html";
 import {
   Dialog,
   DialogContent,
@@ -26,7 +27,7 @@ export function NotePreviewDialog({
         </DialogHeader>
         <div
           className="prose prose-sm max-w-none mt-4"
-          dangerouslySetInnerHTML={{ __html: htmlContent }}
+          dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(htmlContent) }}
         />
       </DialogContent>
     </Dialog>

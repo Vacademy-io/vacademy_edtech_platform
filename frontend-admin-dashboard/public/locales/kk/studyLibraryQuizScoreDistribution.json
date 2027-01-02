@@ -1,0 +1,10 @@
+{
+    "noAttemptsYet": "Әзірге талпыныс жоқ — балдардың таралуы білім алушылар жіберген соң көрінеді.",
+    "scoreSpread": "Балдардың таралуы",
+    "learnersCount_one": "{{count}} білім алушы",
+    "learnersCount_other": "{{count}} білім алушы",
+    "bucketTitle_one": "{{from}}–{{to}}%: {{count}} білім алушы",
+    "bucketTitle_other": "{{from}}–{{to}}%: {{count}} білім алушы",
+    "passMark": "өту {{percentage}}%",
+    "axisCaption": "Балл (%) — әр баған 10 пунктті қамтиды"
+}

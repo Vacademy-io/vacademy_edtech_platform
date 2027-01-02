@@ -1,4 +1,3 @@
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { UseFormReturn } from 'react-hook-form';
 import { InviteLinkFormValues } from '../GenerateInviteLinkSchema';
 import { X } from '@phosphor-icons/react';
@@ -6,6 +5,9 @@ import { Input } from '@/components/ui/input';
 import { MyButton } from '@/components/design-system/button';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { OtherTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { useTranslation } from 'react-i18next';
+import { SectionCard } from '@/components/design-system/section-card';
+import { actionName } from '@/lib/action-names';
 
 interface InviteViaEmailCardProps {
     form: UseFormReturn<InviteLinkFormValues>;
@@ -20,19 +22,21 @@ const InviteViaEmailCard = ({
     handleAddInviteeEmail,
     handleRemoveInviteeEmail,
 }: InviteViaEmailCardProps) => {
+    const { t } = useTranslation('manageStudentsInviteViaEmailCard');
     return (
-        <Card className="mb-4">
-            <CardHeader>
-                <CardTitle className="text-2xl font-bold">{`${getTerminology(OtherTerms.Invite, SystemTerms.Invite)} via email`}</CardTitle>
-            </CardHeader>
-            <CardContent>
+        <SectionCard
+            title={t('title', {
+                term: getTerminology(OtherTerms.Invite, SystemTerms.Invite),
+            })}
+            className="mb-4"
+        >
                 <div className="flex w-full items-end gap-2">
                     <div className="flex-1">
                         <label
                             htmlFor="invitee-email-input"
                             className="mb-1 block text-sm font-medium"
                         >
-                            Enter invitee email
+                            {t('emailInput.label')}
                         </label>
                         <Input
                             id="invitee-email-input"
@@ -41,7 +45,7 @@ const InviteViaEmailCard = ({
                             onChange={(e) => {
                                 form.setValue('inviteeEmail', e.target.value);
                             }}
-                            placeholder="you@email.com"
+                            placeholder={t('emailInput.placeholder')}
                             className="w-full"
                         />
                     </div>
@@ -56,7 +60,7 @@ const InviteViaEmailCard = ({
                         }
                         onClick={handleAddInviteeEmail}
                     >
-                        Add
+                        {t('addButton')}
                     </MyButton>
                 </div>
                 {form.watch('inviteeEmails').length > 0 && (
@@ -67,7 +71,7 @@ const InviteViaEmailCard = ({
                                 className="text-primary-700 flex items-center gap-1 rounded-full border border-primary-200 bg-primary-50 px-3 py-1 text-sm"
                             >
                                 {email}
-                                <button
+                                <button title={actionName('remove')}
                                     type="button"
                                     className="ml-1 text-primary-500 hover:text-danger-600"
                                     onClick={() => {
@@ -80,8 +84,7 @@ const InviteViaEmailCard = ({
                         ))}
                     </div>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 };
 

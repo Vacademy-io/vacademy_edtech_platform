@@ -1,0 +1,54 @@
+{
+    "meta": {
+        "helmetTitle": "Planifier des tests",
+        "helmetDescription": "Cette page affiche la liste de tous les tests planifiés et permet également de planifier une évaluation."
+    },
+    "header": {
+        "navHeading": "Liste des évaluations"
+    },
+    "tabs": {
+        "liveTests": {
+            "emptyMessage": "Aucun test en direct pour le moment",
+            "see": "Voir les tests en direct ({{total, number}})"
+        },
+        "upcomingTests": {
+            "emptyMessage": "Aucun test à venir",
+            "see": "Voir les tests à venir ({{total, number}})"
+        },
+        "previousTests": {
+            "emptyMessage": "Aucun test terminé pour l’instant",
+            "see": "Voir les tests précédents ({{total, number}})"
+        },
+        "draftTests": {
+            "emptyMessage": "Aucun brouillon",
+            "see": "Voir les brouillons ({{total, number}})"
+        }
+    },
+    "filters": {
+        "filterBy": "Filtrer par",
+        "mode": "Mode",
+        "type": "Type",
+        "evaluation": "Évaluation",
+        "unapplied": {
+            "countLabel_one": "{{count}} filtre sélectionné",
+            "countLabel_many": "{{count}} filtres sélectionnés",
+            "countLabel_other": "{{count}} filtres sélectionnés",
+            "instructionPrefix": "— appuyez sur",
+            "applyLabel": "Appliquer",
+            "instructionSuffix": "pour mettre à jour la liste."
+        },
+        "source": {
+            "label": "Source",
+            "options": {
+                "DASHBOARD": "Tableau de bord",
+                "API": "API"
+            },
+            "emptyOnPage": "Aucune évaluation de cette source sur cette page. Essayez une autre page ou effacez le filtre Source."
+        }
+    },
+    "dialogs": {
+        "noCourse": {
+            "type": "créer une évaluation"
+        }
+    }
+}

@@ -1,0 +1,32 @@
+{
+    "kpis": {
+        "activeLearners": {
+            "label": "{{learners}} activos",
+            "subtitle": "de {{total}} en total"
+        },
+        "totalCourses": {
+            "label": "Total de {{courses}}",
+            "subtitle": "{{courses}} activos"
+        },
+        "teamMembers": {
+            "label": "Miembros del equipo",
+            "subtitle": "{{admins}}, {{teachers}} y personal"
+        },
+        "outstandingFees": {
+            "label": "Cuotas pendientes",
+            "subtitle": "Por cobrar, incl. vencimientos próximos"
+        },
+        "overdueFees": {
+            "label": "Cuotas vencidas",
+            "subtitle": "Fecha de vencimiento superada, sin pagar"
+        },
+        "classesToday": {
+            "label": "{{sessions}} de hoy",
+            "subtitle": "{{sessions}} programadas"
+        }
+    },
+    "breakdown": {
+        "inactive": "Inactivos",
+        "terminated": "Dados de baja"
+    }
+}

@@ -1,0 +1,39 @@
+{
+    "title": "Correo y WhatsApp de resultados",
+    "description": "Lo que reciben los estudiantes cuando publicas los resultados. El PDF del informe se adjunta en ambos.",
+    "email": {
+        "label": "Correo de resultados",
+        "description": "Déjalo vacío para enviar el correo de resultados predeterminado.",
+        "placeholder": "Correo de resultados predeterminado"
+    },
+    "whatsapp": {
+        "label": "WhatsApp de resultados",
+        "description": "Solo se envía cuando se elige una plantilla. Debe estar aprobada por WhatsApp con un encabezado de tipo Documento, que lleva el PDF del informe.",
+        "placeholder": "Sin mensaje de WhatsApp",
+        "empty": "Aún no hay ninguna plantilla de WhatsApp aprobada con encabezado de Documento. Crea una en Plantillas de WhatsApp; aparecerá aquí cuando WhatsApp la apruebe.",
+        "loadFailed": "No se pudieron cargar tus plantillas de WhatsApp."
+    },
+    "variablesHelp": "Valores que puedes usar en las plantillas:",
+    "loading": "Cargando…",
+    "toasts": {
+        "updated": "{{label}} actualizado",
+        "updateFailed": "No se pudo actualizar {{label}}"
+    },
+    "variablesProfile": "También cualquier valor del perfil de informe de la evaluación, por ejemplo:",
+    "parents": {
+        "title": "Padres",
+        "description": "El mismo resultado enviado al padre, la madre y el tutor del estudiante, usando el móvil y el correo del perfil del estudiante. No se envía nada a los padres hasta que elijas una plantilla aquí.",
+        "email": {
+            "label": "Correo a los padres",
+            "description": "Se envía con el PDF del informe adjunto. Los valores de abajo funcionan aquí, además de parent_name.",
+            "placeholder": "Sin correo a los padres"
+        },
+        "whatsapp": {
+            "label": "WhatsApp a los padres",
+            "description": "Una plantilla con encabezado de Documento lleva el PDF del informe; una plantilla solo de texto envía únicamente el texto (marks, total_marks y percentage llevan la puntuación).",
+            "placeholder": "Sin WhatsApp a los padres",
+            "empty": "Aún no hay ninguna plantilla de WhatsApp aprobada. Crea una en Plantillas de WhatsApp; aparecerá aquí cuando WhatsApp la apruebe.",
+            "loadFailed": "No se pudieron cargar tus plantillas de WhatsApp."
+        }
+    }
+}

@@ -199,7 +199,7 @@ public class EngagementTriggerService {
             List<String> paramValues = resolveVariables(requiredVars, userDetails, request.getChannelId());
 
             log.info("Sending engagement message: template={}, user={}, params={}", 
-                    config.getTemplateName(), request.getChannelId(), paramValues);
+                    config.getTemplateName(), request.getChannelId(), requiredVars);
 
             // Send message via messaging service
             sendTemplateMessage(

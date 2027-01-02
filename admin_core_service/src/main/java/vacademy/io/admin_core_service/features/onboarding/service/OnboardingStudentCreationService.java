@@ -128,12 +128,17 @@ public class OnboardingStudentCreationService {
      * {@code student} row exists (both idempotent), just skips creating another enrollment row.
      */
     public void createStudentIfAbsent(OnboardingStepInstance stepInstance, String packageSessionId) {
+        createStudentIfAbsent(stepInstance, packageSessionId, null);
+    }
+
+    /** As above, for a centre: centreId is the sub-org the enrolment belongs to. True when a new enrolment was made. */
+    public boolean createStudentIfAbsent(OnboardingStepInstance stepInstance, String packageSessionId, String centreId) {
         Optional<OnboardingInstance> instanceOpt =
                 onboardingInstanceRepository.findById(stepInstance.getOnboardingInstanceId());
         if (instanceOpt.isEmpty()) {
             log.warn("onboarding_instance {} not found for step instance {}",
                     stepInstance.getOnboardingInstanceId(), stepInstance.getId());
-            return;
+            return false;
         }
         OnboardingInstance instance = instanceOpt.get();
         String instituteId = instance.getInstituteId();
@@ -158,7 +163,7 @@ public class OnboardingStudentCreationService {
         if (!StringUtils.hasText(packageSessionId)) {
             log.info("No packageSessionId for stepInstance {} (subject {} already enrolled elsewhere) -- role/student row ensured, skipping enrollment",
                     stepInstance.getId(), subjectUserId);
-            return;
+            return false;
         }
 
         boolean alreadyEnrolled = !studentSessionRepository
@@ -167,7 +172,7 @@ public class OnboardingStudentCreationService {
         if (alreadyEnrolled) {
             log.info("Subject {} already has an ACTIVE enrollment in package session {}, skipping duplicate row (stepInstance {})",
                     subjectUserId, packageSessionId, stepInstance.getId());
-            return;
+            return false;
         }
 
         Optional<PackageSession> packageSession = packageSessionRepository.findById(packageSessionId);
@@ -175,7 +180,7 @@ public class OnboardingStudentCreationService {
         if (packageSession.isEmpty() || institute.isEmpty()) {
             log.warn("Cannot create ssigm row: packageSession {} or institute {} not found",
                     packageSessionId, instituteId);
-            return;
+            return false;
         }
 
         StudentSessionInstituteGroupMapping mapping = new StudentSessionInstituteGroupMapping();
@@ -187,6 +192,8 @@ public class OnboardingStudentCreationService {
         mapping.setSource("ONBOARDING");
         mapping.setType("ONBOARDING_STEP");
         mapping.setTypeId(stepInstance.getStepId());
+        if (StringUtils.hasText(centreId)) instituteRepository.findById(centreId).ifPresent(mapping::setSubOrg);
         studentSessionRepository.save(mapping);
+        return true;
     }
 }

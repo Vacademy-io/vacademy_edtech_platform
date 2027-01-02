@@ -1,0 +1,91 @@
+{
+    "waFieldOptions": {
+        "auto": "Авто (сопоставление по названию)",
+        "recipientName": "Имя получателя",
+        "mentorName": "Имя наставника",
+        "studentName": "Имя ученика",
+        "sessionTitle": "Название сессии",
+        "sessionDatetime": "Дата и время сессии",
+        "declineReason": "Причина отказа (запрос наставника)"
+    },
+    "placeholderHint": {
+        "label": "Подстановки:"
+    },
+    "channel": {
+        "email": {
+            "label": "Email",
+            "subjectLabel": "Тема"
+        },
+        "inAppAlert": {
+            "label": "Оповещение в приложении",
+            "titleLabel": "Заголовок"
+        },
+        "push": {
+            "label": "Push-уведомление",
+            "titleLabel": "Заголовок"
+        },
+        "messageLabel": "Сообщение",
+        "usesDefault": "Используется стандартное сообщение системы.",
+        "customize": "Настроить",
+        "resetToDefault": "Вернуть системное по умолчанию"
+    },
+    "whatsapp": {
+        "label": "WhatsApp",
+        "requiresTemplate": "Требуется одобренный шаблон Meta.",
+        "approvedTemplateLabel": "Одобренный шаблон",
+        "selectTemplatePlaceholder": "Выберите одобренный шаблон",
+        "noTemplatesFound": "Одобренные шаблоны WhatsApp не найдены.",
+        "noTemplateMatchesSearch": "Нет одобренных шаблонов, соответствующих поиску.",
+        "mapVariables": "Сопоставьте переменные шаблона",
+        "mapVariablesHint": "Оставьте «Авто», если имя переменной шаблона уже совпадает с полем наставничества."
+    },
+    "header": {
+        "title": "Настройки наставничества",
+        "subtitle": "Выберите, как учащиеся получают уведомления о каждом событии наставничества."
+    },
+    "actions": {
+        "reset": "Сбросить",
+        "save": "Сохранить изменения",
+        "saving": "Сохранение…"
+    },
+    "toasts": {
+        "saveSuccess": "Настройки наставничества сохранены",
+        "saveError": "Не удалось сохранить настройки наставничества."
+    },
+    "whoToNotify": "Кого уведомлять",
+    "learnerMessageAndChannels": "Сообщение учащемуся и каналы",
+    "assignment": {
+        "title": "Наставник назначен",
+        "description": "Когда ученику назначается наставник.",
+        "notifyStudent": "Уведомить ученика",
+        "notifyMentor": "Уведомить наставника"
+    },
+    "request": {
+        "title": "Запрос наставника",
+        "description": "Когда учащийся запрашивает наставника в разделе «Найти наставника».",
+        "notifyMentorRequested": "Сообщить наставнику, что его запросили",
+        "notifyStudentDeclined": "Сообщить учащемуся об отказе",
+        "approvalNote": "При одобрении ничего дополнительно не отправляется — учащийся уже получает «У вас новый наставник» при самом создании пары.",
+        "declineMessageAndChannels": "Сообщение об отказе и каналы"
+    },
+    "booking": {
+        "title": "Сессия забронирована",
+        "description": "Когда учащийся бронирует индивидуальную сессию."
+    },
+    "cancellation": {
+        "title": "Сессия отменена",
+        "description": "Когда сессия отменяется."
+    },
+    "sessionReminder": {
+        "title": "Напоминание о сессии",
+        "description": "Перед предстоящей сессией.",
+        "sendReminders": "Отправлять напоминания о сессиях",
+        "hoursBeforeSession": "За сколько часов до сессии"
+    },
+    "checkinReminder": {
+        "title": "Напоминание о встрече",
+        "description": "Когда учащийся давно не встречался со своим наставником.",
+        "sendNudges": "Отправлять напоминания о встрече",
+        "daysWithoutSession": "Дней без сессии"
+    }
+}

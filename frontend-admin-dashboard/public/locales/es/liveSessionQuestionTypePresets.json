@@ -1,0 +1,46 @@
+{
+    "questionTypes": {
+        "mcqs": {
+            "label": "Opción múltiple — Una correcta",
+            "hint": "Cuatro opciones, una respuesta correcta. El estilo de pregunta predeterminado."
+        },
+        "mcqm": {
+            "label": "Opción múltiple — Varias correctas",
+            "hint": "Cuatro opciones en las que cualquier combinación puede ser correcta."
+        },
+        "trueFalse": {
+            "label": "Verdadero / Falso",
+            "hint": "Enunciados de dos opciones: comprobaciones rápidas de memoria."
+        },
+        "oneWord": {
+            "label": "Respuesta de una palabra",
+            "hint": "Los estudiantes escriben una respuesta corta. Se califica automáticamente por coincidencia exacta."
+        },
+        "longAnswer": {
+            "label": "Respuesta larga",
+            "hint": "Consignas de redacción abiertas: evaluación manual por parte del docente."
+        }
+    },
+    "presets": {
+        "mcqOnly": {
+            "label": "Solo opción múltiple (una correcta)",
+            "description": "Conjunto objetivo clásico: el más rápido de calificar y el más fácil para los estudiantes."
+        },
+        "mcqTf": {
+            "label": "Opción múltiple + Verdadero / Falso",
+            "description": "Combinación objetiva que suma comprobaciones rápidas de memoria a las preguntas de opción múltiple."
+        },
+        "mcqOneword": {
+            "label": "Opción múltiple + Una palabra",
+            "description": "Reconocimiento + recuerdo: los estudiantes eligen y también escriben respuestas cortas."
+        },
+        "mixedAll": {
+            "label": "Evaluación mixta (todos los tipos)",
+            "description": "Una distribución equilibrada de opción múltiple, Verdadero/Falso, Una palabra y Respuesta larga."
+        },
+        "subjectiveObjective": {
+            "label": "Combinación subjetiva + objetiva",
+            "description": "Opción múltiple para el recuerdo, respuestas largas para la aplicación. Requiere calificación manual."
+        }
+    }
+}

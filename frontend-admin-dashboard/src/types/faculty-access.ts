@@ -22,7 +22,11 @@ export interface AccessMapping {
     packageSessionId: string;
     subjectId: string;
     status: AccessStatus;
+    /** Name the grant was saved with — for a sub-org team member this is the member's own name. */
     name: string;
+    /** Display name of the `suborgId` institute; use this to label a sub-org. */
+    suborgName?: string;
+    /** Logo of the `suborgId` institute. */
     instituteLogoFileId?: string;
 }
 
@@ -41,6 +45,8 @@ export interface SubOrgAccess {
     packageIds: string[];
     packageSessionIds: string[];
     permissions: string[];
+    /** The user is this sub-org's own admin or team member, not head-office staff looking after it. */
+    isMember?: boolean;
 }
 
 export interface FacultyAccessData {

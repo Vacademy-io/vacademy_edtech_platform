@@ -1,0 +1,13 @@
+{
+    "errors": {
+        "talentCutFromProduction": "Жүргізуші өндірістен алынып тасталды",
+        "scoreCutFromProduction": "Музыка өндірістен алынып тасталды"
+    },
+    "hint": {
+        "clickAnyStageForDetails": "Мәліметтер үшін кез келген кезеңді басыңыз"
+    },
+    "directorTicker": {
+        "label": "Режиссер:",
+        "workingOn": "{{stage}} кезеңімен жұмыс істеп жатыр…"
+    }
+}

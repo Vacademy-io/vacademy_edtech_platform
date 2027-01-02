@@ -44,6 +44,10 @@ public class Holiday {
     @Column(name = "year", nullable = false)
     private Integer year;
 
+    /** EVERYONE, STUDENTS (no classes, staff work) or STAFF (staff off, classes run). */
+    @Column(name = "applies_to", nullable = false, length = 20)
+    private String appliesTo = "EVERYONE";
+
     @Column(name = "description", columnDefinition = "TEXT")
     private String description;
 

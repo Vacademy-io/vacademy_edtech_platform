@@ -1,21 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-    Check,
-    CaretUpDown,
-    FileText,
-    Hash,
-    Plus,
-    Trash,
-    Receipt,
-    Percent,
-} from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { Check, CaretUpDown, Plus, Trash } from '@phosphor-icons/react';
 import {
     SettingsPageShell,
     SettingsSectionsLayout,
     type SettingsSectionGroup,
 } from '@/components/settings/shell';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -55,17 +47,35 @@ import {
 } from './invoice-settings-service';
 import { InvoiceTemplatesSection } from './InvoiceTemplatesSection';
 import { InvoiceNumberingSection } from './InvoiceNumberingSection';
+import { InvoiceSeriesSection, seriesErrors, seriesValueOf } from './InvoiceSeriesSection';
 import { InvoiceNumberingChangeDialog } from './InvoiceNumberingChangeDialog';
+import { InvoiceReceiptDateSection } from './InvoiceReceiptDateSection';
+import { InvoiceItemDescriptionSection } from './InvoiceItemDescriptionSection';
+import { InvoiceLogoSection } from './InvoiceLogoSection';
+import { RichTextEditor } from '@/components/editor/RichTextEditor';
+import { Textarea } from '@/components/ui/textarea';
+import { richEditorWouldDropMarkup } from './terms-html';
+import { SectionCard } from '@/components/design-system/section-card';
 
-const INJECTABLE_PLACEHOLDERS: Array<{ tag: string; description: string }> = [
-    { tag: '{{country}}', description: 'Operating country name' },
-    { tag: '{{country_code}}', description: 'ISO country code (e.g. IN)' },
-    { tag: '{{tax_registration_number}}', description: 'GSTIN / VAT number' },
-    { tag: '{{hsn_code}}', description: 'HSN / SAC code' },
-    { tag: '{{tax_components}}', description: 'Tax components table (label, rate, amount)' },
-    { tag: '{{tax_label}}', description: 'Tax line label' },
-    { tag: '{{tax_rate}}', description: 'Default tax rate %' },
-];
+function getInjectablePlaceholders(
+    t: TFunction
+): Array<{ tag: string; description: string }> {
+    return [
+        { tag: '{{country}}', description: t('injectablePlaceholders.country') },
+        { tag: '{{country_code}}', description: t('injectablePlaceholders.countryCode') },
+        {
+            tag: '{{tax_registration_number}}',
+            description: t('injectablePlaceholders.taxRegistrationNumber'),
+        },
+        { tag: '{{hsn_code}}', description: t('injectablePlaceholders.hsnCode') },
+        {
+            tag: '{{tax_components}}',
+            description: t('injectablePlaceholders.taxComponents'),
+        },
+        { tag: '{{tax_label}}', description: t('injectablePlaceholders.taxLabel') },
+        { tag: '{{tax_rate}}', description: t('injectablePlaceholders.taxRate') },
+    ];
+}
 
 function CountryCombobox({
     code,
@@ -74,15 +84,17 @@ function CountryCombobox({
     code: string;
     onSelect: (code: string, name: string) => void;
 }) {
+    const { t } = useTranslation('settingsInvoice');
     const [open, setOpen] = useState(false);
     const selected = code ? findCountry(code) : undefined;
+    const listRef = useRef<HTMLDivElement>(null);
 
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
                 <button
                     type="button"
-                    className="flex h-9 w-full max-w-sm items-center justify-between rounded-md border border-slate-200 bg-white px-3 text-left text-sm text-slate-700 hover:bg-slate-50"
+                    className="flex h-9 w-full max-w-sm items-center justify-between rounded-md border border-neutral-200 bg-white px-3 text-start text-sm text-neutral-700 hover:bg-neutral-50"
                 >
                     {selected ? (
                         <span className="flex items-center gap-2">
@@ -90,19 +102,29 @@ function CountryCombobox({
                                 {countryCodeToFlag(selected.code)}
                             </span>
                             <span>{selected.name}</span>
-                            <span className="text-xs uppercase text-slate-400">{selected.code}</span>
+                            <span className="text-xs uppercase text-neutral-500">{selected.code}</span>
                         </span>
                     ) : (
-                        <span className="text-slate-500">Select country…</span>
+                        <span className="text-neutral-500">
+                            {t('countryCombobox.selectPlaceholder')}
+                        </span>
                     )}
-                    <CaretUpDown className="size-4 text-slate-400" />
+                    <CaretUpDown className="size-4 text-neutral-400" />
                 </button>
             </PopoverTrigger>
             <PopoverContent className="w-[320px] p-0" align="start">
+                {/* Back to the top on every keystroke: the best match is listed first, but the
+                    list otherwise keeps its old scroll position and hides it. */}
                 <Command>
-                    <CommandInput placeholder="Search countries…" className="h-9" />
-                    <CommandList className="max-h-64">
-                        <CommandEmpty>No country found.</CommandEmpty>
+                    <CommandInput
+                        placeholder={t('countryCombobox.searchPlaceholder')}
+                        className="h-9"
+                        onValueChange={() =>
+                            requestAnimationFrame(() => listRef.current?.scrollTo({ top: 0 }))
+                        }
+                    />
+                    <CommandList ref={listRef} className="max-h-64">
+                        <CommandEmpty>{t('countryCombobox.noResults')}</CommandEmpty>
                         <CommandGroup>
                             {COUNTRIES.map((country) => {
                                 const checked = country.code === code;
@@ -119,7 +141,7 @@ function CountryCombobox({
                                         <Check
                                             className={cn(
                                                 'size-4',
-                                                checked ? 'opacity-100 text-blue-600' : 'opacity-0'
+                                                checked ? 'opacity-100 text-primary-600' : 'opacity-0'
                                             )}
                                         />
                                         <span className="text-base leading-none">
@@ -128,7 +150,7 @@ function CountryCombobox({
                                         <span className="flex-1 truncate text-sm">
                                             {country.name}
                                         </span>
-                                        <span className="text-xs uppercase text-slate-400">
+                                        <span className="text-xs uppercase text-neutral-500">
                                             {country.code}
                                         </span>
                                     </CommandItem>
@@ -149,6 +171,7 @@ function AdminCopyMultiSelect({
     selectedIds: string[];
     onChange: (ids: string[]) => void;
 }) {
+    const { t } = useTranslation('settingsInvoice');
     const [open, setOpen] = useState(false);
     const { data: admins = [], isLoading } = useQuery({
         queryKey: ['invoice-admin-copy-options'],
@@ -171,25 +194,31 @@ function AdminCopyMultiSelect({
                 <PopoverTrigger asChild>
                     <button
                         type="button"
-                        className="flex h-9 w-full max-w-sm items-center justify-between rounded-md border border-slate-200 bg-white px-3 text-left text-sm text-slate-700 hover:bg-slate-50"
+                        className="flex h-9 w-full max-w-sm items-center justify-between rounded-md border border-neutral-200 bg-white px-3 text-start text-sm text-neutral-700 hover:bg-neutral-50"
                     >
                         {selectedIds.length > 0 ? (
                             <span>
-                                {selectedIds.length} admin{selectedIds.length > 1 ? 's' : ''}{' '}
-                                selected
+                                {t('adminSelect.selectedCount', { count: selectedIds.length })}
                             </span>
                         ) : (
-                            <span className="text-slate-500">Select admins…</span>
+                            <span className="text-neutral-500">
+                                {t('adminSelect.selectPlaceholder')}
+                            </span>
                         )}
-                        <CaretUpDown className="size-4 text-slate-400" />
+                        <CaretUpDown className="size-4 text-neutral-400" />
                     </button>
                 </PopoverTrigger>
                 <PopoverContent className="w-[360px] p-0" align="start">
                     <Command>
-                        <CommandInput placeholder="Search admins…" className="h-9" />
+                        <CommandInput
+                            placeholder={t('adminSelect.searchPlaceholder')}
+                            className="h-9"
+                        />
                         <CommandList className="max-h-64">
                             <CommandEmpty>
-                                {isLoading ? 'Loading admins…' : 'No admins found.'}
+                                {isLoading
+                                    ? t('adminSelect.loading')
+                                    : t('adminSelect.noResults')}
                             </CommandEmpty>
                             <CommandGroup>
                                 {admins.map((admin) => {
@@ -205,14 +234,14 @@ function AdminCopyMultiSelect({
                                                 className={cn(
                                                     'size-4',
                                                     checked
-                                                        ? 'opacity-100 text-blue-600'
+                                                        ? 'opacity-100 text-primary-600'
                                                         : 'opacity-0'
                                                 )}
                                             />
                                             <span className="flex-1 truncate text-sm">
                                                 {admin.fullName || admin.email}
                                             </span>
-                                            <span className="max-w-[150px] truncate text-xs text-slate-400">
+                                            <span className="max-w-[150px] truncate text-xs text-neutral-500">
                                                 {admin.email}
                                             </span>
                                         </CommandItem>
@@ -228,14 +257,14 @@ function AdminCopyMultiSelect({
                     {selectedAdmins.map((admin) => (
                         <span
                             key={admin.id}
-                            className="inline-flex items-center gap-1 rounded-full border bg-slate-50 px-2 py-0.5 text-xs text-slate-600"
+                            className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                         >
                             {admin.fullName || admin.email}
                             <button
                                 type="button"
-                                className="text-slate-400 hover:text-slate-600"
+                                className="text-neutral-500 hover:text-neutral-600"
                                 onClick={() => toggle(admin.id)}
-                                title="Remove"
+                                title={t('adminSelect.remove')}
                             >
                                 ×
                             </button>
@@ -256,6 +285,7 @@ function TaxComponentEditor({
     onChange: (next: TaxComponent[]) => void;
     emptyHint?: string;
 }) {
+    const { t } = useTranslation('settingsInvoice');
     const update = (i: number, patch: Partial<TaxComponent>) =>
         onChange(components.map((c, idx) => (idx === i ? { ...c, ...patch } : c)));
     const add = () => onChange([...components, { label: '', rate: 0 }]);
@@ -264,15 +294,15 @@ function TaxComponentEditor({
     return (
         <div className="space-y-2">
             {components.length === 0 ? (
-                <p className="rounded-md border border-dashed bg-slate-50/50 px-3 py-2 text-xs italic text-slate-400">
-                    {emptyHint ?? 'No tax components configured.'}
+                <p className="py-2 text-xs italic text-neutral-500">
+                    {emptyHint ?? t('taxComponentEditor.emptyDefault')}
                 </p>
             ) : (
                 components.map((comp, index) => (
                     <div key={index} className="flex items-center gap-2">
                         <Input
                             className="max-w-[200px]"
-                            placeholder="Label (e.g. CGST)"
+                            placeholder={t('taxComponentEditor.labelPlaceholder')}
                             value={comp.label}
                             onChange={(e) => update(index, { label: e.target.value })}
                         />
@@ -282,7 +312,7 @@ function TaxComponentEditor({
                                 min={0}
                                 step="0.01"
                                 className="pr-7"
-                                placeholder="Rate"
+                                placeholder={t('taxComponentEditor.ratePlaceholder')}
                                 value={String(comp.rate)}
                                 onChange={(e) => update(index, { rate: parseFloat(e.target.value) || 0 })}
                             />
@@ -295,7 +325,7 @@ function TaxComponentEditor({
                             size="sm"
                             className="p-2 text-destructive hover:text-destructive"
                             onClick={() => remove(index)}
-                            title="Remove component"
+                            title={t('taxComponentEditor.removeTitle')}
                         >
                             <Trash className="size-4" />
                         </Button>
@@ -303,28 +333,32 @@ function TaxComponentEditor({
                 ))
             )}
             <Button variant="outline" size="sm" className="mt-1" onClick={add}>
-                <Plus className="mr-2 size-4" />
-                Add tax component
+                <Plus className="size-4" />
+                {t('taxComponentEditor.addButton')}
             </Button>
         </div>
     );
 }
 
-const INVOICE_SETTINGS_SECTIONS: SettingsSectionGroup[] = [
-    {
-        sections: [
-            { id: 'grp-general', label: 'General', icon: Receipt },
-            { id: 'grp-numbering', label: 'Numbering', icon: Hash },
-            { id: 'grp-tax', label: 'Country & Tax', icon: Percent },
-            { id: 'grp-templates', label: 'Templates', icon: FileText },
-        ],
-    },
-];
+function getInvoiceSettingsSections(t: TFunction): SettingsSectionGroup[] {
+    return [
+        {
+            sections: [
+                { id: 'grp-general', label: t('sections.general') },
+                { id: 'grp-numbering', label: t('sections.numbering') },
+                { id: 'grp-tax', label: t('sections.tax') },
+                { id: 'grp-templates', label: t('sections.templates') },
+            ],
+        },
+    ];
+}
 
 /** Tokens that make numbering non-sequential — these escalate the save warning. */
 const RISKY_TOKEN_PATTERN =
     /\{\{\s*(learner_name|learner_initials|learner_state|enrollment_no|plan_name|course_name|level_name|session_name)\b/;
 
+// neverReuseDeletedNumbers is left out on purpose: it does not change how numbers look, and the
+// dialog this gates is a before/after of the format.
 const numberingChanged = (a: InvoiceNumberingConfig, b: InvoiceNumberingConfig) =>
     a.format !== b.format ||
     a.seqPadding !== b.seqPadding ||
@@ -335,6 +369,8 @@ const numberingChanged = (a: InvoiceNumberingConfig, b: InvoiceNumberingConfig) 
     a.startFrom !== b.startFrom;
 
 export default function InvoiceSettings() {
+    const { t } = useTranslation('settingsInvoice');
+    const { t: tSeries } = useTranslation('settingsInvoiceSeries');
     const queryClient = useQueryClient();
     const [settings, setSettings] = useState<InvoiceSettingsData>(DEFAULT_INVOICE_SETTINGS);
     const [hasChanges, setHasChanges] = useState(false);
@@ -354,9 +390,13 @@ export default function InvoiceSettings() {
         staleTime: 5 * 60 * 1000,
     });
 
+    // Decided from the stored text, once per load, so the box never switches while typing.
+    const [termsAsHtml, setTermsAsHtml] = useState(false);
+
     useEffect(() => {
         if (data) {
             setSettings(data);
+            setTermsAsHtml(richEditorWouldDropMarkup(data.termsAndConditions?.default));
             setHasChanges(false);
         }
     }, [data]);
@@ -364,14 +404,14 @@ export default function InvoiceSettings() {
     const { mutate: save, isPending: saving } = useMutation({
         mutationFn: saveInvoiceSettings,
         onSuccess: () => {
-            toast.success('Invoice settings saved');
+            toast.success(t('toasts.saved'));
             setHasChanges(false);
             setNumberingConfirmOpen(false);
             queryClient.invalidateQueries({ queryKey: ['invoice-settings'] });
             // The next number / current example both move once a new strategy is live.
             queryClient.invalidateQueries({ queryKey: ['invoice-numbering-state'] });
         },
-        onError: () => toast.error('Failed to save invoice settings'),
+        onError: () => toast.error(t('toasts.saveFailed')),
     });
 
     /**
@@ -385,6 +425,12 @@ export default function InvoiceSettings() {
         (data ? data.numbering.seqScope !== settings.numbering.seqScope : false);
 
     const handleSave = () => {
+        // A half-filled receipt-series set-up would number nobody differently; say what is missing.
+        const seriesProblems = seriesErrors(seriesValueOf(settings), tSeries);
+        if (seriesProblems.length) {
+            toast.error(seriesProblems[0]);
+            return;
+        }
         if (numberingIsDirty && (numberingState?.existingInvoiceCount ?? 0) > 0) {
             setNumberingConfirmOpen(true);
             return;
@@ -476,14 +522,17 @@ export default function InvoiceSettings() {
 
     if (isLoading) {
         return (
-            <div className="p-6 text-sm text-muted-foreground">Loading invoice settings…</div>
+            <div className="text-sm text-muted-foreground">{t('page.loading')}</div>
         );
     }
 
+    const invoiceSettingsSections = getInvoiceSettingsSections(t);
+    const injectablePlaceholders = getInjectablePlaceholders(t);
+
     return (
         <SettingsPageShell
-            title="Invoice Settings"
-            description="Configure tax, currency and email behaviour for generated invoices, manage the invoice PDF & email templates, and set the country tax details injected into those templates."
+            title={t('page.title')}
+            description={t('page.description')}
             maxWidth="max-w-7xl"
             dirty={hasChanges}
             saving={saving}
@@ -494,23 +543,20 @@ export default function InvoiceSettings() {
                     setHasChanges(false);
                 }
             }}
-            saveLabel="Save Invoice Settings"
+            saveLabel={t('page.saveLabel')}
         >
-            <SettingsSectionsLayout groups={INVOICE_SETTINGS_SECTIONS}>
+            <SettingsSectionsLayout groups={invoiceSettingsSections}>
             <section id="grp-general" className="space-y-6">
             {/* General invoice options */}
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-base">General</CardTitle>
-                    <CardDescription>
-                        Tax and currency defaults applied when an invoice is generated.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-5">
+            <SectionCard
+                title={t('general.title')}
+                description={t('general.description')}
+                bodyClassName="space-y-5"
+            >
                     <div className="grid gap-5 sm:grid-cols-2">
                         {/* Currency */}
                         <div className="space-y-1.5">
-                            <Label htmlFor="invoice-currency">Currency</Label>
+                            <Label htmlFor="invoice-currency">{t('general.currency.label')}</Label>
                             <Select
                                 value={settings.currency}
                                 onValueChange={(v) => update({ currency: v })}
@@ -530,11 +576,13 @@ export default function InvoiceSettings() {
 
                         {/* Tax label */}
                         <div className="space-y-1.5">
-                            <Label htmlFor="invoice-tax-label">Tax label</Label>
+                            <Label htmlFor="invoice-tax-label">
+                                {t('general.taxLabel.label')}
+                            </Label>
                             <Input
                                 id="invoice-tax-label"
                                 className="max-w-xs"
-                                placeholder="e.g. GST, VAT, Tax"
+                                placeholder={t('general.taxLabel.placeholder')}
                                 value={settings.taxLabel}
                                 onChange={(e) => update({ taxLabel: e.target.value })}
                             />
@@ -542,7 +590,9 @@ export default function InvoiceSettings() {
 
                         {/* Tax rate */}
                         <div className="space-y-1.5">
-                            <Label htmlFor="invoice-tax-rate">Default tax rate (%)</Label>
+                            <Label htmlFor="invoice-tax-rate">
+                                {t('general.taxRate.label')}
+                            </Label>
                             <Input
                                 id="invoice-tax-rate"
                                 type="number"
@@ -555,19 +605,19 @@ export default function InvoiceSettings() {
                                 }
                             />
                             <p className="text-xs text-muted-foreground">
-                                Applied to invoice totals when no per-plan tax is set.
+                                {t('general.taxRate.hint')}
                             </p>
                         </div>
                     </div>
 
                     {/* Toggles */}
-                    <div className="flex items-center justify-between rounded-lg border p-3">
+                    <div className="flex items-center justify-between border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                         <div className="space-y-0.5">
                             <Label htmlFor="invoice-tax-included" className="cursor-pointer">
-                                Prices include tax
+                                {t('general.taxIncluded.label')}
                             </Label>
                             <p className="text-xs text-muted-foreground">
-                                When on, listed prices are treated as tax-inclusive.
+                                {t('general.taxIncluded.hint')}
                             </p>
                         </div>
                         <Switch
@@ -577,14 +627,29 @@ export default function InvoiceSettings() {
                         />
                     </div>
 
-                    <div className="flex items-center justify-between rounded-lg border p-3">
+                    <div className="flex items-center justify-between border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                         <div className="space-y-0.5">
-                            <Label htmlFor="invoice-send-email" className="cursor-pointer">
-                                Send invoice email automatically
+                            <Label htmlFor="invoice-add-tax-at-checkout" className="cursor-pointer">
+                                {t('general.addTaxAtCheckout.label')}
                             </Label>
                             <p className="text-xs text-muted-foreground">
-                                Email the generated invoice PDF to the learner when a payment is
-                                completed.
+                                {t('general.addTaxAtCheckout.hint')}
+                            </p>
+                        </div>
+                        <Switch
+                            id="invoice-add-tax-at-checkout"
+                            checked={!!settings.addTaxAtCheckout}
+                            onCheckedChange={(v) => update({ addTaxAtCheckout: v })}
+                        />
+                    </div>
+
+                    <div className="flex items-center justify-between border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
+                        <div className="space-y-0.5">
+                            <Label htmlFor="invoice-send-email" className="cursor-pointer">
+                                {t('general.sendEmail.label')}
+                            </Label>
+                            <p className="text-xs text-muted-foreground">
+                                {t('general.sendEmail.hint')}
                             </p>
                         </div>
                         <Switch
@@ -595,11 +660,11 @@ export default function InvoiceSettings() {
                     </div>
 
                     <div className="space-y-1.5 rounded-lg border p-3">
-                        <Label htmlFor="invoice-pdf-placement">Invoice PDF delivery</Label>
+                        <Label htmlFor="invoice-pdf-placement">
+                            {t('general.pdfPlacement.label')}
+                        </Label>
                         <p className="text-xs text-muted-foreground">
-                            Choose which email carries the invoice PDF after a successful payment.
-                            &quot;Payment confirmation email&quot; sends a single combined mail
-                            instead of a separate invoice email.
+                            {t('general.pdfPlacement.hint')}
                         </p>
                         <Select
                             value={settings.invoicePdfPlacement}
@@ -614,25 +679,23 @@ export default function InvoiceSettings() {
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="INVOICE_EMAIL">
-                                    Separate invoice email
+                                    {t('general.pdfPlacement.optionSeparate')}
                                 </SelectItem>
                                 <SelectItem value="PAYMENT_CONFIRMATION_EMAIL">
-                                    Attach to payment confirmation email (single email)
+                                    {t('general.pdfPlacement.optionAttach')}
                                 </SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
 
-                    <div className="space-y-3 rounded-lg border p-3">
+                    <div className="space-y-3 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                         <div className="flex items-center justify-between">
                             <div className="space-y-0.5">
                                 <Label htmlFor="invoice-admin-copy" className="cursor-pointer">
-                                    Send copy to admins
+                                    {t('general.adminCopy.label')}
                                 </Label>
                                 <p className="text-xs text-muted-foreground">
-                                    Whenever a payment completes, the selected admins also receive
-                                    the invoice / payment confirmation email (including the invoice
-                                    PDF).
+                                    {t('general.adminCopy.hint')}
                                 </p>
                             </div>
                             <Switch
@@ -643,7 +706,7 @@ export default function InvoiceSettings() {
                         </div>
                         {settings.sendAdminCopy && (
                             <div className="space-y-1.5">
-                                <Label>Admins to copy</Label>
+                                <Label>{t('general.adminCopy.adminsToCopy')}</Label>
                                 <AdminCopyMultiSelect
                                     selectedIds={settings.adminCopyUserIds}
                                     onChange={(ids) => update({ adminCopyUserIds: ids })}
@@ -652,17 +715,14 @@ export default function InvoiceSettings() {
                         )}
                     </div>
 
-                    <div className="space-y-3 rounded-lg border p-3">
+                    <div className="space-y-3 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                         <div className="flex items-center justify-between">
                             <div className="space-y-0.5">
                                 <Label htmlFor="invoice-proforma" className="cursor-pointer">
-                                    Issue unpaid invoices as proforma
+                                    {t('general.proforma.label')}
                                 </Label>
                                 <p className="text-xs text-muted-foreground">
-                                    An invoice raised before payment is issued as a proforma,
-                                    numbered from a separate series. The real invoice number is
-                                    allocated only when it is paid, so a proforma that is cancelled
-                                    or never paid leaves no gap in your invoice series.
+                                    {t('general.proforma.hint')}
                                 </p>
                             </div>
                             <Switch
@@ -673,26 +733,24 @@ export default function InvoiceSettings() {
                         </div>
                         {settings.proformaEnabled && (
                             <p className="rounded-md bg-warning-50 p-2 text-xs text-warning-700">
-                                Invoices already issued keep their current numbers. Proformas are
-                                numbered{' '}
+                                {t('general.proforma.warningPrefix')}{' '}
                                 <span className="font-medium">
                                     {settings.numbering.format.includes('{{doc_type}}')
-                                        ? 'using PRO as the document type'
+                                        ? t('general.proforma.usingProDocType')
                                         : `PRO-${settings.numbering.format}`}
                                 </span>{' '}
-                                and are renumbered into your invoice series on payment.
+                                {t('general.proforma.warningSuffix')}
                             </p>
                         )}
                     </div>
 
-                    <div className="flex items-center justify-between rounded-lg border p-3">
+                    <div className="flex items-center justify-between border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                         <div className="space-y-0.5">
                             <Label htmlFor="invoice-manual-enroll" className="cursor-pointer">
-                                Generate invoice on manual / bulk enrollment
+                                {t('general.manualEnroll.label')}
                             </Label>
                             <p className="text-xs text-muted-foreground">
-                                When an admin enrolls learners manually or in bulk (no payment
-                                gateway), generate an invoice for them.
+                                {t('general.manualEnroll.hint')}
                             </p>
                         </div>
                         <Switch
@@ -701,8 +759,56 @@ export default function InvoiceSettings() {
                             onCheckedChange={(v) => update({ generateInvoiceOnManualEnroll: v })}
                         />
                     </div>
-                </CardContent>
-            </Card>
+
+                    <InvoiceReceiptDateSection
+                        fromPayment={!!settings.receiptDateFromPayment}
+                        field={settings.receiptDateField}
+                        onChange={update}
+                    />
+
+                    <InvoiceItemDescriptionSection
+                        courseFormatSiteTag={settings.courseFormatSiteTag}
+                        showPaymentMode={settings.itemDescriptionShowPaymentMode !== false}
+                        showTransactionId={settings.itemDescriptionShowTransactionId !== false}
+                        onChange={update}
+                    />
+                </SectionCard>
+
+            {/* Notes & terms printed on every invoice (INVOICE_SETTING.termsAndConditions.default) */}
+            <SectionCard
+                title={t('terms.title')}
+                description={t('terms.description')}
+            >
+                    {termsAsHtml ? (
+                        <div className="space-y-2">
+                            <p className="text-xs text-muted-foreground">{t('terms.htmlModeHint')}</p>
+                            <Textarea
+                                aria-label={t('terms.title')}
+                                className="min-h-36 font-mono text-xs"
+                                value={settings.termsAndConditions?.default ?? ''}
+                                onChange={(e) =>
+                                    update({
+                                        termsAndConditions: {
+                                            ...settings.termsAndConditions,
+                                            default: e.target.value,
+                                        },
+                                    })
+                                }
+                            />
+                        </div>
+                    ) : (
+                        <RichTextEditor
+                            value={settings.termsAndConditions?.default ?? ''}
+                            onChange={(html) =>
+                                update({
+                                    termsAndConditions: { ...settings.termsAndConditions, default: html },
+                                })
+                            }
+                            placeholder={t('terms.placeholder')}
+                            minHeight={140}
+                        />
+                    )}
+                </SectionCard>
             </section>
 
             <section id="grp-numbering" className="space-y-6">
@@ -712,33 +818,36 @@ export default function InvoiceSettings() {
                     update({ numbering: { ...settings.numbering, ...patch } })
                 }
             />
+            <InvoiceSeriesSection
+                value={seriesValueOf(settings)}
+                onChange={(next) => update({ numberingSeries: next.series, numberingSeriesPolicy: next.policy })}
+                defaultFormat={settings.numbering.format}
+            />
             </section>
 
             <section id="grp-tax" className="space-y-6">
             {/* Country & tax components */}
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-base">Country &amp; Tax Details</CardTitle>
-                    <CardDescription>
-                        The operating country, your tax registration number and its tax components.
-                        These are injectable into invoice templates.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-5">
+            <SectionCard
+                title={t('tax.title')}
+                description={t('tax.description')}
+                bodyClassName="space-y-5"
+            >
                     <div className="grid gap-5 sm:grid-cols-2">
                         <div className="space-y-1.5">
-                            <Label>Country</Label>
+                            <Label>{t('tax.country.label')}</Label>
                             <CountryCombobox
                                 code={settings.country.code}
                                 onSelect={handleCountrySelect}
                             />
                         </div>
                         <div className="space-y-1.5">
-                            <Label htmlFor="invoice-tax-reg-no">Tax registration number</Label>
+                            <Label htmlFor="invoice-tax-reg-no">
+                                {t('tax.taxRegNumber.label')}
+                            </Label>
                             <Input
                                 id="invoice-tax-reg-no"
                                 className="max-w-xs"
-                                placeholder="e.g. 22AAAAA0000A1Z5"
+                                placeholder={t('tax.taxRegNumber.placeholder')}
                                 value={settings.country.taxRegistrationNumber}
                                 onChange={(e) =>
                                     updateCountry({ taxRegistrationNumber: e.target.value })
@@ -746,16 +855,29 @@ export default function InvoiceSettings() {
                             />
                         </div>
                         <div className="space-y-1.5">
-                            <Label htmlFor="invoice-hsn-sac">HSN / SAC code</Label>
+                            <Label htmlFor="invoice-legal-name">{t('tax.legalName.label')}</Label>
+                            <Input
+                                id="invoice-legal-name"
+                                className="max-w-xs"
+                                placeholder={t('tax.legalName.placeholder')}
+                                value={settings.legalName ?? ''}
+                                onChange={(e) => update({ legalName: e.target.value })}
+                            />
+                            <p className="text-xs text-muted-foreground">
+                                {t('tax.legalName.hint')}
+                            </p>
+                        </div>
+                        <div className="space-y-1.5">
+                            <Label htmlFor="invoice-hsn-sac">{t('tax.hsnSac.label')}</Label>
                             <Input
                                 id="invoice-hsn-sac"
                                 className="max-w-xs"
-                                placeholder="e.g. 999293 (education services)"
+                                placeholder={t('tax.hsnSac.placeholder')}
                                 value={settings.country.hsnSacCode}
                                 onChange={(e) => updateCountry({ hsnSacCode: e.target.value })}
                             />
                             <p className="text-xs text-muted-foreground">
-                                SAC for services (e.g. courses); HSN for goods.
+                                {t('tax.hsnSac.hint')}
                             </p>
                         </div>
                     </div>
@@ -763,18 +885,17 @@ export default function InvoiceSettings() {
                     {/* Tax components editor */}
                     <div className="space-y-2">
                         <div className="flex items-center justify-between">
-                            <Label>Tax components</Label>
+                            <Label>{t('tax.components.label')}</Label>
                             {settings.country.taxComponents.length > 0 && (
                                 <span className="text-xs text-muted-foreground">
-                                    Total: {totalConfiguredTax}%
+                                    {t('tax.components.total', { total: totalConfiguredTax })}
                                 </span>
                             )}
                         </div>
 
                         {settings.country.taxComponents.length === 0 ? (
-                            <p className="rounded-md border border-dashed bg-slate-50/50 px-3 py-2 text-xs italic text-slate-400">
-                                No tax components configured. Add one (e.g. CGST 9%, SGST 9%) or pick
-                                a country above to load suggested defaults.
+                            <p className="py-2 text-xs italic text-neutral-500">
+                                {t('tax.components.empty')}
                             </p>
                         ) : (
                             <div className="space-y-2">
@@ -782,7 +903,7 @@ export default function InvoiceSettings() {
                                     <div key={index} className="flex items-center gap-2">
                                         <Input
                                             className="max-w-[200px]"
-                                            placeholder="Label (e.g. CGST)"
+                                            placeholder={t('tax.components.labelPlaceholder')}
                                             value={comp.label}
                                             onChange={(e) =>
                                                 updateTaxComponent(index, { label: e.target.value })
@@ -794,7 +915,7 @@ export default function InvoiceSettings() {
                                                 min={0}
                                                 step="0.01"
                                                 className="pr-7"
-                                                placeholder="Rate"
+                                                placeholder={t('tax.components.ratePlaceholder')}
                                                 value={String(comp.rate)}
                                                 onChange={(e) =>
                                                     updateTaxComponent(index, {
@@ -811,7 +932,7 @@ export default function InvoiceSettings() {
                                             size="sm"
                                             className="p-2 text-destructive hover:text-destructive"
                                             onClick={() => removeTaxComponent(index)}
-                                            title="Remove component"
+                                            title={t('tax.components.removeTitle')}
                                         >
                                             <Trash className="size-4" />
                                         </Button>
@@ -826,30 +947,29 @@ export default function InvoiceSettings() {
                             className="mt-1"
                             onClick={addTaxComponent}
                         >
-                            <Plus className="mr-2 size-4" />
-                            Add tax component
+                            <Plus className="size-4" />
+                            {t('tax.components.addButton')}
                         </Button>
                     </div>
 
                     {/* Tax components by package type */}
                     <div className="space-y-2 rounded-lg border p-3">
-                        <Label>Tax components by package type</Label>
+                        <Label>{t('tax.byPackageType.label')}</Label>
                         <p className="text-xs text-muted-foreground">
-                            Override the default components for a specific package type. At invoice
-                            time, each line item uses its package type&apos;s components, falling back
-                            to the default set above.
+                            {t('tax.byPackageType.description')}
                         </p>
                         <Select value={selectedPkgType} onValueChange={setSelectedPkgType}>
-                            <SelectTrigger className="max-w-xs">
+                            <SelectTrigger aria-label={t('tax.byPackageType.label')} className="max-w-xs">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                {PACKAGE_TYPES.map((t) => {
+                                {PACKAGE_TYPES.map((pkgType) => {
                                     const count =
-                                        settings.country.taxComponentsByPackageType[t]?.length ?? 0;
+                                        settings.country.taxComponentsByPackageType[pkgType]
+                                            ?.length ?? 0;
                                     return (
-                                        <SelectItem key={t} value={t}>
-                                            {t}
+                                        <SelectItem key={pkgType} value={pkgType}>
+                                            {pkgType}
                                             {count > 0 ? ` (${count})` : ''}
                                         </SelectItem>
                                     );
@@ -861,31 +981,33 @@ export default function InvoiceSettings() {
                                 settings.country.taxComponentsByPackageType[selectedPkgType] ?? []
                             }
                             onChange={(next) => updateTypeComponents(selectedPkgType, next)}
-                            emptyHint={`No override for ${selectedPkgType} — the default components above will apply.`}
+                            emptyHint={t('tax.byPackageType.emptyOverride', {
+                                packageType: selectedPkgType,
+                            })}
                         />
                     </div>
 
                     {/* Injectable placeholders reference */}
-                    <div className="rounded-lg border bg-slate-50/60 p-3">
-                        <p className="mb-2 text-xs font-semibold text-slate-600">
-                            Injectable in invoice templates
+                    <div className="rounded-lg border bg-neutral-50/60 p-3">
+                        <p className="mb-2 text-xs font-semibold text-neutral-600">
+                            {t('injectablePlaceholders.sectionTitle')}
                         </p>
                         <div className="grid gap-1.5 sm:grid-cols-2">
-                            {INJECTABLE_PLACEHOLDERS.map((p) => (
+                            {injectablePlaceholders.map((p) => (
                                 <div key={p.tag} className="flex items-center gap-2 text-xs">
-                                    <code className="rounded bg-slate-200 px-1.5 py-0.5 font-mono text-slate-700">
+                                    <code className="rounded bg-neutral-200 px-1.5 py-0.5 font-mono text-neutral-700">
                                         {p.tag}
                                     </code>
-                                    <span className="text-slate-500">{p.description}</span>
+                                    <span className="text-neutral-500">{p.description}</span>
                                 </div>
                             ))}
                         </div>
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
             </section>
 
             <section id="grp-templates" className="space-y-6">
+            <InvoiceLogoSection />
             <InvoiceTemplatesSection type="INVOICE" />
             <InvoiceTemplatesSection type="INVOICE_EMAIL" />
             </section>

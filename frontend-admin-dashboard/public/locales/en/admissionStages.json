@@ -1,0 +1,20 @@
+{
+    "title": "Lead stage",
+    "subtitle": "Move the lead on its own as the application goes forward",
+    "when": {
+        "STEP": "Reaches “{{step}}”",
+        "OFFER": "Is offered a place",
+        "CLOSED": "Application is closed by staff"
+    },
+    "leave": "Leave the stage as it is",
+    "rules": "A lead only moves forward, in the order of your stage list, within a few minutes. Converted and lost leads are left alone, and so is what happened before you save. Enrolling converts the lead as before. Automations that start when a stage changes run too.",
+    "suggest": "Fill in from my stages",
+    "saved": "Lead stages saved",
+    "loadFailed": "Could not load the lead stages.",
+    "saveFailed": "Could not save the lead stages.",
+    "retry": "Try again",
+    "save": "Save",
+    "saving": "Saving…",
+    "discard": "Discard",
+    "unsaved": "You have changes that are not saved."
+}

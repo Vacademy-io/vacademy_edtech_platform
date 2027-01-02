@@ -1,0 +1,6 @@
+.grow.big { flex:1; } #steps .group { margin:10px 10px 2px; font-size:13px; color:var(--soft); }
+#stage { grid-column:2; overflow:auto; background:#fff; } #stage iframe { border:0; display:block; transform-origin:0 0; background:#fff; } .tube { width:100%; aspect-ratio:16/9; border:0; border-radius:8px; }
+main.sim { grid-template-columns:1fr; } main.sim #steps { display:none; } main.sim #stage { grid-column:1; } main.sim.guided { grid-template-columns:1fr 320px; } #side { overflow:auto; width:auto; } #side img, #side video { max-width:100%; height:auto; } main.sim ~ #move { padding:5px 12px; }
+article h4 { margin:18px 0 6px; font-size:16px; } math[display=block] { overflow-x:auto; overflow-y:hidden; padding:4px 0; } math { font-size:1.08em; }
+@media (min-width:641px) { main.sim #x { display:none; } body:has(main.sim) header #step { display:block; flex:0 1 300px; } }
+@media (max-width:640px) { header .grow.big { display:none; } header #step { flex:1; } header #full { display:none; } #stage { flex:1; } main.sim.guided #side { height:42%; } }

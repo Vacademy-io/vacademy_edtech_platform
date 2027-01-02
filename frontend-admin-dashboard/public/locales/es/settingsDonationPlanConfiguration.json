@@ -1,0 +1,22 @@
+{
+    "title": "Configuración de donaciones",
+    "suggestedAmounts": {
+        "label": "Importes de donación sugeridos ({{currency}})",
+        "placeholder": "Introduce un importe",
+        "add": "Añadir",
+        "hint": "Añade importes sugeridos entre los que los estudiantes puedan elegir",
+        "currentLabel": "Importes sugeridos actuales:"
+    },
+    "minimumAmount": {
+        "label": "Importe mínimo de donación ({{currency}})",
+        "placeholder": "0 para no tener mínimo"
+    },
+    "allowCustomAmount": {
+        "label": "Permitir importes de donación personalizados"
+    },
+    "alert": {
+        "part1": "Los ",
+        "part2": " basados en donaciones son de acceso gratuito. Los códigos de cupón no se aplican porque los ",
+        "part3": " pueden elegir el importe de su contribución."
+    }
+}

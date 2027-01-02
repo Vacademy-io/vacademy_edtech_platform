@@ -1,0 +1,41 @@
+{
+    "source": {
+        "pdf": "Depuis un PDF",
+        "audio": "Depuis un audio",
+        "image": "Depuis une photo",
+        "doc": "Depuis un document",
+        "none": "Depuis un sujet"
+    },
+    "status": {
+        "completed": "Prêt",
+        "failed": "Échoué",
+        "inProgress": "En cours"
+    },
+    "relativeTime": {
+        "justNow": "à l'instant",
+        "minutesAgo_one": "il y a {{count}} min",
+        "minutesAgo_many": "il y a {{count}} min",
+        "minutesAgo_other": "il y a {{count}} min",
+        "hoursAgo_one": "il y a {{count}} h",
+        "hoursAgo_many": "il y a {{count}} h",
+        "hoursAgo_other": "il y a {{count}} h",
+        "daysAgo_one": "il y a {{count}} j",
+        "daysAgo_many": "il y a {{count}} j",
+        "daysAgo_other": "il y a {{count}} j"
+    },
+    "taskDisplayName": {
+        "untitledDraft": "Brouillon sans titre"
+    },
+    "taskListTitle": {
+        "upload": "Vos sujets d'examen",
+        "extract": "Sujets lus par l'IA",
+        "image": "Vos photos",
+        "audio": "Vos enregistrements",
+        "prompt": "Vos thèmes",
+        "chat": "Vos discussions",
+        "organizer": "Sujets dans lesquels vous avez choisi",
+        "sorter": "Sujets triés par thème",
+        "lecture": "Vos plans de cours",
+        "feedback": "Vos évaluations de cours"
+    }
+}

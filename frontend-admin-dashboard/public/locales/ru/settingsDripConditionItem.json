@@ -1,0 +1,19 @@
+{
+    "badge": {
+        "id": "ID: {{id}}",
+        "appliesTo": "→ Применяется к: {{target}}"
+    },
+    "rules": {
+        "title": "Правила ({{count}})"
+    },
+    "metadata": {
+        "created": "Создано: {{date}}",
+        "updatedSuffix": " • Обновлено: {{date}}"
+    },
+    "actions": {
+        "enable": "Включить условие",
+        "disable": "Отключить условие",
+        "edit": "Изменить условие",
+        "delete": "Удалить условие"
+    }
+}

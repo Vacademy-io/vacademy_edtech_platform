@@ -1,0 +1,26 @@
+{
+    "emptySelection": "Nada seleccionado: el examen usará todo el contenido.",
+    "selectedCount_one": "{{count}} de {{total}} subtema seleccionado",
+    "selectedCount_many": "{{count}} de {{total}} subtemas seleccionados",
+    "selectedCount_other": "{{count}} de {{total}} subtemas seleccionados",
+    "actions": {
+        "clearAll": "Borrar todo",
+        "selectAll": "Seleccionar todo",
+        "expandAll": "Expandir todo",
+        "collapseAll": "Contraer todo"
+    },
+    "selectTopicAriaLabel": "Seleccionar {{title}}",
+    "subtopicsPartial_one": "{{count}} de {{total}} subtema",
+    "subtopicsPartial_many": "{{count}} de {{total}} subtemas",
+    "subtopicsPartial_other": "{{count}} de {{total}} subtemas",
+    "subtopicsTotal_one": "{{count}} subtema",
+    "subtopicsTotal_many": "{{count}} de subtemas",
+    "subtopicsTotal_other": "{{count}} subtemas",
+    "searchPlaceholder": "Buscar capítulos, temas, subtemas…",
+    "noMatches": "Nada coincide con esa búsqueda.",
+    "weightage": {
+        "total": "{{percent}}% de ponderación definido",
+        "placeholder": "—",
+        "ariaLabel": "Ponderación de {{title}}"
+    }
+}

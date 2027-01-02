@@ -1,0 +1,30 @@
+{
+    "audio": {
+        "noAudio": "Аудио не загружено"
+    },
+    "pdf": {
+        "noPdf": "PDF не загружен",
+        "openInNewTab": "Открыть PDF в новой вкладке"
+    },
+    "fillBlanks": {
+        "title": "Заполните пропуски"
+    },
+    "jupyter": {
+        "notConfigured": "Блокнот не настроен",
+        "notConfiguredDetail": "Для отображения блокнота Jupyter нужны название проекта и URL содержимого",
+        "heading": "Блокнот Jupyter: {{name}}",
+        "previewTitle": "Предпросмотр блокнота Jupyter",
+        "repository": "Репозиторий:",
+        "branch": "Ветка:",
+        "location": "Расположение:"
+    },
+    "scratch": {
+        "notConfigured": "Проект Scratch не настроен",
+        "notConfiguredDetail": "Для отображения проекта Scratch нужен ID проекта",
+        "heading": "Проект Scratch"
+    },
+    "toc": {
+        "title": "Содержание",
+        "subtitle": "Структура создаётся автоматически по заголовкам документа."
+    }
+}

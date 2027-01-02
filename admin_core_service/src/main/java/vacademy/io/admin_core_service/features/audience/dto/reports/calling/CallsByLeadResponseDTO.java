@@ -69,6 +69,8 @@ public class CallsByLeadResponseDTO {
         private String leadName;
         private String leadPhone;
         private String leadStatusLabel;
+        /** Stage of that status (its own label for a stage). */
+        private String leadStageLabel;
         private String leadStatusColor;
         /** Most recent caller on this lead; name hydrated via auth-service. */
         private String counsellorUserId;
@@ -98,6 +100,8 @@ public class CallsByLeadResponseDTO {
         private String sourceType;
         private String submittedAt;
         private String leadStatusLabel;
+        /** Stage of that status (its own label for a stage). */
+        private String leadStageLabel;
         private String leadStatusColor;
         /** Assigned counsellor (lead ownership, not call ownership). */
         private String counsellorUserId;

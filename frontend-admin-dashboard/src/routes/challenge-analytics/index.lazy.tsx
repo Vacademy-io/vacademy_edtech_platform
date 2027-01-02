@@ -1,4 +1,5 @@
 import { createLazyFileRoute } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { useEffect, useState, useMemo, useCallback } from 'react';
@@ -31,17 +32,7 @@ import { CompletionCohort } from './-components/CompletionCohort';
 import { TemplateAnalytics } from './-components/TemplateAnalytics';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import {
-    ChartLineUp,
-    Users,
-    Trophy,
-    GraduationCap,
-    MapPin,
-    Warning,
-    Share,
-    Sparkle,
-    ChartBar,
-} from '@phosphor-icons/react';
+import { PageHeader } from '@/components/design-system/page-header';
 
 export const Route = createLazyFileRoute('/challenge-analytics/')({
     component: () => (
@@ -52,6 +43,7 @@ export const Route = createLazyFileRoute('/challenge-analytics/')({
 });
 
 function ChallengeAnalyticsDashboard() {
+    const { t } = useTranslation('challengeAnalyticsIndex');
     const { setNavHeading } = useNavHeadingStore();
     const queryClient = useQueryClient();
 
@@ -86,13 +78,8 @@ function ChallengeAnalyticsDashboard() {
     const [dataSource, setDataSource] = useState<'zoho' | 'facebook'>('zoho');
 
     useEffect(() => {
-        setNavHeading(
-            <div className="flex items-center gap-2">
-                <Sparkle className="text-primary size-5" weight="fill" />
-                <h1 className="text-lg font-semibold">Challenge Analytics Dashboard</h1>
-            </div>
-        );
-    }, [setNavHeading]);
+        setNavHeading(t('pageHeading'));
+    }, [setNavHeading, t]);
 
     // Fetch outgoing templates first
     const { data: templatesData, isLoading: templatesLoading } = useOutgoingTemplates();
@@ -259,10 +246,10 @@ function ChallengeAnalyticsDashboard() {
 
         return [{
             name: detectedKey,
-            label: 'Center',
+            label: t('centerFilterLabel'),
             options: centerNames.map((v) => ({ value: v, label: v })),
         }];
-    }, [heatmapData, leaderboardData]);
+    }, [heatmapData, leaderboardData, t]);
 
     // Auto-select last day's completion templates for cohort
     useEffect(() => {
@@ -278,11 +265,8 @@ function ChallengeAnalyticsDashboard() {
 
     if (templatesLoading) {
         return (
-            <div className="flex min-h-96 items-center justify-center">
-                <div className="text-center">
-                    <DashboardLoader />
-                    <p className="mt-4 text-sm text-gray-500">Loading analytics templates...</p>
-                </div>
+            <div className="flex min-h-96 items-center justify-center" aria-label={t('loadingTemplates')}>
+                <DashboardLoader />
             </div>
         );
     }
@@ -290,14 +274,12 @@ function ChallengeAnalyticsDashboard() {
     return (
         <>
             <Helmet>
-                <title>Challenge Analytics Dashboard | Vacademy</title>
-                <meta
-                    name="description"
-                    content="Track parent engagement across challenge programs with actionable insights"
-                />
+                <title>{t('pageTitle')}</title>
+                <meta name="description" content={t('metaDescription')} />
             </Helmet>
 
-            <div className="space-y-6 p-4 text-sm">
+            <div className="space-y-6 text-body">
+                <PageHeader title={t('pageHeading')} />
                 {/* Filters */}
                 <AnalyticsFilters
                     startDate={startDate}
@@ -338,39 +320,15 @@ function ChallengeAnalyticsDashboard() {
 
                         {/* Main Content Tabs */}
                         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-                    <TabsList className="flex w-full justify-start gap-1 overflow-x-auto">
-                        <TabsTrigger value="overview" className="shrink-0 gap-2">
-                            <ChartLineUp className="size-4" />
-                            <span className="hidden sm:inline">Overview</span>
-                        </TabsTrigger>
-                        <TabsTrigger value="centers" className="shrink-0 gap-2">
-                            <MapPin className="size-4" />
-                            <span className="hidden sm:inline">Centers</span>
-                        </TabsTrigger>
-                        <TabsTrigger value="participation" className="shrink-0 gap-2">
-                            <Users className="size-4" />
-                            <span className="hidden sm:inline">Participation</span>
-                        </TabsTrigger>
-                        <TabsTrigger value="churn" className="shrink-0 gap-2">
-                            <Warning className="size-4" />
-                            <span className="hidden sm:inline">Churn</span>
-                        </TabsTrigger>
-                        <TabsTrigger value="referral" className="shrink-0 gap-2">
-                            <Share className="size-4" />
-                            <span className="hidden sm:inline">Referrals</span>
-                        </TabsTrigger>
-                        <TabsTrigger value="leaderboard" className="shrink-0 gap-2">
-                            <Trophy className="size-4" />
-                            <span className="hidden sm:inline">Leaderboard</span>
-                        </TabsTrigger>
-                        <TabsTrigger value="cohort" className="shrink-0 gap-2">
-                            <GraduationCap className="size-4" />
-                            <span className="hidden sm:inline">Completions</span>
-                        </TabsTrigger>
-                        <TabsTrigger value="templates" className="shrink-0 gap-2">
-                            <ChartBar className="size-4" />
-                            <span className="hidden sm:inline">Templates</span>
-                        </TabsTrigger>
+                    <TabsList variant="line">
+                        <TabsTrigger value="overview">{t('tabs.overview')}</TabsTrigger>
+                        <TabsTrigger value="centers">{t('tabs.centers')}</TabsTrigger>
+                        <TabsTrigger value="participation">{t('tabs.participation')}</TabsTrigger>
+                        <TabsTrigger value="churn">{t('tabs.churn')}</TabsTrigger>
+                        <TabsTrigger value="referral">{t('tabs.referrals')}</TabsTrigger>
+                        <TabsTrigger value="leaderboard">{t('tabs.leaderboard')}</TabsTrigger>
+                        <TabsTrigger value="cohort">{t('tabs.completions')}</TabsTrigger>
+                        <TabsTrigger value="templates">{t('tabs.templates')}</TabsTrigger>
                     </TabsList>
 
                     {/* Overview Tab */}

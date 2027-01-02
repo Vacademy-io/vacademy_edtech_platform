@@ -1,0 +1,51 @@
+{
+    "title": "Завершившие и выпускники",
+    "subtitle": "Пользователи, завершившие программу челленджа",
+    "emptyState": {
+        "message": "Нет данных о завершении",
+        "hint": "Выберите шаблоны завершения, чтобы увидеть данные когорты"
+    },
+    "createCampaign": "Создать кампанию",
+    "export": "Экспорт",
+    "summary": {
+        "totalCompleted": "Всего завершили",
+        "templatesTracked": "Отслеживаемые шаблоны",
+        "currentPage": "Текущая страница",
+        "dateRange": "Период"
+    },
+    "timeline": {
+        "title": "Хронология завершений",
+        "completionsCount_one": "{{count}} завершение",
+        "completionsCount_few": "{{count}} завершения",
+        "completionsCount_many": "{{count}} завершений",
+        "completionsCount_other": "{{count}} завершения"
+    },
+    "completionTemplates": "Шаблоны завершения",
+    "table": {
+        "user": "Пользователь",
+        "contact": "Контакт",
+        "center": "Центр",
+        "completed": "Завершено",
+        "actions": "Действия"
+    },
+    "anonymous": "Аноним",
+    "parentLabel": "Родитель: {{name}}",
+    "unknown": "Неизвестно",
+    "notAvailable": "Н/Д",
+    "send": "Отправить",
+    "pagination": {
+        "showing_one": "Показан {{shown}} из {{count}} пользователя",
+        "showing_few": "Показано {{shown}} из {{count}} пользователей",
+        "showing_many": "Показано {{shown}} из {{count}} пользователей",
+        "showing_other": "Показано {{shown}} из {{count}} пользователя",
+        "previous": "Назад",
+        "next": "Далее"
+    },
+    "csv": {
+        "name": "Имя",
+        "email": "Email",
+        "phone": "Телефон",
+        "completionDate": "Дата завершения",
+        "center": "Центр"
+    }
+}

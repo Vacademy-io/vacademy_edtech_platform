@@ -1,0 +1,44 @@
+{
+    "periods": {
+        "week": "Еженедельно (повторяется)",
+        "month": "Ежемесячно (повторяется)",
+        "custom": "Свой период дат"
+    },
+    "title": "Задать цели консультантов",
+    "metric": "Показатель",
+    "timeline": "Период",
+    "from": "С",
+    "to": "По",
+    "applyToAll": {
+        "label": "Применить ко всем ({{count}}):",
+        "button": "Применить ко всем",
+        "placeholder": "напр., 50"
+    },
+    "toast": {
+        "invalidBulkValue": "Введите допустимое число, чтобы применить его ко всем",
+        "pickDateRange": "Сначала выберите свой период дат",
+        "appliedSuccess_one": "Применено к {{count}} консультанту",
+        "appliedSuccess_few": "Применено к {{count}} консультантам",
+        "appliedSuccess_many": "Применено к {{count}} консультантам",
+        "appliedSuccess_other": "Применено к {{count}} консультантам",
+        "applyError": "Не удалось применить цели",
+        "noChanges": "Нет изменений для сохранения",
+        "savedSuccess_one": "Сохранена {{count}} цель",
+        "savedSuccess_few": "Сохранено {{count}} цели",
+        "savedSuccess_many": "Сохранено {{count}} целей",
+        "savedSuccess_other": "Сохранено {{count}} цели",
+        "saveError": "Не удалось сохранить цели"
+    },
+    "list": {
+        "customIncomplete": "Выберите свой период дат, чтобы изменить цели.",
+        "loading": "Загрузка текущих целей…",
+        "empty": "Нет консультантов, для которых можно задать цели.",
+        "unnamed": "Без имени",
+        "noValuePlaceholder": "—"
+    },
+    "footer": {
+        "close": "Закрыть",
+        "save": "Сохранить изменения",
+        "saving": "Сохранение…"
+    }
+}

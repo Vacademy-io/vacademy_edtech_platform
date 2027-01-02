@@ -1,0 +1,68 @@
+{
+    "menuItem": "Generar enlace UTM",
+    "title": "Generar enlace UTM",
+    "subtitle": "Etiquete este enlace de {{surface}} para atribuir el tráfico de la campaña en sus informes.",
+    "subtitleFor": "Etiquete el enlace de {{surface}} de \"{{name}}\" para atribuir el tráfico de la campaña en sus informes.",
+    "surface": {
+        "AUDIENCE": "formulario de audiencia",
+        "LIVE_SESSION": "sesión en vivo",
+        "ASSESSMENT": "evaluación",
+        "ENROLL_INVITE": "invitación de inscripción",
+        "PRODUCT_PAGE": "página de producto",
+        "CATALOGUE": "sitio de catálogo",
+        "CUSTOM": "Cualquier página"
+    },
+    "destination": {
+        "label": "Destino",
+        "missing": "Aún no hay un enlace para compartir."
+    },
+    "fields": {
+        "utm_source": {
+            "label": "Origen",
+            "placeholder": "whatsapp",
+            "hint": "De dónde proviene el tráfico: la plataforma o el socio."
+        },
+        "utm_medium": {
+            "label": "Medio",
+            "placeholder": "social",
+            "hint": "Cómo llega a ellos: social, cpc, email, sms, qr."
+        },
+        "utm_campaign": {
+            "label": "Campaña",
+            "placeholder": "diwali-2026",
+            "hint": "El nombre de la campaña. Use el mismo valor en todos los enlaces de la campaña."
+        },
+        "utm_content": {
+            "label": "Contenido",
+            "placeholder": "story-cta",
+            "hint": "Opcional. Distingue dos versiones del mismo anuncio o publicación."
+        },
+        "utm_term": {
+            "label": "Término",
+            "placeholder": "neet-coaching",
+            "hint": "Opcional. La palabra clave de pago con la que se compró este enlace."
+        }
+    },
+    "preview": {
+        "label": "Enlace generado",
+        "empty": "Complete el origen y el medio para crear el enlace."
+    },
+    "validation": {
+        "sourceMediumRequired": "El origen y el medio son obligatorios: sin ellos la visita se registra como tráfico directo.",
+        "campaignRequired": "Su instituto exige un nombre de campaña en cada enlace generado."
+    },
+    "actions": {
+        "copy": "Copiar enlace",
+        "copied": "Copiado",
+        "open": "Abrir",
+        "showQr": "Código QR",
+        "hideQr": "Ocultar QR",
+        "downloadQr": "Descargar QR",
+        "reset": "Restablecer"
+    },
+    "toast": {
+        "copied": "Enlace UTM copiado",
+        "copyFailed": "No se pudo copiar el enlace. Selecciónelo y cópielo manualmente.",
+        "qrFailed": "No se pudo generar la imagen QR."
+    }
+}

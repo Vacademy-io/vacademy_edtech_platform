@@ -1,0 +1,228 @@
+{
+    "palette": {
+        "header": { "label": "Encabezado", "description": "Logotipo + barra de navegación" },
+        "heroSection": { "label": "Banner principal", "description": "Diseño dividido con collage de fotos" },
+        "footer": { "label": "Pie de página", "description": "Enlaces + barra de derechos de autor" },
+        "productCourseGrid": { "label": "Cuadrícula de cursos", "description": "Listado de cursos con filtros" },
+        "textBlock": { "label": "Bloque de texto", "description": "Párrafo de texto enriquecido" },
+        "imageBlock": { "label": "Imagen", "description": "Imagen de ancho completo en la que se puede hacer clic" },
+        "videoEmbed": { "label": "Video incrustado", "description": "Video incrustado de YouTube / Vimeo" },
+        "htmlBlock": { "label": "Bloque HTML", "description": "HTML / CSS personalizado (aislado, sin scripts)" },
+        "statsHighlights": { "label": "Estadísticas", "description": "Destacado de cifras clave" },
+        "testimonialSection": { "label": "Testimonios", "description": "Opiniones de estudiantes" },
+        "faqSection": { "label": "Preguntas frecuentes", "description": "Preguntas frecuentes" },
+        "ctaBanner": { "label": "Banner de llamada a la acción", "description": "Sección de llamada a la acción" },
+        "featureGrid": { "label": "Cuadrícula de características", "description": "Aspectos destacados del programa" },
+        "stepsProcess": { "label": "Pasos / Proceso", "description": "Cómo funciona" },
+        "marquee": { "label": "Marquesina", "description": "Franja de texto en desplazamiento" }
+    },
+    "groups": {
+        "layout": "Diseño",
+        "course": "Curso",
+        "content": "Contenido",
+        "marketing": "Marketing"
+    },
+    "heroLayouts": {
+        "split": { "label": "Dividido", "description": "Texto a la izquierda, imagen a la derecha" },
+        "centered": { "label": "Centrado", "description": "Texto centrado, ancho completo" }
+    },
+    "colorField": {
+        "reset": "restablecer"
+    },
+    "common": {
+        "sectionColors": "Colores de la sección",
+        "background": "Fondo",
+        "backgroundColor": "Color de fondo",
+        "textColor": "Color del texto",
+        "heading": "Encabezado",
+        "subheading": "Subencabezado",
+        "description": "Descripción",
+        "content": "Contenido",
+        "title": "Título",
+        "image": "Imagen",
+        "alignment": "Alineación",
+        "alignLeft": "Izquierda",
+        "alignCenter": "Centro",
+        "alignRight": "Derecha",
+        "ctaButton": "Botón de llamada a la acción",
+        "buttonBackground": "Fondo del botón",
+        "buttonTextColor": "Color del texto del botón",
+        "add": "Agregar",
+        "labelPlaceholder": "Etiqueta",
+        "urlPlaceholder": "URL",
+        "urlOrSectionPlaceholder": "URL o #sección",
+        "enrollNowPlaceholder": "Inscribirse ahora",
+        "descriptionEllipsisPlaceholder": "Descripción…",
+        "noEditorFor": "No hay editor para \"{{type}}\""
+    },
+    "heroEditor": {
+        "layoutLabel": "Diseño",
+        "tags": "Etiquetas",
+        "addTag": "Agregar etiqueta",
+        "tagPlaceholder": "Etiqueta",
+        "headingPlaceholder": "Construyendo bases sólidas…",
+        "subheadingPlaceholder": "Un breve titular de apoyo…",
+        "descriptionPlaceholder": "Agregue una descripción de apoyo…",
+        "ctaTextPlaceholder": "Explorar cursos",
+        "ctaUrlPlaceholder": "URL o #cursos",
+        "rightSideImage": "Imagen del lado derecho",
+        "singleImage": "Imagen única",
+        "photoCollage": "Collage de fotos (hasta 5)",
+        "collageHint": "Aparece como un mosaico a la derecha.",
+        "photoLabel": "Foto {{number}}",
+        "backgroundImageOptional": "Imagen de fondo (opcional)",
+        "backgroundImageHint": "Se muestra como fondo de ancho completo detrás del texto centrado."
+    },
+    "headerEditor": {
+        "navLinkColor": "Color de los enlaces de navegación",
+        "siteTitle": "Título del sitio",
+        "siteTitlePlaceholder": "Mi academia",
+        "logo": "Logotipo",
+        "navLinks": "Enlaces de navegación",
+        "addLink": "Agregar enlace"
+    },
+    "footerEditor": {
+        "brandName": "Nombre de la marca",
+        "brandTagline": "Lema de la marca",
+        "brandTaglinePlaceholder": "Aprenda sin límites.",
+        "linkSections": "Secciones de enlaces",
+        "sectionTitlePlaceholder": "Título de la sección",
+        "addLink": "Agregar enlace",
+        "copyrightNote": "Nota de derechos de autor",
+        "copyrightPlaceholder": "© {{year}} Mi academia"
+    },
+    "courseGridEditor": {
+        "sectionTitle": "Título de la sección",
+        "sectionTitlePlaceholder": "Nuestros cursos",
+        "layoutPreset": "Diseño predefinido",
+        "layoutGrid3": "Cuadrícula de 3",
+        "layoutGrid4": "Cuadrícula de 4",
+        "layoutList": "Lista",
+        "showFilters": "Mostrar filtros",
+        "showPrice": "Mostrar precio",
+        "showBadge": "Mostrar insignia"
+    },
+    "textBlockEditor": {
+        "contentPlaceholder": "Escriba su texto aquí…"
+    },
+    "imageBlockEditor": {
+        "altText": "Texto alternativo",
+        "altTextPlaceholder": "Texto alternativo descriptivo",
+        "linkUrlOptional": "URL del enlace (opcional)"
+    },
+    "htmlBlockEditor": {
+        "html": "HTML",
+        "cssScoped": "CSS (limitado a esta sección)"
+    },
+    "statsEditor": {
+        "headingPlaceholder": "Nuestras cifras",
+        "stats": "Estadísticas",
+        "valuePlaceholder": "10 000+",
+        "labelPlaceholder": "Estudiantes"
+    },
+    "testimonialEditor": {
+        "headingPlaceholder": "Lo que dicen nuestros estudiantes",
+        "testimonials": "Testimonios",
+        "namePlaceholder": "Nombre",
+        "rolePlaceholder": "Cargo",
+        "feedbackPlaceholder": "Opinión…"
+    },
+    "faqEditor": {
+        "headingPlaceholder": "Preguntas frecuentes",
+        "questions": "Preguntas",
+        "questionPlaceholder": "¿Pregunta?",
+        "answerPlaceholder": "Respuesta…"
+    },
+    "videoEmbedEditor": {
+        "videoUrl": "URL del video",
+        "caption": "Leyenda",
+        "aspectRatio": "Relación de aspecto"
+    },
+    "ctaBannerEditor": {
+        "showButton": "Mostrar botón"
+    },
+    "featureGridEditor": {
+        "headingPlaceholder": "Por qué elegirnos",
+        "columns": "Columnas",
+        "features": "Características",
+        "iconEmojiPlaceholder": "Ícono/emoji"
+    },
+    "stepsEditor": {
+        "headingPlaceholder": "Cómo funciona",
+        "layout": "Diseño",
+        "horizontal": "Horizontal",
+        "vertical": "Vertical",
+        "steps": "Pasos",
+        "stepTitlePlaceholder": "Título del paso"
+    },
+    "marqueeEditor": {
+        "icons": {
+            "none": "Ninguno",
+            "star": "Estrella",
+            "check": "Marca de verificación",
+            "graduate": "Graduado",
+            "trophy": "Trofeo",
+            "rocket": "Cohete",
+            "bulb": "Bombilla",
+            "books": "Libros",
+            "fire": "Fuego",
+            "sparkle": "Destello",
+            "diamond": "Diamante",
+            "circle": "Círculo",
+            "pipe": "Barra vertical"
+        },
+        "appearance": "Apariencia",
+        "iconColor": "Color del ícono",
+        "fontSize": "Tamaño de fuente",
+        "motion": "Movimiento",
+        "speed": "Velocidad",
+        "speedSlow": "Lenta",
+        "speedMedium": "Media",
+        "speedFast": "Rápida",
+        "direction": "Dirección",
+        "directionLeft": "Izquierda",
+        "directionRight": "Derecha",
+        "pauseOnHover": "Pausar al pasar el cursor",
+        "defaultSeparatorIcon": "Ícono separador predeterminado",
+        "defaultItem1": "Elemento 1",
+        "defaultItem2": "Elemento 2",
+        "newItem": "Nuevo elemento",
+        "items": "Elementos",
+        "addItem": "Agregar elemento",
+        "itemTextPlaceholder": "Texto del elemento",
+        "noItemsYet": "Aún no hay elementos. Agregue algunos arriba."
+    },
+    "layersPanel": {
+        "noComponentsYet": "Aún no hay componentes"
+    },
+    "canvas": {
+        "moveUp": "Mover hacia arriba",
+        "moveDown": "Mover hacia abajo",
+        "hideComponent": "Ocultar componente",
+        "showComponent": "Mostrar componente",
+        "removeComponent": "Quitar componente",
+        "hiddenBadge": "oculto",
+        "viewportDesktop": "escritorio",
+        "viewportTablet": "tableta",
+        "viewportMobile": "móvil",
+        "emptyHint": "Arrastre componentes aquí o haga clic en + para agregar",
+        "componentCountHint_one": "{{count}} componente · haga clic para seleccionar",
+        "componentCountHint_many": "{{count}} de componentes · haga clic para seleccionar",
+        "componentCountHint_other": "{{count}} componentes · haga clic para seleccionar",
+        "pageEmptyTitle": "Esta página está vacía",
+        "pageEmptyHint": "Arrastre desde el panel izquierdo o haga clic en + para agregar componentes"
+    },
+    "rightPanel": {
+        "pageSettings": "Configuración de la página",
+        "brandColor": "Color de marca",
+        "selectComponentHint": "Haga clic en cualquier componente del lienzo para editar sus propiedades.",
+        "hide": "Ocultar",
+        "show": "Mostrar",
+        "remove": "Quitar",
+        "design": "Diseño"
+    },
+    "sidebar": {
+        "addTab": "Agregar",
+        "layersTab": "Capas"
+    }
+}

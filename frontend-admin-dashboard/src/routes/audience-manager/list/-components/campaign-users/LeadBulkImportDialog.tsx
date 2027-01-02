@@ -1,6 +1,7 @@
 import { useRef, useState, useMemo, useCallback } from 'react';
 import Papa from 'papaparse';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import {
     Dialog,
     DialogContent,
@@ -12,7 +13,6 @@ import { MyButton } from '@/components/design-system/button';
 import {
     Download,
     UploadSimple as Upload,
-    FileCsv as FileSpreadsheet,
     CheckCircle as CheckCircle2,
     XCircle,
     Warning as AlertTriangle,
@@ -42,6 +42,7 @@ import {
     validateRow,
     getMissingMandatoryColumns,
     detectOwnerHeader,
+    detectStageHeader,
     detectStatusHeader,
     buildCounsellorResolver,
     buildStatusResolver,
@@ -50,6 +51,23 @@ import {
 } from '../../-utils/lead-bulk-import-utils';
 import { useGetCampaignById } from '../../-hooks/useGetCampaignById';
 import { cn } from '@/lib/utils';
+import { IntakeChoiceFields } from '@/components/shared/intakes/intake-choice-fields';
+import {
+    fetchLeadListIntake,
+    intakeState,
+    leadListIntakeKey,
+    localToday,
+    useIntakes,
+    type InterestChoice,
+} from '@/components/shared/intakes/intakes';
+import { detectInterestColumns, resolveRowInterest } from '@/components/shared/intakes/import-interest';
+import { useAdmissionSetup } from '@/components/shared/admission-setup/admission-setup';
+import { useNameSplitSetting } from '@/hooks/use-name-split-setting';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DropHint } from '@/components/design-system/drop-hint';
+import { Steps, wizardSteps } from '@/components/design-system/steps';
 
 const BATCH_SIZE = 1000;
 
@@ -90,6 +108,7 @@ function chunk<T>(arr: T[], size: number): T[][] {
 }
 
 type Step = 'upload' | 'preview' | 'results';
+const IMPORT_STEPS: readonly Step[] = ['upload', 'preview', 'results'];
 
 interface ParsedRow {
     raw: Record<string, string>;
@@ -127,6 +146,8 @@ export function LeadBulkImportDialog({
     customFields: customFieldsProp = [],
     onSuccess,
 }: LeadBulkImportDialogProps) {
+    const { t, i18n } = useTranslation(['audienceManagerLeadBulkImportDialog', 'audienceManagerLeadBulkImportUtils']);
+    const { t: tBulkSubmitLead } = useTranslation('audienceManagerBulkSubmitAudienceLead');
     const queryClient = useQueryClient();
     const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -151,7 +172,10 @@ export function LeadBulkImportDialog({
     const [csvHeaders, setCsvHeaders] = useState<string[]>([]);
     const [ownerHeader, setOwnerHeader] = useState<string | null>(null);
     const [statusHeader, setStatusHeader] = useState<string | null>(null);
+    const [stageHeader, setStageHeader] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    // Split names: the lead's name is built from the First / Last Name columns.
+    const { enabled: splitNames } = useNameSplitSetting();
     const [submitProgress, setSubmitProgress] = useState<{ done: number; total: number } | null>(null);
     const [result, setResult] = useState<BulkSubmitLeadResponse | null>(null);
     const [showErrors, setShowErrors] = useState(false);
@@ -173,11 +197,46 @@ export function LeadBulkImportDialog({
     });
     const { data: leadStatuses = [] } = useQuery({
         queryKey: ['bulk-import-lead-statuses', instituteId],
-        queryFn: fetchLeadStatuses,
+        queryFn: () => fetchLeadStatuses(),
         enabled: open,
         staleTime: 0,
         refetchOnMount: 'always',
     });
+
+    // Which session and course the leads are for: one choice for the file, or per row from a
+    // Course / Session column. Always optional; a row that names nothing is imported as it is.
+    const { t: tIntakes } = useTranslation('intakes');
+    const { active: activeIntakes } = useIntakes(open ? instituteId : undefined);
+    const { data: listIntake } = useQuery({
+        queryKey: leadListIntakeKey(campaignId),
+        queryFn: () => fetchLeadListIntake(campaignId),
+        enabled: open && activeIntakes.length > 0,
+    });
+    const asksEveryLead = useAdmissionSetup().data?.ask_every_lead === true;
+    const [pickedInterest, setPickedInterest] = useState<InterestChoice | null>(null);
+    const listHasIntake = activeIntakes.some((i) => i.id === listIntake?.intake_id);
+    const fileInterest: InterestChoice = useMemo(() => {
+        if (pickedInterest) return pickedInterest;
+        const openNow = activeIntakes.filter(
+            (i) => !i.sub_org_id && intakeState(i, localToday()) === 'open'
+        );
+        return {
+            intakeId: listHasIntake
+                ? listIntake?.intake_id ?? ''
+                : asksEveryLead && openNow.length === 1
+                  ? openNow[0]!.id
+                  : '',
+            programmeIds: listIntake && !listIntake.ask_visitor ? listIntake.programme_ids : [],
+        };
+    }, [pickedInterest, activeIntakes, listHasIntake, listIntake, asksEveryLead]);
+    const interestColumns = useMemo(
+        () =>
+            detectInterestColumns(csvHeaders, [
+                ...headerToFieldId.keys(),
+                ...[ownerHeader, statusHeader, stageHeader].filter((h): h is string => !!h),
+            ]),
+        [csvHeaders, headerToFieldId, ownerHeader, statusHeader, stageHeader]
+    );
 
     const counsellorResolver = useMemo(() => buildCounsellorResolver(counsellors), [counsellors]);
     const statusResolver = useMemo(() => buildStatusResolver(leadStatuses), [leadStatuses]);
@@ -185,23 +244,45 @@ export function LeadBulkImportDialog({
         () => leadStatuses.find((s) => s.is_default)?.label,
         [leadStatuses]
     );
+    // Maps a resolved status_key back to its human label, so the preview table can show
+    // "Interested" instead of the raw backend key.
+    const statusLabelByKey = useMemo(() => {
+        const map = new Map<string, string>();
+        for (const s of leadStatuses) {
+            if (s.status_key) map.set(s.status_key, s.label);
+        }
+        return map;
+    }, [leadStatuses]);
 
     // Re-resolve owner/status whenever the parsed rows or the catalogs change, so resolution
     // is correct even if the file was uploaded before the catalogs finished loading.
     const resolvedRows = useMemo<ResolvedRow[]>(() => {
         return parsedRows.map((pr) => {
             const owner: OwnerResolution = ownerHeader
-                ? resolveOwner(pr.raw[ownerHeader] || '', counsellorResolver)
+                ? resolveOwner(pr.raw[ownerHeader] || '', counsellorResolver, t)
                 : {};
             const status: StatusResolution = statusHeader
-                ? resolveStatus(pr.raw[statusHeader] || '', statusResolver)
+                ? resolveStatus(
+                      pr.raw[statusHeader] || '',
+                      statusResolver,
+                      t,
+                      stageHeader ? pr.raw[stageHeader] : undefined
+                  )
                 : {};
             const errors = [...pr.baseErrors];
             if (owner.error) errors.push(owner.error);
             if (status.error) errors.push(status.error);
             return { ...pr, owner, status, errors };
         });
-    }, [parsedRows, ownerHeader, statusHeader, counsellorResolver, statusResolver]);
+    }, [
+        parsedRows,
+        ownerHeader,
+        statusHeader,
+        stageHeader,
+        counsellorResolver,
+        statusResolver,
+        t,
+    ]);
 
     const validRows = useMemo(
         () => resolvedRows.filter((r) => r.errors.length === 0 && !r.isDuplicate),
@@ -209,6 +290,17 @@ export function LeadBulkImportDialog({
     );
     const errorRows = useMemo(() => resolvedRows.filter((r) => r.errors.length > 0), [resolvedRows]);
     const duplicateRows = useMemo(() => resolvedRows.filter((r) => r.isDuplicate), [resolvedRows]);
+    const rowsToAsk = useMemo(
+        () =>
+            activeIntakes.length === 0 || listHasIntake
+                ? 0
+                : validRows.filter(
+                      (r) =>
+                          !resolveRowInterest(r.raw, interestColumns, fileInterest, activeIntakes)
+                              .intakeId
+                  ).length,
+        [validRows, interestColumns, fileInterest, activeIntakes, listHasIntake]
+    );
 
     // Every row that won't import (validation error and/or duplicate).
     const invalidRows = useMemo(
@@ -227,22 +319,26 @@ export function LeadBulkImportDialog({
     // occurrence wins and the rest are skipped.
     const blockReason = useMemo<string | null>(() => {
         if (missingMandatoryCols.length > 0) {
-            return `missing mandatory column${missingMandatoryCols.length > 1 ? 's' : ''}: ${missingMandatoryCols.join(', ')}`;
+            return t('preview.blocked.reason', {
+                count: missingMandatoryCols.length,
+                columns: missingMandatoryCols.join(', '),
+            });
         }
         return null;
-    }, [missingMandatoryCols]);
+    }, [missingMandatoryCols, t]);
 
     // Group failures by reason (text before the first ':') with counts, so the admin can see
     // *why* tens of thousands of rows failed at a glance instead of hovering each one.
     const errorSummary = useMemo(() => {
+        const duplicateReasonLabel = t('preview.invalidRows.duplicateReasonLabel');
         const counts = new Map<string, number>();
         for (const r of invalidRows) {
             const reasons = new Set(r.errors.map((e) => e.split(':')[0]!.trim()));
-            if (r.isDuplicate) reasons.add('Duplicate (same email earlier in file)');
+            if (r.isDuplicate) reasons.add(duplicateReasonLabel);
             for (const reason of reasons) counts.set(reason, (counts.get(reason) ?? 0) + 1);
         }
         return [...counts.entries()].sort((a, b) => b[1] - a[1]);
-    }, [invalidRows]);
+    }, [invalidRows, t]);
 
     const resetState = useCallback(() => {
         setStep('upload');
@@ -251,11 +347,13 @@ export function LeadBulkImportDialog({
         setCsvHeaders([]);
         setOwnerHeader(null);
         setStatusHeader(null);
+        setStageHeader(null);
         setIsSubmitting(false);
         setSubmitProgress(null);
         setResult(null);
         setShowErrors(false);
         setMissingMandatoryCols([]);
+        setPickedInterest(null);
         if (fileInputRef.current) fileInputRef.current.value = '';
     }, []);
 
@@ -266,7 +364,7 @@ export function LeadBulkImportDialog({
 
     // --- Step 1: Download Template ---
     const handleDownloadTemplate = useCallback(() => {
-        const csv = generateCsvTemplate(customFields, { statusSample: defaultStatusLabel });
+        const csv = generateCsvTemplate(customFields, t, { statusSample: defaultStatusLabel });
         const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
@@ -274,7 +372,7 @@ export function LeadBulkImportDialog({
         link.download = `${campaignName.replace(/[^a-zA-Z0-9]/g, '_')}_template.csv`;
         link.click();
         URL.revokeObjectURL(url);
-    }, [customFields, campaignName, defaultStatusLabel]);
+    }, [customFields, campaignName, defaultStatusLabel, t]);
 
     // --- Download a report of every row that won't import, with its reason(s) ---
     const downloadErrorReport = useCallback(() => {
@@ -282,12 +380,11 @@ export function LeadBulkImportDialog({
         if (bad.length === 0) return;
         const escape = (v: string) =>
             /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
-        const headers = [...csvHeaders, 'Import Error'];
+        const headers = [...csvHeaders, t('preview.invalidRows.reportColumnHeader')];
         const lines = [headers.map(escape).join(',')];
+        const duplicateReasonLabel = t('preview.invalidRows.duplicateReasonLabel');
         for (const r of bad) {
-            const reasons = r.isDuplicate
-                ? [...r.errors, 'Duplicate (same email earlier in file)']
-                : r.errors;
+            const reasons = r.isDuplicate ? [...r.errors, duplicateReasonLabel] : r.errors;
             const cells = csvHeaders.map((h) => escape(String(r.raw[h] ?? '')));
             cells.push(escape(reasons.join('; ')));
             lines.push(cells.join(','));
@@ -299,7 +396,7 @@ export function LeadBulkImportDialog({
         link.download = `${campaignName.replace(/[^a-zA-Z0-9]/g, '_')}_import_errors.csv`;
         link.click();
         URL.revokeObjectURL(url);
-    }, [resolvedRows, csvHeaders, campaignName]);
+    }, [resolvedRows, csvHeaders, campaignName, t]);
 
     // --- Step 1: Parse CSV ---
     const handleFileChange = useCallback(
@@ -314,12 +411,12 @@ export function LeadBulkImportDialog({
                     const data = results.data;
 
                     if (data.length === 0) {
-                        toast.error('CSV file is empty');
+                        toast.error(t('toasts.csvEmpty'));
                         return;
                     }
 
                     if (data.length > MAX_ROWS) {
-                        toast.error(`CSV has ${data.length} rows. Maximum allowed is ${MAX_ROWS}.`);
+                        toast.error(t('toasts.tooManyRows', { count: data.length, max: MAX_ROWS }));
                         return;
                     }
 
@@ -332,6 +429,7 @@ export function LeadBulkImportDialog({
                     // Detect the optional Lead Owner / Lead Status columns (resolved later).
                     setOwnerHeader(detectOwnerHeader(headers));
                     setStatusHeader(detectStatusHeader(headers));
+                    setStageHeader(detectStageHeader(headers));
 
                     // Check for missing mandatory columns. This is a file-level (structural)
                     // problem, not a per-row one, so it blocks the import entirely — importing
@@ -340,14 +438,14 @@ export function LeadBulkImportDialog({
                     setMissingMandatoryCols(missingCols);
                     if (missingCols.length > 0) {
                         toast.error(
-                            `Missing mandatory columns: ${missingCols.join(', ')}. Add them to the file and re-upload.`
+                            t('toasts.missingMandatoryColumns', { columns: missingCols.join(', ') })
                         );
                     }
 
                     // Validate rows and detect duplicates (owner/status resolution happens in a memo)
                     const seenEmails = new Set<string>();
                     const parsed: ParsedRow[] = data.map((row) => {
-                        const baseErrors = validateRow(row, fieldMap, customFields);
+                        const baseErrors = validateRow(row, fieldMap, customFields, t);
 
                         // Deduplicate by email
                         const { email } = extractUserInfoFromRow(row, fieldMap, customFields);
@@ -366,11 +464,11 @@ export function LeadBulkImportDialog({
                     setStep('preview');
                 },
                 error: (error) => {
-                    toast.error(`Failed to parse CSV: ${error.message}`);
+                    toast.error(t('toasts.parseFailed', { message: error.message }));
                 },
             });
         },
-        [customFields]
+        [customFields, t]
     );
 
     // --- Step 2: Submit ---
@@ -378,11 +476,11 @@ export function LeadBulkImportDialog({
         // Mirrors the disabled state on the submit button. Kept as its own check so the import
         // cannot be triggered while the file still has unresolved problems.
         if (blockReason) {
-            toast.error(`Cannot import — ${blockReason}. Fix the file and re-upload.`);
+            toast.error(t('toasts.cannotImport', { reason: blockReason }));
             return;
         }
         if (validRows.length === 0) {
-            toast.error('No valid rows to submit');
+            toast.error(t('toasts.noValidRows'));
             return;
         }
 
@@ -402,7 +500,8 @@ export function LeadBulkImportDialog({
                 const { email, phone, fullName } = extractUserInfoFromRow(
                     pr.raw,
                     headerToFieldId,
-                    customFields
+                    customFields,
+                    splitNames
                 );
 
                 const row: SubmitLeadRequest = {
@@ -431,6 +530,18 @@ export function LeadBulkImportDialog({
                 if (pr.status.leadStatusKey) {
                     row.lead_status_key = pr.status.leadStatusKey;
                 }
+                if (activeIntakes.length > 0) {
+                    const interest = resolveRowInterest(
+                        pr.raw,
+                        interestColumns,
+                        fileInterest,
+                        activeIntakes
+                    );
+                    if (interest.intakeId) {
+                        row.intake_id = interest.intakeId;
+                        row.programme_ids = interest.programmeIds;
+                    }
+                }
                 return row;
             });
 
@@ -442,10 +553,13 @@ export function LeadBulkImportDialog({
             const results: BulkSubmitLeadResultItem[] = [];
 
             for (let b = 0; b < batches.length; b++) {
-                const resp = await submitBulkAudienceLead({
-                    audience_id: campaignId,
-                    rows: batches[b]!,
-                });
+                const resp = await submitBulkAudienceLead(
+                    {
+                        audience_id: campaignId,
+                        rows: batches[b]!,
+                    },
+                    tBulkSubmitLead
+                );
                 summary.total_requested += resp.summary.total_requested;
                 summary.successful += resp.summary.successful;
                 summary.failed += resp.summary.failed;
@@ -461,23 +575,37 @@ export function LeadBulkImportDialog({
             setStep('results');
 
             if (summary.failed === 0 && summary.skipped === 0) {
-                toast.success(`All ${summary.successful} leads imported successfully!`);
+                toast.success(t('toasts.allImportedSuccess', { count: summary.successful }));
             } else {
                 toast.info(
-                    `Import complete: ${summary.successful} success, ${summary.failed} failed, ${summary.skipped} skipped`
+                    t('toasts.importComplete', {
+                        success: summary.successful,
+                        failed: summary.failed,
+                        skipped: summary.skipped,
+                    })
                 );
             }
 
             queryClient.invalidateQueries({ queryKey: ['campaignUsers'] });
             onSuccess?.();
         } catch (error) {
-            toast.error(
-                error instanceof Error ? error.message : 'Failed to submit leads'
-            );
+            toast.error(error instanceof Error ? error.message : t('toasts.submitFailed'));
         } finally {
             setIsSubmitting(false);
         }
-    }, [blockReason, validRows, headerToFieldId, customFields, campaignId, queryClient, onSuccess]);
+    }, [
+        blockReason,
+        validRows,
+        headerToFieldId,
+        customFields,
+        campaignId,
+        queryClient,
+        onSuccess,
+        t,
+        activeIntakes,
+        interestColumns,
+        fileInterest,
+    ]);
 
     return (
         <Dialog open={open} onOpenChange={(v) => (v ? onOpenChange(v) : handleClose())}>
@@ -485,71 +613,38 @@ export function LeadBulkImportDialog({
             <DialogContent
                 className={cn(
                     // Base DialogContent pins a fixed 400px width; override to full width so max-w widens it.
-                    'max-h-screen w-full overflow-y-auto transition-all duration-200',
+                    // grid-cols-[minmax(0,1fr)] + overflow-x-hidden: the wide preview table must scroll
+                    // inside its own box, never stretch the dialog grid or scroll the whole dialog sideways.
+                    'max-h-screen w-full grid-cols-[minmax(0,1fr)] overflow-y-auto overflow-x-hidden transition-all duration-200',
                     step === 'preview' ? 'sm:max-w-6xl' : 'sm:max-w-4xl'
                 )}
             >
-                {/* Step indicator */}
-                <div className="mb-1 flex items-center gap-2">
-                    {(['upload', 'preview', 'results'] as Step[]).map((s, idx) => (
-                        <div key={s} className="flex items-center gap-2">
-                            {idx > 0 && (
-                                <div
-                                    className={cn(
-                                        'h-px w-6 shrink-0',
-                                        idx <= (['upload', 'preview', 'results'] as Step[]).indexOf(step)
-                                            ? 'bg-primary-500'
-                                            : 'bg-border'
-                                    )}
-                                />
-                            )}
-                            <div
-                                className={cn(
-                                    'flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-caption',
-                                    s === step
-                                        ? 'bg-primary-500 text-white'
-                                        : (['upload', 'preview', 'results'] as Step[]).indexOf(s) <
-                                            (['upload', 'preview', 'results'] as Step[]).indexOf(step)
-                                          ? 'bg-success-500 text-white'
-                                          : 'bg-muted text-muted-foreground'
-                                )}
-                            >
-                                {idx + 1}
-                            </div>
-                            <span
-                                className={cn(
-                                    'text-caption capitalize',
-                                    s === step ? 'font-semibold text-foreground' : 'text-muted-foreground'
-                                )}
-                            >
-                                {s}
-                            </span>
-                        </div>
-                    ))}
-                </div>
-
                 <DialogHeader>
-                    <DialogTitle>Bulk Import CSV — {campaignName}</DialogTitle>
-                    <DialogDescription>
-                        Upload a CSV file to import multiple leads at once.
-                    </DialogDescription>
+                    <DialogTitle>{t('dialog.title', { campaignName })}</DialogTitle>
+                    <DialogDescription>{t('dialog.description')}</DialogDescription>
                 </DialogHeader>
+                <Steps
+                    className="mb-1 mt-4"
+                    steps={wizardSteps(
+                        IMPORT_STEPS.map((name) => t(`steps.${name}`)),
+                        IMPORT_STEPS.indexOf(step)
+                    )}
+                />
 
                 {/* ===== STEP 1: UPLOAD ===== */}
                 {step === 'upload' && isFetchingCampaign && (
                     <div className="flex items-center justify-center py-12">
                         <Loader2 className="mr-2 size-5 animate-spin text-muted-foreground" />
-                        <span className="text-body text-muted-foreground">Loading campaign fields...</span>
+                        <span className="text-body text-muted-foreground">
+                            {t('loading.campaignFields')}
+                        </span>
                     </div>
                 )}
                 {step === 'upload' && !isFetchingCampaign && customFields.length === 0 && (
-                    <div className="py-12 text-center">
-                        <FileSpreadsheet className="mx-auto mb-3 size-10 text-muted-foreground" />
-                        <p className="text-body font-semibold text-foreground">No custom fields configured</p>
-                        <p className="mt-1 text-caption text-muted-foreground">
-                            Add custom fields to this campaign before importing leads.
-                        </p>
-                    </div>
+                    <EmptyState
+                        title={t('noCustomFields.title')}
+                        description={t('noCustomFields.description')}
+                    />
                 )}
                 {step === 'upload' && !isFetchingCampaign && customFields.length > 0 && (
                     <div className="flex flex-col gap-5 py-2">
@@ -560,31 +655,22 @@ export function LeadBulkImportDialog({
                                 scale="small"
                                 onClick={handleDownloadTemplate}
                             >
-                                <Download className="mr-1.5 size-4" />
-                                Download Template
+                                <Download className="size-4" />
+                                {t('upload.downloadTemplateButton')}
                             </MyButton>
                             <span className="text-caption text-muted-foreground">
-                                CSV with {customFields.length} field
-                                {customFields.length !== 1 ? 's' : ''} + sample row
+                                {t('upload.fieldsCount', { count: customFields.length })}
                             </span>
                         </div>
 
                         {/* Drop zone */}
                         <div
-                            className="flex cursor-pointer flex-col items-center gap-3 rounded-lg border-2 border-dashed border-border p-10 transition-colors hover:border-primary-300 hover:bg-primary-50"
+                            className="flex cursor-pointer flex-col items-center rounded-lg border border-dashed border-border p-4 transition-colors hover:border-primary-300 hover:bg-primary-50"
                             onClick={() => fileInputRef.current?.click()}
                         >
-                            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
-                                <Upload className="size-6 text-muted-foreground" />
-                            </div>
-                            <div className="text-center">
-                                <p className="text-body font-semibold text-foreground">
-                                    Click to upload your CSV
-                                </p>
-                                <p className="mt-0.5 text-caption text-muted-foreground">
-                                    Max {MAX_ROWS.toLocaleString()} rows
-                                </p>
-                            </div>
+                            <DropHint hint={t('upload.dropzone.maxRows', { count: MAX_ROWS })}>
+                                {t('upload.dropzone.cta')}
+                            </DropHint>
                             <input
                                 ref={fileInputRef}
                                 type="file"
@@ -596,8 +682,8 @@ export function LeadBulkImportDialog({
 
                         {/* Expected columns hint */}
                         <div className="rounded-md border border-border bg-muted/40 p-4">
-                            <p className="mb-2 text-caption font-semibold uppercase tracking-wide text-muted-foreground">
-                                Expected columns
+                            <p className="mb-2 text-caption font-medium text-muted-foreground">
+                                {t('upload.expectedColumns.title')}
                             </p>
                             <div className="flex flex-wrap gap-1.5">
                                 {customFields.map((f) => (
@@ -607,30 +693,37 @@ export function LeadBulkImportDialog({
                                     >
                                         {f.fieldName}
                                         {f.isMandatory && (
-                                            <span className="ml-0.5 text-danger-500">*</span>
+                                            <span className="ms-0.5 text-danger-600">*</span>
                                         )}
                                     </span>
                                 ))}
-                                <span className="inline-flex items-center rounded-sm border border-info-200 bg-info-50 px-2 py-0.5 text-caption text-info-700">
-                                    Lead Owner (Counsellor Email)
+                                <span className="inline-flex items-center rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
+                                    {t('upload.expectedColumns.leadOwnerChip')}
                                 </span>
-                                <span className="inline-flex items-center rounded-sm border border-info-200 bg-info-50 px-2 py-0.5 text-caption text-info-700">
-                                    Lead Status
+                                <span className="inline-flex items-center rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
+                                    {t('upload.expectedColumns.leadStatusChip')}
                                 </span>
                             </div>
                             <p className="mt-3 text-caption text-muted-foreground">
-                                <span className="font-semibold">Lead Owner</span> and{' '}
-                                <span className="font-semibold">Lead Status</span> are optional.
-                                Owner accepts a counsellor email (or unique name); status accepts a
-                                label like{' '}
-                                {leadStatuses.length > 0
-                                    ? leadStatuses
-                                          .slice(0, 4)
-                                          .map((s) => s.label)
-                                          .join(', ')
-                                    : 'New, Contacted, Interested'}
-                                . Blank status defaults to{' '}
-                                {defaultStatusLabel || 'your default status'}.
+                                <span className="font-semibold">
+                                    {t('upload.expectedColumns.leadOwnerLabel')}
+                                </span>{' '}
+                                {t('upload.expectedColumns.andConnector')}{' '}
+                                <span className="font-semibold">
+                                    {t('upload.expectedColumns.leadStatusLabel')}
+                                </span>{' '}
+                                {t('upload.expectedColumns.hintSuffix', {
+                                    statusExamples:
+                                        leadStatuses.length > 0
+                                            ? leadStatuses
+                                                  .slice(0, 4)
+                                                  .map((s) => s.label)
+                                                  .join(', ')
+                                            : t('upload.expectedColumns.defaultStatusExamples'),
+                                    defaultStatus:
+                                        defaultStatusLabel ||
+                                        t('upload.expectedColumns.defaultStatusFallback'),
+                                })}
                             </p>
                         </div>
                     </div>
@@ -638,51 +731,41 @@ export function LeadBulkImportDialog({
 
                 {/* ===== STEP 2: PREVIEW ===== */}
                 {step === 'preview' && (
-                    <div className="flex flex-col gap-5 py-2">
+                    <div className="flex min-w-0 flex-col gap-5 py-2">
                         {/* Summary stat tiles */}
-                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                            <StatTile
-                                label="Total rows"
+                        <StatStrip compact>
+                            <Stat
+                                label={t('preview.statTiles.totalRows')}
                                 value={parsedRows.length}
-                                icon={<FileSpreadsheet className="size-4" />}
                             />
-                            <StatTile
-                                label="Valid"
-                                value={validRows.length}
-                                icon={<CheckCircle2 className="size-4" />}
-                                variant="success"
-                            />
-                            <StatTile
-                                label="Errors"
+                            <Stat label={t('preview.statTiles.valid')} value={validRows.length} />
+                            <Stat
+                                label={t('preview.statTiles.errors')}
                                 value={errorRows.length}
-                                icon={<XCircle className="size-4" />}
-                                variant={errorRows.length > 0 ? 'danger' : 'neutral'}
+                                tone={errorRows.length > 0 ? 'danger' : 'neutral'}
                             />
-                            <StatTile
-                                label="Duplicates"
+                            <Stat
+                                label={t('preview.statTiles.duplicates')}
                                 value={duplicateRows.length}
-                                icon={<AlertTriangle className="size-4" />}
-                                variant={duplicateRows.length > 0 ? 'warning' : 'neutral'}
+                                tone={duplicateRows.length > 0 ? 'warning' : 'neutral'}
                             />
-                        </div>
+                        </StatStrip>
 
                         {/* Error breakdown — why rows failed (grouped) + downloadable report.
                             Critical for large files where failing rows aren't in the first 100. */}
                         {blockReason && (
                             <div className="rounded-md border border-danger-300 bg-danger-50 p-4">
                                 <p className="text-body font-semibold text-danger-700">
-                                    Import blocked — {blockReason}
+                                    {t('preview.blocked.title', { reason: blockReason })}
                                 </p>
                                 <p className="mt-1.5 text-caption text-danger-600">
-                                    Your file has no column mapping to{' '}
+                                    {t('preview.blocked.descriptionPrefix')}{' '}
                                     <span className="font-semibold">
                                         {missingMandatoryCols.join(', ')}
                                     </span>
-                                    . This affects every row, so nothing can be imported — each lead
-                                    would be saved with{' '}
-                                    {missingMandatoryCols.length > 1 ? 'those fields' : 'that field'}{' '}
-                                    empty. Add the column to your CSV (the header must match the field
-                                    name) and upload again.
+                                    {t('preview.blocked.descriptionSuffix', {
+                                        count: missingMandatoryCols.length,
+                                    })}
                                 </p>
                             </div>
                         )}
@@ -691,15 +774,18 @@ export function LeadBulkImportDialog({
                             <div className="rounded-md border border-danger-200 bg-danger-50 p-4">
                                 <div className="mb-3 flex items-center justify-between gap-3">
                                     <p className="text-body font-semibold text-danger-700">
-                                        {invalidRows.length.toLocaleString()} rows won't import
+                                        {t('preview.invalidRows.count', {
+                                            count: invalidRows.length,
+                                            formatted: invalidRows.length.toLocaleString(i18n.language),
+                                        })}
                                     </p>
                                     <MyButton
                                         buttonType="secondary"
                                         scale="small"
                                         onClick={downloadErrorReport}
                                     >
-                                        <Download className="mr-1.5 size-4" />
-                                        Download error report
+                                        <Download className="size-4" />
+                                        {t('preview.invalidRows.downloadReportButton')}
                                     </MyButton>
                                 </div>
                                 <div className="flex flex-col gap-1">
@@ -718,24 +804,75 @@ export function LeadBulkImportDialog({
                                     ))}
                                 </div>
                                 <p className="mt-3 text-caption text-danger-600">
-                                    These rows are skipped — the remaining valid rows import
-                                    normally. The report lists every skipped row with its reason, so
-                                    you can fix just those and upload them separately.
+                                    {t('preview.invalidRows.note')}
                                 </p>
+                            </div>
+                        )}
+
+                        {activeIntakes.length > 0 && (
+                            <div className="flex flex-col gap-3 rounded-md border border-border px-3 py-3">
+                                <div>
+                                    <p className="text-body font-medium text-foreground">
+                                        {tIntakes('import.title')}
+                                    </p>
+                                    <p className="text-caption text-muted-foreground">
+                                        {tIntakes('import.hint')}
+                                    </p>
+                                </div>
+                                <div className="grid gap-3 sm:grid-cols-2">
+                                    <IntakeChoiceFields
+                                        intakes={activeIntakes}
+                                        value={fileInterest}
+                                        onChange={setPickedInterest}
+                                        disabled={isSubmitting}
+                                        noneLabel={tIntakes(
+                                            asksEveryLead ? 'choice.notSure' : 'choice.noIntake'
+                                        )}
+                                        inDialog
+                                    />
+                                </div>
+                                <p className="text-caption text-muted-foreground">
+                                    {interestColumns.courseHeader || interestColumns.intakeHeader
+                                        ? tIntakes('import.columnsFound', {
+                                              columns: [
+                                                  interestColumns.intakeHeader,
+                                                  interestColumns.courseHeader,
+                                              ]
+                                                  .filter(Boolean)
+                                                  .join(', '),
+                                          })
+                                        : tIntakes('import.columnsHint')}
+                                </p>
+                                {rowsToAsk > 0 && (
+                                    <p className="text-caption text-warning-600">
+                                        {tIntakes('import.toAsk', {
+                                            n: rowsToAsk.toLocaleString(i18n.language),
+                                        })}
+                                    </p>
+                                )}
                             </div>
                         )}
 
                         {/* Column mapping */}
                         <div className="rounded-md border border-border bg-muted/40 px-3 py-2.5">
                             <p className="mb-1.5 text-caption font-medium text-muted-foreground">
-                                Column mapping{' '}
+                                {t('preview.columnMapping.title')}{' '}
                                 <span className="text-foreground">
-                                    ({headerToFieldId.size}/{csvHeaders.length} mapped)
+                                    {t('preview.columnMapping.mappedCount', {
+                                        mapped: headerToFieldId.size,
+                                        total: csvHeaders.length,
+                                    })}
                                 </span>
                             </p>
                             <div className="flex flex-wrap gap-1">
                                 {csvHeaders.map((h) => {
-                                    const isSpecial = h === ownerHeader || h === statusHeader;
+                                    const isSpecial =
+                                        h === ownerHeader ||
+                                        h === statusHeader ||
+                                        h === stageHeader ||
+                                        (activeIntakes.length > 0 &&
+                                            (h === interestColumns.courseHeader ||
+                                                h === interestColumns.intakeHeader));
                                     const mapped = headerToFieldId.has(h) || isSpecial;
                                     return (
                                         <span
@@ -757,58 +894,56 @@ export function LeadBulkImportDialog({
                         </div>
 
                         {/* Preview table */}
-                        <div className="overflow-hidden rounded-md border border-border">
-                            <div className="max-h-72 overflow-auto">
-                                <table className="w-full text-caption">
-                                    <thead className="sticky top-0 z-10 bg-muted">
-                                        <tr>
-                                            <th className="border-b border-border px-3 py-2 text-left font-semibold text-muted-foreground">
-                                                #
-                                            </th>
-                                            <th className="border-b border-border px-3 py-2 text-left font-semibold text-muted-foreground">
-                                                Status
-                                            </th>
+                        <div className="min-w-0 max-w-full overflow-hidden rounded-md border border-border">
+                            <div className="max-h-72 overflow-auto overscroll-x-contain">
+                                <Table bare compact>
+                                    <TableHeader className="bg-neutral-50 shadow-baseline sticky top-0 z-10">
+                                        <TableRow>
+                                            <TableHead>
+                                                {t('preview.table.rowNumberHeader')}
+                                            </TableHead>
+                                            <TableHead>
+                                                {t('preview.table.statusHeader')}
+                                            </TableHead>
                                             {csvHeaders
                                                 .filter((h) => headerToFieldId.has(h))
                                                 .map((h) => (
-                                                    <th
+                                                    <TableHead
                                                         key={h}
-                                                        className="border-b border-border px-3 py-2 text-left font-semibold text-muted-foreground"
                                                     >
                                                         {h}
-                                                    </th>
+                                                    </TableHead>
                                                 ))}
                                             {ownerHeader && (
-                                                <th className="border-b border-border px-3 py-2 text-left font-semibold text-info-700">
-                                                    Owner →
-                                                </th>
+                                                <TableHead>
+                                                    {t('preview.table.ownerColumnHeader')}
+                                                </TableHead>
                                             )}
                                             {statusHeader && (
-                                                <th className="border-b border-border px-3 py-2 text-left font-semibold text-info-700">
-                                                    Status →
-                                                </th>
+                                                <TableHead>
+                                                    {t('preview.table.statusColumnHeader')}
+                                                </TableHead>
                                             )}
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-border">
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
                                         {resolvedRows.slice(0, 100).map((pr, i) => {
                                             const hasError = pr.errors.length > 0;
                                             return (
-                                                <tr
+                                                <TableRow
                                                     key={i}
                                                     className={cn(
-                                                        'transition-colors',
                                                         hasError
                                                             ? 'bg-danger-50'
                                                             : pr.isDuplicate
                                                               ? 'bg-warning-50'
-                                                              : 'bg-card hover:bg-muted/40'
+                                                              : ''
                                                     )}
                                                 >
-                                                    <td className="px-3 py-1.5 text-muted-foreground">
+                                                    <TableCell className="text-neutral-600">
                                                         {i + 1}
-                                                    </td>
-                                                    <td className="px-3 py-1.5">
+                                                    </TableCell>
+                                                    <TableCell>
                                                         {hasError ? (
                                                             <span
                                                                 className="cursor-help text-danger-600"
@@ -819,7 +954,7 @@ export function LeadBulkImportDialog({
                                                         ) : pr.isDuplicate ? (
                                                             <span
                                                                 className="cursor-help text-warning-600"
-                                                                title="Duplicate email"
+                                                                title={t('preview.table.duplicateEmailTooltip')}
                                                             >
                                                                 <AlertTriangle className="size-3.5" />
                                                             </span>
@@ -828,19 +963,19 @@ export function LeadBulkImportDialog({
                                                                 <CheckCircle2 className="size-3.5" />
                                                             </span>
                                                         )}
-                                                    </td>
+                                                    </TableCell>
                                                     {csvHeaders
                                                         .filter((h) => headerToFieldId.has(h))
                                                         .map((h) => (
-                                                            <td
+                                                            <TableCell
                                                                 key={h}
-                                                                className="max-w-40 truncate px-3 py-1.5 text-foreground"
+                                                                className="max-w-40 truncate"
                                                             >
                                                                 {pr.raw[h] || ''}
-                                                            </td>
+                                                            </TableCell>
                                                         ))}
                                                     {ownerHeader && (
-                                                        <td className="max-w-40 truncate px-3 py-1.5">
+                                                        <TableCell className="max-w-40 truncate">
                                                             {pr.owner.error ? (
                                                                 <span
                                                                     className="cursor-help text-danger-600"
@@ -854,10 +989,10 @@ export function LeadBulkImportDialog({
                                                                     {pr.owner.counsellorName || '—'}
                                                                 </span>
                                                             )}
-                                                        </td>
+                                                        </TableCell>
                                                     )}
                                                     {statusHeader && (
-                                                        <td className="max-w-40 truncate px-3 py-1.5">
+                                                        <TableCell className="max-w-40 truncate">
                                                             {pr.status.error ? (
                                                                 <span
                                                                     className="cursor-help text-danger-600"
@@ -868,20 +1003,29 @@ export function LeadBulkImportDialog({
                                                                 </span>
                                                             ) : (
                                                                 <span className="text-neutral-700">
-                                                                    {pr.status.leadStatusKey || '—'}
+                                                                    {(pr.status.leadStatusKey &&
+                                                                        statusLabelByKey.get(
+                                                                            pr.status.leadStatusKey
+                                                                        )) ||
+                                                                        pr.status.leadStatusKey ||
+                                                                        '—'}
                                                                 </span>
                                                             )}
-                                                        </td>
+                                                        </TableCell>
                                                     )}
-                                                </tr>
+                                                </TableRow>
                                             );
                                         })}
-                                    </tbody>
-                                </table>
+                                    </TableBody>
+                                </Table>
                             </div>
                             {resolvedRows.length > 100 && (
                                 <div className="border-t border-border bg-muted/40 px-3 py-2 text-center text-caption text-muted-foreground">
-                                    Showing first 100 of {resolvedRows.length.toLocaleString()} rows
+                                    {t('preview.table.showingFirst100', {
+                                        count: resolvedRows.length,
+                                        shown: 100,
+                                        formatted: resolvedRows.length.toLocaleString(i18n.language),
+                                    })}
                                 </div>
                             )}
                         </div>
@@ -889,7 +1033,7 @@ export function LeadBulkImportDialog({
                         {/* Footer actions */}
                         <div className="flex items-center justify-between border-t border-border pt-4">
                             <MyButton buttonType="secondary" scale="medium" onClick={resetState}>
-                                Back
+                                {t('preview.footer.backButton')}
                             </MyButton>
                             <MyButton
                                 buttonType="primary"
@@ -901,13 +1045,18 @@ export function LeadBulkImportDialog({
                                     <>
                                         <Loader2 className="mr-2 size-4 animate-spin" />
                                         {submitProgress && submitProgress.total > 1
-                                            ? `Submitting… batch ${submitProgress.done}/${submitProgress.total}`
-                                            : `Submitting ${validRows.length} rows...`}
+                                            ? t('preview.footer.submittingBatch', {
+                                                  done: submitProgress.done,
+                                                  total: submitProgress.total,
+                                              })
+                                            : t('preview.footer.submittingRows', {
+                                                  count: validRows.length,
+                                              })}
                                     </>
                                 ) : (
                                     <>
                                         <Upload className="mr-2 size-4" />
-                                        Submit {validRows.length} valid rows
+                                        {t('preview.footer.submitButton', { count: validRows.length })}
                                     </>
                                 )}
                             </MyButton>
@@ -917,36 +1066,28 @@ export function LeadBulkImportDialog({
 
                 {/* ===== STEP 3: RESULTS ===== */}
                 {step === 'results' && result && (
-                    <div className="flex flex-col gap-5 py-2">
+                    <div className="flex min-w-0 flex-col gap-5 py-2">
                         {/* Summary stat tiles */}
-                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                            <SummaryCard
-                                label="Total"
+                        <StatStrip compact>
+                            <Stat
+                                label={t('results.summary.total')}
                                 value={result.summary.total_requested}
-                                icon={<FileSpreadsheet className="size-4" />}
                             />
-                            <SummaryCard
-                                label="Success"
+                            <Stat
+                                label={t('results.summary.success')}
                                 value={result.summary.successful}
-                                icon={<CheckCircle2 className="size-4 text-success-600" />}
-                                className="bg-success-50 border-success-200"
-                                valueClassName="text-success-700"
                             />
-                            <SummaryCard
-                                label="Failed"
+                            <Stat
+                                label={t('results.summary.failed')}
                                 value={result.summary.failed}
-                                icon={<XCircle className="size-4 text-danger-600" />}
-                                className="bg-danger-50 border-danger-200"
-                                valueClassName="text-danger-700"
+                                tone="danger"
                             />
-                            <SummaryCard
-                                label="Skipped"
+                            <Stat
+                                label={t('results.summary.skipped')}
                                 value={result.summary.skipped}
-                                icon={<AlertTriangle className="size-4 text-warning-600" />}
-                                className="bg-warning-50 border-warning-200"
-                                valueClassName="text-warning-700"
+                                tone="warning"
                             />
-                        </div>
+                        </StatStrip>
 
                         {/* Error details (collapsible) */}
                         {(result.summary.failed > 0 || result.summary.skipped > 0) && (
@@ -956,7 +1097,9 @@ export function LeadBulkImportDialog({
                                     onClick={() => setShowErrors((v) => !v)}
                                 >
                                     <span>
-                                        {showErrors ? 'Hide' : 'Show'} details
+                                        {showErrors
+                                            ? t('results.hideDetailsButton')
+                                            : t('results.showDetailsButton')}
                                     </span>
                                     {showErrors ? (
                                         <ChevronUp className="size-4 text-muted-foreground" />
@@ -974,7 +1117,9 @@ export function LeadBulkImportDialog({
                                                     className="flex items-start gap-3 border-b border-border px-4 py-2 text-caption last:border-0"
                                                 >
                                                     <span className="shrink-0 font-mono text-muted-foreground">
-                                                        Row {r.index + 1}
+                                                        {t('results.rowLabel', {
+                                                            number: r.index + 1,
+                                                        })}
                                                     </span>
                                                     <span
                                                         className={cn(
@@ -984,7 +1129,7 @@ export function LeadBulkImportDialog({
                                                                 : 'text-warning-600'
                                                         )}
                                                     >
-                                                        [{r.status}]
+                                                        [{t(`results.statusLabel.${r.status}`)}]
                                                     </span>
                                                     <span className="text-foreground">{r.message}</span>
                                                 </div>
@@ -996,86 +1141,12 @@ export function LeadBulkImportDialog({
 
                         <div className="flex justify-end border-t border-border pt-4">
                             <MyButton buttonType="primary" scale="medium" onClick={handleClose}>
-                                Done
+                                {t('results.doneButton')}
                             </MyButton>
                         </div>
                     </div>
                 )}
             </DialogContent>
         </Dialog>
-    );
-}
-
-/** Stat tile used in the preview summary row */
-function StatTile({
-    label,
-    value,
-    icon,
-    variant = 'neutral',
-}: {
-    label: string;
-    value: number;
-    icon: React.ReactNode;
-    variant?: 'neutral' | 'success' | 'danger' | 'warning';
-}) {
-    const variantClasses: Record<string, string> = {
-        neutral: 'bg-card border-border',
-        success: 'bg-success-50 border-success-200',
-        danger: 'bg-danger-50 border-danger-200',
-        warning: 'bg-warning-50 border-warning-200',
-    };
-    const valueClasses: Record<string, string> = {
-        neutral: 'text-foreground',
-        success: 'text-success-700',
-        danger: 'text-danger-700',
-        warning: 'text-warning-700',
-    };
-    const iconClasses: Record<string, string> = {
-        neutral: 'text-muted-foreground',
-        success: 'text-success-600',
-        danger: 'text-danger-600',
-        warning: 'text-warning-600',
-    };
-    return (
-        <div
-            className={cn(
-                'flex flex-col gap-1.5 rounded-md border p-4',
-                variantClasses[variant]
-            )}
-        >
-            <div className={cn('flex items-center gap-1.5', iconClasses[variant])}>
-                {icon}
-                <span className="text-caption text-muted-foreground">{label}</span>
-            </div>
-            <span className={cn('text-h3-semibold', valueClasses[variant])}>
-                {value.toLocaleString()}
-            </span>
-        </div>
-    );
-}
-
-function SummaryCard({
-    label,
-    value,
-    icon,
-    className = '',
-    valueClassName = '',
-}: {
-    label: string;
-    value: number;
-    icon: React.ReactNode;
-    className?: string;
-    valueClassName?: string;
-}) {
-    return (
-        <div className={cn('flex flex-col gap-1.5 rounded-md border p-4', className)}>
-            <div className="flex items-center gap-1.5 text-muted-foreground">
-                {icon}
-                <span className="text-caption">{label}</span>
-            </div>
-            <span className={cn('text-h3-semibold text-foreground', valueClassName)}>
-                {value.toLocaleString()}
-            </span>
-        </div>
     );
 }

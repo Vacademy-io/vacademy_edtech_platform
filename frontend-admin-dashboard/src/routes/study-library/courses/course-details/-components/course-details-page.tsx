@@ -1,8 +1,10 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { StepsIcon } from '@phosphor-icons/react';
 import { useRouter } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import {
     ChalkboardTeacher,
+    Strategy,
     Clock,
     Code,
     Copy,
@@ -14,12 +16,16 @@ import {
     Question,
     BookOpen,
     GameController,
+    ChatsCircle,
+    Cards,
+    ChartBar,
     ClipboardText,
     PresentationChart,
     FileText,
     VideoCamera,
     Translate,
     CloudArrowDown,
+    Columns,
 } from '@phosphor-icons/react';
 import {
     DropdownMenu,
@@ -37,20 +43,36 @@ import {
     AccordionTrigger,
 } from '@/components/ui/accordion';
 import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
+import {
     Select,
     SelectContent,
     SelectItem,
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { SearchableSelect } from '@/components/design-system/searchable-select';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import i18next from 'i18next';
 import { TranslateCourseDialog } from './translate-course-dialog';
+import { QuizTranslationDialog } from './quiz-translation-dialog';
+import { DuplicateCourseDialog } from '../../-components/duplicate-course-dialog';
 import { OfflineSettingsDialog } from './OfflineSettingsDialog';
+import { ClassLogButton } from './class-log/class-log-button';
+import { ClassBoardButton } from './class-board/class-board-button';
+import { ComingSoonButton } from './ComingSoonDialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { CourseDetailsFormValues, courseDetailsSchema } from './course-details-schema';
+import { CourseDetailsFormValues, buildCourseDetailsSchema } from './course-details-schema';
+import { unnamedBatchLabel } from '../-utils/unnamed-batch-label';
 import { useStudyLibraryStore } from '@/stores/study-library/use-study-library-store';
+import { getActiveBatch, setActiveBatch } from '@/stores/study-library/active-batch';
 import { useGetPackageSessionId } from '@/utils/helpers/study-library-helpers.ts/get-list-from-stores/getPackageSessionId';
 import { useGetPackageSessionIdFromCourseInit } from '@/utils/helpers/study-library-helpers.ts/get-list-from-stores/getPackageSessionIdFromCourseInit';
 import {
@@ -70,12 +92,17 @@ import {
     transformApiDataToCourseData,
 } from '../-utils/helper';
 import { CourseStructureDetails } from './course-structure-details';
-import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
-import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
+import { useContentScope } from '@/services/content-scope';
+import { ContentTerms, RoleTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { SessionTeacherFilter, collectSessionTeachers } from './session-teacher-filter';
+import {
+    getTerminology,
+    getTerminologyPlural,
+} from '@/components/common/layout-container/sidebar/utils';
 import { AddCourseForm } from '@/components/common/study-library/add-course/add-course-form';
 import { PackageDripConditionsCard } from './PackageDripConditionsCard';
 import { DripCondition } from '@/types/course-settings';
-import { getCourseSettings, saveCourseSettings } from '@/services/course-settings';
+import { getCourseSettings, saveDripConditionChanges } from '@/services/course-settings';
 import { MyButton } from '@/components/design-system/button';
 import { getPublicUrl } from '@/services/upload_file';
 import InviteDetailsComponent from './invite-details-component';
@@ -92,6 +119,16 @@ import type { PackageSessionDTO } from '@/routes/admin-package-management/-types
 import { fetchCourseBatches } from '@/routes/admin-package-management/-services/package-service';
 import { EnrollmentWorkflowStatus } from '@/components/shared/workflow/enrollment-workflow-status';
 import { useOfflineAccessEnabled } from '@/routes/settings/-hooks/use-offline-access-enabled';
+import { useCourseSettings } from '@/hooks/useCourseSettings';
+import { extractYouTubeVideoId } from '@/utils/youtube';
+
+/** Session search: every typed word must appear somewhere in the name, so "madya tu9" finds
+ *  "Neha-BT-MADYA-AD-TU9PM-TH9PM". Case-insensitive. */
+const allWordsFilter = (label: string, search: string): number => {
+    const text = label.toLocaleLowerCase();
+    const words = search.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+    return words.every((w) => text.includes(w)) ? 1 : 0;
+};
 
 type SlideType = {
     id: string;
@@ -164,6 +201,8 @@ export type CourseBatch = PackageSessionDTO & {
      * `package_session_name` field in the API response.
      */
     package_session_name?: string | null;
+    /** When the batch was created. Sent by the course batches API. */
+    created_at?: string | number | null;
 };
 
 const mockCourses: Course[] = [
@@ -213,83 +252,156 @@ interface InstructorWithPicUrl {
     profilePicUrl: string;
 }
 
-// Utility to extract YouTube video ID
-const extractYouTubeVideoId = (url: string): string | null => {
-    const regExp = /^.*(?:youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
-    const match = url.match(regExp);
-    return match && match[1] && match[1].length === 11 ? match[1] : null;
-};
-
 // Icon + label for a slide `source_type`. Module-scope so it is not rebuilt for
 // every slide-count row on every render.
 const getSlideTypeInfo = (sourceType: string | null | undefined) => {
     const safeType = sourceType && typeof sourceType === 'string' ? sourceType : '';
+    const tSlideType = (key: string) => i18next.t(`courseDetails:slideType.${key}`);
     switch (safeType) {
         case 'HTML_VIDEO':
             return {
-                icon: <VideoCamera size={14} className="shrink-0 text-purple-600" />,
-                name: 'AI Content',
+                icon: <VideoCamera size={14} className="shrink-0 text-neutral-500" />,
+                name: tSlideType('aiContent'),
             };
         case 'VIDEO':
-            return { icon: <PlayCircle size={14} className="shrink-0 text-gray-500" />, name: 'Video' };
+            return {
+                icon: <PlayCircle size={14} className="shrink-0 text-gray-500" />,
+                name: tSlideType('video'),
+            };
         case 'CODE':
-            return { icon: <Code size={14} className="shrink-0 text-gray-500" />, name: 'Code Editor' };
+            return {
+                icon: <Code size={14} className="shrink-0 text-gray-500" />,
+                name: tSlideType('codeEditor'),
+            };
         case 'PDF':
-            return { icon: <FilePdf size={14} className="shrink-0 text-gray-500" />, name: 'PDF' };
+            return {
+                icon: <FilePdf size={14} className="shrink-0 text-gray-500" />,
+                name: tSlideType('pdf'),
+            };
         case 'DOCUMENT':
-            return { icon: <FileDoc size={14} className="shrink-0 text-gray-500" />, name: 'Document' };
+            return {
+                icon: <FileDoc size={14} className="shrink-0 text-gray-500" />,
+                name: tSlideType('document'),
+            };
         case 'PRESENTATION':
             return {
                 icon: <PresentationChart size={14} className="shrink-0 text-gray-500" />,
-                name: 'Presentation',
+                name: tSlideType('presentation'),
             };
         case 'JUPYTER':
             return {
                 icon: <BookOpen size={14} className="shrink-0 text-gray-500" />,
-                name: 'Jupyter Notebook',
+                name: tSlideType('jupyterNotebook'),
             };
         case 'SCRATCH':
             return {
                 icon: <GameController size={14} className="shrink-0 text-gray-500" />,
-                name: 'Scratch Project',
+                name: tSlideType('scratchProject'),
+            };
+        case 'DISCUSSION':
+            return {
+                icon: <ChatsCircle size={14} className="shrink-0 text-gray-500" />,
+                name: tSlideType('discussion'),
+            };
+        case 'FLASHCARDS':
+            return {
+                icon: <Cards size={14} className="shrink-0 text-gray-500" />,
+                name: tSlideType('flashcards'),
+            };
+        case 'POLL':
+            return {
+                icon: <ChartBar size={14} className="shrink-0 text-gray-500" />,
+                name: tSlideType('poll'),
+            };
+        case 'GAME':
+            return {
+                icon: <GameController size={14} className="shrink-0 text-gray-500" />,
+                name: tSlideType('game'),
+            };
+        case 'SIMULATION':
+            return {
+                icon: <Strategy size={14} className="shrink-0 text-gray-500" />,
+                name: tSlideType('simulation'),
+            };
+        case 'AI_SESSION':
+            return {
+                icon: <ChalkboardTeacher size={14} className="shrink-0 text-gray-500" />,
+                name: tSlideType('aiSession'),
             };
         case 'QUESTION':
-            return { icon: <Question size={14} className="shrink-0 text-gray-500" />, name: 'Question' };
+            return {
+                icon: <Question size={14} className="shrink-0 text-gray-500" />,
+                name: tSlideType('question'),
+            };
         case 'QUIZ':
-            return { icon: <ClipboardText size={14} className="shrink-0 text-gray-500" />, name: 'Quiz' };
+            return {
+                icon: <ClipboardText size={14} className="shrink-0 text-gray-500" />,
+                name: tSlideType('quiz'),
+            };
         case 'ASSIGNMENT':
-            return { icon: <File size={14} className="shrink-0 text-gray-500" />, name: 'Assignment' };
+            return {
+                icon: <File size={14} className="shrink-0 text-gray-500" />,
+                name: tSlideType('assignment'),
+            };
         default:
             return {
                 icon: <FileDoc size={14} className="shrink-0 text-gray-500" />,
                 name: safeType
                     ? safeType.charAt(0).toUpperCase() + safeType.slice(1).toLowerCase()
-                    : 'Slide',
+                    : tSlideType('defaultSlide'),
             };
     }
 };
 
 // Single compact metric in the course meta strip.
 const MetaChip = ({ icon, children }: { icon?: React.ReactNode; children: React.ReactNode }) => (
-    <span className="inline-flex items-center gap-1.5 rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-700">
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
         {icon}
         {children}
     </span>
 );
 
+const CourseHighlightDialog = ({
+    title,
+    triggerLabel,
+    children,
+}: {
+    title: string;
+    triggerLabel: string;
+    children: React.ReactNode;
+}) => (
+    <Dialog>
+        <DialogTrigger asChild>
+            <button
+                type="button"
+                className="mt-3 rounded text-sm font-medium text-primary-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
+            >
+                {triggerLabel}
+            </button>
+        </DialogTrigger>
+        <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
+            <DialogHeader>
+                <DialogTitle>{title}</DialogTitle>
+            </DialogHeader>
+            {children}
+        </DialogContent>
+    </Dialog>
+);
+
 type AdvancedIdItem = { label: string; value: string };
 
 const AdvancedIdsMenu = ({ items }: { items: AdvancedIdItem[] }) => {
+    const { t } = useTranslation('courseDetails');
     const handleCopy = async (item: AdvancedIdItem) => {
         if (!item.value) {
-            toast.error(`${item.label} is not available`);
+            toast.error(t('advancedIds.notAvailable', { label: item.label }));
             return;
         }
         try {
             await navigator.clipboard.writeText(item.value);
-            toast.success(`${item.label} copied`);
+            toast.success(t('advancedIds.copied', { label: item.label }));
         } catch {
-            toast.error('Failed to copy');
+            toast.error(t('advancedIds.copyFailed'));
         }
     };
 
@@ -301,14 +413,14 @@ const AdvancedIdsMenu = ({ items }: { items: AdvancedIdItem[] }) => {
                     buttonType="secondary"
                     layoutVariant="icon"
                     scale="small"
-                    aria-label="More options"
+                    aria-label={t('advancedIds.moreOptions')}
                 >
-                    <DotsThree size={18} weight="bold" />
+                    <DotsThree size={18} />
                 </MyButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-80">
                 <DropdownMenuLabel className="text-xs font-semibold text-gray-700">
-                    Advanced
+                    {t('advancedIds.title')}
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 {items.map((item) => (
@@ -321,7 +433,7 @@ const AdvancedIdsMenu = ({ items }: { items: AdvancedIdItem[] }) => {
                         className="flex cursor-pointer items-start gap-2"
                     >
                         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                            <span className="text-[11px] font-medium uppercase tracking-wide text-gray-500">
+                            <span className="text-caption font-medium text-gray-500">
                                 {item.label}
                             </span>
                             <span className="truncate font-mono text-xs text-gray-800">
@@ -338,12 +450,19 @@ const AdvancedIdsMenu = ({ items }: { items: AdvancedIdItem[] }) => {
 
 export const CourseDetailsPage = () => {
     const router = useRouter();
-    const { t } = useTranslation();
+    const { t } = useTranslation(['common', 'courseDetails', 'studyLibraryCourseDetailsSchema']);
     const searchParams = router.state.location.search;
     const queryClient = useQueryClient();
     const courseId = searchParams.courseId ?? '';
     // "Translate course" action (Phase 1 i18n) — scoped to the selected batch.
     const [isTranslateDialogOpen, setIsTranslateDialogOpen] = useState(false);
+    // Side-by-side quiz translation: the course's quiz translation language.
+    const [isQuizTranslationOpen, setIsQuizTranslationOpen] = useState(false);
+    // Off unless the institute turns it on (Settings → Course → Side-by-side quiz translation).
+    const quizTranslationEnabled = useCourseSettings().settings.quizTranslationEnabled === true;
+    // Institute switch (Settings → Course → View & Display), off by default.
+    const sessionTeacherFilterEnabled =
+        useCourseSettings().settings.sessionTeacherFilterEnabled === true;
     // Course-wide offline-download settings dialog (header button). The button
     // follows the institute OFFLINE_ACCESS_SETTING master switch — with offline
     // access off the resolver denies every node regardless of the course default,
@@ -414,7 +533,7 @@ export const CourseDetailsPage = () => {
     }, [courseDetailsData, courseId, setStudyLibraryData]);
 
     const form = useForm<CourseDetailsFormValues>({
-        resolver: zodResolver(courseDetailsSchema),
+        resolver: zodResolver(buildCourseDetailsSchema(t)),
         defaultValues: {
             courseData: {
                 id: '',
@@ -603,6 +722,36 @@ export const CourseDetailsPage = () => {
         return options;
     }, [form.watch('courseData.sessions')]);
 
+    // Teacher filter inside the session picker (institute course setting, off by
+    // default): teachers come from each level's assigned instructors, and picking
+    // some only narrows the picker's list. Selection, levels and data are unchanged.
+    const [teacherFilter, setTeacherFilter] = useState<string[]>([]);
+    const sessionTeacherIndex = useMemo(
+        () => collectSessionTeachers(form.getValues('courseData')?.sessions || []),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [form.watch('courseData.sessions')]
+    );
+    const teacherSessionIds = useMemo(() => {
+        if (!sessionTeacherFilterEnabled) return null;
+        const picked = teacherFilter.filter((tid) => sessionTeacherIndex.sessionIdsByTeacher.has(tid));
+        if (picked.length === 0) return null;
+        const ids = new Set<string>();
+        picked.forEach((tid) =>
+            sessionTeacherIndex.sessionIdsByTeacher.get(tid)?.forEach((sid) => ids.add(sid))
+        );
+        return ids;
+    }, [sessionTeacherFilterEnabled, teacherFilter, sessionTeacherIndex]);
+    const showTeacherFilter =
+        sessionTeacherFilterEnabled && sessionTeacherIndex.teachers.length > 0;
+    const selectedSessionLabel = sessionOptions.find((o) => o.value === selectedSession)?.label;
+    const filteredSessionOptions = useMemo(
+        () =>
+            teacherSessionIds
+                ? sessionOptions.filter((o) => teacherSessionIds.has(o.value))
+                : sessionOptions,
+        [sessionOptions, teacherSessionIds]
+    );
+
     // Determine if the currently selected (session, level) actually has any
     // child package sessions (subgroups). When there are no children for this
     // combination, showing a Batch/Subgroup dropdown would be confusing, so we
@@ -631,9 +780,32 @@ export const CourseDetailsPage = () => {
     // Batch/Subgroup dropdown should only be visible when:
     // 1) Global course settings default filter is constrained to parents/children, AND
     // 2) The current (session, level) has at least one child package session.
-    const shouldShowBatchDropdown =
-        (courseFilterType === 'PARENTS_ONLY' || courseFilterType === 'CHILDREN_ONLY') &&
-        hasChildSubgroupsForSelection;
+    const isSubgroupMode = courseFilterType === 'PARENTS_ONLY' || courseFilterType === 'CHILDREN_ONLY';
+
+    // Every live batch of the selected session + level. Batches come from the course batches
+    // API (already limited to a teacher's assigned batches) and are kept only when course-init
+    // lists them too (also teacher-scoped, and only ACTIVE / HIDDEN batches).
+    const sessionLevelBatches = useMemo(() => {
+        if (!selectedSession || !selectedLevel) return [];
+        const courseInitIds = courseDetailsData?.package_sessions
+            ? new Set(courseDetailsData.package_sessions.map((ps) => ps.id))
+            : null;
+        return batches.filter(
+            (b) =>
+                b.session?.id === selectedSession &&
+                b.level?.id === selectedLevel &&
+                b.status !== 'INVITED' &&
+                b.status !== 'DELETED' &&
+                (!courseInitIds || courseInitIds.has(b.id))
+        );
+    }, [batches, selectedSession, selectedLevel, courseDetailsData]);
+
+    // Batch dropdown: subgroup mode keeps its rule (constrained filter + named child subgroups);
+    // otherwise it shows whenever the session + level has more than one batch, so each batch's
+    // own content can be opened. A session + level with one batch looks exactly as before.
+    const shouldShowBatchDropdown = isSubgroupMode
+        ? hasChildSubgroupsForSelection
+        : sessionLevelBatches.length > 1;
 
     // Only allow subgroup selection to influence content when the dropdown is visible.
     // Prevents stale/incorrect batch scoping when there are no real subgroups.
@@ -724,6 +896,21 @@ export const CourseDetailsPage = () => {
     const batchOptions = useMemo(() => {
         if (!selectedSession || !selectedLevel) return [];
 
+        if (!isSubgroupMode) {
+            return sessionLevelBatches.map((b, index) => {
+                const label =
+                    (b.package_session_name ?? '').trim() ||
+                    (b.name ?? '').trim() ||
+                    unnamedBatchLabel(
+                        (b.level?.level_name ?? '').trim() ||
+                            (b.package_dto?.package_name ?? '').trim(),
+                        index + 1,
+                        b.created_at
+                    );
+                return { id: b.id, label };
+            });
+        }
+
         return batches
             .filter(
                 (b) =>
@@ -752,10 +939,17 @@ export const CourseDetailsPage = () => {
                     label,
                 };
             });
-    }, [batches, selectedSession, selectedLevel]);
+    }, [batches, selectedSession, selectedLevel, isSubgroupMode, sessionLevelBatches]);
 
     const handleBatchChange = (batchId: string) => {
         setSelectedBatchId(batchId);
+        // Keep the pick in the URL so a reload / shared link opens the same batch.
+        router.navigate({
+            to: '/study-library/courses/course-details',
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            search: (prev: any) => ({ ...prev, packageSessionId: batchId }),
+            replace: true,
+        });
     };
 
     // Keep the Batch/Subgroup selection in sync with the options that are actually
@@ -778,20 +972,50 @@ export const CourseDetailsPage = () => {
             return;
         }
 
-        // Prefer parent batch when available, otherwise first option
-        const preferredParent = batchOptions.find((opt) => {
-            const batch = batches.find((b) => b.id === opt.id);
-            return batch?.is_parent;
-        });
+        // The batch named in the URL, then the one last picked for this session + level
+        // (also what the slides page used), then the parent batch, then the first option.
+        const urlBatchId = searchParams.packageSessionId as string | undefined;
+        const remembered = getActiveBatch(courseId, selectedSession, selectedLevel);
+        const fromUrlOrMemory = [urlBatchId, remembered].find(
+            (id) => !!id && batchOptions.some((opt) => opt.id === id)
+        );
+        if (fromUrlOrMemory) {
+            setSelectedBatchId(fromUrlOrMemory);
+            return;
+        }
+        const preferredParent = isSubgroupMode
+            ? batchOptions.find((opt) => {
+                  const batch = batches.find((b) => b.id === opt.id);
+                  return batch?.is_parent;
+              })
+            : undefined;
 
         setSelectedBatchId(preferredParent?.id ?? batchOptions[0]?.id ?? '');
-    }, [shouldShowBatchDropdown, batchOptions, batches, selectedBatchId]);
+    }, [
+        shouldShowBatchDropdown,
+        batchOptions,
+        batches,
+        selectedBatchId,
+        isSubgroupMode,
+        searchParams.packageSessionId,
+        courseId,
+        selectedSession,
+        selectedLevel,
+    ]);
+
+    // Record the shown batch so screens that look a batch up by session + level (the slides
+    // page, add-slide dialogs, ...) use this batch rather than the first match.
+    useEffect(() => {
+        setActiveBatch(courseId, selectedSession, selectedLevel, effectiveSelectedBatchId || null);
+    }, [courseId, selectedSession, selectedLevel, effectiveSelectedBatchId]);
 
     // Load drip conditions and permissions from course settings
     useEffect(() => {
         const loadDripSettings = async () => {
             try {
-                const settings = await getCourseSettings();
+                // Fresh from the server: the cached copy can be a day old and
+                // would hide rules saved from another tab or by another admin.
+                const settings = await getCourseSettings(true);
                 setDripConditionsEnabled(settings.dripConditions.enabled);
                 setDripConditions(settings.dripConditions.conditions);
                 setCourseFilterType(settings.permissions.courseFilterType);
@@ -802,89 +1026,54 @@ export const CourseDetailsPage = () => {
         loadDripSettings();
     }, []);
 
-    // Drip conditions handlers
+    // Drip conditions handlers. Each one edits this page's copy and hands the
+    // before/after pair to saveDripConditionChanges, which applies only that
+    // change to the server's current list (other courses' rules live in it too).
     const handleAddDripCondition = async (condition: DripCondition) => {
         try {
-            const settings = await getCourseSettings();
-
             // Check if a condition with same level and level_id already exists
-            const existingConditionIndex = settings.dripConditions.conditions.findIndex(
+            const existingCondition = dripConditions.find(
                 (c) => c.level === condition.level && c.level_id === condition.level_id
             );
 
-            let updatedConditions: DripCondition[];
+            const updatedConditions: DripCondition[] = existingCondition
+                ? dripConditions.map((c) =>
+                      c === existingCondition
+                          ? {
+                                ...existingCondition,
+                                drip_condition: condition.drip_condition,
+                                updated_at: new Date().toISOString(),
+                            }
+                          : c
+                  )
+                : [...dripConditions, condition];
 
-            if (existingConditionIndex !== -1) {
-                // Merge drip_condition arrays if condition exists
-                const existingCondition =
-                    settings.dripConditions.conditions[existingConditionIndex];
-                const mergedCondition: DripCondition = {
-                    id: existingCondition?.id ?? '',
-                    level: existingCondition?.level ?? 'package',
-                    level_id: existingCondition?.level_id ?? '',
-                    enabled: existingCondition?.enabled ?? false,
-                    created_at: existingCondition?.created_at,
-                    drip_condition: condition.drip_condition,
-                    updated_at: new Date().toISOString(),
-                };
-
-                updatedConditions = settings.dripConditions.conditions.map((c, idx) =>
-                    idx === existingConditionIndex ? mergedCondition : c
-                );
-            } else {
-                // Add new condition if doesn't exist
-                updatedConditions = [...settings.dripConditions.conditions, condition];
-            }
-
-            await saveCourseSettings({
-                ...settings,
-                dripConditions: {
-                    ...settings.dripConditions,
-                    conditions: updatedConditions,
-                },
-            });
-            setDripConditions(updatedConditions);
+            setDripConditions(await saveDripConditionChanges(dripConditions, updatedConditions));
         } catch (error) {
             console.error('Error adding drip condition:', error);
-            toast.error('Failed to save drip condition. Please try again.');
+            toast.error(t('courseDetails:dripCondition.saveFailed'));
         }
     };
 
     const handleUpdateDripCondition = async (condition: DripCondition) => {
         try {
-            const settings = await getCourseSettings();
-            const updatedConditions = settings.dripConditions.conditions.map((c) =>
+            const updatedConditions = dripConditions.map((c) =>
                 c.id === condition.id ? condition : c
             );
-            await saveCourseSettings({
-                ...settings,
-                dripConditions: {
-                    ...settings.dripConditions,
-                    conditions: updatedConditions,
-                },
-            });
-            setDripConditions(updatedConditions);
+            setDripConditions(await saveDripConditionChanges(dripConditions, updatedConditions));
         } catch (error) {
             console.error('Error updating drip condition:', error);
-            toast.error('Failed to update drip condition. Please try again.');
+            toast.error(t('courseDetails:dripCondition.updateFailed'));
         }
     };
 
     const handleDeleteDripCondition = async (id: string) => {
         try {
-            const settings = await getCourseSettings();
-            const updatedConditions = settings.dripConditions.conditions.filter((c) => c.id !== id);
-            await saveCourseSettings({
-                ...settings,
-                dripConditions: {
-                    ...settings.dripConditions,
-                    conditions: updatedConditions,
-                },
-            });
-            setDripConditions(updatedConditions);
+            const updatedConditions = dripConditions.filter((c) => c.id !== id);
+            setDripConditions(await saveDripConditionChanges(dripConditions, updatedConditions));
         } catch (error) {
             console.error('Error deleting drip condition:', error);
-            toast.error('Failed to delete drip condition. Please try again.');
+            toast.error(t('courseDetails:dripCondition.deleteFailed'));
         }
     };
 
@@ -962,12 +1151,15 @@ export const CourseDetailsPage = () => {
                         try {
                             const batchesList = await fetchCourseBatches(currentCourseId);
                             const courseName = (courseDetailsData.course.package_name ?? '').trim();
-                            // Backend may not always populate `is_parent`. Prefer it when present,
-                            // but fall back to `parent_id === null` to identify parent rows.
+                            // A batch is a parent (or a plain, un-grouped batch) unless it
+                            // points at a parent. The backend stores is_parent=false on every
+                            // ordinary batch, so the earlier `is_parent !== false` guard left
+                            // this map EMPTY for almost every course; the edit payload then
+                            // carried package_session_id='' and the backend silently skipped
+                            // the batch, dropping author (and status) changes.
                             const parents = batchesList.filter(
                                 (b: { is_parent?: boolean; parent_id?: string | null }) =>
-                                    b.is_parent === true ||
-                                    (b.parent_id == null && b.is_parent !== false)
+                                    b.is_parent === true || b.parent_id == null
                             );
                             parents.forEach(
                                 (p: {
@@ -981,11 +1173,10 @@ export const CourseDetailsPage = () => {
                                 }
                             );
 
-                            // Child rows: either explicitly marked, or anything with a parent_id.
+                            // Child rows: anything that points at a parent.
                             const children = batchesList.filter(
                                 (b: { is_parent?: boolean; parent_id?: string | null }) =>
-                                    b.is_parent === false ||
-                                    (b.parent_id != null && b.is_parent !== true)
+                                    b.parent_id != null && b.is_parent !== true
                             );
                             children.forEach(
                                 (child: {
@@ -1309,6 +1500,13 @@ export const CourseDetailsPage = () => {
     const isInReviewCourse = courseStatus === 'IN_REVIEW';
     const isTeacherOnPublishedCourse =
         !isAdmin && isPublishedCourse && !allowDirectEditPublished;
+    // Branch lectures: true only when the institute turned the feature on AND
+    // this user is limited to their own batches. They add their own lectures
+    // to a published course, so they must be able to move between their
+    // batches and are not told to make an editable copy.
+    const contentScope = useContentScope();
+    const branchRestricted = contentScope.enabled && contentScope.restricted;
+    const lockBatchSelectors = isTeacherOnPublishedCourse && !branchRestricted;
     const showSelectors = !(
         coursePage?.viewCourseConfiguration === false &&
         sessionOptions.length <= 1 &&
@@ -1339,9 +1537,39 @@ export const CourseDetailsPage = () => {
         coursePage?.viewInviteLinks !== false;
 
     const { instituteDetails } = useInstituteDetailsStore();
+    // A user limited to their own batches is offered only the levels of the
+    // batches they hold in this course. Anyone else, or an empty match, keeps
+    // the full list.
+    const shownLevelOptions = useMemo(() => {
+        if (!branchRestricted) return levelOptions;
+        const mine = new Set(contentScope.batchIds);
+        const allowed = new Set(
+            (instituteDetails?.batches_for_sessions ?? [])
+                .filter(
+                    (b) =>
+                        mine.has(b.id) &&
+                        b.package_dto?.id === courseId &&
+                        (!selectedSession || b.session?.id === selectedSession)
+                )
+                .map((b) => b.level?.id)
+        );
+        const kept = levelOptions.filter((o) => allowed.has(o.value));
+        return kept.length > 0 ? kept : levelOptions;
+    }, [branchRestricted, contentScope.batchIds, instituteDetails, courseId, selectedSession, levelOptions]);
+    useEffect(() => {
+        if (!branchRestricted || shownLevelOptions.length === 0) return;
+        const first = shownLevelOptions[0]?.value;
+        if (first && !shownLevelOptions.some((o) => o.value === selectedLevel)) {
+            setSelectedLevel(first);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [branchRestricted, shownLevelOptions, selectedLevel]);
     // Show restriction message for non-editable courses
     const shouldShowRestriction =
-        !isAdmin && !allowDirectEditPublished && (isPublishedCourse || isInReviewCourse);
+        !isAdmin &&
+        !allowDirectEditPublished &&
+        !branchRestricted &&
+        (isPublishedCourse || isInReviewCourse);
 
     // Show dashboard loader while loading
     if (isLoading) {
@@ -1349,7 +1577,7 @@ export const CourseDetailsPage = () => {
     }
 
     return (
-        <div className="z-0 flex min-h-screen flex-col bg-gray-50">
+        <div className="z-0 flex flex-col">
             {/* Restriction Banner */}
             {shouldShowRestriction && (
                 <div className="border-b border-orange-200 bg-orange-50 px-4 py-3">
@@ -1357,13 +1585,16 @@ export const CourseDetailsPage = () => {
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
                                 <div className="font-medium text-orange-600">
-                                    Editing Restricted: This course is{' '}
-                                    {isPublishedCourse ? 'published' : 'under review'}.
+                                    {t('courseDetails:restriction.banner', {
+                                        status: isPublishedCourse
+                                            ? t('courseDetails:restriction.statusPublished')
+                                            : t('courseDetails:restriction.statusUnderReview'),
+                                    })}
                                 </div>
                                 <div className="text-sm text-orange-600">
                                     {isPublishedCourse
-                                        ? 'Go to My Courses to create an editable copy.'
-                                        : "You cannot edit the content while it's under review."}
+                                        ? t('courseDetails:restriction.publishedHint')
+                                        : t('courseDetails:restriction.reviewHint')}
                                 </div>
                             </div>
                         </div>
@@ -1408,7 +1639,7 @@ export const CourseDetailsPage = () => {
                                                 ?.tags?.map((tag, index) => (
                                                     <span
                                                         key={index}
-                                                        className="rounded-md border border-gray-200 bg-gray-50 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-700 shadow-sm sm:text-xs"
+                                                        className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium capitalize text-neutral-700 sm:text-xs"
                                                     >
                                                         {tag}
                                                     </span>
@@ -1416,7 +1647,7 @@ export const CourseDetailsPage = () => {
                                         </div>
                                     )}
 
-                                    <h1 className="text-xl font-bold leading-tight tracking-tight text-gray-900 sm:text-2xl lg:text-3xl">
+                                    <h1 className="text-xl font-semibold leading-tight text-gray-900 sm:text-2xl lg:text-3xl">
                                         {form.getValues('courseData')?.title}
                                     </h1>
 
@@ -1429,7 +1660,7 @@ export const CourseDetailsPage = () => {
                                                 buttonType="primary"
                                                 className="rounded-md bg-success-100 font-medium !text-black hover:bg-success-100 focus:bg-success-100 active:bg-success-100"
                                             >
-                                                Added to catalog
+                                                {t('courseDetails:addedToCatalog')}
                                             </MyButton>
                                         )}
                                         {canEdit && (
@@ -1465,8 +1696,46 @@ export const CourseDetailsPage = () => {
                                                     onOpenChange={setIsTranslateDialogOpen}
                                                     packageSessionId={packageSessionIds}
                                                     courseId={effectiveCourseId}
+                                                    quizTranslationEnabled={quizTranslationEnabled}
                                                 />
                                             </>
+                                        )}
+                                        {canEdit && effectiveCourseId && quizTranslationEnabled && (
+                                            <>
+                                                <MyButton
+                                                    type="button"
+                                                    buttonType="secondary"
+                                                    scale="small"
+                                                    onClick={() => setIsQuizTranslationOpen(true)}
+                                                >
+                                                    <Columns size={16} />
+                                                    {t('translation.quizDialog.button')}
+                                                </MyButton>
+                                                <QuizTranslationDialog
+                                                    open={isQuizTranslationOpen}
+                                                    onOpenChange={setIsQuizTranslationOpen}
+                                                    packageId={effectiveCourseId}
+                                                />
+                                            </>
+                                        )}
+                                        {/* Class notes: what each class of this batch covered in Teach mode. */}
+                                        {packageSessionIds && (
+                                            <ClassLogButton packageSessionId={packageSessionIds} />
+                                        )}
+                                        {/* Class board: this batch's canvas for teaching. */}
+                                        {packageSessionIds && (
+                                            <ClassBoardButton
+                                                packageSessionId={packageSessionIds}
+                                            />
+                                        )}
+                                        {Boolean(isAdmin) && effectiveCourseId && (
+                                            <DuplicateCourseDialog
+                                                variant="button"
+                                                courseId={effectiveCourseId}
+                                                courseName={
+                                                    form.getValues('courseData')?.title ?? ''
+                                                }
+                                            />
                                         )}
                                         {canEdit && effectiveCourseId && offlineAccessEnabled && (
                                             <>
@@ -1477,7 +1746,7 @@ export const CourseDetailsPage = () => {
                                                     onClick={() => setIsOfflineSettingsOpen(true)}
                                                 >
                                                     <CloudArrowDown size={16} />
-                                                    Offline settings
+                                                    {t('courseDetails:offlineSettings')}
                                                 </MyButton>
                                                 <OfflineSettingsDialog
                                                     open={isOfflineSettingsOpen}
@@ -1486,22 +1755,52 @@ export const CourseDetailsPage = () => {
                                                 />
                                             </>
                                         )}
+                                        {canEdit && effectiveCourseId && (
+                                            <ComingSoonButton
+                                                packageId={effectiveCourseId}
+                                                courseName={form.getValues('courseData')?.title ?? ''}
+                                                publishedToCatalogue={
+                                                    form.getValues('courseData')
+                                                        ?.isCoursePublishedToCatalaouge === true
+                                                }
+                                            />
+                                        )}
                                         {coursePage?.showAdvancedCourseIds === true && (
                                             <AdvancedIdsMenu
                                                 items={[
                                                     {
-                                                        label: 'Course ID',
+                                                        label: t('courseDetails:advancedIds.courseId', {
+                                                            course: getTerminology(
+                                                                ContentTerms.Course,
+                                                                SystemTerms.Course
+                                                            ),
+                                                        }),
                                                         value: effectiveCourseId,
                                                     },
                                                     {
-                                                        label: 'Package Session ID',
+                                                        label: t(
+                                                            'courseDetails:advancedIds.packageSessionId'
+                                                        ),
                                                         value: packageSessionIds || '',
                                                     },
                                                     {
-                                                        label: 'Session ID',
+                                                        label: t('courseDetails:advancedIds.sessionId', {
+                                                            session: getTerminology(
+                                                                ContentTerms.Session,
+                                                                SystemTerms.Session
+                                                            ),
+                                                        }),
                                                         value: selectedSession,
                                                     },
-                                                    { label: 'Level ID', value: selectedLevel },
+                                                    {
+                                                        label: t('courseDetails:advancedIds.levelId', {
+                                                            level: getTerminology(
+                                                                ContentTerms.Level,
+                                                                SystemTerms.Level
+                                                            ),
+                                                        }),
+                                                        value: selectedLevel,
+                                                    },
                                                 ]}
                                             />
                                         )}
@@ -1516,8 +1815,9 @@ export const CourseDetailsPage = () => {
                                                 }`}
                                                 dangerouslySetInnerHTML={{
                                                     __html:
-                                                        form.getValues('courseData')?.description ||
-                                                        '',
+                                                        sanitizeContentHtml(
+                                                        form.getValues('courseData')?.description || ''
+                                                    ),
                                                 }}
                                             />
                                             {(isDescClamped || isDescExpanded) && (
@@ -1528,7 +1828,9 @@ export const CourseDetailsPage = () => {
                                                     }
                                                     className="mt-1 text-sm font-medium text-primary-500 hover:underline focus:outline-none"
                                                 >
-                                                    {isDescExpanded ? 'View less' : 'View more'}
+                                                    {isDescExpanded
+                                                        ? t('courseDetails:viewLess')
+                                                        : t('courseDetails:viewMore')}
                                                 </button>
                                             )}
                                         </div>
@@ -1544,7 +1846,7 @@ export const CourseDetailsPage = () => {
                                                     width="100%"
                                                     height="100%"
                                                     src={`https://www.youtube.com/embed/${extractYouTubeVideoId(mediaId || '')}`}
-                                                    title="YouTube video player"
+                                                    title={t('courseDetails:youtubePlayerTitle')}
                                                     frameBorder="0"
                                                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                                                     allowFullScreen
@@ -1571,21 +1873,31 @@ export const CourseDetailsPage = () => {
                                                         );
                                                     }}
                                                 >
-                                                    Your browser does not support the video tag.
+                                                    {t('courseDetails:videoNotSupported')}
                                                 </video>
                                             </div>
                                         </div>
                                     ) : (
                                         <img
                                             src={form.watch('courseData')?.courseMediaPreview}
-                                            alt="Course Banner"
+                                            alt={t('courseDetails:courseBannerAlt', {
+                                            course: getTerminology(
+                                                ContentTerms.Course,
+                                                SystemTerms.Course
+                                            ),
+                                        })}
                                             className="aspect-video w-full rounded-xl object-cover"
                                         />
                                     ))}
                                 {!mediaId && bannerMediaId && (
                                     <img
                                         src={form.watch('courseData')?.courseBannerMediaPreview}
-                                        alt="Course Banner"
+                                        alt={t('courseDetails:courseBannerAlt', {
+                                            course: getTerminology(
+                                                ContentTerms.Course,
+                                                SystemTerms.Course
+                                            ),
+                                        })}
                                         className="aspect-video w-full rounded-xl object-cover"
                                         onError={(e) => {
                                             e.currentTarget.style.display = 'none';
@@ -1632,35 +1944,47 @@ export const CourseDetailsPage = () => {
                                                         SystemTerms.Session
                                                     )}
                                                 </label>
-                                                <Select
+                                                {/* Searchable: an institute can have dozens of
+                                                    sessions (one per batch), too many to scroll. */}
+                                                <SearchableSelect
+                                                    options={filteredSessionOptions}
                                                     value={selectedSession}
-                                                    onValueChange={handleSessionChange}
-                                                    disabled={isTeacherOnPublishedCourse}
-                                                >
-                                                    <SelectTrigger className="h-8 w-full rounded-md text-sm sm:w-40 lg:w-48">
-                                                        <SelectValue
-                                                            placeholder={`Select ${getTerminology(
-                                                                ContentTerms.Session,
-                                                                SystemTerms.Session
-                                                            )}`}
-                                                        />
-                                                    </SelectTrigger>
-                                                    <SelectContent className="rounded-md">
-                                                        {sessionOptions.map((option) => (
-                                                            <SelectItem
-                                                                key={option._id}
-                                                                value={option.value}
-                                                                className="text-sm"
-                                                            >
-                                                                {option.label}
-                                                            </SelectItem>
-                                                        ))}
-                                                    </SelectContent>
-                                                </Select>
+                                                    valueLabel={selectedSessionLabel}
+                                                    onChange={handleSessionChange}
+                                                    disabled={lockBatchSelectors}
+                                                    filter={allWordsFilter}
+                                                    placeholder={`Select ${getTerminology(
+                                                        ContentTerms.Session,
+                                                        SystemTerms.Session
+                                                    )}`}
+                                                    searchPlaceholder={`Search ${getTerminology(
+                                                        ContentTerms.Session,
+                                                        SystemTerms.Session
+                                                    ).toLocaleLowerCase()}`}
+                                                    emptyText="No match"
+                                                    triggerClassName="h-8 rounded-md text-sm sm:w-64 lg:w-80"
+                                                    searchAction={
+                                                        showTeacherFilter ? (
+                                                            <SessionTeacherFilter
+                                                                teachers={sessionTeacherIndex.teachers}
+                                                                selected={teacherFilter}
+                                                                onChange={setTeacherFilter}
+                                                                teacherTerm={getTerminology(
+                                                                    RoleTerms.Teacher,
+                                                                    SystemTerms.Teacher
+                                                                )}
+                                                                sessionTermPlural={getTerminologyPlural(
+                                                                    ContentTerms.Session,
+                                                                    SystemTerms.Session
+                                                                )}
+                                                            />
+                                                        ) : undefined
+                                                    }
+                                                />
                                             </div>
                                         )}
-                                        {levelOptions.length === 1 ? (
-                                            levelOptions[0]?.label.toLocaleLowerCase() !==
+                                        {shownLevelOptions.length === 1 ? (
+                                            shownLevelOptions[0]?.label.toLocaleLowerCase() !==
                                                 'default' && (
                                                 <div className="flex flex-col gap-1">
                                                     <span className="text-xs font-medium text-gray-500">
@@ -1670,13 +1994,13 @@ export const CourseDetailsPage = () => {
                                                         )}
                                                     </span>
                                                     <span className="text-sm font-medium text-gray-800">
-                                                        {levelOptions[0]?.label}
+                                                        {shownLevelOptions[0]?.label}
                                                     </span>
                                                 </div>
                                             )
                                         ) : (
                                             <div className="flex flex-col gap-1">
-                                                <label className="text-xs font-medium text-gray-700">
+                                                <label className="text-caption font-medium text-neutral-600">
                                                     {getTerminology(
                                                         ContentTerms.Level,
                                                         SystemTerms.Level
@@ -1696,7 +2020,7 @@ export const CourseDetailsPage = () => {
                                                         />
                                                     </SelectTrigger>
                                                     <SelectContent className="rounded-md">
-                                                        {levelOptions.map((option) => (
+                                                        {shownLevelOptions.map((option) => (
                                                             <SelectItem
                                                                 key={option._id}
                                                                 value={option.value}
@@ -1715,8 +2039,8 @@ export const CourseDetailsPage = () => {
                                          */}
                                         {shouldShowBatchDropdown && (
                                             <div className="flex flex-col gap-1">
-                                                <label className="text-xs font-medium text-gray-700">
-                                                    Batch / Subgroup
+                                                <label className="text-caption font-medium text-neutral-600">
+                                                    {t('courseDetails:batchSubgroup')}
                                                 </label>
                                                 <Select
                                                     value={selectedBatchId}
@@ -1724,12 +2048,16 @@ export const CourseDetailsPage = () => {
                                                     disabled={
                                                         !selectedSession ||
                                                         !selectedLevel ||
-                                                        isTeacherOnPublishedCourse ||
+                                                        lockBatchSelectors ||
                                                         batchOptions.length === 0
                                                     }
                                                 >
-                                                    <SelectTrigger className="h-8 w-full rounded-md text-sm sm:w-40 lg:w-48">
-                                                        <SelectValue placeholder="Select batch" />
+                                                    <SelectTrigger aria-label={t('courseDetails:batchSubgroup')} className="h-8 w-full rounded-md text-sm sm:w-56 lg:w-60">
+                                                        <SelectValue
+                                                            placeholder={t(
+                                                                'courseDetails:selectBatch'
+                                                            )}
+                                                        />
                                                     </SelectTrigger>
                                                     <SelectContent className="rounded-md">
                                                         {batchOptions.map((option) => (
@@ -1769,8 +2097,8 @@ export const CourseDetailsPage = () => {
                             </div>
                         ) : (
                             <div className="flex flex-wrap items-center gap-2">
-                                {levelOptions[0]?.label !== 'default' &&
-                                    levelOptions.find((option) => option.value === selectedLevel)
+                                {shownLevelOptions[0]?.label !== 'default' &&
+                                    shownLevelOptions.find((option) => option.value === selectedLevel)
                                         ?.label && (
                                         <MetaChip
                                             icon={
@@ -1781,7 +2109,7 @@ export const CourseDetailsPage = () => {
                                             }
                                         >
                                             {
-                                                levelOptions.find(
+                                                shownLevelOptions.find(
                                                     (option) => option.value === selectedLevel
                                                 )?.label
                                             }
@@ -1793,19 +2121,21 @@ export const CourseDetailsPage = () => {
                                     form.getValues('courseData').sessions.length > 1 && (
                                         <MetaChip>
                                             {form.getValues('courseData').sessions.length}{' '}
-                                            {getTerminology(
+                                            {getTerminologyPlural(
                                                 ContentTerms.Session,
                                                 SystemTerms.Session
                                             )}
-                                            s
                                         </MetaChip>
                                     )}
                                 {showOverviewMetrics &&
                                     form.getValues('courseData').courseStructure > 1 &&
-                                    levelOptions.length > 1 && (
+                                    shownLevelOptions.length > 1 && (
                                         <MetaChip>
-                                            {levelOptions.length}{' '}
-                                            {getTerminology(ContentTerms.Level, SystemTerms.Level)}s
+                                            {shownLevelOptions.length}{' '}
+                                            {getTerminologyPlural(
+                                                ContentTerms.Level,
+                                                SystemTerms.Level
+                                            )}
                                         </MetaChip>
                                     )}
 
@@ -1816,11 +2146,13 @@ export const CourseDetailsPage = () => {
                                         }
                                     >
                                         {totalSlideCount}{' '}
-                                        {getTerminology(
-                                            ContentTerms.Slides,
-                                            SystemTerms.Slides
+                                        {(totalSlideCount === 1
+                                            ? getTerminology(ContentTerms.Slides, SystemTerms.Slides)
+                                            : getTerminologyPlural(
+                                                  ContentTerms.Slides,
+                                                  SystemTerms.Slides
+                                              )
                                         ).toLocaleLowerCase()}
-                                        {totalSlideCount !== 1 ? 's' : ''}
                                     </MetaChip>
                                 )}
 
@@ -1871,7 +2203,7 @@ export const CourseDetailsPage = () => {
 
                                 {slideCountQuery.error && (
                                     <span className="text-xs text-danger-500">
-                                        Error loading slide counts
+                                        {t('courseDetails:errorLoadingSlideCounts')}
                                     </span>
                                 )}
                             </div>
@@ -1896,10 +2228,15 @@ export const CourseDetailsPage = () => {
                             >
                                 <AccordionItem
                                     value="course-highlights"
-                                    className="rounded-md border border-b-0 border-neutral-200 bg-white shadow-sm"
+                                    className="rounded-md border border-b-0 border-neutral-200 bg-white"
                                 >
                                     <AccordionTrigger className="px-3 text-base font-semibold text-gray-900 lg:px-4">
-                                        Course highlights
+                                        {t('courseDetails:courseHighlights', {
+                                            course: getTerminology(
+                                                ContentTerms.Course,
+                                                SystemTerms.Course
+                                            ),
+                                        })}
                                     </AccordionTrigger>
                                     <AccordionContent className="px-3 pb-3 lg:px-4 lg:pb-4">
                                         {/* Two columns on wide screens — these blocks are
@@ -1909,20 +2246,35 @@ export const CourseDetailsPage = () => {
                                             {htmlHasRenderableContent(
                                                 form.getValues('courseData').whatYoullLearn
                                             ) && (
-                                                <div className="rounded-md border-l-4 border-emerald-400 bg-white p-3 shadow-sm">
-                                                    <h2 className="mb-2 text-lg font-semibold text-gray-900 lg:mb-3">
-                                                        What you&apos;ll learn?
+                                                <div className="rounded-lg border border-neutral-200 bg-card p-4">
+                                                    <h2 className="mb-2 lg:mb-3 text-title text-neutral-900">
+                                                        {t('courseDetails:whatYoullLearn')}
                                                     </h2>
                                                     <div className="rounded-md">
-                                                        <p
-                                                            className="text-sm leading-relaxed text-gray-700"
+                                                        <div
+                                                            className="line-clamp-4 text-sm leading-relaxed text-gray-700"
                                                             dangerouslySetInnerHTML={{
                                                                 __html:
-                                                                    form.getValues('courseData')
-                                                                        .whatYoullLearn || '',
+                                                                    sanitizeContentHtml(
+                                                                        form.getValues('courseData').whatYoullLearn || ''
+                                                                    ),
                                                             }}
                                                         />
                                                     </div>
+                                                    <CourseHighlightDialog
+                                                        title={t('courseDetails:whatYoullLearn')}
+                                                        triggerLabel={t('courseDetails:viewMore')}
+                                                    >
+                                                        <div
+                                                            className="richtext-content text-sm leading-relaxed text-gray-700"
+                                                            dangerouslySetInnerHTML={{
+                                                                __html:
+                                                                    sanitizeContentHtml(
+                                                                        form.getValues('courseData').whatYoullLearn || ''
+                                                                    ),
+                                                            }}
+                                                        />
+                                                    </CourseHighlightDialog>
                                                 </div>
                                             )}
 
@@ -1930,24 +2282,45 @@ export const CourseDetailsPage = () => {
                                             {htmlHasRenderableContent(
                                                 form.getValues('courseData').aboutTheCourse
                                             ) && (
-                                                <div className="rounded-md border-l-4 border-blue-400 bg-white p-3 shadow-sm">
-                                                    <h2 className="mb-2 text-lg font-semibold text-gray-900 lg:mb-3">
-                                                        About this{' '}
-                                                        {getTerminology(
-                                                            ContentTerms.Course,
-                                                            SystemTerms.Course
-                                                        ).toLocaleLowerCase()}
+                                                <div className="rounded-lg border border-neutral-200 bg-card p-4">
+                                                    <h2 className="mb-2 lg:mb-3 text-title text-neutral-900">
+                                                        {t('courseDetails:aboutThis', {
+                                                            course: getTerminology(
+                                                                ContentTerms.Course,
+                                                                SystemTerms.Course
+                                                            ).toLocaleLowerCase(),
+                                                        })}
                                                     </h2>
                                                     <div className="rounded-md">
-                                                        <p
-                                                            className="text-sm leading-relaxed text-gray-700"
+                                                        <div
+                                                            className="line-clamp-4 text-sm leading-relaxed text-gray-700"
                                                             dangerouslySetInnerHTML={{
                                                                 __html:
-                                                                    form.getValues('courseData')
-                                                                        .aboutTheCourse || '',
+                                                                    sanitizeContentHtml(
+                                                                        form.getValues('courseData').aboutTheCourse || ''
+                                                                    ),
                                                             }}
                                                         />
                                                     </div>
+                                                    <CourseHighlightDialog
+                                                        title={t('courseDetails:aboutThis', {
+                                                            course: getTerminology(
+                                                                ContentTerms.Course,
+                                                                SystemTerms.Course
+                                                            ).toLocaleLowerCase(),
+                                                        })}
+                                                        triggerLabel={t('courseDetails:viewMore')}
+                                                    >
+                                                        <div
+                                                            className="richtext-content text-sm leading-relaxed text-gray-700"
+                                                            dangerouslySetInnerHTML={{
+                                                                __html:
+                                                                    sanitizeContentHtml(
+                                                                        form.getValues('courseData').aboutTheCourse || ''
+                                                                    ),
+                                                            }}
+                                                        />
+                                                    </CourseHighlightDialog>
                                                 </div>
                                             )}
 
@@ -1955,20 +2328,35 @@ export const CourseDetailsPage = () => {
                                             {htmlHasRenderableContent(
                                                 form.getValues('courseData').whoShouldLearn
                                             ) && (
-                                                <div className="rounded-md border-l-4 border-purple-400 bg-white p-3 shadow-sm">
-                                                    <h2 className="mb-2 text-lg font-semibold text-gray-900 lg:mb-3">
-                                                        Who should join?
+                                                <div className="rounded-lg border border-neutral-200 bg-card p-4">
+                                                    <h2 className="mb-2 lg:mb-3 text-title text-neutral-900">
+                                                        {t('courseDetails:whoShouldJoin')}
                                                     </h2>
                                                     <div className="rounded-md">
-                                                        <p
-                                                            className="text-sm leading-relaxed text-gray-700"
+                                                        <div
+                                                            className="line-clamp-4 text-sm leading-relaxed text-gray-700"
                                                             dangerouslySetInnerHTML={{
                                                                 __html:
-                                                                    form.getValues('courseData')
-                                                                        .whoShouldLearn || '',
+                                                                    sanitizeContentHtml(
+                                                                        form.getValues('courseData').whoShouldLearn || ''
+                                                                    ),
                                                             }}
                                                         />
                                                     </div>
+                                                    <CourseHighlightDialog
+                                                        title={t('courseDetails:whoShouldJoin')}
+                                                        triggerLabel={t('courseDetails:viewMore')}
+                                                    >
+                                                        <div
+                                                            className="richtext-content text-sm leading-relaxed text-gray-700"
+                                                            dangerouslySetInnerHTML={{
+                                                                __html:
+                                                                    sanitizeContentHtml(
+                                                                        form.getValues('courseData').whoShouldLearn || ''
+                                                                    ),
+                                                            }}
+                                                        />
+                                                    </CourseHighlightDialog>
                                                 </div>
                                             )}
 
@@ -1976,21 +2364,32 @@ export const CourseDetailsPage = () => {
                                             {instructors &&
                                                 instructors.length > 0 &&
                                                 isAdminOrTeacher && (
-                                                    <div className="flex flex-col gap-2 rounded-md border-l-4 border-orange-400 bg-white p-3 shadow-sm">
-                                                        <h2 className="text-lg font-semibold text-gray-900">
-                                                            Authors
+                                                    <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 bg-card p-4">
+                                                        <h2 className="text-title text-neutral-900">
+                                                            {t('courseDetails:authors')}
                                                         </h2>
                                                         {loadingInstructors ? (
                                                             <div className="text-sm text-gray-600">
-                                                                Loading instructors...
+                                                                {t(
+                                                                    'courseDetails:loadingInstructors'
+                                                                )}
                                                             </div>
                                                         ) : (
-                                                            <div className="space-y-2">
-                                                                {resolvedInstructors.map(
-                                                                    (instructor, index) => (
+                                                            <>
+                                                                <p className="text-sm text-gray-600">
+                                                                    {resolvedInstructors.length}{' '}
+                                                                    {t('courseDetails:authors').toLocaleLowerCase()}
+                                                                </p>
+                                                                <CourseHighlightDialog
+                                                                    title={t('courseDetails:authors')}
+                                                                    triggerLabel={t('courseDetails:viewMore')}
+                                                                >
+                                                                    <div className="space-y-2">
+                                                                        {resolvedInstructors.map(
+                                                                            (instructor, index) => (
                                                                         <div
                                                                             key={index}
-                                                                            className="flex items-center gap-2 rounded-md p-1"
+                                                                            className="flex items-center gap-2 rounded-md bg-gray-50 p-2"
                                                                         >
                                                                             <Avatar className="size-6">
                                                                                 {instructor.profilePicUrl ? (
@@ -2003,20 +2402,22 @@ export const CourseDetailsPage = () => {
                                                                                         }
                                                                                     />
                                                                                 ) : (
-                                                                                    <AvatarFallback className="bg-primary-500 text-xs font-medium text-white">
+                                                                                    <AvatarFallback className="bg-primary-500 text-xs font-medium text-primary-foreground">
                                                                                         {getInitials(
                                                                                             instructor.email
                                                                                         )}
                                                                                     </AvatarFallback>
                                                                                 )}
                                                                             </Avatar>
-                                                                            <h3 className="text-sm font-medium text-gray-800">
+                                                                            <h3 className="text-body font-semibold text-neutral-900">
                                                                                 {instructor.name}
                                                                             </h3>
                                                                         </div>
-                                                                    )
-                                                                )}
-                                                            </div>
+                                                                            )
+                                                                        )}
+                                                                    </div>
+                                                                </CourseHighlightDialog>
+                                                            </>
                                                         )}
                                                     </div>
                                                 )}
@@ -2040,10 +2441,13 @@ export const CourseDetailsPage = () => {
                             />
                         )}
                         {dripConditionsEnabled && (
-                            <div className="rounded-md border border-gray-200 bg-white p-3 shadow-sm lg:p-4">
+                            <div className="rounded-md border border-gray-200 bg-white p-3 lg:p-4">
                                 <PackageDripConditionsCard
                                     packageId={searchParams.courseId || ''}
-                                    packageName={form.getValues('courseData').title || 'Course'}
+                                    packageName={
+                                        form.getValues('courseData').title ||
+                                        getTerminology(ContentTerms.Course, SystemTerms.Course)
+                                    }
                                     conditions={dripConditions.filter(
                                         (c) =>
                                             c.level === 'package' &&

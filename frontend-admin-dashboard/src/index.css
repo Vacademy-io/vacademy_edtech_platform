@@ -1,3 +1,5 @@
+/* The look: colour, shape, depth and type tokens for the whole app. */
+@import './styles/look.css';
 /* Compact Mode Styles - must be imported before @tailwind */
 @import './styles/compact-mode.css';
 /* Catalogue tokens + themes + animations for the page-builder canvas —
@@ -8,6 +10,8 @@
 @import './styles/catalogue-themes.css';
 @import './styles/catalogue-animations.css';
 @import './styles/catalogue-canvas.css';
+/* Stock Tailwind colours, put back inside previews of the learner site. */
+@import './styles/learner-true.css';
 
 @tailwind base;
 @tailwind components;
@@ -64,13 +68,13 @@
 }
 .rich-text-content th,
 .rich-text-content td {
-    border: 1px solid #e5e7eb; /* neutral-200 */
+    border: 1px solid hsl(var(--c-ink-200));
     padding: 6px 8px;
     vertical-align: top;
     text-align: left;
 }
 .rich-text-content th {
-    background-color: #f9fafb; /* neutral-50 */
+    background-color: hsl(var(--c-ink-50));
     font-weight: 600;
 }
 .rich-text-content ul {
@@ -88,10 +92,92 @@
     margin: 0.15em 0;
 }
 .rich-text-content blockquote {
-    border-left: 4px solid #e5e7eb; /* neutral-200 */
+    border-left: 4px solid hsl(var(--c-ink-200));
     padding-left: 0.875rem;
     margin: 0.75rem 0;
-    color: #374151; /* neutral-700 */
+    color: hsl(var(--c-ink-700));
+}
+
+/* Formatted text. About sixty places ask for `prose`, whose plugin was never installed: lists had
+   no bullets and paragraphs ran together. One element of weight, so any class still wins. */
+:where(.prose) p {
+    margin-block: 0.6em;
+}
+:where(.prose) :is(h1, h2, h3, h4, h5, h6) {
+    margin-block: 1em 0.35em;
+    color: hsl(var(--c-ink-900));
+    font-weight: 600;
+    line-height: 1.3;
+}
+:where(.prose) h1 {
+    font-size: 1.4em;
+}
+:where(.prose) h2 {
+    font-size: 1.2em;
+}
+:where(.prose) h3 {
+    font-size: 1.08em;
+}
+:where(.prose) :is(ul, ol) {
+    margin-block: 0.5em;
+    padding-inline-start: 1.4em;
+    list-style: disc;
+}
+:where(.prose) ol {
+    list-style: decimal;
+}
+:where(.prose) li {
+    margin-block: 0.2em;
+}
+:where(.prose) a {
+    color: hsl(var(--primary-600));
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+:where(.prose) blockquote {
+    margin-block: 0.75em;
+    padding-inline-start: 1em;
+    border-inline-start: 2px solid hsl(var(--c-ink-300));
+    color: hsl(var(--c-ink-700));
+}
+:where(.prose) code {
+    padding: 0.1em 0.35em;
+    border-radius: 4px;
+    background: hsl(var(--c-ink-100));
+    font-size: 0.9em;
+}
+:where(.prose) pre {
+    margin-block: 0.75em;
+    padding: 0.75em 1em;
+    overflow-x: auto;
+    border: 1px solid hsl(var(--c-ink-200));
+    border-radius: calc(var(--radius) - 2px);
+    background: hsl(var(--c-ink-50));
+}
+:where(.prose pre) code {
+    padding: 0;
+    background: none;
+}
+/* `prose-plain-tables`: a stored e-mail or notice, whose tables are layout and keep their own look. */
+:where(.prose:not(.prose-plain-tables)) table {
+    width: 100%;
+    margin-block: 0.75em;
+    border-collapse: collapse;
+}
+:where(.prose:not(.prose-plain-tables)) :is(th, td) {
+    padding: 0.4em 0.6em;
+    border: 1px solid hsl(var(--c-ink-200));
+    text-align: start;
+    vertical-align: top;
+}
+:where(.prose) hr {
+    margin-block: 1.25em;
+}
+:where(.prose) > :is(p, h1, h2, h3, h4, ul, ol, blockquote, pre, table):where(:first-child) {
+    margin-block-start: 0;
+}
+:where(.prose) > :is(p, h1, h2, h3, h4, ul, ol, blockquote, pre, table):where(:last-child) {
+    margin-block-end: 0;
 }
 
 html {
@@ -141,6 +227,11 @@ html {
  * notch inset PLUS a 1.5rem gap, so the sheet title/content clears the status
  * bar instead of rendering under the clock/icons. Native-only. */
 .platform-native .pt-safe-6 { padding-top: calc(var(--safe-area-inset-top) + 1.5rem); }
+/* Bottom bars that keep their own gap ABOVE the home-indicator / gesture inset.
+ * `pb-safe` next to `p-4`/`py-3` replaces that padding (the controls then touch the
+ * gesture bar); these add the gap on top of the inset. Web: inset is 0, so same as p-*. */
+.pb-safe-3 { padding-bottom: calc(var(--safe-area-inset-bottom) + 0.75rem); }
+.pb-safe-4 { padding-bottom: calc(var(--safe-area-inset-bottom) + 1rem); }
 .px-safe {
     padding-left: var(--safe-area-inset-left);
     padding-right: var(--safe-area-inset-right);
@@ -161,6 +252,30 @@ html {
 .h-screen-safe {
     height: calc(100vh - var(--safe-area-inset-top) - var(--safe-area-inset-bottom));
 }
+/* Floating assistant button (components/assist-dock/AssistantFab.tsx). Its
+ * wrapper keeps a 1rem gap above the home indicator / gesture bar and clear of
+ * a side notch: the native insets in the app, the browser's env() on the web.
+ * It also steps aside for UI that owns the bottom-right corner. Mark such an
+ * element with data-assistant-fab="avoid" (all widths) or "avoid-phone" (below
+ * md, for bottom bars that only reach the corner once the right rail is gone). */
+.assistant-fab {
+    padding-bottom: calc(max(var(--safe-area-inset-bottom), env(safe-area-inset-bottom, 0px)) + 1rem);
+    padding-right: max(var(--safe-area-inset-right), env(safe-area-inset-right, 0px));
+}
+body:has([data-assistant-fab='avoid']) .assistant-fab {
+    display: none;
+}
+@media (max-width: 767.98px) {
+    body:has([data-assistant-fab='avoid-phone']) .assistant-fab {
+        display: none;
+    }
+}
+/* Wider than a phone, with the rail folded, those bars reach the corner too: sit above them. */
+@media (min-width: 768px) {
+    body:has([data-assistant-fab='avoid-phone']) .assistant-fab-over-page {
+        padding-bottom: calc(max(var(--safe-area-inset-bottom), env(safe-area-inset-bottom, 0px)) + 5rem);
+    }
+}
 /* Sticky bottom bars (composer Send row, dashboard nav) — sits above the
  * IME when open, otherwise above the home-indicator. The 0.5rem floor
  * preserves layouts that paired `pb-keyboard` with Tailwind padding utilities
@@ -179,7 +294,7 @@ html {
 /* Native body styling — never let pull-to-refresh white space appear on iOS
  * since we run as a fullscreen app. */
 .platform-native body {
-    background: #FAFAF7;
+    background: hsl(var(--desk));
     overscroll-behavior-y: none;
     /* Safety net so app content clears the iOS home indicator and landscape
      * notches. The status bar is non-overlapping (overlaysWebView:false) and on
@@ -256,104 +371,60 @@ html {
 
 @layer base {
     :root {
-        /* ========= Common configs ========= */
+        /* Surfaces, greys, meanings, shape and type: styles/look.css.
+           Below: the Vacademy brand ramp, used until theme-provider.tsx applies the
+           institute's own (values are lib/theme-ramp.ts for #ED7424), and leftovers. */
         min-height: 100vh;
-        color: hsl(var(--base-black));
 
-        /* ========= ShadCN variables ========= */
-        --background: 0 0% 100%;
-        --foreground: 222.2 84% 4.9%;
-        --card: 0 0% 100%;
-        --card-foreground: 222.2 84% 4.9%;
-        --popover: 0 0% 100%;
-        --popover-foreground: 222.2 84% 4.9%;
-        --primary: 222.2 47.4% 11.2%;
-        --primary-foreground: 210 40% 98%;
-        --secondary: 210 40% 96.1%;
-        --secondary-foreground: 222.2 47.4% 11.2%;
-        --muted: 210 40% 96.1%;
-        --muted-foreground: 215.4 16.3% 46.9%;
-        --accent: 210 40% 96.1%;
-        --accent-foreground: 222.2 47.4% 11.2%;
-        --destructive: 0 84.2% 60.2%;
-        --destructive-foreground: 210 40% 98%;
-        --border: 214.3 31.8% 91.4%;
-        --input: 214.3 31.8% 91.4%;
-        --ring: 222.2 84% 4.9%;
-        --radius: 0.5rem;
-        --chart-1: 12 76% 61%;
-        --chart-2: 173 58% 39%;
-        --chart-3: 197 37% 24%;
-        --chart-4: 43 74% 66%;
-        --chart-5: 27 87% 67%;
-        --chart-6: 32 88% 83%;
-
-        /* ========= CUSTOM COLORS ========= */
-
-        --primary-50: 34 89% 96%;
-        --primary-100: 35 90% 92%;
-        --primary-200: 32 88% 83%;
-        --primary-300: 30 87% 72%;
-        --primary-400: 26 86% 61%;
+        --primary: 24 85% 54%;
+        --primary-50: 23 89% 96%;
+        --primary-100: 24 84% 93%;
+        --primary-200: 24 84% 85%;
+        --primary-300: 24 85% 76%;
+        --primary-400: 24 84% 65%;
         --primary-500: 24 85% 54%;
-        --primary-600: 24 85% 48%;
+        --primary-600: 24 85% 39%;
+        --primary-700: 24 85% 32%;
+        --primary-800: 24 85% 26%;
+        --primary-900: 24 85% 21%;
+        --primary-solid: 24 85% 47%;
+        --primary-solid-hover: 24 85% 42%;
+        --primary-foreground: 0 0% 100%;
 
-        /* Nav role fallbacks (overridden by theme-provider at runtime).
-           Matches the CategoryRail's current hardcoded look — solid
-           primary-500 rail, white active pill, neutral-900 icon on it.
-           See applyNavRoles. */
-        --nav-surface: 24 85% 54%; /* == --primary-500 */
-        --nav-surface-hover: 24 85% 48%; /* == --primary-600 */
-        --nav-active: 0 0% 100%; /* white */
-        --nav-active-text: 0 0% 9%; /* neutral-900 */
-        --nav-text: 0 0% 100%; /* white */
+        /* The rail: house ink with the brand on the open section. An institute that
+           saved its own sidebar colours overrides these (theme-provider.tsx). */
+        --nav-surface: var(--c-ink-900);
+        --nav-surface-hover: 230 30% 21%;
+        --nav-active: 230 28% 25%;
+        --nav-active-text: 0 0% 100%;
+        --nav-text: 226 24% 78%;
+        --nav-mark: var(--primary-400);
+        /* The panel of the sign-in pages: house ink, or the institute's own dark tone. */
+        --brand-deep: var(--c-ink-900);
 
-        --danger-50: 0 100% 99%;
-        --danger-100: 0 86% 97%;
-        --danger-200: 351 100% 96%;
-        --danger-300: 353 100% 90%;
-        --danger-400: 0 81% 78%;
-        --danger-500: 360 76% 68%;
-        --danger-600: 0 90% 63%;
-        --danger-700: 359 83% 55%;
+        /* Charts. One series on its own wears the institute's colour (--primary-500).
+           Several series wear these, always in this order: neighbours stay apart for
+           colour-blind readers too (checked with a script, worst pair 17 where 8 is
+           enough). Never pick by eye, never cycle: a ninth series is "Other".
+           The React side is components/design-system/charts/chart-kit.tsx. */
+        --chart-1: 228 69% 54.5%; /* blue   #3B5BDB */
+        --chart-2: 184.2 81.4% 38%; /* teal   #12A5B0 */
+        --chart-3: 23.9 84.8% 53.5%; /* orange #ED7424 */
+        --chart-4: 330 51.3% 54.1%; /* berry  #C64E8A */
+        --chart-5: 43.9 100% 46.7%; /* amber  #EEAE00 */
+        --chart-6: 154.4 81.6% 29.8%; /* green  #0E8A55 */
+        --chart-7: 262.8 47.3% 53.1%; /* plum   #7A4FC0 */
+        --chart-8: 3.1 65.1% 53.9%; /* red    #D6453D */
+        --chart-other: var(--c-ink-400);
 
-        /* Warning Colors */
-        --warning-50: 45 100% 96%; /* #FFF9EB */
-        --warning-100: 45 90% 88%; /* #FFF0D6 */
-        --warning-200: 43 85% 80%; /* #FFE4B8 */
-        --warning-300: 41 80% 71%; /* #FFD699 */
-        --warning-400: 39 75% 63%; /* #FFC266 */
-        --warning-500: 37 100% 50%; /* #FFA500 */
-        --warning-600: 35 95% 47%; /* #FF9900 */
-        --warning-700: 33 90% 44%; /* #FF8800 */
-
-        /* Success Colors */
-        --success-50: 142 76% 95%; /* #E6F7EF */
-        --success-100: 142 72% 88%; /* #D1F0E2 */
-        --success-200: 142 68% 80%; /* #B3E6D1 */
-        --success-300: 142 64% 71%; /* #8CD9BC */
-        --success-400: 142 60% 63%; /* #66CCA7 */
-        --success-500: 142 56% 54%; /* #40BF91 */
-        --success-600: 142 52% 47%; /* #33A67E */
-        --success-700: 142 48% 40%; /* #26996B */
-
-        /* Info Colors */
-        --info-50: 214 97% 95%; /* #E9F3FF */
-        --info-100: 214 93% 88%; /* #D6E9FF */
-        --info-200: 214 89% 80%; /* #B3D6FF */
-        --info-300: 214 85% 71%; /* #8CC2FF */
-        --info-400: 214 81% 63%; /* #66ADFF */
-        --info-500: 214 77% 54%; /* #4096FF */
-        --info-600: 214 73% 47%; /* #2680FF */
-        --info-700: 214 69% 40%;
-        --sidebar-background: 0 0% 98%;
-        --sidebar-foreground: 240 5.3% 26.1%;
-        --sidebar-primary: 240 5.9% 10%;
-        --sidebar-primary-foreground: 0 0% 98%;
-        --sidebar-accent: 240 4.8% 95.9%;
-        --sidebar-accent-foreground: 240 5.9% 10%;
-        --sidebar-border: 220 13% 91%;
-        --sidebar-ring: 217.2 91.2% 59.8%;
+        --sidebar-background: var(--desk);
+        --sidebar-foreground: var(--c-ink-700);
+        --sidebar-primary: var(--c-ink-900);
+        --sidebar-primary-foreground: 0 0% 100%;
+        --sidebar-accent: var(--c-ink-100);
+        --sidebar-accent-foreground: var(--c-ink-900);
+        --sidebar-border: var(--c-ink-200);
+        --sidebar-ring: var(--primary-500);
     }
 
     .dark {
@@ -401,8 +472,49 @@ html {
         @apply border-border;
     }
     body {
-        @apply bg-background text-foreground;
-        color: #525252;
+        @apply bg-background text-neutral-700;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+    /* Figures line up in columns wherever figures are compared. */
+    table,
+    [role='table'],
+    [role='grid'],
+    input[type='number'],
+    time {
+        font-variant-numeric: tabular-nums;
+    }
+    /* The browser's own dropdown, checkbox and radio look like the house ones. A class on the
+       element still wins, and previews of the learner site keep what learners get. */
+    select:where(
+            :not([multiple], [size], .appearance-none, [data-catalogue-theme] *, [data-learner-true] *)
+        ) {
+        appearance: none;
+        border: 1px solid hsl(var(--input));
+        border-radius: calc(var(--radius) - 2px);
+        background-color: hsl(var(--background));
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256' fill='none' stroke='%23626980' stroke-width='22' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M208 96l-80 80-80-80'/%3E%3C/svg%3E");
+        background-position: right 0.625rem center;
+        background-repeat: no-repeat;
+        background-size: 0.875rem;
+        padding-inline-end: 1.875rem !important;
+        text-overflow: ellipsis;
+    }
+    select:where([dir='rtl'] *) {
+        background-position: left 0.625rem center;
+    }
+    select:where(:disabled) {
+        cursor: not-allowed;
+        opacity: 0.7;
+    }
+    input:where([type='checkbox'], [type='radio']):where(
+            :not([data-catalogue-theme] *, [data-learner-true] *)
+        ) {
+        accent-color: hsl(var(--primary-solid));
+    }
+    ::selection {
+        background: hsl(var(--primary-200));
+        color: hsl(var(--c-ink-900));
     }
     /* Chrome, Safari and Opera */
     .no-scrollbar::-webkit-scrollbar {
@@ -418,24 +530,24 @@ html {
     }
 
     .error-toast {
-        background-color: #fef2f2 !important; /* danger-100 */
-        color: #4b4b4b !important; /* neutral-600 */
+        background-color: hsl(var(--danger-50)) !important;
+        color: hsl(var(--c-ink-700)) !important;
     }
 
     .error-toast > div {
-        color: #f64c4c !important; /* danger-600 */
+        color: hsl(var(--danger-600)) !important;
         font-weight: 600 !important;
-        font-size: 16px !important;
+        font-size: 14px !important;
     }
     .success-toast {
-        background-color: #f2faf6 !important; /* danger-100 */
-        color: #4b4b4b !important; /* neutral-600 */
+        background-color: hsl(var(--success-50)) !important;
+        color: hsl(var(--c-ink-700)) !important;
     }
 
     .success-toast > div {
-        color: #47b881 !important; /* danger-600 */
+        color: hsl(var(--success-600)) !important;
         font-weight: 600 !important;
-        font-size: 16px !important;
+        font-size: 14px !important;
     }
 
     .sidebar-open {
@@ -549,15 +661,21 @@ html {
         background: transparent;
     }
 
+    /* The variables are HSL channel triplets, so they need hsl() around them. */
     .custom-scrollbar::-webkit-scrollbar-thumb {
-        background: rgb(
-            var(--primary-200)
-        ); /* assuming primary-200 is defined in your CSS variables */
+        background: hsl(var(--c-ink-300));
         border-radius: 4px;
     }
 
     .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-        background: rgb(var(--primary-300));
+        background: hsl(var(--c-ink-400));
+    }
+
+    /* Firefox has no ::-webkit pseudo-elements — without this it keeps the full
+       -width scrollbar while every other browser gets the slim one. */
+    .custom-scrollbar {
+        scrollbar-width: thin;
+        scrollbar-color: hsl(var(--c-ink-300)) transparent;
     }
 }
 
@@ -587,25 +705,25 @@ html {
 }
 
 .introjs-tooltip-title {
-    color: hsl(var(--primary-500)) !important;
+    color: hsl(var(--c-ink-900)) !important;
     text-wrap: nowrap !important;
-    font-size: 1.1rem !important;
+    font-size: 1rem !important;
     text-align: left !important;
-    font-weight: 500 !important;
+    font-weight: 600 !important;
 }
 .custom-tooltip .introjs-arrow {
     display: none !important;
 }
 .introjs-tooltip-header {
     text-align: left !important;
-    background-color: hsl(var(--primary-50)) !important;
+    background-color: white !important;
     display: flex !important;
     padding: 6px !important;
     padding-left: 16px !important;
     gap: 1rem !important;
     align-items: center !important;
     justify-content: space-between !important;
-    border-bottom: 1px solid rgb(229 231 235) !important;
+    border-bottom: 1px solid hsl(var(--c-ink-200)) !important;
     border-top-right-radius: 0.5rem !important;
     border-top-left-radius: 0.5rem !important;
 }
@@ -618,7 +736,7 @@ html {
     position: relative !important;
 }
 .custom-tooltip .introjs-tooltiptext {
-    color: rgb(75 85 99) !important;
+    color: hsl(var(--c-ink-600)) !important;
     font-size: 0.8rem !important;
     text-align: left !important;
     line-height: 1.6 !important;
@@ -630,7 +748,7 @@ html {
 }
 
 .custom-tooltip .introjs-progress .introjs-progressbar {
-    background-color: hsl(var(--primary-500)) !important;
+    background-color: hsl(var(--primary-solid)) !important;
 }
 
 .custom-tooltip .introjs-tooltipbuttons {
@@ -639,9 +757,9 @@ html {
 
 .custom-tooltip .introjs-button {
     background: white !important;
-    border: 1px solid rgb(229 231 235) !important;
+    border: 1px solid hsl(var(--c-ink-200)) !important;
     border-radius: 0.4rem !important;
-    color: rgb(75 85 99) !important;
+    color: hsl(var(--c-ink-600)) !important;
     font-size: 0.8rem !important;
     font-weight: 400 !important;
     padding: 0.5rem 0rem !important;
@@ -666,16 +784,13 @@ html {
 }
 
 .custom-highlight {
-    background-color: rgba(33, 150, 243, 0.2) !important;
+    background-color: hsl(var(--primary-100) / 0.5) !important;
     outline: 2px solid hsl(var(--primary-300)) !important;
 }
 
 @layer base {
     * {
         @apply border-border outline-ring/50;
-    }
-    body {
-        @apply bg-background text-foreground;
     }
 }
 
@@ -984,7 +1099,7 @@ html {
 
 body .yoopta-accordion-list {
     margin: 10px 0 !important;
-    border: 1px solid #e0e6ef !important;
+    border: 1px solid hsl(var(--c-ink-200)) !important;
     border-radius: 10px !important;
     overflow: hidden !important;
     background: #ffffff !important;
@@ -994,7 +1109,7 @@ body .yoopta-accordion-list {
 body .yoopta-accordion-list-item {
     background: #ffffff !important;
     border: none !important;
-    border-top: 1px solid #e5e9f0 !important;
+    border-top: 1px solid hsl(var(--c-ink-200)) !important;
     border-radius: 0 !important;
     width: 100% !important;
     position: relative !important;
@@ -1011,20 +1126,20 @@ body .yoopta-accordion-list-item-heading {
     min-height: 50px !important;
     font-weight: 600 !important;
     font-size: 15px !important;
-    color: #1f2937 !important;
-    background: linear-gradient(90deg, #eef4ff 0%, #f5f7fa 100%) !important;
-    border-bottom: 1px solid #e5e9f0 !important;
+    color: hsl(var(--c-ink-900)) !important;
+    background: hsl(var(--c-ink-50)) !important;
+    border-bottom: 1px solid hsl(var(--c-ink-200)) !important;
     cursor: pointer !important;
     transition: background 0.15s ease-in-out !important;
     box-sizing: border-box !important;
 }
 
 body .yoopta-accordion-list-item-heading:hover {
-    background: linear-gradient(90deg, #e3ecff 0%, #edf1f7 100%) !important;
+    background: hsl(var(--c-ink-100)) !important;
 }
 
 body .yoopta-accordion-list-item-heading:focus-within {
-    outline: 2px solid #3b82f6 !important;
+    outline: 2px solid hsl(var(--primary-500)) !important;
     outline-offset: -2px !important;
 }
 
@@ -1037,10 +1152,10 @@ body .yoopta-accordion-list-item-content {
     min-height: 64px !important;
     font-size: 14px !important;
     line-height: 1.6 !important;
-    color: #374151 !important;
-    background: #f8fafc !important;
-    border-top: 1px solid #e5e9f0 !important;
-    border-left: 3px solid #3b82f6 !important;
+    color: hsl(var(--c-ink-700)) !important;
+    background: hsl(var(--c-ink-50)) !important;
+    border-top: 1px solid hsl(var(--c-ink-200)) !important;
+    border-left: 3px solid hsl(var(--c-ink-300)) !important;
     box-sizing: border-box !important;
 }
 
@@ -1048,7 +1163,7 @@ body .yoopta-accordion-list-item-content {
    spans) clearly visible so users know where to type. */
 body .yoopta-accordion-list-item-heading [data-slate-placeholder='true'],
 body .yoopta-accordion-list-item-content [data-slate-placeholder='true'] {
-    color: #9ca3af !important;
+    color: hsl(var(--ink-faint)) !important;
     font-style: italic !important;
     opacity: 1 !important;
 }
@@ -1095,3 +1210,30 @@ body .yoopta-accordion-list-item-content [data-slate-placeholder='true'] {
     height: auto !important;
 }
 
+
+/* The assistant's side panel sits at the right edge (layout-container sets --assistant-room while it
+   is open). Drawers that slide in from the right open beside it, so what it opens stays in view. */
+[data-sheet-side='right'],
+.group[data-side='right'][data-state='expanded'] > .fixed {
+    right: var(--assistant-room, 0px);
+}
+
+/* Dialogs centre on the page beside the assistant's panel instead of covering it. */
+[data-dialog-overlay] {
+    right: var(--assistant-room, 0px);
+}
+/* Centre only. No max-width here: an !important cap overrode every dialog's own max-w-* and
+   stretched them all to the full page (MyDialog caps its width itself, see w-dialog-fit). */
+[data-dialog-content] {
+    left: calc((100% - var(--assistant-room, 0px)) / 2) !important;
+}
+
+/* Live presentation: the dark bar on top. Two rows on a phone. */
+:root {
+    --stage-bar: 4rem;
+}
+@media (max-width: 767px) {
+    :root {
+        --stage-bar: 7rem;
+    }
+}

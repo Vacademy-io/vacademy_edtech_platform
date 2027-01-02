@@ -1,6 +1,7 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { MyButton } from '@/components/design-system/button';
 import { Clock, Eye, CheckCircle, XCircle, User } from '@phosphor-icons/react';
@@ -13,6 +14,8 @@ import {
     rejectCourse,
 } from '../-services/approval-services';
 import { formatDistanceToNow } from 'date-fns';
+import { SectionCard } from '@/components/design-system/section-card';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 interface CourseForApproval {
     id: string;
@@ -37,6 +40,7 @@ interface CourseForApproval {
 }
 
 export const AdminApprovalDashboard: React.FC = () => {
+    const { t } = useTranslation('studyLibraryAdminApprovalDashboard');
     const navigate = useNavigate();
     const [selectedCourse, setSelectedCourse] = useState<CourseForApproval | null>(null);
     const [rejectReason, setRejectReason] = useState('');
@@ -64,11 +68,11 @@ export const AdminApprovalDashboard: React.FC = () => {
             originalCourseId?: string;
         }) => approveCourse(courseId, originalCourseId),
         onSuccess: () => {
-            toast.success('Course approved successfully');
+            toast.success(t('approveSuccess'));
             refetch();
         },
         onError: (error: Error) => {
-            toast.error(error.message || 'Failed to approve course');
+            toast.error(error.message || t('approveError'));
         },
     });
 
@@ -77,14 +81,14 @@ export const AdminApprovalDashboard: React.FC = () => {
         mutationFn: ({ courseId, reason }: { courseId: string; reason: string }) =>
             rejectCourse(courseId, reason),
         onSuccess: () => {
-            toast.success('Course rejected successfully');
+            toast.success(t('rejectSuccess'));
             setIsRejectDialogOpen(false);
             setRejectReason('');
             setSelectedCourse(null);
             refetch();
         },
         onError: (error: Error) => {
-            toast.error(error.message || 'Failed to reject course');
+            toast.error(error.message || t('rejectError'));
         },
     });
 
@@ -123,9 +127,9 @@ export const AdminApprovalDashboard: React.FC = () => {
     if (error) {
         return (
             <div className="flex h-40 flex-col items-center justify-center text-red-500">
-                <p>Error loading approval dashboard</p>
+                <p>{t('loadError')}</p>
                 <MyButton onClick={() => refetch()} buttonType="secondary" className="mt-2">
-                    Retry
+                    {t('retry')}
                 </MyButton>
             </div>
         );
@@ -138,78 +142,61 @@ export const AdminApprovalDashboard: React.FC = () => {
             {/* Summary Header */}
             <div className="flex items-center justify-between">
                 <div>
-                    <h2 className="text-2xl font-semibold">Course Approval Dashboard</h2>
-                    <p className="text-gray-600">
-                        Review and approve courses submitted by teachers
-                    </p>
+                    <h2 className="text-2xl font-semibold">{t('dashboardTitle')}</h2>
+                    <p className="text-gray-600">{t('dashboardSubtitle')}</p>
                 </div>
                 <Badge variant="secondary" className="px-3 py-1 text-lg">
-                    {coursesArray.length} Pending
+                    {t('pendingCount', { count: coursesArray.length })}
                 </Badge>
             </div>
 
             {/* Pending Courses List */}
             {coursesArray.length === 0 ? (
-                <Card>
-                    <CardContent className="flex flex-col items-center justify-center py-12">
-                        <CheckCircle size={48} className="mb-4 text-green-500" />
-                        <h3 className="mb-2 text-lg font-semibold">All caught up!</h3>
-                        <p className="text-gray-600">No courses pending approval at the moment.</p>
-                    </CardContent>
-                </Card>
+                <EmptyState title={t('allCaughtUpTitle')} description={t('noPendingCourses')} />
             ) : (
                 <div className="grid gap-4">
                     {coursesArray.map((course) => (
-                        <Card key={course.id} className="transition-shadow hover:shadow-md">
-                            <CardHeader className="pb-3">
-                                <div className="flex items-start justify-between">
-                                    <div>
-                                        <CardTitle className="text-lg">
-                                            {course.packageName}
-                                        </CardTitle>
-                                        <CardDescription className="mt-1">
-                                            <div className="flex items-center gap-4">
-                                                <span className="flex items-center gap-1">
-                                                    <Clock size={14} />
-                                                    Updated{' '}
-                                                    {formatDistanceToNow(
-                                                        new Date(course.updatedAt),
-                                                        {
-                                                            addSuffix: true,
-                                                        }
-                                                    )}
-                                                </span>
-                                            </div>
-                                        </CardDescription>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <Badge
-                                            variant={
-                                                course.status === 'IN_REVIEW'
-                                                    ? 'default'
-                                                    : 'secondary'
+                        <SectionCard
+                            key={course.id}
+                            title={course.packageName}
+                            description={<><div className="flex items-center gap-4">
+                                    <span className="flex items-center gap-1">
+                                        <Clock size={14} />
+                                        {t('updatedPrefix')}{' '}
+                                        {formatDistanceToNow(
+                                            new Date(course.updatedAt),
+                                            {
+                                                addSuffix: true,
                                             }
-                                        >
-                                            {course.status === 'IN_REVIEW'
-                                                ? 'In Review'
-                                                : course.status}
-                                        </Badge>
-                                        {course.originalCourseId && (
-                                            <Badge variant="outline">Update</Badge>
                                         )}
-                                        <Badge variant="outline" className="text-xs">
-                                            v{course.versionNumber}
-                                        </Badge>
-                                    </div>
-                                </div>
-                            </CardHeader>
-                            <CardContent>
+                                    </span>
+                                </div></>}
+                            actions={<div className="flex items-center gap-2">
+                                    <Badge
+                                        variant={
+                                            course.status === 'IN_REVIEW'
+                                                ? 'default'
+                                                : 'secondary'
+                                        }
+                                    >
+                                        {course.status === 'IN_REVIEW'
+                                            ? t('statusInReview')
+                                            : course.status}
+                                    </Badge>
+                                    {course.originalCourseId && (
+                                        <Badge variant="outline">{t('updateBadge')}</Badge>
+                                    )}
+                                    <Badge variant="outline" className="text-xs">
+                                        v{course.versionNumber}
+                                    </Badge>
+                                </div>}
+                        >
                                 {course.courseHtmlDescription && (
                                     <div className="mb-4">
                                         <p
                                             className="line-clamp-2 text-sm text-gray-600"
                                             dangerouslySetInnerHTML={{
-                                                __html: course.courseHtmlDescription,
+                                                __html: sanitizeContentHtml(course.courseHtmlDescription),
                                             }}
                                         />
                                     </div>
@@ -220,13 +207,13 @@ export const AdminApprovalDashboard: React.FC = () => {
                                     <div className="grid grid-cols-2 gap-2">
                                         <div>
                                             <span className="font-medium text-gray-600">
-                                                Depth:
+                                                {t('depthLabel')}
                                             </span>
                                             <span className="ml-1">{course.courseDepth}</span>
                                         </div>
                                         <div>
                                             <span className="font-medium text-gray-600">
-                                                Created:
+                                                {t('createdLabel')}
                                             </span>
                                             <span className="ml-1">
                                                 {formatDistanceToNow(new Date(course.createdAt), {
@@ -242,16 +229,18 @@ export const AdminApprovalDashboard: React.FC = () => {
                                         onClick={() => handleViewCourse(course)}
                                         buttonType="secondary"
                                     >
-                                        <Eye size={16} className="mr-1" />
-                                        Review
+                                        <Eye size={16} />
+                                        {t('review')}
                                     </MyButton>
                                     <MyButton
                                         onClick={() => handleApproveCourse(course)}
                                         buttonType="primary"
                                         disabled={approveMutation.isPending}
                                     >
-                                        <CheckCircle size={16} className="mr-1" />
-                                        {approveMutation.isPending ? 'Approving...' : 'Approve'}
+                                        <CheckCircle size={16} />
+                                        {approveMutation.isPending
+                                            ? t('approvingEllipsis')
+                                            : t('approve')}
                                     </MyButton>
                                     <MyButton
                                         onClick={() => handleRejectCourse(course)}
@@ -259,12 +248,11 @@ export const AdminApprovalDashboard: React.FC = () => {
                                         className="border-red-600 text-red-600 hover:bg-red-50"
                                         disabled={rejectMutation.isPending}
                                     >
-                                        <XCircle size={16} className="mr-1" />
-                                        Reject
+                                        <XCircle size={16} />
+                                        {t('reject')}
                                     </MyButton>
                                 </div>
-                            </CardContent>
-                        </Card>
+                            </SectionCard>
                     ))}
                 </div>
             )}
@@ -272,20 +260,18 @@ export const AdminApprovalDashboard: React.FC = () => {
             {/* Reject Dialog */}
             {isRejectDialogOpen && selectedCourse && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-                    <Card className="w-full max-w-md">
-                        <CardHeader>
-                            <CardTitle>Reject Course</CardTitle>
-                            <CardDescription>
-                                Please provide a reason for rejecting &quot;
-                                {selectedCourse.packageName}&quot;
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
+                    <SectionCard
+                        title={t('rejectDialogTitle')}
+                        description={t('rejectDialogDescription', {
+                            courseName: selectedCourse.packageName,
+                        })}
+                        className="w-full max-w-md"
+                    >
                             <textarea
                                 value={rejectReason}
                                 onChange={(e) => setRejectReason(e.target.value)}
-                                placeholder="Enter rejection reason..."
-                                className="h-24 w-full resize-none rounded-md border p-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                placeholder={t('rejectReasonPlaceholder')}
+                                className="h-24 w-full resize-none rounded-md border p-3 focus:outline-none focus:ring-2 focus:ring-primary-300"
                                 autoFocus
                             />
                             <div className="mt-4 flex gap-2">
@@ -298,7 +284,7 @@ export const AdminApprovalDashboard: React.FC = () => {
                                     buttonType="secondary"
                                     className="flex-1"
                                 >
-                                    Cancel
+                                    {t('cancel')}
                                 </MyButton>
                                 <MyButton
                                     onClick={submitRejection}
@@ -306,11 +292,12 @@ export const AdminApprovalDashboard: React.FC = () => {
                                     className="flex-1 border-red-600 text-red-600 hover:bg-red-50"
                                     disabled={!rejectReason.trim() || rejectMutation.isPending}
                                 >
-                                    {rejectMutation.isPending ? 'Rejecting...' : 'Reject Course'}
+                                    {rejectMutation.isPending
+                                        ? t('rejectingEllipsis')
+                                        : t('rejectCourseButton')}
                                 </MyButton>
                             </div>
-                        </CardContent>
-                    </Card>
+                        </SectionCard>
                 </div>
             )}
         </div>

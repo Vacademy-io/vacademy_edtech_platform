@@ -1,0 +1,5 @@
+{
+    "oauthFailed": "Couldn't sign you in. Please try again.",
+    "oauthProcessingFailed": "Couldn't sign you in. Please try again.",
+    "handlingOauthRedirect": "Signing you in…"
+}

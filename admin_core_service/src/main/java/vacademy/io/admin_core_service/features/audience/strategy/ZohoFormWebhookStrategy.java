@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import vacademy.io.admin_core_service.features.audience.dto.ProcessedFormDataDTO;
+import vacademy.io.admin_core_service.features.audience.util.LeadPhone;
 import vacademy.io.common.exceptions.VacademyException;
 
 import java.util.HashMap;
@@ -91,28 +92,14 @@ public class ZohoFormWebhookStrategy implements FormWebhookStrategy {
             }
         }
         
-        // Format phone number: append 91 if length is 10
+        // Format phone number: digits with the country code (91 only for a bare Indian mobile)
         if (StringUtils.hasText(phone)) {
-            String cleanedPhone = phone.replaceAll("[^0-9]", ""); // Remove non-numeric characters
-            if (cleanedPhone.length() == 10) {
-                phone = "91" + cleanedPhone;
-                logger.debug("Appended country code to 10-digit phone: {}", phone);
-                
-                // Update the formFields map with formatted phone number
-                if (phoneFieldName != null) {
-                    formFields.put(phoneFieldName, phone);
-                    logger.debug("Updated formFields with formatted phone for field: {}", phoneFieldName);
-                }
-            } else {
-                phone = cleanedPhone;
-                
-                // Update the formFields map with cleaned phone number
-                if (phoneFieldName != null) {
-                    formFields.put(phoneFieldName, phone);
-                }
+            phone = LeadPhone.normalize(phone);
+            if (phoneFieldName != null) {
+                formFields.put(phoneFieldName, phone);
             }
         }
-        
+
         // Construct full name if not directly provided
         if (fullName == null) {
             if (firstName != null && lastName != null) {

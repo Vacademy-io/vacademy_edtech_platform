@@ -1,0 +1,110 @@
+{
+    "presentation": {
+        "autoPublished": "Presentación publicada automáticamente para revisión",
+        "publishedSuccess": "¡Presentación publicada correctamente!",
+        "publishFailed": "No se pudo publicar la presentación",
+        "uploadFailed": "No se pudieron subir los datos de la presentación",
+        "noContentToPublish": "No hay contenido para publicar. Agrega contenido primero.",
+        "editorNotReady": "El editor no está listo. Inténtalo de nuevo.",
+        "saveError": "Error al guardar la presentación",
+        "savedSuccess": "¡Presentación guardada correctamente!",
+        "savedUnsync": "¡Presentación guardada como borrador (desvinculada de la versión publicada)!",
+        "publishedLocked": "Esta presentación está publicada, por lo que es de solo lectura. Haz clic en Guardar borrador para editarla; la versión publicada sigue activa hasta que vuelvas a publicar.",
+        "publishedLockedUnpublish": "Esta presentación está publicada, por lo que es de solo lectura. Haz clic en Despublicar para hacer cambios y luego vuelve a publicarla."
+    },
+    "doc": {
+        "degradedSkip": "Parte del contenido de la diapositiva anterior no se pudo guardar automáticamente. Ábrela y haz clic en Guardar para reintentar.",
+        "shrunkSkip": "La diapositiva anterior quedó mucho más corta que lo guardado, por lo que NO se sobrescribió. Vuelve a abrirla para comprobar que tu contenido está intacto.",
+        "autoSaveFailed": "No se pudieron guardar los cambios automáticamente",
+        "readError": "No se pudo leer el contenido del editor. Inténtalo de nuevo.",
+        "saveErrorGeneric": "error al guardar el documento",
+        "convertedToLexical": "Convertido al editor nuevo.",
+        "convertFailed": "No se pudo convertir este documento. Inténtalo de nuevo.",
+        "corruptNotSaved": "Esta diapositiva no se pudo leer correctamente, por lo que NO se guardó. Tu contenido guardado está a salvo: recarga la página para recuperarlo y vuelve a hacer las ediciones recientes.",
+        "corruptNotPublished": "Algunos bloques de esta diapositiva no se pudieron leer, por lo que se detuvo la publicación para proteger tu contenido. Recarga la página e inténtalo de nuevo."
+    },
+    "images": {
+        "someFailedToUpload": "Advertencia: no se pudieron subir {{count}} imágenes",
+        "savedWithImages": "¡Diapositiva guardada con {{count}} imágenes subidas!"
+    },
+    "slide": {
+        "savedDraft": "¡diapositiva guardada como borrador correctamente!",
+        "saveErrorGeneric": "Error al guardar la diapositiva",
+        "publishErrorGeneric": "Error al publicar la diapositiva",
+        "genericSaveErrorLower": "error al guardar la diapositiva",
+        "typeSavedSuccess": "¡{{type}} guardado correctamente!",
+        "typeUpToDate": "¡{{type}} ya está actualizado!",
+        "typeUpToDateAutoSaved": "¡{{type}} está actualizado! Los cambios se guardan automáticamente.",
+        "typeSaveError": "Error al guardar la diapositiva de {{type}}",
+        "forcedOverride": "Diapositiva guardada (sobrescritura forzada).",
+        "discardedRestored": "Cambios descartados: se restauró la última versión guardada.",
+        "autoPublished": "Diapositiva publicada automáticamente para revisión",
+        "renameUnsupported": "Este tipo de diapositiva no se puede renombrar aquí."
+    },
+    "ui": {
+        "openDoubtSidebar": "Abrir barra lateral de resolución de dudas",
+        "unsavedChanges": "Cambios sin guardar",
+        "viewChanges": "Ver cambios",
+        "discardChanges": "Descartar cambios",
+        "slideDeletedTitle": "Esta diapositiva ha sido eliminada",
+        "slideDeletedBody": "El contenido de la diapositiva ya no está disponible",
+        "assignmentError": "Error de tarea",
+        "assignmentLoadFailed": "No se pudo cargar la tarea: {{message}}",
+        "loadingEditor": "Cargando editor...",
+        "splitScreenLoadingError": "Error al cargar la pantalla dividida",
+        "splitScreenLoadingErrorBody": "No se pudo cargar el componente de pantalla dividida. Suele ser un problema temporal.",
+        "retry": "Reintentar",
+        "splitScreenUnavailable": "Componente de pantalla dividida no disponible",
+        "showFallback": "Mostrar alternativa",
+        "keepEditing": "Seguir editando",
+        "saving": "Guardando...",
+        "saveDraft": "Guardar borrador",
+        "unpublish": "Despublicar",
+        "unpublishShort": "Despub.",
+        "publish": "Publicar",
+        "publishShort": "Pub.",
+        "discardDialogHeading": "Descartar cambios",
+        "discardDialogBody": "Se perderán las ediciones sin guardar de este {{term}} y se restaurará la última versión guardada. Esta acción no se puede deshacer."
+    },
+    "integrity": {
+        "actionSaved": "guardó",
+        "actionPublished": "publicó",
+        "imagesInTable": "Esta diapositiva tiene {{count}} imagen(es) dentro de una tabla, que el editor no puede abrir ni conservar. NO se {{action}}, por lo que no se pierde nada: tu diapositiva está a salvo tal como está. Para editarla, primero hay que sacar la(s) imagen(es) de la tabla; contacta con soporte.",
+        "incomplete": "Esta diapositiva no se cargó por completo (faltan {{missing}}). Para proteger tu contenido NO se {{action}}. Recarga la página e inténtalo de nuevo."
+    },
+    "splitScreen": {
+        "savedSuccess": "¡Proyecto de pantalla dividida guardado correctamente!",
+        "autoSaveFailed": "No se pudieron guardar automáticamente los datos de la pantalla dividida",
+        "slideSavedSuccess": "¡Diapositiva de pantalla dividida guardada correctamente!",
+        "slideSaveError": "Error al guardar la diapositiva de pantalla dividida: {{error}}",
+        "saveFailed": "No se pudieron guardar los datos de la pantalla dividida"
+    },
+    "notebook": {
+        "saveFailed": "No se pudieron guardar los cambios del cuaderno"
+    },
+    "scratch": {
+        "saveFailed": "No se pudieron guardar los cambios del proyecto de Scratch"
+    },
+    "code": {
+        "saveFailed": "No se pudieron guardar los cambios del código"
+    },
+    "quiz": {
+        "savedDraft": "¡Cuestionario guardado como borrador correctamente!",
+        "saveError": "Error al guardar la diapositiva de cuestionario"
+    },
+    "audio": {
+        "missingData": "Faltan los datos de la diapositiva de audio",
+        "savedSuccess": "¡Diapositiva de audio guardada correctamente!",
+        "saveError": "Error al guardar la diapositiva de audio"
+    },
+    "scorm": {
+        "missingData": "Faltan los datos de la diapositiva SCORM",
+        "savedSuccess": "¡Diapositiva SCORM guardada correctamente!",
+        "saveError": "Error al guardar la diapositiva SCORM"
+    },
+    "assessment": {
+        "missingData": "Faltan los datos de la diapositiva de evaluación",
+        "savedSuccess": "¡Diapositiva de evaluación guardada correctamente!",
+        "saveError": "Error al guardar la diapositiva de evaluación"
+    }
+}

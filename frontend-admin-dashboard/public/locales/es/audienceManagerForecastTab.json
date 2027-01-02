@@ -1,0 +1,25 @@
+{
+    "title": "Pronóstico de ingresos",
+    "calculationTitle": "Cómo se calcula",
+    "empty": {
+        "noHistory": "Aún no hay suficiente historial para pronosticar."
+    },
+    "horizon": {
+        "label_one": "Próximo {{count}} día",
+        "label_many": "Próximos {{count}} días",
+        "label_other": "Próximos {{count}} días",
+        "blendedEstimate": "Estimación combinada",
+        "runRate": "Ritmo actual",
+        "pipelineWeighted": "Ponderado por pipeline"
+    },
+    "assumptions": {
+        "revenueLastDays": "Ingresos (últimos {{days}} d)",
+        "avgDailyRevenue": "Ingreso diario prom.",
+        "leadsLastDays": "Leads (últimos {{days}} d)",
+        "conversionsLastDays": "Conversiones (últimos {{days}} d)",
+        "historicalConvRate": "Tasa de conv. histórica",
+        "avgDealValue": "Valor prom. por venta",
+        "openPipelineLeads": "Leads abiertos en el pipeline",
+        "footnote": "Ritmo actual = ingreso diario promedio × horizonte. Ponderado por pipeline = leads abiertos × tasa de conversión histórica × valor promedio por venta, incorporado gradualmente según el horizonte. La combinada es el promedio de ambos. El pronóstico usa una ventana fija anterior, no el filtro de fechas de la página."
+    }
+}

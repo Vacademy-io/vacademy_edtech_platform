@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ChatCircleDots, Prohibit, WarningCircle, Trophy } from '@phosphor-icons/react';
+import { Prohibit, WarningCircle, Trophy } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { MyButton } from '@/components/design-system/button';
@@ -12,16 +12,21 @@ import {
     getMessages,
     sendMessage as apiSendMessage,
     deleteMessage as apiDeleteMessage,
+    editMessage as apiEditMessage,
     markRead,
     createBatchConversation,
     classifyChatSendError,
+    describeDeleteChatError,
+    describeEditChatError,
     type ChatConversationResponse,
+    type ChatMessageResponse,
     type SendChatMessageRequest,
     type ChatMessagePayload,
 } from '@/services/chat/chatApi';
 import { getChatUser } from '@/services/chat/getChatUser';
 import { useChatStream } from '@/hooks/useChatStream';
 import { ChatThread, type ThreadMessage } from './ChatThread';
+import { ReportMessageDialog } from './ReportMessageDialog';
 import { MessageComposer } from './MessageComposer';
 
 interface BatchChatPanelProps {
@@ -77,6 +82,7 @@ export function BatchChatPanel({ packageSessionId, className }: BatchChatPanelPr
     const [chatDisabled, setChatDisabled] = useState(false);
     const [disabledMessage, setDisabledMessage] = useState<string | null>(null);
     const [loadError, setLoadError] = useState(false);
+    const [reportTarget, setReportTarget] = useState<ChatMessageResponse | null>(null);
 
     // Latest known seq for this conversation — used for SSE reconnect resync.
     const latestSeqRef = useRef<number>(0);
@@ -260,8 +266,22 @@ export function BatchChatPanel({ packageSessionId, className }: BatchChatPanelPr
         try {
             const updated = await apiDeleteMessage(message.conversationId, message.id);
             setMessages((prev) => prev.map((m) => (m.id === updated.id ? { ...m, ...updated } : m)));
-        } catch {
-            toast.error('Failed to delete the message.');
+        } catch (err) {
+            toast.error(describeDeleteChatError(err));
+        }
+    }, []);
+
+    // ── Edit a message ────────────────────────────────────────────────────
+    const handleEdit = useCallback(async (message: ThreadMessage, text: string) => {
+        try {
+            const updated = await apiEditMessage(message.conversationId, message.id, { text });
+            setMessages((prev) =>
+                prev.map((m) => (m.id === updated.id ? { ...m, ...updated } : m))
+            );
+        } catch (err) {
+            toast.error(describeEditChatError(err));
+            // Rethrow so the dialog stays open on the text the user is still trying to save.
+            throw err;
         }
     }, []);
 
@@ -340,14 +360,24 @@ export function BatchChatPanel({ packageSessionId, className }: BatchChatPanelPr
             .catch(() => undefined);
     }, []);
 
+    // ── SSE: an existing message changed in place (edited / deleted) ──────
+    // Kept off the new-message path, which reconciles optimistic sends and treats the payload as a
+    // fresh arrival — neither is right for a message the thread already holds.
+    const onStreamMessageUpdated = useCallback((payload: ChatMessagePayload) => {
+        const msg = payload.message;
+        if (!msg || payload.conversationId !== conversationIdRef.current) return;
+        setMessages((prev) => prev.map((m) => (m.id === msg.id ? { ...m, ...msg } : m)));
+    }, []);
+
     useChatStream({
         onMessage: onStreamMessage,
+        onMessageUpdated: onStreamMessageUpdated,
         onReconnect: onStreamReconnect,
         enabled: Boolean(userId) && Boolean(conversation),
     });
 
     const shellClass = cn(
-        'flex flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm',
+        'flex flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white',
         PANEL_HEIGHT_CLASS,
         className
     );
@@ -357,12 +387,12 @@ export function BatchChatPanel({ packageSessionId, className }: BatchChatPanelPr
         return (
             <div className={shellClass}>
                 <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-                    <Prohibit size={48} weight="duotone" className="mb-3 text-neutral-300" />
+                    <Prohibit size={48} className="mb-3 text-neutral-300" />
                     <p className="text-sm font-medium text-neutral-600">
                         Messaging is turned off for this institute
                     </p>
                     {disabledMessage && (
-                        <p className="mt-1 max-w-xs text-xs text-neutral-400">{disabledMessage}</p>
+                        <p className="mt-1 max-w-xs text-xs text-neutral-500">{disabledMessage}</p>
                     )}
                 </div>
             </div>
@@ -373,11 +403,11 @@ export function BatchChatPanel({ packageSessionId, className }: BatchChatPanelPr
         return (
             <div className={shellClass}>
                 <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-                    <WarningCircle size={48} weight="duotone" className="mb-3 text-neutral-300" />
+                    <WarningCircle size={48} className="mb-3 text-neutral-300" />
                     <p className="text-sm font-medium text-neutral-600">
                         Couldn&apos;t load the discussion
                     </p>
-                    <p className="mt-1 max-w-xs text-xs text-neutral-400">
+                    <p className="mt-1 max-w-xs text-xs text-neutral-500">
                         Something went wrong opening these messages. Please try again
                         later.
                     </p>
@@ -412,14 +442,11 @@ export function BatchChatPanel({ packageSessionId, className }: BatchChatPanelPr
     return (
         <div className={shellClass}>
             <header className="flex shrink-0 items-center gap-3 border-b border-neutral-200 px-4 py-3">
-                <div className="flex size-9 items-center justify-center rounded-full bg-primary-100 text-primary-600">
-                    <ChatCircleDots size={18} weight="duotone" />
-                </div>
                 <div className="min-w-0">
                     <div className="truncate text-sm font-semibold text-neutral-700">
                         {conversation.title?.trim() || 'Discussion'}
                     </div>
-                    <div className="text-xs text-neutral-400">Group messages</div>
+                    <div className="text-xs text-neutral-500">Group messages</div>
                 </div>
                 {badgesEnabled === true && (
                     <MyButton
@@ -449,9 +476,10 @@ export function BatchChatPanel({ packageSessionId, className }: BatchChatPanelPr
                 isLoading={false}
                 hasMore={hasMore}
                 onLoadMore={handleLoadMore}
-                onReport={() => undefined}
+                onReport={setReportTarget}
                 onRetry={handleRetry}
                 onDelete={handleDelete}
+                onEdit={handleEdit}
             />
 
             <MessageComposer
@@ -460,6 +488,12 @@ export function BatchChatPanel({ packageSessionId, className }: BatchChatPanelPr
                 disabledReason={composerDisabledReason}
                 allowAttachments
                 onSend={handleSend}
+            />
+
+            <ReportMessageDialog
+                target={reportTarget}
+                conversationId={conversation.id}
+                onClose={() => setReportTarget(null)}
             />
         </div>
     );

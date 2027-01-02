@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
 import { PaperPlaneTilt, WhatsappLogo, Copy } from '@phosphor-icons/react';
 import { toast } from 'sonner';
@@ -8,6 +9,8 @@ import { getInstituteId } from '@/constants/helper';
 import { IndividualSendDialog } from '../student-email-notifications/individual-send-dialog';
 import { InitiateReportDialog } from '../student-reports/InitiateReportDialog';
 import { EditStudentDetails } from './EditStudentDetails';
+import { useCanEditStudentDetails } from './use-can-edit-student-details';
+import { useLoginsWithheld } from '@/services/learner-login-rights';
 
 type ActiveDialog = 'none' | 'email' | 'whatsapp';
 
@@ -34,8 +37,11 @@ export const OverviewQuickActions = ({
     /** Optional callback fired after a report is initiated successfully. */
     onReportSuccess?: () => void;
 }) => {
+    const { t } = useTranslation('manageStudentsOverviewQuickActions');
     const { getCredentials } = useStudentCredentialsStore();
     const [active, setActive] = useState<ActiveDialog>('none');
+    const canEditStudentDetails = useCanEditStudentDetails();
+    const hideLogin = useLoginsWithheld();
 
     if (!student) return null;
 
@@ -48,22 +54,22 @@ export const OverviewQuickActions = ({
         if (!userId) return;
         const creds = getCredentials(userId);
         if (!creds?.username && !creds?.password) {
-            toast.error('No credentials available for this learner');
+            toast.error(t('toasts.noCredentials'));
             return;
         }
-        const text = `Username: ${creds.username || '—'}\nPassword: ${creds.password || '—'}`;
+        const text = `${t('credentialsText.username')}: ${creds.username || '—'}\n${t('credentialsText.password')}: ${creds.password || '—'}`;
         try {
             await navigator.clipboard.writeText(text);
-            toast.success('Username & password copied');
+            toast.success(t('toasts.copySuccess'));
         } catch {
-            toast.error('Could not copy to clipboard');
+            toast.error(t('toasts.copyFailure'));
         }
     };
 
     return (
         <>
             <div className="flex flex-wrap items-center gap-1.5">
-                <EditStudentDetails />
+                {canEditStudentDetails && <EditStudentDetails />}
                 {hasEmail && (
                     <MyButton
                         buttonType="secondary"
@@ -71,7 +77,7 @@ export const OverviewQuickActions = ({
                         onClick={() => setActive('email')}
                     >
                         <PaperPlaneTilt className="size-3.5" />
-                        Email
+                        {t('buttons.email')}
                     </MyButton>
                 )}
                 {hasMobile && (
@@ -81,18 +87,16 @@ export const OverviewQuickActions = ({
                         onClick={() => setActive('whatsapp')}
                     >
                         <WhatsappLogo className="size-3.5" />
-                        WhatsApp
+                        {t('buttons.whatsapp')}
                     </MyButton>
                 )}
                 <InitiateReportDialog onSuccess={onReportSuccess ?? (() => {})} />
-                <MyButton
-                    buttonType="text"
-                    scale="small"
-                    onClick={handleCopyCredentials}
-                >
-                    <Copy className="size-3.5" />
-                    Copy credentials
-                </MyButton>
+                {!hideLogin && (
+                    <MyButton buttonType="text" scale="small" onClick={handleCopyCredentials}>
+                        <Copy className="size-3.5" />
+                        {t('buttons.copyCredentials')}
+                    </MyButton>
+                )}
             </div>
 
             {active === 'email' && (

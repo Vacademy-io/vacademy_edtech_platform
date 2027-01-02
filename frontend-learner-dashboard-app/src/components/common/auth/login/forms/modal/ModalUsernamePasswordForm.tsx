@@ -19,7 +19,16 @@ import {
     getTokenDecodedData,
     setTokenInStorage,
 } from "@/lib/auth/sessionUtility";
-import { loginUser } from "@/components/common/auth/login/hooks/login-button";
+import {
+    completeSecondStep,
+    loginUser,
+    SecondStepRequiredError,
+    SignInPausedError,
+    SignInUpdateNeededError,
+    type LoginTokens,
+} from "@/components/common/auth/login/hooks/login-button";
+import { SecondStepForm } from "@/components/common/auth/login/components/SecondStepForm";
+import type { SecondStepChallenge } from "@/lib/auth/sign-in-step";
 import { fetchAndStoreInstituteDetails } from "@/services/fetchAndStoreInstituteDetails";
 import { fetchAndStoreStudentDetails } from "@/services/studentDetails";
 import { useDomainRouting } from "@/hooks/use-domain-routing";
@@ -74,6 +83,8 @@ export function ModalUsernameLogin({
     const navigate = useNavigate();
     const [isLoading, setIsLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
+    // Set only when the server asks for the second sign-in step (staff accounts).
+    const [secondStep, setSecondStep] = useState<SecondStepChallenge | null>(null);
     const domainRouting = useDomainRouting();
 
     const form = useForm<FormValues>({
@@ -84,17 +95,7 @@ export function ModalUsernameLogin({
         },
     });
 
-    const mutation = useMutation({
-        mutationFn: (data: FormValues) =>
-            loginUser(
-                data.username,
-                data.password,
-                domainRouting.convertUsernamePasswordToLowercase
-            ),
-        onMutate: () => {
-            setIsLoading(true);
-        },
-        onSuccess: async (response) => {
+    const finishSignIn = async (response: LoginTokens) => {
             const { accessToken, refreshToken } = response;
 
             if (accessToken && refreshToken) {
@@ -252,15 +253,59 @@ export function ModalUsernameLogin({
             } else {
                 form.reset();
             }
+        };
+
+    const mutation = useMutation({
+        mutationFn: (data: FormValues) =>
+            loginUser(
+                data.username,
+                data.password,
+                domainRouting.convertUsernamePasswordToLowercase
+            ),
+        onMutate: () => {
+            setIsLoading(true);
         },
-        onError: () => {
+        onSuccess: finishSignIn,
+        onError: (error) => {
             setIsLoading(false);
-            toast.error(i18n.t("auth:toasts.loginFailed"));
+            if (error instanceof SecondStepRequiredError) {
+                setSecondStep(error.challenge);
+                return;
+            }
+            if (error instanceof SignInUpdateNeededError) {
+                toast.error(error.message);
+                return;
+            }
+            toast.error(
+                i18n.t(
+                    error instanceof SignInPausedError
+                        ? "auth:toasts.tooManyAttempts"
+                        : "auth:toasts.loginFailed"
+                )
+            );
         },
     });
 
     function onSubmit(values: FormValues) {
         mutation.mutate(values);
+    }
+
+    if (secondStep) {
+        return (
+            <div className="w-full space-y-5">
+                <SecondStepForm
+                    challenge={secondStep}
+                    onSignedIn={async (tokens) => {
+                        const saved = await completeSecondStep(tokens);
+                        await finishSignIn(saved);
+                    }}
+                    onBack={() => {
+                        setSecondStep(null);
+                        form.setValue("password", "");
+                    }}
+                />
+            </div>
+        );
     }
 
     return (
@@ -331,7 +376,9 @@ export function ModalUsernameLogin({
                                             <div className="relative">
                                                 {/* Custom input wrapper to override MyInput's password behavior */}
                                                 <div className="flex flex-col gap-1">
-                                                    <Label className="text-subtitle font-regular">
+                                                    {/* Default label style, same as the
+                                                        "Username or email" label above. */}
+                                                    <Label>
                                                         {t("common.passwordLabel")}
                                                         <span className="text-subtitle text-danger-600">
                                                             *

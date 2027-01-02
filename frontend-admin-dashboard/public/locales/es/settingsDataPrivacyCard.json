@@ -1,0 +1,37 @@
+{
+    "header": {
+        "title": "Privacidad de datos",
+        "description": "Oculta los datos de contacto de los prospectos a este rol. Solo se ocultan en pantalla."
+    },
+    "rows": {
+        "maskLeadNames": {
+            "label": "Ocultar nombres de prospectos",
+            "hint": "Solo se muestra la primera letra de cada nombre."
+        },
+        "maskPhoneNumbers": {
+            "label": "Ocultar números de teléfono",
+            "hint": "Solo se muestran los dos últimos dígitos."
+        },
+        "showPhoneCountryCode": {
+            "label": "Mostrar el código de país en los números ocultos",
+            "hint": "Los números ocultos conservan el código de país, p. ej. +971 ••••••••67, para distinguir los números indios de los internacionales."
+        },
+        "maskEmails": {
+            "label": "Ocultar direcciones de correo",
+            "hint": "Solo se muestra la primera letra de la dirección y del dominio."
+        },
+        "blockExport": {
+            "label": "Bloquear exportación",
+            "hint": "Oculta los botones de exportar y detiene las descargas CSV y Excel."
+        },
+        "blockImport": {
+            "label": "Bloquear importación",
+            "hint": "Oculta los botones de importar y detiene las cargas masivas."
+        }
+    },
+    "toast": {
+        "exportBlocked": "La exportación está desactivada para su rol.",
+        "importBlocked": "La importación está desactivada para su rol.",
+        "editBlocked": "Su rol no puede guardar ni enviar datos de contacto ocultos."
+    }
+}

@@ -1,0 +1,23 @@
+{
+    "label": "{{kind}} de l'en-tête",
+    "upload": "Téléverser",
+    "uploading": "Téléversement…",
+    "helpText": "Ce modèle a un en-tête {{kind}}, exigé par WhatsApp à chaque envoi : sans lui, le message échoue. Téléversez un fichier ou collez un lien ({{formats}}). Pré-rempli avec le média approuvé avec le modèle.",
+    "previewAlt": "Aperçu de l'en-tête",
+    "mediaKind": {
+        "image": "image",
+        "video": "vidéo",
+        "document": "document"
+    },
+    "formats": {
+        "image": "JPG ou PNG, jusqu'à 5 Mo",
+        "video": "MP4 ou 3GP, jusqu'à 16 Mo",
+        "document": "PDF, jusqu'à 100 Mo"
+    },
+    "toast": {
+        "wrongType": "Ce fichier n'est pas un(e) {{kind}} valide pour WhatsApp. Utilisez : {{formats}}.",
+        "tooLarge": "Le fichier est trop volumineux. Utilisez : {{formats}}.",
+        "uploaded": "{{kind}} de l'en-tête téléversé.",
+        "uploadFailed": "Impossible de téléverser {{kind}} de l'en-tête. Veuillez réessayer."
+    }
+}

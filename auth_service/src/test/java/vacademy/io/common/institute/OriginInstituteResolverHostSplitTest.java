@@ -21,9 +21,9 @@ class OriginInstituteResolverHostSplitTest {
 
     @Test
     void splitsWhiteLabelledCustomDomain() {
-        // The case from the bug report: a Shiksha Nation admin logging in on their own domain.
-        assertArrayEquals(new String[] { "shikshanation.com", "admin" },
-                OriginInstituteResolver.splitHost("admin.shikshanation.com"));
+        // The case from the bug report: a Example Academy admin logging in on their own domain.
+        assertArrayEquals(new String[] { "exampleacademy.com", "admin" },
+                OriginInstituteResolver.splitHost("admin.exampleacademy.com"));
     }
 
     @Test
@@ -31,8 +31,8 @@ class OriginInstituteResolverHostSplitTest {
         assertArrayEquals(new String[] { "vacademy.io", "learner" },
                 OriginInstituteResolver.splitHost("learner.vacademy.io"));
         // Hyphenated institute subdomains are real rows in institute_domain_routing.
-        assertArrayEquals(new String[] { "vacademy.io", "shiksha-nation" },
-                OriginInstituteResolver.splitHost("shiksha-nation.vacademy.io"));
+        assertArrayEquals(new String[] { "vacademy.io", "example-academy" },
+                OriginInstituteResolver.splitHost("example-academy.vacademy.io"));
     }
 
     @Test
@@ -40,22 +40,22 @@ class OriginInstituteResolverHostSplitTest {
         // Everything after the first label is the domain — not just the last two labels.
         assertArrayEquals(new String[] { "co.uk", "admin" },
                 OriginInstituteResolver.splitHost("admin.co.uk"));
-        assertArrayEquals(new String[] { "portal.shikshanation.com", "admin" },
-                OriginInstituteResolver.splitHost("admin.portal.shikshanation.com"));
+        assertArrayEquals(new String[] { "portal.exampleacademy.com", "admin" },
+                OriginInstituteResolver.splitHost("admin.portal.exampleacademy.com"));
     }
 
     @Test
     void skipsLeadingWww() {
-        assertArrayEquals(new String[] { "shikshanation.com", "admin" },
-                OriginInstituteResolver.splitHost("www.admin.shikshanation.com"));
+        assertArrayEquals(new String[] { "exampleacademy.com", "admin" },
+                OriginInstituteResolver.splitHost("www.admin.exampleacademy.com"));
     }
 
     @Test
     void returnsNullWhenThereIsNoSubdomain() {
         // A bare apex maps to no portal row, so there is nothing to look up.
-        assertNull(OriginInstituteResolver.splitHost("shikshanation.com"));
+        assertNull(OriginInstituteResolver.splitHost("exampleacademy.com"));
         assertNull(OriginInstituteResolver.splitHost("localhost"));
         // "www" alone is stripped, leaving an apex — still nothing to look up.
-        assertNull(OriginInstituteResolver.splitHost("www.shikshanation.com"));
+        assertNull(OriginInstituteResolver.splitHost("www.exampleacademy.com"));
     }
 }

@@ -2,4 +2,8 @@ include ':app'
 include ':capacitor-cordova-android-plugins'
 project(':capacitor-cordova-android-plugins').projectDir = new File('./capacitor-cordova-android-plugins/')
 
+// In-app class + native screen share. Only flavors with "liveScreenShare" in
+// app/mobile-flavors.json depend on it (app/build.gradle).
+include ':vacademy-meet'
+
 apply from: 'capacitor.settings.gradle'

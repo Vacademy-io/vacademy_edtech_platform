@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { BookOpen, ExternalLink, AlertCircle } from 'lucide-react';
+import { ArrowSquareOut } from '@phosphor-icons/react';
 
 import { toast } from 'sonner';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 interface NotebookData {
     contentUrl?: string;
@@ -23,11 +25,35 @@ interface JupyterNotebookSlideProps {
     onDataChange?: (newData: NotebookData) => void;
 }
 
+// GitHub refuses to be shown in an iframe (X-Frame-Options: deny), so a github.com notebook link — the
+// kind the URL field suggests — always rendered as a blank/refused frame. Show GitHub, gist and raw
+// notebooks through nbviewer (which allows embedding); any other URL (JupyterLite, Binder, …) is used as is.
+const toEmbeddableNotebookUrl = (url: string): string => {
+    try {
+        const u = new URL(url.trim());
+        const parts = u.pathname.split('/').filter(Boolean);
+        if (u.hostname === 'github.com' && parts.length >= 5 && (parts[2] === 'blob' || parts[2] === 'tree')) {
+            return `https://nbviewer.org/github/${parts.join('/')}`;
+        }
+        if (u.hostname === 'raw.githubusercontent.com' && parts.length >= 4) {
+            const [owner, repo, ref, ...path] = parts;
+            return `https://nbviewer.org/github/${owner}/${repo}/blob/${ref}/${path.join('/')}`;
+        }
+        if (u.hostname === 'gist.github.com' && parts.length >= 2) {
+            return `https://nbviewer.org/gist/${parts.join('/')}`;
+        }
+    } catch {
+        // not a URL: leave it to the caller's own validation
+    }
+    return url;
+};
+
 export const JupyterNotebookSlide: React.FC<JupyterNotebookSlideProps> = ({
     notebookData = {},
     isEditable,
     onDataChange,
 }) => {
+    const { t } = useTranslation('studyLibraryJupyterNotebookSlide');
     // Use data from props, not local state
     const [notebookUrl, setNotebookUrl] = useState(notebookData?.contentUrl || '');
     const [projectName, setProjectName] = useState(notebookData?.projectName || '');
@@ -52,12 +78,12 @@ export const JupyterNotebookSlide: React.FC<JupyterNotebookSlideProps> = ({
 
     const handleSubmit = () => {
         if (!notebookUrl.trim()) {
-            toast.error('Please enter a notebook URL');
+            toast.error(t('errors.urlRequired'));
             return;
         }
 
         if (!validateNotebookUrl(notebookUrl)) {
-            toast.error('Please enter a valid URL');
+            toast.error(t('errors.urlInvalid'));
             return;
         }
 
@@ -76,7 +102,7 @@ export const JupyterNotebookSlide: React.FC<JupyterNotebookSlideProps> = ({
         // Save to backend via onDataChange
         onDataChange?.(updatedData);
         setShowForm(false);
-        toast.success('Notebook configuration saved successfully!');
+        toast.success(t('toast.saveSuccess'));
     };
 
     const handleEdit = () => {
@@ -88,27 +114,22 @@ export const JupyterNotebookSlide: React.FC<JupyterNotebookSlideProps> = ({
             <div className="flex h-full items-center justify-center p-6">
                 <Card className="w-full max-w-2xl">
                     <CardHeader className="text-center">
-                        <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-violet-100">
-                            <BookOpen className="size-8 text-violet-600" />
-                        </div>
-                        <CardTitle className="text-2xl">Configure Jupyter Notebook</CardTitle>
-                        <CardDescription>
-                            Enter your Jupyter notebook URL to embed it in this slide.
-                        </CardDescription>
+                        <CardTitle className="text-2xl">{t('configureTitle')}</CardTitle>
+                        <CardDescription>{t('configureDescription')}</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
                         <div className="space-y-2">
-                            <Label htmlFor="project-name">Project Name (Optional)</Label>
+                            <Label htmlFor="project-name">{t('projectNameLabel')}</Label>
                             <Input
                                 id="project-name"
-                                placeholder="My Jupyter Project"
+                                placeholder={t('projectNamePlaceholder')}
                                 value={projectName}
                                 onChange={(e) => setProjectName(e.target.value)}
                             />
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="notebook-url">Notebook URL *</Label>
+                            <Label htmlFor="notebook-url">{t('notebookUrlLabel')}</Label>
                             <Input
                                 id="notebook-url"
                                 placeholder="https://github.com/user/repo/blob/main/notebook.ipynb"
@@ -126,7 +147,7 @@ export const JupyterNotebookSlide: React.FC<JupyterNotebookSlideProps> = ({
                                 disabled={!notebookUrl.trim()}
                                 className="flex-1"
                             >
-                                Preview Notebook
+                                {t('previewNotebook')}
                             </MyButton>
                         </div>
                     </CardContent>
@@ -138,26 +159,21 @@ export const JupyterNotebookSlide: React.FC<JupyterNotebookSlideProps> = ({
     if (!notebookUrl) {
         return (
             <div className="flex h-full items-center justify-center p-6">
-                <Card className="w-full max-w-md text-center">
-                    <CardContent className="p-6">
-                        <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-gray-100">
-                            <AlertCircle className="size-8 text-gray-600" />
-                        </div>
-                        <h3 className="mb-2 text-lg font-semibold">No Notebook Configured</h3>
-                        <p className="mb-4 text-gray-600">
-                            This slide doesn&apos;t have a notebook URL configured yet.
-                        </p>
-                        {isEditable && (
+                <EmptyState
+                    title={t('notConfiguredTitle')}
+                    description={t('notConfiguredDescription')}
+                    action={
+                        isEditable && (
                             <MyButton
                                 buttonType="primary"
                                 scale="medium"
                                 onClick={() => setShowForm(true)}
                             >
-                                Configure Notebook
+                                {t('configureNotebook')}
                             </MyButton>
-                        )}
-                    </CardContent>
-                </Card>
+                        )
+                    }
+                />
             </div>
         );
     }
@@ -167,12 +183,9 @@ export const JupyterNotebookSlide: React.FC<JupyterNotebookSlideProps> = ({
             {/* Header */}
             <div className="flex items-center justify-between border-b bg-white p-2 shadow-sm">
                 <div className="flex items-center gap-3">
-                    <div className="flex size-8 items-center justify-center rounded-lg bg-violet-100">
-                        <BookOpen className="size-4 text-violet-600" />
-                    </div>
                     <div>
-                        <h3 className="font-semibold">{projectName || 'Jupyter Notebook'}</h3>
-                        <p className="text-xs text-gray-500">Notebook</p>
+                        <h3 className="font-semibold">{projectName || t('defaultProjectName')}</h3>
+                        <p className="text-xs text-gray-500">{t('notebookLabel')}</p>
                     </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -180,14 +193,14 @@ export const JupyterNotebookSlide: React.FC<JupyterNotebookSlideProps> = ({
                         href={notebookUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-1 text-sm text-blue-600 hover:text-blue-800"
+                        className="flex items-center gap-1 text-sm text-primary-600 hover:text-primary-700"
                     >
-                        <ExternalLink className="size-4" />
-                        Open
+                        <ArrowSquareOut className="size-4" />
+                        {t('open')}
                     </a>
                     {isEditable && (
                         <MyButton buttonType="secondary" scale="small" onClick={handleEdit}>
-                            Edit
+                            {t('edit')}
                         </MyButton>
                     )}
                 </div>
@@ -196,13 +209,13 @@ export const JupyterNotebookSlide: React.FC<JupyterNotebookSlideProps> = ({
             {/* Iframe Content */}
             <div className="relative" style={{ height: '90vh' }}>
                 <iframe
-                    src={notebookUrl}
+                    src={toEmbeddableNotebookUrl(notebookUrl)}
                     className="size-full border-0"
-                    title={projectName || 'Jupyter Notebook'}
+                    title={projectName || t('defaultProjectName')}
                     sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
                     loading="lazy"
                     onError={() => {
-                        toast.error('Failed to load notebook. Please check the URL and try again.');
+                        toast.error(t('errors.loadFailed'));
                     }}
                 />
             </div>

@@ -1,0 +1,17 @@
+{
+    "validation": {
+        "startDateRequired": "Басталу күні міндетті",
+        "endDateRequired": "Аяқталу күні міндетті",
+        "learnerRequired": "Білім алушы міндетті",
+        "dateRangeWithinMonth": "Күндер аралығы бір айдан аспауы керек.",
+        "batchRequired": "Кемінде бір топ таңдаңыз"
+    },
+    "selectPlaceholder": "{{term}} таңдаңыз",
+    "searchPlaceholder": "{{term}} іздеу...",
+    "loading": "Жүктелуде…",
+    "generateReport": "Есеп жасау",
+    "fixFollowing": "Мыналарды түзетіңіз:",
+    "learnerNotInBatches": "Бұл білім алушы таңдалған топтардың ешқайсысына тіркелмеген.",
+    "learnerHint": "{{count}} қолжетімді",
+    "pickBatchFirst": "Алдымен {{batch}} таңдаңыз."
+}

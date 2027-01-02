@@ -12,6 +12,7 @@ import vacademy.io.notification_service.features.announcements.exception.Announc
 import vacademy.io.notification_service.features.announcements.exception.AnnouncementNotFoundException;
 import vacademy.io.notification_service.features.announcements.exception.ValidationException;
 import vacademy.io.notification_service.features.announcements.repository.InstituteAnnouncementSettingsRepository;
+import vacademy.io.notification_service.features.send.dto.EmailCcSettings;
 
 import java.time.LocalDateTime;
 
@@ -32,6 +33,21 @@ public class InstituteAnnouncementSettingsService {
      */
     @Transactional
     public InstituteAnnouncementSettingsResponse createOrUpdateSettings(InstituteAnnouncementSettingsRequest request) {
+        return createOrUpdateSettings(request, false);
+    }
+
+    /**
+     * Create or update institute announcement settings.
+     *
+     * @param keepCopyAddressesWhenAbsent for a caller whose copy of the settings may have come
+     *        without the e-mail copy addresses: each address part of {@code emailCc} that the
+     *        request does not carry (null) keeps its stored value
+     *        ({@link EmailCopyAddresses#keepStored}). An empty list or map still clears. With
+     *        {@code false} the request's block is stored as sent.
+     */
+    @Transactional
+    public InstituteAnnouncementSettingsResponse createOrUpdateSettings(InstituteAnnouncementSettingsRequest request,
+                                                                        boolean keepCopyAddressesWhenAbsent) {
         if (request == null || request.getInstituteId() == null || request.getInstituteId().trim().isEmpty()) {
             throw new ValidationException("Institute ID cannot be null or empty");
         }
@@ -54,8 +70,16 @@ public class InstituteAnnouncementSettingsService {
                 log.debug("Creating new settings for institute: {}", request.getInstituteId());
             }
 
+            if (keepCopyAddressesWhenAbsent && existingSettings.isPresent() && request.getSettings() != null) {
+                EmailCopyAddresses.keepStored(request.getSettings().getEmailCc(),
+                        storedEmailCc(existingSettings.get().getSettings()));
+            }
+
             // Convert request settings to Map for JSON storage
             Map<String, Object> settingsMap = convertRequestToMap(request.getSettings());
+            if (existingSettings.isPresent()) {
+                keepStoredFirebaseKey(settingsMap, existingSettings.get().getSettings());
+            }
             settings.setSettings(settingsMap);
             settings.setUpdatedAt(LocalDateTime.now());
 
@@ -387,6 +411,70 @@ public class InstituteAnnouncementSettingsService {
     }
 
     /**
+     * The Firebase service-account key never leaves the service: responses carry only whether one is
+     * stored. Nothing reads the key from a response — MultiTenantFirebaseManager reads the entity map.
+     */
+    private static void redactFirebaseKey(InstituteAnnouncementSettingsResponse.AnnouncementSettings settings) {
+        if (settings == null || settings.getFirebase() == null) {
+            return;
+        }
+        InstituteAnnouncementSettingsResponse.FirebaseSettings firebase = settings.getFirebase();
+        firebase.setConfigured(!isBlank(firebase.getServiceAccountJson()) || !isBlank(firebase.getServiceAccountJsonBase64()));
+        firebase.setServiceAccountJson(null);
+        firebase.setServiceAccountJsonBase64(null);
+    }
+
+    private static boolean isBlank(String s) {
+        return s == null || s.isBlank();
+    }
+
+    /** The stored e-mail copy block, or null when there is none or it cannot be read. */
+    private EmailCcSettings storedEmailCc(Map<String, Object> stored) {
+        Object block = stored == null ? null : stored.get("emailCc");
+        if (block == null) {
+            return null;
+        }
+        try {
+            return objectMapper.convertValue(block, EmailCcSettings.class);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    /**
+     * An admin saving any settings tab posts back what it loaded, and the loaded settings never contain
+     * the key (see redactFirebaseKey) — so a blank key in the request means "unchanged", not "remove".
+     * Keep the stored key unless a new one is supplied. {@code incoming} is the map about to be saved.
+     */
+    @SuppressWarnings("unchecked")
+    private static void keepStoredFirebaseKey(Map<String, Object> incoming, Map<String, Object> stored) {
+        if (incoming == null || stored == null || !(stored.get("firebase") instanceof Map<?, ?> storedFb)) {
+            return;
+        }
+        Object storedJson = storedFb.get("serviceAccountJson");
+        Object storedB64 = storedFb.get("serviceAccountJsonBase64");
+        boolean storedHasKey = (storedJson instanceof String s1 && !s1.isBlank()) || (storedB64 instanceof String s2 && !s2.isBlank());
+        if (!storedHasKey) {
+            return;
+        }
+        Map<String, Object> incomingFb = incoming.get("firebase") instanceof Map<?, ?> m
+                ? new java.util.LinkedHashMap<>((Map<String, Object>) m)
+                : new java.util.LinkedHashMap<>();
+        boolean incomingHasKey = !isBlank(incomingFb.get("serviceAccountJson") instanceof String s ? s : null)
+                || !isBlank(incomingFb.get("serviceAccountJsonBase64") instanceof String s ? s : null);
+        if (incomingHasKey) {
+            return; // a new key was pasted — replace
+        }
+        incomingFb.put("serviceAccountJson", storedJson);
+        incomingFb.put("serviceAccountJsonBase64", storedB64);
+        if (incomingFb.get("enabled") == null) {
+            incomingFb.put("enabled", storedFb.get("enabled"));
+        }
+        incomingFb.remove("configured");
+        incoming.put("firebase", incomingFb);
+    }
+
+    /**
      * Map entity to response DTO
      */
     private InstituteAnnouncementSettingsResponse mapToResponse(InstituteAnnouncementSettings entity) {
@@ -398,11 +486,12 @@ public class InstituteAnnouncementSettingsService {
             response.setUpdatedAt(entity.getUpdatedAt());
             
             // Convert Map to settings object
-            InstituteAnnouncementSettingsResponse.AnnouncementSettings settings = 
-                objectMapper.convertValue(entity.getSettings(), 
+            InstituteAnnouncementSettingsResponse.AnnouncementSettings settings =
+                objectMapper.convertValue(entity.getSettings(),
                     InstituteAnnouncementSettingsResponse.AnnouncementSettings.class);
+            redactFirebaseKey(settings);
             response.setSettings(settings);
-            
+
             return response;
         } catch (Exception e) {
             log.error("Error mapping entity to response", e);

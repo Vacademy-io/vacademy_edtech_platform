@@ -1,0 +1,25 @@
+{
+    "dialogTitle": {
+        "update": "Update {{term}} Link",
+        "create": "Create {{term}} Link"
+    },
+    "inviteLink": {
+        "copyTitle": "Copy invite link",
+        "copiedToast": "Invite link copied to clipboard"
+    },
+    "toast": {
+        "updateSuccess": "Invite link updated",
+        "createSuccess": "Invite link created",
+        "saveError": "Failed to save invite link",
+        "unexpectedError": "An unexpected error occurred",
+        "validationFailed": "Validation failed on: {{fields}}"
+    },
+    "actions": {
+        "close": "Close",
+        "updating": "Updating...",
+        "creating": "Creating..."
+    },
+    "customField": {
+        "defaultOptionLabel": "option {{number}}"
+    }
+}

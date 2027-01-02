@@ -14,9 +14,11 @@ import {
   fetchChildAssessments,
   fetchChildInvoices,
   fetchChildBadges,
+  fetchChildClassFeedback,
   fetchChildPoints,
   fetchChildCertificates,
   fetchChildReports,
+  fetchChildSyllabusCovered,
 } from "../-services/parent-portal-api";
 
 export const parentPortalQueryKeys = {
@@ -37,6 +39,8 @@ export const parentPortalQueryKeys = {
   points: (id: string) => [...parentPortalQueryKeys.child(id), "points"] as const,
   certificates: (id: string) => [...parentPortalQueryKeys.child(id), "certificates"] as const,
   reports: (id: string) => [...parentPortalQueryKeys.child(id), "reports"] as const,
+  classFeedback: (id: string) => [...parentPortalQueryKeys.child(id), "class-feedback"] as const,
+  syllabusCovered: (id: string) => [...parentPortalQueryKeys.child(id), "syllabus-covered"] as const,
 };
 
 export function useParentSettings() {
@@ -131,5 +135,28 @@ export function useChildReports(childId: string | undefined) {
     queryKey: parentPortalQueryKeys.reports(childId ?? ""),
     queryFn: () => fetchChildReports(childId!),
     enabled: !!childId,
+  });
+}
+
+export function useChildClassFeedback(childId: string | undefined) {
+  return useQuery({
+    queryKey: parentPortalQueryKeys.classFeedback(childId ?? ""),
+    queryFn: () => fetchChildClassFeedback(childId!),
+    enabled: !!childId,
+  });
+}
+
+/**
+ * "Covered in class" for every batch of the child. The home screen uses the
+ * same query to decide whether to show the tile, so opening the module is
+ * instant. retry:false + fail-closed callers: an error just hides the tile.
+ */
+export function useChildSyllabusCovered(childId: string | undefined) {
+  return useQuery({
+    queryKey: parentPortalQueryKeys.syllabusCovered(childId ?? ""),
+    queryFn: () => fetchChildSyllabusCovered(childId!),
+    enabled: !!childId,
+    staleTime: 5 * 60 * 1000,
+    retry: false,
   });
 }

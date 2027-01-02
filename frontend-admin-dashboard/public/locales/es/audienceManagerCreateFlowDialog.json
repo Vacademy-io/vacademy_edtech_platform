@@ -1,0 +1,27 @@
+{
+    "heading": "Nuevo proceso",
+    "fields": {
+        "name": {
+            "label": "Nombre",
+            "placeholder": "p. ej., Admisión a 1.º"
+        },
+        "description": {
+            "label": "Descripción",
+            "placeholder": "Para qué sirve (opcional)"
+        }
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "createFlow": "Crear",
+        "creating": "Creando…"
+    },
+    "validation": {
+        "nameRequired": "Escriba un nombre",
+        "nameMaxLength": "Use menos de 150 caracteres",
+        "descriptionMaxLength": "Use menos de 1000 caracteres"
+    },
+    "toasts": {
+        "created": "Proceso creado",
+        "createError": "No se pudo crear. Inténtelo de nuevo."
+    }
+}

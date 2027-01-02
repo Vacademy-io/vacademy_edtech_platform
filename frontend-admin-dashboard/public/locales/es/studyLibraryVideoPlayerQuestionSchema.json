@@ -1,0 +1,5 @@
+{
+    "validation": {
+        "questionNameRequired": "El nombre de la pregunta es obligatorio"
+    }
+}

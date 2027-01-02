@@ -1,0 +1,36 @@
+<!-- Template 6 — Bento Grid: modern tile layout, every fact in its own card -->
+<style>
+.t6{--p:var(--vx-primary,#4f46e5);min-height:100vh;background:#eef0f5;padding:28px 20px 60px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0f172a}
+.t6 *{box-sizing:border-box}
+.t6-grid{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr);gap:16px}
+.t6-tile{background:#fff;border-radius:24px;padding:24px;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.t6-title{grid-column:span 4;grid-row:span 2;min-height:250px;background:radial-gradient(500px 260px at 90% 0,rgba(255,255,255,.2),transparent),linear-gradient(145deg,var(--p),color-mix(in srgb,var(--p) 60%,#000));color:#fff;display:flex;flex-direction:column;justify-content:flex-end}
+.t6-title h1{font-size:clamp(28px,4.2vw,48px);line-height:1.08;margin:12px 0 0;letter-spacing:-.025em}
+.t6-title .k{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.t6-brand{grid-column:span 2;display:flex;align-items:center;gap:12px;font-weight:700}
+.t6-brand img{height:44px;max-width:100%}
+.t6-fact{grid-column:span 2;display:flex;flex-direction:column;justify-content:center}
+.t6-fact small,.t6-count small{color:#64748b;font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+.t6-fact b{font-size:22px;margin-top:6px;letter-spacing:-.01em}
+.t6-count{grid-column:span 4;background:#0f172a;color:#fff}
+.t6-count small{display:block;color:#94a3b8;margin-bottom:12px}
+.t6-entry{grid-column:span 2}
+.t6-left{grid-column:span 3;display:flex;flex-direction:column;gap:16px}
+.t6-cover{width:100%;display:block;border-radius:24px}
+.t6-desc{color:#475569;line-height:1.7}
+.t6-desc h2,.t6-form h2{margin:0 0 12px;color:#0f172a;font-size:19px}
+.t6-form{grid-column:span 3;align-self:start;border:2px solid var(--p)}
+@media(max-width:860px){.t6-grid{grid-template-columns:repeat(2,1fr)}.t6-title,.t6-count,.t6-left,.t6-form,.t6-entry{grid-column:span 2}.t6-brand,.t6-fact{grid-column:span 1}.t6-title{grid-row:auto}}
+</style>
+<div class="t6"><div class="t6-grid">
+  <div class="t6-tile t6-title"><span class="k">{{session.subject}} · {{label.live_badge}}</span><h1>{{session.title}}</h1></div>
+  <div class="t6-tile t6-brand">{{#institute.logo}}<img src="{{institute.logo}}" alt="">{{/institute.logo}}{{institute.name}}</div>
+  <div class="t6-tile t6-fact"><small>{{label.date}} · {{label.time}}</small><b>{{session.date_short}}<br>{{session.time}}</b>{{#session.location}}<small style="margin-top:8px;text-transform:none;letter-spacing:0">📍 {{session.location}}</small>{{/session.location}}</div>
+  <div class="t6-tile t6-count"><small>{{label.starts_in}}</small><div data-vacademy="countdown"></div></div>
+  <div class="t6-tile t6-fact t6-entry"><small>{{label.entry}}</small><b>{{session.entry}}</b></div>
+  <div class="t6-left">
+    {{#session.cover}}<img class="t6-cover" src="{{session.cover}}" alt="">{{/session.cover}}
+    <div class="t6-tile t6-desc"><h2>{{label.about}}</h2>{{session.description_html}}</div>
+  </div>
+  <div class="t6-tile t6-form"><h2>{{label.register_heading}}</h2><div data-vacademy="registration-form"></div></div>
+</div></div>

@@ -1,0 +1,7 @@
+{
+    "unsavedInCourse_one": "{{count}} несохранённое изменение ({{course}})",
+    "unsavedInCourse_few": "{{count}} несохранённых изменения ({{course}})",
+    "unsavedInCourse_many": "{{count}} несохранённых изменений ({{course}})",
+    "unsavedInCourse_other": "{{count}} несохранённого изменения ({{course}})",
+    "review": "Проверить"
+}

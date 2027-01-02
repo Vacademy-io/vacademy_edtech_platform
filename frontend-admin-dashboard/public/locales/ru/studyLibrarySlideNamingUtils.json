@@ -1,0 +1,22 @@
+{
+    "types": {
+        "document": "Документ",
+        "presentation": "Презентация",
+        "jupyterNotebook": "Блокнот Jupyter",
+        "scratchProject": "Проект Scratch",
+        "discussion": "Обсуждение",
+        "codeEditor": "Редактор кода",
+        "video": "Видео",
+        "audio": "Аудио",
+        "question": "Вопрос",
+        "assignment": "Задание",
+        "pdfDocument": "Документ PDF",
+        "slide": "Слайд",
+        "quiz": "Викторина",
+        "flashcards": "Карточки",
+        "poll": "Опрос",
+        "game": "Игра",
+        "simulation": "Симуляция",
+        "aiSession": "ИИ-занятие"
+    }
+}

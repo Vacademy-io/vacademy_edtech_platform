@@ -120,7 +120,10 @@ export const CaptionSettingsPopover: React.FC<CaptionSettingsProps> = ({ setting
 
                     {/* Background Opacity */}
                     <div style={settingRowStyle}>
-                        <label style={labelStyle}>
+                        <label
+                            className="text-body font-medium text-neutral-800"
+                            style={labelStyle}
+                        >
                             Background: {Math.round(settings.backgroundOpacity * 100)}%
                         </label>
                         <input

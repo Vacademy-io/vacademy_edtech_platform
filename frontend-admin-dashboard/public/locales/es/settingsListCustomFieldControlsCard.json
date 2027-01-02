@@ -1,0 +1,42 @@
+{
+    "header": {
+        "title": "Filtros y ordenación de listas — Campos personalizados",
+        "description": "Elija qué campos personalizados aparecen como filtros en cada página de lista (se aplica a todos). Cada campo activado agrega un selector múltiple con búsqueda a la barra de filtros de esa página; al desactivarlo se oculta el filtro y se deja de cargar sus valores. La opción Ordenable se aplica donde esté disponible la ordenación por columnas de campos personalizados."
+    },
+    "surfaces": {
+        "leads": {
+            "label": "Leads",
+            "pages": "Lista de leads + Leads recientes"
+        },
+        "contacts": {
+            "label": "Todos los contactos",
+            "pages": "Gestionar estudiantes → Todos los contactos"
+        },
+        "students": {
+            "label": "Estudiantes",
+            "pages": "Gestionar estudiantes → Lista de estudiantes"
+        }
+    },
+    "appliesTo": "Se aplica a: {{pages}}",
+    "loading": "Cargando campos personalizados…",
+    "emptyState": "Aún no hay campos personalizados configurados para este instituto.",
+    "columns": {
+        "filter": "Filtro",
+        "sort": "Ordenar",
+        "column": "Columna"
+    },
+    "utm": {
+        "title": "Filtros de campaña (UTM)",
+        "description": "Filtre esta lista por la campaña, fuente, medio y canal que trajo a cada persona. Se activa automáticamente cuando los Enlaces de campaña (UTM) están habilitados en Configuración; desactívelo aquí para las listas que no lo necesiten.",
+        "disabledHint": "Los Enlaces de campaña (UTM) están desactivados para este instituto, por lo que no se pueden mostrar filtros de campaña.",
+        "openSettings": "Abrir configuración de Enlaces de campaña",
+        "autoHint": "(automático — se muestra cuando existan datos)"
+    },
+    "builtIn": {
+        "title": "Filtros integrados",
+        "description": "Desactive los filtros que este instituto no utiliza. Desaparecen de la barra de filtros de la lista.",
+        "counsellor": "Asesor",
+        "city": "Ciudad",
+        "region": "Región"
+    }
+}

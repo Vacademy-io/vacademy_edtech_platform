@@ -1,4 +1,9 @@
 import { useEffect, useState, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useNavigate } from '@tanstack/react-router';
+import { PackageStatusCounts } from './PackageStatusCounts';
+import { MyButton } from '@/components/design-system/button';
+import { PageHeader } from '@/components/design-system/page-header';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { MyTable } from '@/components/design-system/table';
 import { MyPagination } from '@/components/design-system/pagination';
@@ -6,7 +11,7 @@ import { DashboardLoader, ErrorBoundary } from '@/components/core/dashboard-load
 import { SmartErrorPage } from '@/components/core/SmartErrorPage';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { Package } from '@phosphor-icons/react';
+import { Rows, SealPercent } from '@phosphor-icons/react';
 import { getTerminology, getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { usePackageFilters } from '../-hooks/usePackageFilters';
@@ -15,8 +20,11 @@ import { PackageFilters } from './package-filters';
 import { getPackageTableColumns, PACKAGE_TABLE_COLUMN_WIDTHS } from './package-table';
 import { PackageSessionSidebar } from './package-session-sidebar';
 import { PackageSessionDTO } from '../-types/package-types';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 export function PackageManagementSection() {
+    const { t } = useTranslation('adminPackageManagement');
+    const navigate = useNavigate();
     const { setNavHeading } = useNavHeadingStore();
     const isMobile = useIsMobile();
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -26,8 +34,10 @@ export function PackageManagementSection() {
     const tableRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{getTerminology(ContentTerms.Package, SystemTerms.Package)} Management</h1>);
-    }, [setNavHeading]);
+        setNavHeading(
+            t('title', { package: getTerminology(ContentTerms.Package, SystemTerms.Package) })
+        );
+    }, [setNavHeading, t]);
 
     useEffect(() => {
         // On mobile the sidebar renders as a Sheet in a portal — outside `tableRef`.
@@ -76,31 +86,61 @@ export function PackageManagementSection() {
         setIsSidebarOpen(true);
     };
 
-    const columns = getPackageTableColumns({ onPackageClick: handlePackageClick });
+    const columns = getPackageTableColumns({ onPackageClick: handlePackageClick, t });
+    const packageTerm = getTerminology(ContentTerms.Package, SystemTerms.Package);
+    const packagesTerm = getTerminologyPlural(ContentTerms.Package, SystemTerms.Package);
 
     if (error) return <SmartErrorPage />;
 
-    const EmptyState = () => (
-        <div className="animate-fadeIn flex flex-col items-center justify-center px-3 py-8 text-center">
-            <div className="mb-3 rounded-full bg-gradient-to-br from-neutral-100 to-neutral-200 p-3 shadow-inner">
-                <Package className="size-12 opacity-50" />
-            </div>
-            <h3 className="mb-2 text-base font-semibold text-neutral-700">No {getTerminologyPlural(ContentTerms.Package, SystemTerms.Package)} Found</h3>
-            <p className="mb-4 max-w-md text-xs leading-relaxed text-neutral-500">
-                No {getTerminologyPlural(ContentTerms.Package, SystemTerms.Package).toLowerCase()} match your current filters. Try adjusting your search criteria.
-            </p>
-            <button
-                onClick={handleClearFilters}
-                className="group flex items-center gap-1.5 rounded-lg bg-neutral-100 px-3 py-1.5 text-sm text-neutral-700 transition-all duration-200 hover:scale-105 hover:bg-neutral-200"
-            >
-                Clear Filters
-            </button>
-        </div>
+    const nothingFound = (
+        <EmptyState
+            compact
+            title={t('empty.title', { packages: packagesTerm })}
+            description={t('empty.text', { packages: packagesTerm.toLowerCase() })}
+            action={
+                <MyButton buttonType="secondary" scale="medium" onClick={handleClearFilters}>
+                    {t('empty.clear')}
+                </MyButton>
+            }
+        />
     );
 
     return (
         <ErrorBoundary>
-            <section className="animate-fadeIn flex max-w-full flex-col gap-3 overflow-visible">
+            <section className="animate-fadeIn flex max-w-full flex-col gap-4 overflow-visible">
+                <PageHeader
+                    title={t('title', { package: packageTerm })}
+                    description={t('subtitle', {
+                        packages: packagesTerm.toLocaleLowerCase(),
+                        batch: getTerminology(
+                            ContentTerms.Batch,
+                            SystemTerms.Batch
+                        ).toLocaleLowerCase(),
+                    })}
+                    actions={
+                        <>
+                            <MyButton
+                                buttonType="secondary"
+                                scale="medium"
+                                onClick={() => navigate({ to: '/admin-package-management/offers' })}
+                            >
+                                <SealPercent size={16} />
+                                {t('actions.offers')}
+                            </MyButton>
+                            <MyButton
+                                buttonType="primary"
+                                scale="medium"
+                                onClick={() =>
+                                    navigate({ to: '/admin-package-management/bulk-create' })
+                                }
+                            >
+                                <Rows size={16} />
+                                {t('actions.bulkCreate')}
+                            </MyButton>
+                        </>
+                    }
+                />
+                <PackageStatusCounts activeStatuses={appliedFilters.statuses} />
                 <div className="flex flex-col gap-3">
                     <PackageFilters
                         summaryData={summaryData}
@@ -121,17 +161,12 @@ export function PackageManagementSection() {
                     />
 
                     {isLoading || summaryLoading ? (
-                        <div className="flex w-full flex-col items-center gap-2 py-6">
-                            <DashboardLoader />
-                            <p className="animate-pulse text-xs text-neutral-500">
-                                Loading {getTerminologyPlural(ContentTerms.Package, SystemTerms.Package).toLowerCase()}...
-                            </p>
-                        </div>
+                        <DashboardLoader />
                     ) : !packageData || packageData.content.length === 0 ? (
-                        <EmptyState />
+                        nothingFound
                     ) : (
                         <div className="animate-slideInRight flex flex-col gap-2">
-                            <div className="overflow-hidden rounded-lg border border-neutral-200/50 bg-gradient-to-br from-white to-neutral-50/30 shadow-sm">
+                            <div>
                                 <div className="max-w-full" ref={tableRef}>
                                     <SidebarProvider
                                         style={{ ['--sidebar-width' as string]: '450px' }}
@@ -159,14 +194,20 @@ export function PackageManagementSection() {
                                 </div>
                             </div>
 
-                            <div className="flex flex-col justify-between gap-2 rounded-lg border border-neutral-200/50 bg-gradient-to-r from-neutral-50/50 to-white px-3 py-2 lg:flex-row lg:items-center">
-                                <div className="text-sm text-neutral-500">
-                                    Showing {packageData.page_size * packageData.page_number + 1} -{' '}
-                                    {Math.min(
-                                        packageData.page_size * (packageData.page_number + 1),
-                                        packageData.total_elements
-                                    )}{' '}
-                                    of {packageData.total_elements} {getTerminologyPlural(ContentTerms.Package, SystemTerms.Package).toLowerCase()}
+                            <div className="flex flex-col justify-between gap-2 px-1 lg:flex-row lg:items-center">
+                                <div className="text-body tabular-nums text-neutral-600">
+                                    {t('showing', {
+                                        from: packageData.page_size * packageData.page_number + 1,
+                                        to: Math.min(
+                                            packageData.page_size * (packageData.page_number + 1),
+                                            packageData.total_elements
+                                        ),
+                                        total: packageData.total_elements,
+                                        packages: getTerminologyPlural(
+                                            ContentTerms.Batch,
+                                            SystemTerms.Batch
+                                        ).toLowerCase(),
+                                    })}
                                 </div>
                                 <div className="flex justify-center lg:justify-end">
                                     <MyPagination

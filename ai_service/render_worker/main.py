@@ -12,12 +12,13 @@ import logging
 import os
 import uuid
 from datetime import datetime, timezone
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, HTTPException, Header
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
+from net_guard import callback_headers, check_callback, open_public, without_query
 from worker import RenderWorker
 from transcribe_worker import TranscribeWorker
 from screenshot_worker import get_screenshot_worker
@@ -145,7 +146,7 @@ async def _run_render_job(job_id: str, request: RenderJobRequest):
     # never sees them — make it impossible to miss in the logs.
     if request.callback_url:
         logger.info(
-            f"Job {job_id} (video_id={request.video_id}) will push to: {request.callback_url}"
+            f"Job {job_id} (video_id={request.video_id}) will push to: {without_query(request.callback_url)}"
         )
     else:
         logger.warning(
@@ -246,9 +247,7 @@ def _update_progress(job_id: str, progress: float):
     # Sync HTTP push — runs on the worker thread, doesn't block the event loop.
     try:
         import httpx as _httpx
-        headers = {}
-        if RENDER_KEY:
-            headers["X-Render-Key"] = RENDER_KEY
+        check_callback(callback_url)
         with _httpx.Client(timeout=10) as client:
             client.post(
                 callback_url,
@@ -258,7 +257,7 @@ def _update_progress(job_id: str, progress: float):
                     "status": "running",
                     "progress": progress,
                 },
-                headers=headers,
+                headers=callback_headers(callback_url, RENDER_KEY),
             )
     except Exception as e:
         # Push failure is non-fatal — the AI server has a watchdog on
@@ -270,14 +269,12 @@ async def _send_callback(url: str, data: dict):
     """Send completion callback to API server."""
     import httpx
     try:
+        await asyncio.to_thread(check_callback, url)
         async with httpx.AsyncClient(timeout=30) as client:
-            headers = {}
-            if RENDER_KEY:
-                headers["X-Render-Key"] = RENDER_KEY
-            await client.post(url, json=data, headers=headers)
-            logger.info(f"Callback sent to {url}")
+            await client.post(url, json=data, headers=callback_headers(url, RENDER_KEY))
+            logger.info(f"Callback sent to {without_query(url)}")
     except Exception as e:
-        logger.warning(f"Callback failed: {e}")
+        logger.warning(f"Callback failed: {type(e).__name__}")
 
 
 # ---------------------------------------------------------------------------
@@ -432,6 +429,13 @@ class BboxCheckRequest(BaseModel):
         description="Shot-relative seconds at which to evaluate. Typically [0.3*dur, 0.6*dur, dur-0.1].",
     )
     background: str = Field(default="#0a0e27", description="CSS color used as the harness fill")
+    keep_out: List[Dict[str, Any]] = Field(
+        default_factory=list,
+        max_length=8,
+        description="Canvas rects {l,t,r,b,name} the shot must leave empty (lesson teacher area, caption strip).",
+    )
+    check_squeeze: bool = Field(default=False, description="Also report text squeezed into a too-narrow column")
+    check_overlap: bool = Field(default=False, description="Also report visible text drawn over other visible text")
 
 
 class BboxViolationRect(BaseModel):
@@ -447,6 +451,7 @@ class BboxViolation(BaseModel):
     rect: BboxViolationRect = Field(..., description="Bounding rect at the moment of the violation")
     text: str = Field(default="", description="First 80 chars of the element's text content (empty for media)")
     is_media: bool = Field(default=False, description="True if the element is IMG/SVG/CANVAS/VIDEO")
+    zone: str = Field(default="", description="Keep-out zone hit (empty = canvas overflow)")
 
 
 class BboxCheckResponse(BaseModel):
@@ -485,6 +490,9 @@ async def bbox_check(
             height=request.height,
             timestamps=request.timestamps,
             background=request.background,
+            keep_out=request.keep_out,
+            check_squeeze=request.check_squeeze,
+            check_overlap=request.check_overlap,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
@@ -500,6 +508,7 @@ async def bbox_check(
             rect=BboxViolationRect(**(row.get("rect") or {"l": 0, "t": 0, "r": 0, "b": 0})),
             text=str(row.get("text", "")),
             is_media=bool(row.get("is_media", False)),
+            zone=str(row.get("zone", "") or ""),
         )
         for row in rows
     ]
@@ -973,7 +982,7 @@ class ConcatAudioRequest(BaseModel):
     segments: List[ConcatAudioSegment] = Field(..., description="Ordered list of audio segments")
     crossfade_seconds: float = Field(default=2.0, ge=0.0, le=10.0, description="Crossfade duration between adjacent segments")
     output_key: str = Field(..., description="Destination S3 key for the merged MP3")
-    bucket: Optional[str] = Field(default=None, description="S3 bucket (defaults to AWS_BUCKET_NAME env)")
+    bucket: Optional[str] = Field(default=None, description="S3 bucket (defaults to AWS_S3_PUBLIC_BUCKET env)")
 
 
 class ConcatAudioResponse(BaseModel):
@@ -998,12 +1007,15 @@ async def concat_audio(request: ConcatAudioRequest, x_render_key: str = Header("
     import subprocess
     import tempfile
     from pathlib import Path
-    from urllib.request import Request as _UrlReq, urlopen
+    from urllib.request import Request as _UrlReq
 
     if shutil.which("ffmpeg") is None:
         raise HTTPException(status_code=500, detail="ffmpeg not installed on render worker")
 
-    bucket = request.bucket or os.environ.get("AWS_BUCKET_NAME", "vacademy-media-storage")
+    # The merged track is played by browsers from a permanent URL, so it belongs in the
+    # public bucket (AWS_BUCKET_NAME is the main/private bucket on this worker).
+    bucket = (request.bucket or os.environ.get("AWS_S3_PUBLIC_BUCKET")
+              or os.environ.get("AWS_BUCKET_NAME") or "vacademy-media-storage-public")
     try:
         import boto3  # type: ignore
     except ImportError:
@@ -1016,7 +1028,7 @@ async def concat_audio(request: ConcatAudioRequest, x_render_key: str = Header("
             dst = tmp / f"seg_{i:02d}.mp3"
             try:
                 req = _UrlReq(seg.url, headers={"User-Agent": "VacademyRenderWorker/1.0"})
-                with urlopen(req, timeout=120) as resp:
+                with open_public(req, timeout=120) as resp:
                     dst.write_bytes(resp.read())
             except Exception as exc:
                 raise HTTPException(status_code=502, detail=f"Failed to fetch segment {i}: {exc}")

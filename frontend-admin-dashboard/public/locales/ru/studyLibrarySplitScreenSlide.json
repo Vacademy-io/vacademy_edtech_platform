@@ -1,0 +1,11 @@
+{
+    "videoFallbackTitle": "Видео",
+    "unknownSplitScreenType": "Неизвестный тип разделённого экрана",
+    "videoNotFoundTitle": "Видео не найдено",
+    "videoNotFoundDescription": "Не удалось найти видеослайд для этого разделённого экрана. Проверьте, существует ли он ещё.",
+    "videoIdLabel": "ID видео: {{videoId}}",
+    "splitScreenModeTitle": "Режим разделённого экрана",
+    "untitledVideo": "Видео без названия",
+    "videoBeingGenerated": "Видео создаётся...",
+    "videoBeingGeneratedHint": "Это может занять несколько минут. Загляните позже."
+}

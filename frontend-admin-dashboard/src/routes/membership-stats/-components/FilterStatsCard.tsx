@@ -1,9 +1,10 @@
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { ArrowRight, Users, UserPlus, ArrowsClockwise } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 import { useQueries } from '@tanstack/react-query';
 import { fetchMembershipStats, getMembershipStatsQueryKey } from '@/services/membership-stats';
 import type { StudentStatsFilter } from '@/types/membership-stats';
+import { SectionCard } from '@/components/design-system/section-card';
+import { MyButton } from '@/components/design-system/button';
+import { cn } from '@/lib/utils';
 
 interface FilterStatsCardProps {
     requestFilters: Omit<StudentStatsFilter, 'institute_id'>;
@@ -11,6 +12,7 @@ interface FilterStatsCardProps {
 }
 
 export function FilterStatsCard({ requestFilters, onViewMembers }: FilterStatsCardProps) {
+    const { t, i18n } = useTranslation('membershipStatsFilterStatsCard');
     // Fetch total, NEW_USER, and RETAINER counts in parallel
     const results = useQueries({
         queries: [
@@ -37,59 +39,19 @@ export function FilterStatsCard({ requestFilters, onViewMembers }: FilterStatsCa
     const newUsers = results[1]?.data?.total_elements || 0;
     const retainers = results[2]?.data?.total_elements || 0;
 
+    const number = (value: number) => value.toLocaleString(i18n.language);
+
     return (
-        <Card className="border-primary-100 bg-primary-50/50">
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <div className="space-y-1">
-                    <CardTitle className="text-base font-semibold text-primary-900">
-                        Selected Range Statistics
-                    </CardTitle>
-                    <p className="text-sm text-primary-600/80">
-                        Based on your current filters
-                    </p>
-                </div>
-                <div className="rounded-full bg-primary-100 p-2 text-primary-600">
-                    <Users size={20} weight="duotone" />
-                </div>
-            </CardHeader>
-            <CardContent>
-                <div className="flex items-end justify-between">
-                    <div>
-                        {isLoading ? (
-                            <div className="h-8 w-16 animate-pulse rounded bg-primary-100" />
-                        ) : (
-                            <div>
-                                <div className="flex items-baseline gap-2">
-                                    <span className="text-3xl font-bold text-primary-900">
-                                        {total.toLocaleString()}
-                                    </span>
-                                    <span className="text-sm font-medium text-primary-600">users found</span>
-                                </div>
-                                <div className="mt-2 flex items-center gap-4">
-                                    <div className="flex items-center gap-1.5">
-                                        <UserPlus size={14} className="text-indigo-500" />
-                                        <span className="text-sm font-semibold text-indigo-600">{newUsers.toLocaleString()}</span>
-                                        <span className="text-xs text-gray-500">New</span>
-                                    </div>
-                                    <div className="flex items-center gap-1.5">
-                                        <ArrowsClockwise size={14} className="text-amber-500" />
-                                        <span className="text-sm font-semibold text-amber-600">{retainers.toLocaleString()}</span>
-                                        <span className="text-xs text-gray-500">Retainer</span>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-                    </div>
-                    <Button
-                        onClick={onViewMembers}
-                        className="gap-2"
-                        disabled={isLoading}
-                    >
-                        View Members
-                        <ArrowRight size={16} />
-                    </Button>
-                </div>
-            </CardContent>
-        </Card>
+        <SectionCard
+            title={t('usersFound', { count: total })}
+            description={`${number(newUsers)} ${t('new')} · ${number(retainers)} ${t('retainer')}`}
+            actions={
+                <MyButton buttonType="secondary" onClick={onViewMembers} disable={isLoading}>
+                    {t('viewMembers')}
+                </MyButton>
+            }
+            className={cn('pb-4', isLoading && 'animate-pulse')}
+            bodyClassName="hidden"
+        />
     );
 }

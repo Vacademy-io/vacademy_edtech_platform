@@ -1,0 +1,36 @@
+{
+    "empty": {
+        "title": "Бекітілген WhatsApp үлгілері әзірге жоқ",
+        "description": "WhatsApp тек Meta бекіткен үлгі негізінде жасалған хабарламаларды жеткізеді. WhatsApp Business тіркелгіңізді синхрондаңыз немесе үлгі жасап, бекітуге жіберіңіз."
+    },
+    "action": {
+        "syncing": "Синхрондалуда…",
+        "syncFromMeta": "Meta-дан синхрондау",
+        "manageTemplates": "Үлгілерді басқару"
+    },
+    "template": {
+        "label": "Бекітілген үлгі",
+        "searchPlaceholder": "Бекітілген үлгілеріңізден іздеу",
+        "approvedOnlyHint": "Тек Meta бекіткен үлгілерді жіберуге болады.",
+        "availableCount_one": "{{count}} қолжетімді.",
+        "availableCount_other": "{{count}} қолжетімді."
+    },
+    "headerKind": {
+        "badge": "{{kind}} тақырыбы",
+        "type": {
+            "image": "Сурет",
+            "video": "Бейне",
+            "document": "Құжат"
+        }
+    },
+    "headerUrl": {
+        "label": "{{kind}} URL",
+        "placeholder": "https://…/your-{{kind}}",
+        "requiredHint": "Медиа тақырыбы бар үлгі медиасыз келсе, Meta бүкіл жіберуді қабылдамайды, сондықтан бұл міндетті."
+    },
+    "variables": {
+        "label": "Үлгі айнымалылары",
+        "hint": "Әр айнымалы жіберу кезінде әр алушы үшін толтырылады.",
+        "customValuePlaceholder": "{{name}} үшін қолданылатын мәтін"
+    }
+}

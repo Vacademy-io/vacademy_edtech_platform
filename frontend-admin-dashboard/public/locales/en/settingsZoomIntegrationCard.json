@@ -1,0 +1,18 @@
+{
+    "title": "Zoom Integration",
+    "description": "Connect your Zoom accounts to create Zoom meetings when you schedule a class. Learners join from inside their app.",
+    "connectButton": "Connect with Zoom",
+    "addManuallyButton": "Add manually",
+    "retry": "Retry",
+    "errors": {
+        "loadAccounts": "Failed to load Zoom accounts.",
+        "connectionFailed": "Zoom connection failed ({{reason}}). Please try again.",
+        "connectionStartFailed": "Could not start the Zoom connection. Please try again."
+    },
+    "toasts": {
+        "connected": "Zoom connected."
+    },
+    "retentionNotice": {
+        "text": "Zoom cloud recordings expire by default after <strong>30 days</strong> (then 30 days in trash before permanent deletion). To preserve recordings beyond that window, use \"Sync to Vacademy S3\" on each recording from the session view — coming in a future release. For now, the default Zoom retention applies; you can extend it from your Zoom account settings."
+    }
+}

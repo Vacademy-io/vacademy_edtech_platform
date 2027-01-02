@@ -1,0 +1,33 @@
+{
+    "header": {
+        "title": "Personalizar formulario de invitación",
+        "subtitle": "Configura los campos que rellenarán los alumnos"
+    },
+    "quickAddButtons": {
+        "gender": "Añadir género",
+        "state": "Añadir estado/provincia",
+        "city": "Añadir ciudad",
+        "schoolCollege": "Añadir escuela/universidad"
+    },
+    "customFieldDialog": {
+        "triggerButton": "Añadir campo personalizado",
+        "title": "Añadir campo personalizado",
+        "typePrompt": "Selecciona el tipo de campo personalizado que quieres añadir:",
+        "fieldTypeOptions": {
+            "textField": "Campo de texto",
+            "dropdown": "Lista desplegable"
+        },
+        "textFieldNameLabel": "Nombre del campo de texto",
+        "dropdownNameLabel": "Nombre de la lista desplegable",
+        "dropdownOptionsLabel": "Opciones de la lista desplegable",
+        "addOptionButton": "Añadir",
+        "doneButton": "Listo"
+    },
+    "placeholders": {
+        "typeHere": "Escribe aquí"
+    },
+    "previewDialog": {
+        "triggerButton": "Vista previa del formulario de registro",
+        "title": "Vista previa del formulario de registro"
+    }
+}

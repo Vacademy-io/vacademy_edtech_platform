@@ -18,7 +18,15 @@ import {
 } from '@/components/ui/form';
 import { setAuthorizationCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
+import {
+    bodyMentionsUnsupportedClient,
+    isSecondStepChallenge,
+    type SecondStepChallenge,
+} from '@/lib/auth/sign-in-step';
+import { SignInUpdateNeededError } from '@/hooks/login/login-button';
+import { SecondStepCard } from '@/routes/login/-components/LoginPages/sections/SecondStepCard';
 import { vimotionLogin } from '../api/signup';
+import type { JwtResponseDto } from '../api/types';
 import { VimotionLogoMark } from '../brand/VimotionLogoMark';
 import { useVimotionDocumentChrome } from '../brand/useVimotionDocumentChrome';
 import { useVimotionNativeShell } from '../native/useVimotionNativeShell';
@@ -36,25 +44,37 @@ export function LoginForm() {
     useVimotionNativeShell();
     const navigate = useNavigate();
     const [showPassword, setShowPassword] = useState(false);
+    // Set only when the server asks for the second sign-in step.
+    const [secondStep, setSecondStep] = useState<SecondStepChallenge | null>(null);
 
     const form = useForm<LoginValues>({
         resolver: zodResolver(loginSchema),
         defaultValues: { email: '', password: '' },
     });
 
+    const finishSignIn = (tokens: JwtResponseDto) => {
+        setAuthorizationCookie(TokenKey.accessToken, tokens.accessToken);
+        setAuthorizationCookie(TokenKey.refreshToken, tokens.refreshToken);
+        toast.success('Welcome back');
+        navigate({ to: '/vim/dashboard' });
+    };
+
     const login = useMutation({
         mutationFn: (values: LoginValues) =>
             vimotionLogin({ email: values.email.trim(), password: values.password }),
         onSuccess: (data) => {
-            setAuthorizationCookie(TokenKey.accessToken, data.accessToken);
-            setAuthorizationCookie(TokenKey.refreshToken, data.refreshToken);
-            toast.success('Welcome back');
-            navigate({ to: '/vim/dashboard' });
+            if (isSecondStepChallenge(data)) setSecondStep(data);
+            else finishSignIn(data);
         },
         onError: (err: unknown) => {
-            const status = (err as { response?: { status?: number } })?.response?.status;
+            const response = (err as { response?: { status?: number; data?: unknown } })?.response;
+            // This answer is about the version in use, not about the password.
+            if (bodyMentionsUnsupportedClient(response?.data)) {
+                toast.error(new SignInUpdateNeededError().message);
+                return;
+            }
             const msg =
-                status === 401
+                response?.status === 401
                     ? 'Email or password is incorrect'
                     : err instanceof Error
                       ? err.message
@@ -64,6 +84,19 @@ export function LoginForm() {
     });
 
     const onSubmit = (values: LoginValues) => login.mutate(values);
+
+    if (secondStep) {
+        return (
+            <SecondStepCard
+                challenge={secondStep}
+                onBack={() => {
+                    setSecondStep(null);
+                    form.setValue('password', '');
+                }}
+                onSignedIn={finishSignIn}
+            />
+        );
+    }
 
     return (
         <div className="pt-safe pb-safe grid min-h-screen w-screen grid-cols-1 bg-white lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">

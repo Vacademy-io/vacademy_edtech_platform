@@ -1,0 +1,43 @@
+{
+    "header": {
+        "title": "{{term}} por ubicación",
+        "subtitle": "Dónde se encuentran sus {{term}}"
+    },
+    "groupBy": {
+        "ariaLabel": "Agrupar por"
+    },
+    "dims": {
+        "state": "Estado",
+        "city": "Ciudad",
+        "pincode": "Código postal"
+    },
+    "manage": "Administrar",
+    "registered": "Registrados",
+    "dateRange": {
+        "ariaLabel": "Rango de fechas de registro",
+        "all": "Todo",
+        "last24h": "24h",
+        "last3d": "3d",
+        "last7d": "7d",
+        "custom": "Personalizado",
+        "fromDate": "Fecha de inicio",
+        "toDate": "Fecha de fin",
+        "to": "a"
+    },
+    "stats": {
+        "states": "Estados",
+        "cities": "Ciudades",
+        "pincodes": "Códigos postales",
+        "located": "Ubicados"
+    },
+    "topLocations": {
+        "state": "Principales estados",
+        "city": "Principales ciudades",
+        "pincode": "Principales códigos postales"
+    },
+    "table": {
+        "active": "Activos",
+        "seats": "Plazas"
+    },
+    "notSpecified": "No especificado"
+}

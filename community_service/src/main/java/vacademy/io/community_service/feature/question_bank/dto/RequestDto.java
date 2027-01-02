@@ -10,7 +10,7 @@ import java.util.List;
 @AllArgsConstructor
 @Builder
 public class RequestDto {
-    private String type; // "QUESTION" or "QUESTION_PAPER"
+    private String type; // "QUESTION_PAPER"
     private String name;
     private List<TagFilterRequestDto> tags;
 }

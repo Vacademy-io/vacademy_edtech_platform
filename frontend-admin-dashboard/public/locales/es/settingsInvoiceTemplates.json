@@ -1,0 +1,95 @@
+{
+    "types": {
+        "invoice": {
+            "title": "Plantillas de PDF de factura",
+            "description": "Diseño usado para generar el PDF de la factura: marca, tabla de conceptos y totales."
+        },
+        "invoiceEmail": {
+            "title": "Plantillas de correo de factura",
+            "description": "Cuerpo del correo enviado al estudiante con el PDF de la factura adjunto."
+        }
+    },
+    "actions": {
+        "generateGstInvoice": "Factura fiscal GST",
+        "generateGstInvoiceTitle": "Crear un diseño de factura fiscal GST (columnas CGST / SGST, importe en letras, notas y firma) rellenado con la configuración de sus facturas",
+        "generateSampleTitle": "Generar una plantilla de ejemplo con todas las variables de factura rellenadas",
+        "generateSample": "Generar ejemplo",
+        "generating": "Generando…",
+        "createTemplate": "Crear plantilla"
+    },
+    "toasts": {
+        "loadFailed": "No se pudieron cargar las plantillas. Inténtelo de nuevo.",
+        "gstInvoiceCreated": "Diseño de factura fiscal GST creado: abriendo el editor…",
+        "sampleCreated": "Plantilla de ejemplo creada: abriendo el editor…",
+        "generateSampleFailed": "No se pudo generar la plantilla de ejemplo. Inténtelo de nuevo.",
+        "deleteSuccess": "¡Plantilla eliminada correctamente!",
+        "deleteFailed": "No se pudo eliminar la plantilla. Inténtelo de nuevo.",
+        "defaultSet": "Plantilla predeterminada actualizada",
+        "defaultSetFailed": "No se pudo establecer la plantilla predeterminada. Inténtelo de nuevo."
+    },
+    "loading": "Cargando plantillas…",
+    "emptyState": {
+        "messagePdf": "Aún no hay plantillas de PDF de factura. Se usará la predeterminada integrada hasta que cree una.",
+        "messageEmail": "Aún no hay plantillas de correo de factura. Se usará la predeterminada integrada hasta que cree una.",
+        "createFirst": "Cree su primera plantilla"
+    },
+    "table": {
+        "columns": {
+            "name": "Nombre",
+            "subject": "Asunto",
+            "created": "Creada",
+            "actions": "Acciones"
+        },
+        "noSubject": "Sin asunto",
+        "actions": {
+            "preview": "Vista previa",
+            "edit": "Editar",
+            "delete": "Eliminar",
+            "setDefault": "Establecer como predeterminada"
+        },
+        "defaultBadge": "Predeterminada",
+        "defaultBadgeTitle": "Se usa para cada factura nueva"
+    },
+    "pagination": {
+        "templateCount_one": "{{count}} plantilla",
+        "templateCount_many": "{{count}} plantillas",
+        "templateCount_other": "{{count}} plantillas",
+        "pageOf": "Página {{page}} de {{total}}"
+    },
+    "deleteDialog": {
+        "title": "Eliminar plantilla",
+        "description": "¿Seguro que desea eliminar esta plantilla? Esta acción no se puede deshacer.",
+        "cancel": "Cancelar",
+        "deleting": "Eliminando…",
+        "delete": "Eliminar"
+    },
+    "builtIn": {
+        "name": "Diseño de factura integrado",
+        "description": "Sus facturas usan este diseño porque no tiene una plantilla de PDF de factura propia. Personalizar guarda una copia que puede editar; las facturas se ven igual hasta que la cambie.",
+        "customize": "Personalizar",
+        "copyName": "Factura (diseño estándar)",
+        "customized": "Copia guardada, abriendo el editor…",
+        "loadFailed": "No se pudo cargar el diseño integrado. Inténtelo de nuevo."
+    },
+    "htmlEditor": {
+        "back": "Volver",
+        "namePlaceholder": "Nombre de la plantilla",
+        "save": "Guardar",
+        "saving": "Guardando…",
+        "tabs": {
+            "colours": "Colores",
+            "code": "HTML"
+        },
+        "coloursHint": "Todos los colores usados en esta plantilla. Haga clic en uno para cambiarlo en todos los lugares donde se usa.",
+        "noColours": "No se encontraron colores en esta plantilla.",
+        "themeColour": "Color del tema del instituto",
+        "usedIn": "Usado en: {{places}}",
+        "applyHint": "Se aplica al cerrar el selector.",
+        "codeHint": "Los marcadores como {{example}} se rellenan al generar la factura.",
+        "previewHint": "Vista previa. Los marcadores se muestran tal como están escritos.",
+        "previewTitle": "Vista previa de la plantilla de factura"
+    },
+    "gstLayout": {
+        "name": "Factura fiscal GST"
+    }
+}

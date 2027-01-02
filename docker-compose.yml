@@ -45,6 +45,9 @@ services:
       - "8071:8071"
     environment:
       - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-stage}
+      # Platform JWT signing key, the same on every service (`openssl rand -hex 32`).
+      # Required: services refuse to start without it.
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-}
       - spring.datasource.url=${AUTH_SERVICE_DB_URL:-jdbc:postgresql://pgbouncer:6432/auth_service}
       - spring.datasource.username=${DB_USERNAME:-postgres}
       - spring.datasource.password=${DB_PASSWORD:-vacademy123}
@@ -73,6 +76,9 @@ services:
       - "8072:8072"
     environment:
       - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-stage}
+      # Platform JWT signing key, the same on every service (`openssl rand -hex 32`).
+      # Required: services refuse to start without it.
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-}
       - spring.datasource.url=${ADMIN_CORE_SERVICE_DB_URL:-jdbc:postgresql://postgres:5432/admin_core_service}
       - spring.datasource.username=${DB_USERNAME:-postgres}
       - spring.datasource.password=${DB_PASSWORD:-vacademy123}
@@ -96,6 +102,9 @@ services:
       - "8073:8073"
     environment:
       - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-stage}
+      # Platform JWT signing key, the same on every service (`openssl rand -hex 32`).
+      # Required: services refuse to start without it.
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-}
       - spring.datasource.url=${COMMUNITY_SERVICE_DB_URL:-jdbc:postgresql://postgres:5432/community_service}
       - spring.datasource.username=${DB_USERNAME:-postgres}
       - spring.datasource.password=${DB_PASSWORD:-vacademy123}
@@ -118,6 +127,9 @@ services:
       - "8074:8074"
     environment:
       - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-stage}
+      # Platform JWT signing key, the same on every service (`openssl rand -hex 32`).
+      # Required: services refuse to start without it.
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-}
       - spring.datasource.url=${ASSESSMENT_SERVICE_DB_URL:-jdbc:postgresql://postgres:5432/assessment_service}
       - spring.datasource.username=${DB_USERNAME:-postgres}
       - spring.datasource.password=${DB_PASSWORD:-vacademy123}
@@ -142,6 +154,9 @@ services:
       - "8075:8075"
     environment:
       - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-stage}
+      # Platform JWT signing key, the same on every service (`openssl rand -hex 32`).
+      # Required: services refuse to start without it.
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-}
       - spring.datasource.url=${MEDIA_SERVICE_DB_URL:-jdbc:postgresql://postgres:5432/media_service}
       - spring.datasource.username=${DB_USERNAME:-postgres}
       - spring.datasource.password=${DB_PASSWORD:-vacademy123}
@@ -182,6 +197,9 @@ services:
       - "8076:8076"
     environment:
       - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-stage}
+      # Platform JWT signing key, the same on every service (`openssl rand -hex 32`).
+      # Required: services refuse to start without it.
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-}
       - spring.datasource.url=${NOTIFICATION_SERVICE_DB_URL:-jdbc:postgresql://postgres:5432/notification_service}
       - spring.datasource.username=${DB_USERNAME:-postgres}
       - spring.datasource.password=${DB_PASSWORD:-vacademy123}
@@ -226,7 +244,8 @@ services:
       - AI_SERVICE_BASE_URL=${AI_SERVICE_INTERNAL_URL:-http://ai-service:8077/ai-service}
       - CLIENT_NAME=${AI_CLIENT_NAME:-ai_service}
       - CLIENT_SECRET=${CLIENT_SECRET:-}
-      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-357638792F423F4428472B4B6250655368566D597133743677397A2443264629}
+      # Same signing key as the Java services; there is no built-in default.
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-}
       # API Keys
       - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-dummy_openrouter_key}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-dummy_gemini_key}

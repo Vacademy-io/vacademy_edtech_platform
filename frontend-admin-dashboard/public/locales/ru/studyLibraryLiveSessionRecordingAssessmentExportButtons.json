@@ -1,0 +1,68 @@
+{
+    "defaultTitle": "Тестирование",
+    "errors": {
+        "couldNotGeneratePdf": "Не удалось создать PDF"
+    },
+    "header": {
+        "instituteLogoAlt": "Логотип института",
+        "instituteFallback": "Институт",
+        "answerKey": "Ключ ответов",
+        "questionPaper": "Лист вопросов",
+        "questionsCount_one": "{{count}} вопрос",
+        "questionsCount_few": "{{count}} вопроса",
+        "questionsCount_many": "{{count}} вопросов",
+        "questionsCount_other": "{{count}} вопроса",
+        "marksCount_one": "{{count}} балл",
+        "marksCount_few": "{{count}} балла",
+        "marksCount_many": "{{count}} баллов",
+        "marksCount_other": "{{count}} балла"
+    },
+    "studentDetails": {
+        "ariaLabel": "Данные учащегося",
+        "fields": {
+            "name": "Имя",
+            "rollNo": "№ в списке",
+            "classBatch": "Класс / группа",
+            "date": "Дата"
+        }
+    },
+    "footer": {
+        "confidential": "Конфиденциально"
+    },
+    "actions": {
+        "exportPdf": "Экспорт PDF"
+    },
+    "dropdown": {
+        "chooseVersion": "Выберите версию",
+        "studentVersion": "Версия для учащегося",
+        "answerKey": "Ключ ответов"
+    },
+    "dialog": {
+        "exportStudentPdf": "Экспорт PDF для учащегося",
+        "exportAnswerKeyPdf": "Экспорт PDF с ключом ответов",
+        "cancel": "Отмена",
+        "tickSectionsHint": "Отметьте разделы, которые нужны в экспортируемом PDF.",
+        "rows": {
+            "includeStudentDetails": {
+                "label": "Добавить поля данных учащегося",
+                "description": "Добавляет на 1-ю страницу полосу для заполнения — имя, № в списке, класс / группа, дата. Отключите для более чистой тренировочной раздатки."
+            },
+            "showTitle": {
+                "label": "Показывать название тестирования",
+                "description": "Скрывает крупный заголовок по центру (сейчас «{{title}}») на каждой странице. Фирменная шапка и метка варианта остаются."
+            },
+            "showHeaderInfo": {
+                "label": "Показывать информационную полосу в шапке"
+            },
+            "showFooterDate": {
+                "label": "Показывать дату в нижнем колонтитуле",
+                "description": "Печатает дату экспорта рядом с названием института в нижнем колонтитуле."
+            },
+            "showFooterConfidential": {
+                "label": "Показывать «Конфиденциально» в нижнем колонтитуле",
+                "descriptionLong": "Добавляет пометку «Конфиденциально» в нижний колонтитул. Полезно для экзаменов; уберите для обычных тренировочных раздаток.",
+                "descriptionShort": "Добавляет пометку «Конфиденциально» в нижний колонтитул."
+            }
+        }
+    }
+}

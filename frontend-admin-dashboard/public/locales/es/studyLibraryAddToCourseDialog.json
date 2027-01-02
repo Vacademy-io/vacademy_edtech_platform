@@ -1,0 +1,109 @@
+{
+    "dialog": {
+        "heading": "Añadir al curso",
+        "cancel": "Cancelar",
+        "createSlide": "Crear diapositiva",
+        "publishAssessment": "Publicar evaluación",
+        "loading": {
+            "publishing": "Publicando…",
+            "renderingPdf": "Generando PDF…",
+            "adding": "Añadiendo…"
+        }
+    },
+    "defaultTitle": {
+        "notes": "Apuntes de la clase",
+        "assessment": "Evaluación"
+    },
+    "destinationLabel": {
+        "notesPdf": "Apuntes de la clase → diapositiva PDF",
+        "notesDoc": "Apuntes de la clase → diapositiva de documento",
+        "quiz": "Evaluación → diapositiva de cuestionario",
+        "assessmentOnly": "Evaluación → Centro de evaluaciones (sin diapositiva)",
+        "assessment": "Evaluación → diapositiva de evaluación (vinculada)"
+    },
+    "questionCount_one": "{{count}} pregunta",
+    "questionCount_many": "{{count}} preguntas",
+    "questionCount_other": "{{count}} preguntas",
+    "withoutMarkedAnswer": " · {{count}} sin respuesta marcada",
+    "slideTitleLabel": "Título de la diapositiva",
+    "slideTitlePlaceholder": "Ponle un título a la diapositiva",
+    "addAs": "Añadir como",
+    "notesFormat": {
+        "docLabel": "Diapositiva de documento",
+        "docHint": "Texto enriquecido editable",
+        "pdfLabel": "Diapositiva PDF",
+        "pdfHint": "Diseño de página fijo"
+    },
+    "watermark": {
+        "label": "Añadir marca de agua con el logotipo del instituto",
+        "noLogo": "(sin logotipo configurado)"
+    },
+    "assessmentMode": {
+        "quizLabel": "Diapositiva de cuestionario",
+        "quizHint": "Incrusta las preguntas",
+        "assessmentLabel": "Diapositiva de evaluación",
+        "assessmentHintLinked": "Vincula la evaluación publicada",
+        "assessmentHintPublishThenLink": "Publica y luego la vincula",
+        "assessmentHintPublishFirst": "Publicar primero",
+        "onlyLabel": "Solo evaluación",
+        "onlyHint": "Centro de evaluaciones · sin diapositiva"
+    },
+    "publishNote": "La evaluación se publicará (con su configuración actual) y se vinculará como una diapositiva de evaluación programada.",
+    "assignToBatches": "Asignar a lotes",
+    "selectBatchesPlaceholder": "Seleccionar lotes",
+    "batchInfo_one": "Se publica en el Centro de evaluaciones y puede realizarla {{count}} lote. No se crea ninguna diapositiva de curso.",
+    "batchInfo_many": "Se publica en el Centro de evaluaciones y pueden realizarla {{count}} lotes. No se crea ninguna diapositiva de curso.",
+    "batchInfo_other": "Se publica en el Centro de evaluaciones y pueden realizarla {{count}} lotes. No se crea ninguna diapositiva de curso.",
+    "noBatchSelected": "Ningún lote seleccionado: se publica sin asignar; vincula lotes más tarde desde el Centro de evaluaciones.",
+    "linkNeedsPublish": "Publica la evaluación (Crear evaluación) antes de vincularla como diapositiva de evaluación.",
+    "scheduleAndMarking": "Programación y calificación",
+    "saveAs": "Guardar como",
+    "status": {
+        "draftLabel": "Borrador",
+        "draftHint": "Oculto para los estudiantes",
+        "publishedLabel": "Publicado",
+        "publishedHint": "Visible para los estudiantes"
+    },
+    "destination": "Destino",
+    "fields": {
+        "course": "Curso",
+        "selectCourse": "Seleccionar curso",
+        "session": "Sesión",
+        "selectSession": "Seleccionar sesión",
+        "level": "Nivel",
+        "selectLevel": "Seleccionar nivel",
+        "subject": "Materia",
+        "selectSubject": "Seleccionar materia",
+        "module": "Módulo",
+        "selectModule": "Seleccionar módulo",
+        "chapter": "Capítulo",
+        "selectChapter": "Seleccionar capítulo"
+    },
+    "pickChapter": "Elige un capítulo al que añadir esta diapositiva.",
+    "addingToCourses_one": "Añadiendo a {{count}} curso",
+    "addingToCourses_many": "Añadiendo a {{count}} cursos",
+    "addingToCourses_other": "Añadiendo a {{count}} cursos",
+    "selectChapterAbove": "Selecciona un capítulo arriba",
+    "addAnotherCourse": "Añadir otro curso",
+    "fromSelection": "de la selección",
+    "removeDestination": "Quitar destino",
+    "preview": "Vista previa",
+    "noNotesContent": "_Sin contenido de apuntes._",
+    "noQuestions": "No hay preguntas que añadir.",
+    "untitledQuestion": "Pregunta sin título",
+    "searchPlaceholder": "Buscar {{field}}…",
+    "noMatches": "Sin resultados",
+    "toast": {
+        "publishedToAssessmentCenter_one": "Publicado en el Centro de evaluaciones ({{count}} lote)",
+        "publishedToAssessmentCenter_many": "Publicado en el Centro de evaluaciones ({{count}} lotes)",
+        "publishedToAssessmentCenter_other": "Publicado en el Centro de evaluaciones ({{count}} lotes)",
+        "publishedUnassigned": "Publicado (sin asignar) en el Centro de evaluaciones",
+        "couldNotPublish": "No se pudo publicar la evaluación.",
+        "addedPartial": "Añadido a {{added}}; {{failed}} fallaron: reintenta los restantes más abajo.",
+        "addedSuccess": "Añadido a {{summary}}",
+        "chapterCount_one": "{{count}} capítulo",
+        "chapterCount_many": "{{count}} capítulos",
+        "chapterCount_other": "{{count}} capítulos",
+        "couldNotAdd": "No se pudo añadir al curso"
+    }
+}

@@ -1,0 +1,3 @@
+{
+    "disabledMessage": "This page is off for your institute. An admin can turn it on in <bold>Settings → Admin Display Settings → {{settingsLabel}}</bold>."
+}

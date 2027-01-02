@@ -1,0 +1,8 @@
+{
+    "success": {
+        "updateCampaign": "Список лидов обновлён"
+    },
+    "errors": {
+        "updateCampaign": "Не удалось обновить кампанию"
+    }
+}

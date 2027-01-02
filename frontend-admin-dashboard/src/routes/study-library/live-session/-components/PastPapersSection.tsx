@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { format, isSameDay, isYesterday } from 'date-fns';
 import {
     ArrowClockwise as RefreshIcon,
@@ -7,7 +9,6 @@ import {
     CaretDown,
     CaretRight,
     ClipboardText,
-    ClockCounterClockwise,
     CircleNotch,
     Warning,
 } from '@phosphor-icons/react';
@@ -18,6 +19,7 @@ import {
     type AssessmentArtifact,
     type AssessmentArtifactStatus,
 } from '../-services/utils';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 interface PastPapersSectionProps {
     scheduleId: string;
@@ -42,7 +44,9 @@ interface PastPapersSectionProps {
 
 type ItemKind = 'assessment' | 'notes';
 
-const KIND: Record<
+const buildKind = (
+    t: TFunction
+): Record<
     ItemKind,
     {
         Icon: typeof ClipboardText;
@@ -50,50 +54,49 @@ const KIND: Record<
         chipFg: string;
         label: string;
     }
-> = {
+> => ({
     assessment: {
         Icon: ClipboardText,
         // primary tone mirrors the green Create Assessment card below
         chipBg: 'bg-primary-100',
         chipFg: 'text-primary-700',
-        label: 'Assessment',
+        label: t('kind.assessment'),
     },
     notes: {
         Icon: BookOpenText,
         // violet tone mirrors the purple Generate Notes card below
-        chipBg: 'bg-violet-100',
-        chipFg: 'text-violet-700',
-        label: 'Notes',
+        chipBg: 'bg-neutral-50',
+        chipFg: 'text-neutral-700',
+        label: t('kind.notes'),
     },
-};
+});
 
 // --- Status ------------------------------------------------------------
 
-const STATUS: Record<
-    AssessmentArtifactStatus,
-    { label: string; text: string; pulse: boolean }
-> = {
+const buildStatus = (
+    t: TFunction
+): Record<AssessmentArtifactStatus, { label: string; text: string; pulse: boolean }> => ({
     IN_PROGRESS: {
-        label: 'Generating',
+        label: t('status.generating'),
         text: 'text-warning-700',
         pulse: true,
     },
     COMPLETED: {
-        label: 'Ready',
+        label: t('status.ready'),
         text: 'text-neutral-500',
         pulse: false,
     },
     PUBLISHED: {
-        label: 'Published',
+        label: t('status.published'),
         text: 'text-success-700',
         pulse: false,
     },
     FAILED: {
-        label: 'Failed',
+        label: t('status.failed'),
         text: 'text-danger-700',
         pulse: false,
     },
-};
+});
 
 const formatModelLabel = (slug: string): string => {
     const tail = slug.includes('/') ? (slug.split('/').pop() ?? slug) : slug;
@@ -126,12 +129,12 @@ type HistoryItem =
 
 type Bucket = 'today' | 'yesterday' | 'thisWeek' | 'older';
 
-const BUCKET_LABEL: Record<Bucket, string> = {
-    today: 'Today',
-    yesterday: 'Yesterday',
-    thisWeek: 'Earlier this week',
-    older: 'Older',
-};
+const buildBucketLabel = (t: TFunction): Record<Bucket, string> => ({
+    today: t('bucket.today'),
+    yesterday: t('bucket.yesterday'),
+    thisWeek: t('bucket.thisWeek'),
+    older: t('bucket.older'),
+});
 
 const bucketOf = (iso: string | null | undefined, now: Date): Bucket => {
     if (!iso) return 'older';
@@ -143,12 +146,12 @@ const bucketOf = (iso: string | null | undefined, now: Date): Bucket => {
     return ageDays < 7 ? 'thisWeek' : 'older';
 };
 
-const formatRowTime = (iso: string | null | undefined, now: Date): string => {
+const formatRowTime = (iso: string | null | undefined, now: Date, t: TFunction): string => {
     if (!iso) return '—';
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return '—';
-    if (isSameDay(d, now)) return `Today, ${format(d, 'h:mm a')}`;
-    if (isYesterday(d)) return `Yesterday, ${format(d, 'h:mm a')}`;
+    if (isSameDay(d, now)) return t('rowTime.today', { time: format(d, 'h:mm a') });
+    if (isYesterday(d)) return t('rowTime.yesterday', { time: format(d, 'h:mm a') });
     const ageDays = (now.getTime() - d.getTime()) / 86_400_000;
     if (ageDays < 7) return format(d, 'EEE, h:mm a');
     return format(d, 'd MMM, h:mm a');
@@ -177,6 +180,7 @@ export function PastPapersSection({
     savedNotesGeneratedAt,
     onOpenNotes,
 }: PastPapersSectionProps) {
+    const { t } = useTranslation('studyLibraryPastPapersSection');
     const [expanded, setExpanded] = useState(false);
 
     const { data, isLoading, isError, refetch, isRefetching } = useQuery({
@@ -255,7 +259,7 @@ export function PastPapersSection({
                 <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2 text-sm text-danger-700">
                         <Warning className="size-4" weight="fill" />
-                        Couldn&apos;t load AI history.
+                        {t('error.couldNotLoad')}
                     </div>
                     <MyButton
                         type="button"
@@ -263,7 +267,7 @@ export function PastPapersSection({
                         onClick={() => void refetch()}
                     >
                         <RefreshIcon className="size-3.5" />
-                        Retry
+                        {t('error.retry')}
                     </MyButton>
                 </div>
             </section>
@@ -272,20 +276,11 @@ export function PastPapersSection({
 
     if (grouped.total === 0) {
         return (
-            <section className="flex flex-col items-center gap-2 rounded-md border border-dashed border-neutral-300 bg-neutral-50 px-4 py-8 text-center">
-                <ClockCounterClockwise
-                    className="size-7 text-neutral-300"
-                    weight="duotone"
-                />
-                <p className="text-sm font-medium text-neutral-700">
-                    No AI history yet
-                </p>
-                <p className="max-w-xs text-xs text-neutral-500">
-                    Generate an assessment or notes below — each run will show
-                    up here so you can re-export or re-publish without spending
-                    another generation.
-                </p>
-            </section>
+            <EmptyState
+                compact
+                title={t('empty.heading')}
+                description={t('empty.description')}
+            />
         );
     }
 
@@ -308,7 +303,7 @@ export function PastPapersSection({
                         return (
                             <div key={bucket}>
                                 <BucketHeader
-                                    label={BUCKET_LABEL[bucket]}
+                                    label={buildBucketLabel(t)[bucket]}
                                     count={rows.length}
                                 />
                                 <ul className="divide-y divide-neutral-100">
@@ -344,6 +339,7 @@ function HeaderBar({
     expanded?: boolean;
     onToggle?: () => void;
 }) {
+    const { t } = useTranslation('studyLibraryPastPapersSection');
     const isInteractive = !!onToggle;
     const showCount = typeof count === 'number' && count > 0;
 
@@ -370,16 +366,16 @@ function HeaderBar({
                         )}
                     />
                 )}
-                <h3 className="text-sm font-semibold text-neutral-800">
-                    AI history
+                <h3 className="text-body font-semibold text-neutral-900">
+                    {t('header.title')}
                 </h3>
                 {showCount && (
-                    <span className="rounded-full bg-neutral-200 px-2 py-0.5 text-xs font-medium text-neutral-700">
+                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                         {count}
                     </span>
                 )}
-                <span className="text-xs text-neutral-400">
-                    Generated from this recording
+                <span className="text-xs text-neutral-500">
+                    {t('header.subtitle')}
                 </span>
             </button>
             {onRefresh && (
@@ -397,7 +393,7 @@ function HeaderBar({
                     ) : (
                         <RefreshIcon className="size-3.5" />
                     )}
-                    Refresh
+                    {t('header.refresh')}
                 </button>
             )}
         </div>
@@ -406,15 +402,16 @@ function HeaderBar({
 
 function BucketHeader({ label, count }: { label: string; count: number }) {
     return (
-        <div className="flex items-baseline gap-2 border-y border-neutral-100 bg-neutral-50/50 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-neutral-500">
+        <div className="flex items-baseline gap-2 border-y border-neutral-100 bg-neutral-50/50 px-4 py-1.5 text-xs font-medium text-neutral-500">
             {label}
-            <span className="font-normal text-neutral-400">{count}</span>
+            <span className="font-normal text-neutral-500">{count}</span>
         </div>
     );
 }
 
 function KindChip({ kind, pulse }: { kind: ItemKind; pulse?: boolean }) {
-    const meta = KIND[kind];
+    const { t } = useTranslation('studyLibraryPastPapersSection');
+    const meta = buildKind(t)[kind];
     const Icon = meta.Icon;
     return (
         <span
@@ -425,7 +422,7 @@ function KindChip({ kind, pulse }: { kind: ItemKind; pulse?: boolean }) {
                 pulse && 'animate-pulse'
             )}
         >
-            <Icon className={cn('size-4', meta.chipFg)} weight="bold" />
+            <Icon className={cn('size-4', meta.chipFg)} />
         </span>
     );
 }
@@ -441,7 +438,8 @@ function Row({
     onOpenArtifact: (artifact: AssessmentArtifact) => void;
     onOpenNotes?: () => void;
 }) {
-    const time = formatRowTime(item.createdAt, now);
+    const { t } = useTranslation('studyLibraryPastPapersSection');
+    const time = formatRowTime(item.createdAt, now, t);
 
     if (item.kind === 'notes') {
         const isOpenable = !!onOpenNotes;
@@ -454,7 +452,7 @@ function Row({
                     className={cn(
                         'group flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors',
                         isOpenable
-                            ? 'hover:bg-violet-50/40'
+                            ? 'hover:bg-primary-50'
                             : 'cursor-default'
                     )}
                 >
@@ -464,18 +462,18 @@ function Row({
                             <span className="text-sm font-semibold text-neutral-900">
                                 {time}
                             </span>
-                            <span className="text-xs font-medium text-violet-700">
-                                {KIND.notes.label}
+                            <span className="text-xs font-medium text-neutral-700">
+                                {buildKind(t).notes.label}
                             </span>
                         </div>
                         <div className="mt-0.5 text-xs text-neutral-500">
-                            Lecture notes · {item.markdown.length.toLocaleString()} chars
+                            {t('row.lectureNotesChars', { count: item.markdown.length })}
                         </div>
                     </div>
                     {isOpenable && (
                         <CaretRight
                             aria-hidden
-                            className="size-4 shrink-0 text-neutral-300 transition-all group-hover:translate-x-0.5 group-hover:text-violet-600"
+                            className="size-4 shrink-0 text-neutral-300 transition-all group-hover:translate-x-0.5 group-hover:text-primary-700"
                         />
                     )}
                 </button>
@@ -485,9 +483,11 @@ function Row({
 
     // Assessment row
     const artifact = item.artifact;
-    const status = STATUS[artifact.status];
+    const status = buildStatus(t)[artifact.status];
     const isOpenable =
         artifact.status === 'COMPLETED' || artifact.status === 'PUBLISHED';
+    // Sentinel string is emitted verbatim (in English) by the video-conferencing
+    // provider, not app UI copy — comparing against it must not be localized.
     const showTitle =
         !!artifact.title?.trim() &&
         artifact.title.trim() !==
@@ -519,12 +519,12 @@ function Row({
                                 status.text
                             )}
                         >
-                            {KIND.assessment.label} · {status.label}
+                            {buildKind(t).assessment.label} · {status.label}
                         </span>
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-neutral-500">
                         {typeof artifact.numQuestions === 'number' && (
-                            <span>{artifact.numQuestions} questions</span>
+                            <span>{t('row.questionsCount', { count: artifact.numQuestions })}</span>
                         )}
                         {artifact.modelUsed && (
                             <>
@@ -537,15 +537,15 @@ function Row({
                         {artifact.targetLanguage && (
                             <>
                                 <Dot />
-                                <span className="uppercase">
+                                <span className="capitalize">
                                     {artifact.targetLanguage}
                                 </span>
                             </>
                         )}
                     </div>
                     {showTitle && (
-                        <div className="mt-0.5 truncate text-xs italic text-neutral-400">
-                            &ldquo;{artifact.title}&rdquo;
+                        <div className="mt-0.5 truncate text-xs italic text-neutral-500">
+                            {t('row.quotedTitle', { title: artifact.title })}
                         </div>
                     )}
                     {artifact.status === 'FAILED' &&

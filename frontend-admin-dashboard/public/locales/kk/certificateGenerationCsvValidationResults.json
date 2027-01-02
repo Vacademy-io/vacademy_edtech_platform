@@ -1,0 +1,19 @@
+{
+    "validationPassed": "CSV тексеруден өтті",
+    "validationFailed": "CSV тексеруден өтпеді",
+    "errorsCount_one": "{{count}} қате",
+    "errorsCount_other": "{{count}} қате",
+    "warningsCount_one": "{{count}} ескерту",
+    "warningsCount_other": "{{count}} ескерту",
+    "allChecksPassed": "Барлық тексерулер сәтті өтті",
+    "hideDetails": "Мәліметтерді жасыру",
+    "showDetails": "Мәліметтерді көрсету",
+    "errorsHeading": "Қателер ({{count}})",
+    "warningsHeading": "Ескертулер ({{count}})",
+    "requirementsHeading": "CSV талаптары:",
+    "requirementFirstColumns": "Алғашқы 3 баған мыналар болуы тиіс: user_id, enrollment_number, student_name",
+    "requirementAllSelectedIncluded": "Барлық таңдалған студенттер CSV-ге енгізілуі тиіс",
+    "requirementNoExtraStudents": "Таңдалғандардан басқа қосымша студенттер болмауы тиіс",
+    "requirementUniqueHeaders": "3-бағаннан кейінгі тақырыптар бірегей болуы тиіс",
+    "requirementFileSize": "Файл өлшемі 1MB-тан аспауы тиіс"
+}

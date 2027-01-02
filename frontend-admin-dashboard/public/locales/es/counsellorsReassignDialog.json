@@ -1,0 +1,95 @@
+{
+    "title": {
+        "markInactive": "Marcar a {{name}} como inactivo",
+        "reassignFrom_one": "Reasignar {{count}} lead de {{name}}",
+        "reassignFrom_many": "Reasignar {{count}} leads de {{name}}",
+        "reassignFrom_other": "Reasignar {{count}} leads de {{name}}",
+        "reassign_one": "Reasignar {{count}} lead",
+        "reassign_many": "Reasignar {{count}} leads",
+        "reassign_other": "Reasignar {{count}} leads"
+    },
+    "fallback": {
+        "counsellor": "consejero",
+        "they": "Esta persona"
+    },
+    "markInactive": {
+        "noLeads": "{{name}} no tiene leads asignados: al confirmar, simplemente se desconectará.",
+        "withLeads_one": "Reasigna primero su {{count}} lead asignado. Se desconectará de forma atómica cuando confirmes.",
+        "withLeads_many": "Reasigna primero sus {{count}} leads asignados. Se desconectará de forma atómica cuando confirmes.",
+        "withLeads_other": "Reasigna primero sus {{count}} leads asignados. Se desconectará de forma atómica cuando confirmes."
+    },
+    "showingFirstOf": "Se muestran los primeros {{shown}} de {{total}}: al confirmar se mueven los {{total}}.",
+    "moveTo": "Mover a",
+    "moveAllTo": "Mover todos a",
+    "selectCounsellorPlaceholder": "— Selecciona un consejero —",
+    "offlineLabel": "(desconectado)",
+    "ratingSuffix": "· valoración {{rating}}",
+    "roundRobinActive_one": "Los leads se repartirán de forma equitativa entre {{count}} consejero activo.",
+    "roundRobinActive_many": "Los leads se repartirán de forma equitativa entre {{count}} consejeros activos.",
+    "roundRobinActive_other": "Los leads se repartirán de forma equitativa entre {{count}} consejeros activos.",
+    "roundRobinAll_one": "Los leads se repartirán de forma equitativa entre {{count}} consejero.",
+    "roundRobinAll_many": "Los leads se repartirán de forma equitativa entre {{count}} consejeros.",
+    "roundRobinAll_other": "Los leads se repartirán de forma equitativa entre {{count}} consejeros.",
+    "generatingPreview": "Generando vista previa…",
+    "noOpenLeads": "No hay leads abiertos para reasignar.",
+    "leadsAdjustTargets_one": "{{count}} lead · ajusta los destinos directamente",
+    "leadsAdjustTargets_many": "{{count}} leads · ajusta los destinos directamente",
+    "leadsAdjustTargets_other": "{{count}} leads · ajusta los destinos directamente",
+    "reshuffle": "Volver a repartir",
+    "tableLead": "Lead",
+    "tableTargetCounsellor": "Consejero de destino",
+    "cancel": "Cancelar",
+    "markInactiveWithoutReassign": "Marcar como inactivo sin reasignar",
+    "markingInactive": "Marcando como inactivo…",
+    "working": "Procesando…",
+    "reassigning": "Reasignando…",
+    "confirmMarkInactive": "Confirmar marcar como inactivo",
+    "reassignAndMarkInactive": "Reasignar y marcar como inactivo",
+    "confirmReassign": "Confirmar reasignación",
+    "modeLabel": {
+        "single": "Mover a uno",
+        "roundRobin": "Round-robin",
+        "manual": "Personalizado (vista previa)"
+    },
+    "modeDescription": {
+        "single": "Todos los leads → un destino",
+        "roundRobin": "Repartir entre los activos",
+        "manual": "Ajuste por lead"
+    },
+    "toast": {
+        "previewFailed": "Error en la vista previa",
+        "pickTarget": "Elige un consejero que reciba los leads",
+        "generatePreviewFirst": "Genera primero una vista previa",
+        "reassignFailed": "Error al reasignar",
+        "markedInactive": "Marcado como inactivo",
+        "reassignedAndMarkedInactive_one": "Se reasignó {{count}} lead y se marcó como inactivo",
+        "reassignedAndMarkedInactive_many": "Se reasignaron {{count}} leads y se marcó como inactivo",
+        "reassignedAndMarkedInactive_other": "Se reasignaron {{count}} leads y se marcó como inactivo",
+        "reassignedCount_one": "Se reasignó {{count}} lead",
+        "reassignedCount_many": "Se reasignaron {{count}} leads",
+        "reassignedCount_other": "Se reasignaron {{count}} leads",
+        "partialFailure_one": "Se movió {{count}} lead y luego el traspaso se detuvo. Inténtalo de nuevo para mover el resto; no se pierde nada de lo ya movido.",
+        "partialFailure_many": "Se movieron {{count}} leads y luego el traspaso se detuvo. Inténtalo de nuevo para mover el resto; no se pierde nada de lo ya movido.",
+        "partialFailure_other": "Se movieron {{count}} leads y luego el traspaso se detuvo. Inténtalo de nuevo para mover el resto; no se pierde nada de lo ya movido."
+    },
+    "handover": {
+        "disable": {
+            "title": "Desactivar a {{name}}: traspasa primero sus leads",
+            "intro_one": "{{name}} aún tiene {{count}} lead abierto. Elige quién se hace cargo; {{name}} se desactiva justo después.",
+            "intro_many": "{{name}} aún tiene {{count}} leads abiertos. Elige quién se hace cargo; {{name}} se desactiva justo después.",
+            "intro_other": "{{name}} aún tiene {{count}} leads abiertos. Elige quién se hace cargo; {{name}} se desactiva justo después.",
+            "confirm": "Reasignar y desactivar"
+        },
+        "delete": {
+            "title": "Eliminar a {{name}}: traspasa primero sus leads",
+            "intro_one": "{{name}} aún tiene {{count}} lead abierto. Elige quién se hace cargo; {{name}} se elimina justo después.",
+            "intro_many": "{{name}} aún tiene {{count}} leads abiertos. Elige quién se hace cargo; {{name}} se elimina justo después.",
+            "intro_other": "{{name}} aún tiene {{count}} leads abiertos. Elige quién se hace cargo; {{name}} se elimina justo después.",
+            "confirm": "Reasignar y eliminar"
+        },
+        "moved_one": "Se movió {{count}} lead",
+        "moved_many": "Se movieron {{count}} leads",
+        "moved_other": "Se movieron {{count}} leads"
+    },
+    "progress": "Moviendo {{done}} de {{total}} leads…"
+}

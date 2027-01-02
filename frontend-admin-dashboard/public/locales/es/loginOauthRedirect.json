@@ -1,0 +1,5 @@
+{
+    "oauthFailed": "Error de OAuth. Redirigiendo al inicio de sesión...",
+    "oauthProcessingFailed": "Error al procesar OAuth. Redirigiendo al inicio de sesión...",
+    "handlingOauthRedirect": "Procesando la redirección de OAuth..."
+}

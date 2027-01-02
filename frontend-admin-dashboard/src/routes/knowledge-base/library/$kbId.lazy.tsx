@@ -2,6 +2,8 @@ import { createLazyFileRoute, useNavigate } from '@tanstack/react-router';
 import { Helmet } from 'react-helmet';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import {
     ArrowLeft,
     CaretRight,
@@ -9,9 +11,8 @@ import {
     Exam,
     FileText,
     GraduationCap,
-    Lock,
-    Sparkle,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { MyButton } from '@/components/design-system/button';
@@ -23,6 +24,8 @@ import { getTopics } from '../-services/paper-service';
 import type { LibraryListingDetail } from '../-types/library';
 import type { KbTopic } from '../-types/paper';
 import { LibraryCover } from '../-components/library/LibraryCover';
+import { PageTitle } from '@/components/design-system/page-header';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 export const Route = createLazyFileRoute('/knowledge-base/library/$kbId')({
     component: LibraryDetailPage,
@@ -41,13 +44,14 @@ const errorMessage = (error: unknown, fallback: string): string => {
 };
 
 /** What a library can be turned into. Grows as capabilities land. */
-const CAPABILITIES = [
-    { icon: Exam, label: 'Question papers', available: true },
-    { icon: FileText, label: 'Assessment sections', available: true },
-    { icon: GraduationCap, label: 'Courses', available: false },
+const buildCapabilities = (t: TFunction) => [
+    { icon: Exam, label: t('capabilities.questionPapers'), available: true },
+    { icon: FileText, label: t('capabilities.assessmentSections'), available: true },
+    { icon: GraduationCap, label: t('capabilities.courses'), available: false },
 ];
 
 function LibraryDetailPage() {
+    const { t } = useTranslation('knowledgeBaseLibraryKbIdIndex');
     const { kbId } = Route.useParams();
     const navigate = useNavigate();
     const { setNavHeading } = useNavHeadingStore();
@@ -57,10 +61,11 @@ function LibraryDetailPage() {
     const [topics, setTopics] = useState<KbTopic[] | null>(null);
     const [expanded, setExpanded] = useState<Set<string>>(new Set());
     const [unlocking, setUnlocking] = useState(false);
+    const CAPABILITIES = buildCapabilities(t);
 
     useEffect(() => {
-        setNavHeading('Library');
-    }, [setNavHeading]);
+        setNavHeading(t('navHeading'));
+    }, [setNavHeading, t]);
 
     useEffect(() => {
         let cancelled = false;
@@ -85,11 +90,11 @@ function LibraryDetailPage() {
             setListing({ ...listing, unlocked: true });
             toast.success(
                 result.already_owned
-                    ? 'You already have this library'
-                    : `${listing.title} is yours. It will not be charged again.`
+                    ? t('toast.alreadyOwned')
+                    : t('toast.unlocked', { title: listing.title })
             );
         } catch (error) {
-            toast.error(errorMessage(error, 'Could not unlock this library'));
+            toast.error(errorMessage(error, t('toast.unlockFailed')));
         } finally {
             setUnlocking(false);
         }
@@ -106,17 +111,16 @@ function LibraryDetailPage() {
     if (notFound) {
         return (
             <LayoutContainer>
-                <Card className="flex flex-col items-center gap-3 p-10 text-center">
-                    <Lock className="size-7 text-neutral-300" />
-                    <p className="text-body text-neutral-600">This library is not available</p>
-                    <MyButton
-                        buttonType="secondary"
-                        scale="medium"
-                        onClick={() => navigate({ to: '/knowledge-base' })}
-                    >
-                        Back to Knowledge Base
-                    </MyButton>
-                </Card>
+                <EmptyState
+                    title={t('notFound.message')}
+                    action={<MyButton
+                            buttonType="secondary"
+                            scale="medium"
+                            onClick={() => navigate({ to: '/knowledge-base' })}
+                        >
+                            {t('notFound.back')}
+                        </MyButton>}
+                />
             </LayoutContainer>
         );
     }
@@ -133,8 +137,12 @@ function LibraryDetailPage() {
     }
 
     const facts = [
-        listing.sources ? `${formatCount(listing.sources)} sources` : null,
-        listing.pages ? `${formatCount(listing.pages)} pages` : null,
+        listing.sources
+            ? t('facts.sources', { count: listing.sources, formatted: formatCount(listing.sources) })
+            : null,
+        listing.pages
+            ? t('facts.pages', { count: listing.pages, formatted: formatCount(listing.pages) })
+            : null,
         listing.language,
         listing.board,
     ].filter(Boolean) as string[];
@@ -142,7 +150,7 @@ function LibraryDetailPage() {
     return (
         <LayoutContainer>
             <Helmet>
-                <title>{listing.title} — Library</title>
+                <title>{t('pageTitle', { title: listing.title })}</title>
             </Helmet>
 
             <div className="flex flex-col gap-5">
@@ -152,8 +160,8 @@ function LibraryDetailPage() {
                     className="self-start"
                     onClick={() => navigate({ to: '/knowledge-base' })}
                 >
-                    <ArrowLeft className="mr-1 size-4" />
-                    Library
+                    <ArrowLeft className="size-4" />
+                    {t('backButton')}
                 </MyButton>
 
                 {/* ---- Header ---- */}
@@ -168,9 +176,9 @@ function LibraryDetailPage() {
                     <div className="flex flex-col gap-3 p-5">
                         <div className="flex flex-wrap items-start justify-between gap-3">
                             <div className="min-w-0">
-                                <h1 className="break-words text-h3 font-semibold text-neutral-700">
+                                <PageTitle>
                                     {listing.title}
-                                </h1>
+                                </PageTitle>
                                 <p className="mt-1 break-words text-body text-neutral-500">
                                     {listing.summary}
                                 </p>
@@ -178,7 +186,7 @@ function LibraryDetailPage() {
                             {listing.unlocked && (
                                 <StatusChip
                                     status="SUCCESS"
-                                    text="Unlocked"
+                                    text={t('unlocked.chip')}
                                     textSize="text-caption"
                                     showIcon={false}
                                 />
@@ -191,7 +199,7 @@ function LibraryDetailPage() {
                                 .map((chip) => (
                                     <span
                                         key={chip as string}
-                                        className="rounded-full bg-neutral-50 px-2.5 py-1 text-caption text-neutral-600"
+                                        className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                                     >
                                         {chip}
                                     </span>
@@ -199,7 +207,7 @@ function LibraryDetailPage() {
                         </div>
 
                         {facts.length > 0 && (
-                            <p className="text-caption text-neutral-400">{facts.join(' · ')}</p>
+                            <p className="text-caption text-neutral-500">{facts.join(' · ')}</p>
                         )}
                     </div>
                 </Card>
@@ -208,8 +216,8 @@ function LibraryDetailPage() {
                     <div className="flex flex-col gap-5 lg:col-span-2">
                         {listing.description && (
                             <Card className="p-5">
-                                <h2 className="mb-2 text-body font-semibold text-neutral-700">
-                                    About this library
+                                <h2 className="mb-2 text-body font-semibold text-neutral-900">
+                                    {t('about.heading')}
                                 </h2>
                                 <p className="whitespace-pre-line break-words text-body text-neutral-600">
                                     {listing.description}
@@ -219,19 +227,18 @@ function LibraryDetailPage() {
 
                         {/* ---- The topic tree does the convincing ---- */}
                         <Card className="p-5">
-                            <h2 className="mb-1 text-body font-semibold text-neutral-700">
-                                What&apos;s inside
+                            <h2 className="mb-1 text-body font-semibold text-neutral-900">
+                                {t('topics.heading')}
                             </h2>
                             <p className="mb-3 text-caption text-neutral-500">
-                                Every topic this library covers. Questions are written from these,
-                                and each one cites the page it came from.
+                                {t('topics.description')}
                             </p>
 
                             {topics === null && <Skeleton className="h-40 w-full rounded-lg" />}
 
                             {topics?.length === 0 && (
-                                <p className="text-caption text-neutral-400">
-                                    Topics for this library are still being prepared.
+                                <p className="text-caption text-neutral-500">
+                                    {t('topics.preparing')}
                                 </p>
                             )}
 
@@ -260,7 +267,7 @@ function LibraryDetailPage() {
                                                         <span className="break-words text-body text-neutral-700">
                                                             {topic.title}
                                                         </span>
-                                                        <span className="ml-auto shrink-0 text-caption text-neutral-400">
+                                                        <span className="ml-auto shrink-0 text-caption text-neutral-500">
                                                             {children.length}
                                                         </span>
                                                     </button>
@@ -301,12 +308,11 @@ function LibraryDetailPage() {
                                             className="text-success-500"
                                         />
                                         <p className="text-body font-medium text-neutral-700">
-                                            Yours to use
+                                            {t('unlocked.heading')}
                                         </p>
                                     </div>
                                     <p className="text-caption text-neutral-500">
-                                        This library is available wherever you build question papers
-                                        or assessments.
+                                        {t('unlocked.description')}
                                     </p>
                                     <MyButton
                                         buttonType="primary"
@@ -319,18 +325,17 @@ function LibraryDetailPage() {
                                             })
                                         }
                                     >
-                                        <Sparkle className="mr-1.5 size-4" />
-                                        Create a question paper
+                                        <AiMark className="size-4" />
+                                        {t('unlocked.createPaper')}
                                     </MyButton>
                                 </>
                             ) : (
                                 <>
                                     <p className="text-h3 font-semibold text-neutral-700">
-                                        {listing.unlock_credits} credits
+                                        {t('locked.credits', { count: listing.unlock_credits })}
                                     </p>
                                     <p className="text-caption text-neutral-500">
-                                        One-time. Yours permanently, including material we add to
-                                        this library later.
+                                        {t('locked.description')}
                                     </p>
                                     <MyButton
                                         buttonType="primary"
@@ -338,18 +343,18 @@ function LibraryDetailPage() {
                                         disable={unlocking}
                                         onClick={unlock}
                                     >
-                                        {unlocking ? 'Unlocking…' : 'Unlock this library'}
+                                        {unlocking ? t('locked.unlocking') : t('locked.unlockButton')}
                                     </MyButton>
-                                    <p className="text-caption text-neutral-400">
-                                        Generating papers uses credits as usual on top of this.
+                                    <p className="text-caption text-neutral-500">
+                                        {t('locked.creditNote')}
                                     </p>
                                 </>
                             )}
                         </Card>
 
                         <Card className="flex flex-col gap-2 p-5">
-                            <h2 className="text-body font-semibold text-neutral-700">
-                                What you can make
+                            <h2 className="text-body font-semibold text-neutral-900">
+                                {t('capabilities.heading')}
                             </h2>
                             {CAPABILITIES.map(({ icon: Icon, label, available }) => (
                                 <div key={label} className="flex items-center gap-2">
@@ -363,14 +368,14 @@ function LibraryDetailPage() {
                                         className={
                                             available
                                                 ? 'text-caption text-neutral-600'
-                                                : 'text-caption text-neutral-400'
+                                                : 'text-caption text-neutral-500'
                                         }
                                     >
                                         {label}
                                     </span>
                                     {!available && (
-                                        <span className="ml-auto text-caption text-neutral-400">
-                                            Coming soon
+                                        <span className="ms-auto text-caption text-neutral-500">
+                                            {t('capabilities.comingSoon')}
                                         </span>
                                     )}
                                 </div>

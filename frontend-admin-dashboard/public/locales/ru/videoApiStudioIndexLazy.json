@@ -1,0 +1,42 @@
+{
+    "header": {
+        "title": "API видео",
+        "subtitle": "Создавайте видео из своей программы. Создайте здесь ключ и используйте его в коде.",
+        "consoleButton": "Открыть видеостудию"
+    },
+    "tabs": {
+        "keys": "API-ключи",
+        "docs": "Документация"
+    },
+    "keysTab": {
+        "empty": {
+            "title": "Пока нет ключей API",
+            "description": "Создайте ключ, чтобы делать видео из своего кода.",
+            "createButton": "Создать ключ"
+        },
+        "list": {
+            "title": "Ваши ключи API",
+            "activeKeys_one": "{{count}} активный ключ",
+            "activeKeys_few": "{{count}} активных ключа",
+            "activeKeys_many": "{{count}} активных ключей",
+            "activeKeys_other": "{{count}} активных ключа",
+            "createButton": "Создать ключ"
+        },
+        "securityTip": {
+            "title": "Совет по безопасности",
+            "description": "Храните ключ в тайне: тот, у кого он есть, может тратить ваши кредиты. Никогда не размещайте его на веб-странице."
+        }
+    },
+    "docsTab": {
+        "cardTitle": "API генерации ИИ-контента Vacademy",
+        "cardDescription": "Как превратить текст в видео, шаг за шагом."
+    },
+    "toasts": {
+        "fetchKeysFailed": "Не удалось получить API-ключи",
+        "instituteIdMissing": "ID института не найден",
+        "generateSuccess": "API-ключ успешно создан",
+        "generateFailed": "Не удалось создать API-ключ",
+        "revokeSuccess": "API-ключ успешно отозван",
+        "revokeFailed": "Не удалось отозвать API-ключ"
+    }
+}

@@ -1,0 +1,15 @@
+{
+    "noHoursSet": "Апталық сағаттар орнатылмаған — білім алушыларға бос уақыт ұсынылмайды.",
+    "sessionDuration_one": "{{count}} минуттық сессия",
+    "sessionDuration_other": "{{count}} минуттық сессиялар",
+    "defaultLength": "Әдепкі ұзақтық",
+    "days": {
+        "monday": "Дүйсенбі",
+        "tuesday": "Сейсенбі",
+        "wednesday": "Сәрсенбі",
+        "thursday": "Бейсенбі",
+        "friday": "Жұма",
+        "saturday": "Сенбі",
+        "sunday": "Жексенбі"
+    }
+}

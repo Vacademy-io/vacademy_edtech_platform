@@ -15,7 +15,7 @@ export const ProgressBar = ({ progress }: ProgressBarProps) => {
         <div className="flex flex-col gap-1">
             <Progress
                 value={percentageValue}
-                className={`w-full bg-white ${
+                className={`w-full ${
                     progress >= 180
                         ? '[&>div]:bg-success-600'
                         : progress >= 30

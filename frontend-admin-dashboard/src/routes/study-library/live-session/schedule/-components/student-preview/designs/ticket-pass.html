@@ -1,0 +1,33 @@
+<!-- Template 5 — Ticket Pass: a boarding-pass style ticket; stub shows the date, body holds the form -->
+<style>
+.t5{--p:var(--vx-primary,#4f46e5);min-height:100vh;padding:40px 20px 70px;background:color-mix(in srgb,var(--p) 8%,#f1f5f9);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0f172a}
+.t5 *{box-sizing:border-box}
+.t5-head{max-width:980px;margin:0 auto 26px;display:flex;align-items:center;gap:12px;font-weight:600}
+.t5-head img{height:38px}
+.t5-ticket{max-width:980px;margin:0 auto;display:grid;grid-template-columns:260px 1fr;background:#fff;border-radius:28px;box-shadow:0 40px 80px -40px rgba(15,23,42,.45);overflow:hidden;position:relative}
+.t5-stub{background:var(--p);color:#fff;padding:34px 26px;display:flex;flex-direction:column;justify-content:space-between;position:relative;text-align:center}
+.t5-stub::after{content:"";position:absolute;right:-1px;top:0;bottom:0;border-right:3px dashed rgba(255,255,255,.55)}
+.t5-mon{font-size:14px;letter-spacing:.2em;text-transform:uppercase;opacity:.85}
+.t5-day{font-size:84px;font-weight:800;line-height:1;margin:6px 0;letter-spacing:-.04em}
+.t5-dow{font-size:16px;opacity:.9}
+.t5-time{margin-top:26px;background:rgba(255,255,255,.18);border-radius:14px;padding:12px;font-weight:700}
+.t5-admit{font-size:11px;letter-spacing:.2em;text-transform:uppercase;opacity:.8;margin-top:26px}
+.t5-body{padding:36px 36px 32px}
+.t5-pill{display:inline-block;background:color-mix(in srgb,var(--p) 12%,#fff);color:var(--p);padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.t5 h1{font-size:clamp(26px,3.6vw,38px);line-height:1.15;margin:14px 0 12px;letter-spacing:-.02em}
+.t5-desc{color:#475569;line-height:1.7;margin-bottom:22px}
+.t5-split{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+@media(max-width:820px){.t5-ticket{grid-template-columns:1fr}.t5-stub::after{display:none}.t5-split{grid-template-columns:1fr}.t5-body{padding:26px 22px}}
+</style>
+<div class="t5">
+  <div class="t5-head">{{#institute.logo}}<img src="{{institute.logo}}" alt="">{{/institute.logo}}<span>{{institute.name}}</span></div>
+  <div class="t5-ticket">
+    <div class="t5-stub"><div><div class="t5-mon">{{session.month}}</div><div class="t5-day">{{session.day_num}}</div><div class="t5-dow">{{session.weekday}}</div><div class="t5-time">{{session.time}}<br><small>{{session.timezone}}</small></div>{{#session.location}}<div class="t5-dow" style="margin-top:14px">📍 {{session.location}}</div>{{/session.location}}</div><div class="t5-admit">{{label.admit}} · {{session.entry}}</div></div>
+    <div class="t5-body">
+      {{#session.subject}}<span class="t5-pill">{{session.subject}}</span>{{/session.subject}}
+      <h1>{{session.title}}</h1>
+      <div class="t5-desc">{{session.description_html}}</div>
+      <div class="t5-split"><div><div data-vacademy="countdown"></div></div><div data-vacademy="registration-form"></div></div>
+    </div>
+  </div>
+</div>

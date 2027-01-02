@@ -1,0 +1,94 @@
+{
+    "header": {
+        "createNewProgram": "नया प्रोग्राम"
+    },
+    "emptyState": {
+        "title": "अभी कोई रेफ़रल प्रोग्राम नहीं है",
+        "description": "तय करें कि दोस्त को लाने पर छात्र को क्या मिलेगा और जुड़ने पर दोस्त को क्या मिलेगा।"
+    },
+    "programCard": {
+        "defaultBadge": "डिफ़ॉल्ट",
+        "refereeBenefit": {
+            "title": "नए छात्र को मिलता है",
+            "empty": "कुछ नहीं",
+            "percentOff": "{{value}}% की छूट",
+            "freeDays": "{{value}} मुफ़्त दिन",
+            "points": "{{value}} पॉइंट्स",
+            "bonusContentFallback": "बोनस कंटेंट",
+            "moneyOff": "{{amount}} की छूट"
+        },
+        "referrerTiers": {
+            "title": "रेफ़र करने वाले छात्र को मिलता है",
+            "empty": "कुछ नहीं",
+            "referralCount_one": "{{count}} रेफ़रल",
+            "referralCount_other": "{{count}} रेफ़रल",
+            "moreTiers_one": "और {{count}}",
+            "moreTiers_other": "और {{count}}"
+        },
+        "settings": {
+            "vestingPeriod": "रिवॉर्ड इतने समय बाद मिलता है",
+            "days_one": "{{count}} दिन",
+            "days_other": "{{count}} दिन",
+            "combineOffers": "दूसरे ऑफ़र के साथ लागू",
+            "yes": "हां",
+            "no": "नहीं"
+        },
+        "actions": {
+            "view": "विवरण देखें",
+            "edit": "संपादित करें",
+            "duplicate": "कॉपी बनाएं",
+            "delete": "हटाएं"
+        }
+    },
+    "modal": {
+        "editProgram": "संपादित करें",
+        "close": "बंद करें",
+        "refereeBenefits": {
+            "title": "नए छात्र को मिलता है",
+            "empty": "कुछ नहीं। केवल रेफ़र करने वाले छात्र को रिवॉर्ड मिलता है।",
+            "deliveryLabel": "इससे भेजा जाता है",
+            "contentDetails": {
+                "contentType": "फ़ाइल का प्रकार",
+                "template": "टेम्पलेट",
+                "templateValue": "टेम्पलेट {{number}}",
+                "file": "फ़ाइल",
+                "uploadedBadge": "अपलोड किया गया"
+            }
+        },
+        "referrerRewards": {
+            "referralCount_one": "{{count}} रेफ़रल",
+            "referralCount_other": "{{count}} रेफ़रल",
+            "pointsSystemDetails": {
+                "rewardAt": "रिवॉर्ड इतने पर",
+                "pointsValue": "{{value}} पॉइंट्स",
+                "referralsNeeded": "आवश्यक रेफ़रल",
+                "reward": "पॉइंट्स के बदले रिवॉर्ड",
+                "percentOff": "{{value}}% की छूट",
+                "daysOff": "{{value}} दिन"
+            }
+        },
+        "settings": {
+            "title": "नियम",
+            "vestingPeriod": "रिवॉर्ड इतने समय बाद मिलता है",
+            "days_one": "{{count}} दिन",
+            "days_other": "{{count}} दिन",
+            "combineWithOtherOffers": "दूसरे ऑफ़र के साथ लागू",
+            "yes": "हां",
+            "no": "नहीं",
+            "programStatus": "प्रोग्राम स्थिति",
+            "default": "डिफ़ॉल्ट",
+            "available": "उपलब्ध"
+        },
+        "reward": "रिवॉर्ड",
+        "channels": {
+            "email": "ईमेल",
+            "whatsapp": "WhatsApp"
+        }
+    },
+    "deleteDialog": {
+        "title": "{{name}} हटाएं?",
+        "description": "इसे वापस नहीं लाया जा सकता।",
+        "cancel": "रहने दें",
+        "confirm": "हटाएं"
+    }
+}

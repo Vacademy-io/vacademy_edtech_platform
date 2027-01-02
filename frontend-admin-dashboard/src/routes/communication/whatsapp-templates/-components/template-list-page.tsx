@@ -1,15 +1,48 @@
-import { useEffect, useState } from 'react';
-import { Plus, ArrowClockwise, Trash, PaperPlaneRight, PencilSimple, ArrowSquareOut, Info, WarningCircle } from '@phosphor-icons/react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { TemplatesEnhancedCounts, type TemplateStatusView } from './TemplatesEnhancedCounts';
+import { useTranslation } from 'react-i18next';
+import {
+    Plus,
+    ArrowClockwise,
+    Trash,
+    PaperPlaneRight,
+    PencilSimple,
+    ArrowSquareOut,
+    Info,
+    BracketsCurly,
+    CaretDown,
+    CaretUp,
+    EnvelopeSimple,
+    HandTap,
+    ImageSquare,
+} from '@phosphor-icons/react';
+import { cn } from '@/lib/utils';
+import { MyButton } from '@/components/design-system/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { toast } from 'sonner';
 import { getInstituteId } from '@/constants/helper';
 import { reportApiError } from '@/lib/report-api-error';
 import { listTemplates, deleteTemplate, submitToMeta, syncTemplates, WhatsAppTemplateDTO } from '../-services/template-api';
 import { getWhatsAppProviderStatus } from '@/services/whatsapp-provider-service';
+import { useWhatsAppSenderAccounts } from '@/hooks/use-message-senders';
 import { SettingsQuickAccessButton } from '@/components/settings/quick-access/SettingsQuickAccessButton';
 import { SettingsTabs } from '@/routes/settings/-constants/terms';
 import { TemplateBuilder } from './template-builder';
+import { WhatsAppTemplateBubble } from './whatsapp-template-bubble';
+import { PageHeader } from '@/components/design-system/page-header';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { SearchField } from '@/components/design-system/search-field';
+import { Segmented } from '@/components/design-system/segmented';
 
 export function TemplateListPage() {
+    const { t } = useTranslation('communicationTemplateListPage');
     const [templates, setTemplates] = useState<WhatsAppTemplateDTO[]>([]);
     const [loading, setLoading] = useState(true);
     const [syncing, setSyncing] = useState(false);
@@ -18,17 +51,29 @@ export function TemplateListPage() {
     const [searchQuery, setSearchQuery] = useState('');
     const [activeProvider, setActiveProvider] = useState<string>('');
     const [channelFilter, setChannelFilter] = useState<'ALL' | 'WHATSAPP' | 'EMAIL'>('ALL');
+    // Client-side views over the loaded list (no extra requests).
+    const [statusFilter, setStatusFilter] = useState<TemplateStatusView>('ALL');
+    const [categoryFilter, setCategoryFilter] = useState<string>(ANY);
+    const [languageFilter, setLanguageFilter] = useState<string>(ANY);
+    // Language labels live with the builder's language picker.
+    const { t: tBuilder } = useTranslation('communicationTemplateBuilder');
     const instituteId = getInstituteId() || '';
+    // Templates belong to one WhatsApp number's account: '' is the default number.
+    const [sender, setSender] = useState('');
+    const { data: senderAccounts = [] } = useWhatsAppSenderAccounts();
 
     // Meta/COMBOT can create templates via API; WATI must use WATI dashboard
-    const canCreateViaApi = activeProvider === 'META' || activeProvider === 'COMBOT' || activeProvider === '';
+    const shownProvider = sender
+        ? senderAccounts.find((a) => a.channelId === sender)?.provider ?? activeProvider
+        : activeProvider;
+    const canCreateViaApi = shownProvider === 'META' || shownProvider === 'COMBOT' || shownProvider === '';
 
     const [loadError, setLoadError] = useState<string | null>(null);
 
     const loadTemplates = async () => {
         setLoading(true);
         try {
-            const data = await listTemplates(instituteId);
+            const data = await listTemplates(instituteId, undefined, sender || undefined);
             setTemplates(data);
             setLoadError(null);
         } catch (err) {
@@ -37,7 +82,7 @@ export function TemplateListPage() {
             setLoadError(
                 reportApiError(err, {
                     feature: 'whatsapp-template-list',
-                    fallbackMessage: 'Could not load templates.',
+                    fallbackMessage: t('couldNotLoadTemplates'),
                 })
             );
         } finally { setLoading(false); }
@@ -45,6 +90,10 @@ export function TemplateListPage() {
 
     useEffect(() => {
         loadTemplates();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [sender]);
+
+    useEffect(() => {
         getWhatsAppProviderStatus()
             .then((status) => setActiveProvider(status.activeProvider || ''))
             .catch(() => {});
@@ -58,32 +107,32 @@ export function TemplateListPage() {
             const result = await syncTemplates(instituteId);
             toast.success(
                 result.synced > 0
-                    ? `Synced ${result.synced} template${result.synced === 1 ? '' : 's'} from ${providerLabel}`
-                    : `${providerLabel} has no templates for this account yet`
+                    ? t('syncedCount', { count: result.synced, provider: providerLabel })
+                    : t('noTemplatesForAccount', { provider: providerLabel })
             );
             loadTemplates();
         } catch (err) {
             // Almost always an expired token or missing credentials — the server now says which.
             reportApiError(err, {
                 feature: 'whatsapp-template-sync',
-                fallbackMessage: `Could not sync templates from ${providerLabel}.`,
+                fallbackMessage: t('couldNotSyncTemplates', { provider: providerLabel }),
             });
         } finally { setSyncing(false); }
     };
 
-    const handleDelete = async (t: WhatsAppTemplateDTO) => {
-        const warning = t.status === 'APPROVED' || t.status === 'PENDING'
-            ? `Delete "${t.name}"? It will also be removed from ${providerLabel}, and anything still sending it will stop working.`
-            : `Delete the draft "${t.name}"?`;
+    const handleDelete = async (tpl: WhatsAppTemplateDTO) => {
+        const warning = tpl.status === 'APPROVED' || tpl.status === 'PENDING'
+            ? t('deleteConfirmLive', { name: tpl.name, provider: providerLabel })
+            : t('deleteConfirmDraft', { name: tpl.name });
         if (!confirm(warning)) return;
         try {
-            await deleteTemplate(t.id!);
-            toast.success('Template deleted');
+            await deleteTemplate(tpl.id!);
+            toast.success(t('templateDeleted'));
             loadTemplates();
         } catch (err) {
             reportApiError(err, {
                 feature: 'whatsapp-template-delete',
-                fallbackMessage: `Could not delete "${t.name}".`,
+                fallbackMessage: t('couldNotDeleteTemplate', { name: tpl.name }),
             });
         }
     };
@@ -93,14 +142,14 @@ export function TemplateListPage() {
             const submitted = await submitToMeta(id);
             toast.success(
                 submitted.status === 'APPROVED'
-                    ? 'Template approved by Meta and ready to use.'
-                    : 'Template submitted to Meta for approval.'
+                    ? t('approvedByMeta')
+                    : t('submittedForApproval')
             );
             loadTemplates();
         } catch (err) {
             reportApiError(err, {
                 feature: 'whatsapp-template-submit',
-                fallbackMessage: 'Meta rejected the template.',
+                fallbackMessage: t('metaRejectedTemplate'),
                 toastDuration: 8000,
             });
         }
@@ -114,180 +163,450 @@ export function TemplateListPage() {
 
     // Show builder if creating or editing
     if (isCreating || editingTemplate) {
-        return <TemplateBuilder template={editingTemplate} onClose={handleBuilderClose} />;
+        return (
+            <TemplateBuilder
+                template={editingTemplate}
+                onClose={handleBuilderClose}
+                senderChannelId={sender}
+            />
+        );
     }
 
     const statusBadge = (status: string) => {
         const styles: Record<string, string> = {
-            DRAFT: 'bg-gray-100 text-gray-600',
-            PENDING: 'bg-yellow-100 text-yellow-700',
-            APPROVED: 'bg-green-100 text-green-700',
-            REJECTED: 'bg-red-100 text-red-600',
-            DISABLED: 'bg-orange-100 text-orange-600',
-            DELETED: 'bg-gray-200 text-gray-400',
+            DRAFT: 'bg-neutral-100 text-neutral-700',
+            PENDING: 'bg-warning-50 text-warning-700',
+            APPROVED: 'bg-success-50 text-success-700',
+            REJECTED: 'bg-danger-50 text-danger-700',
+            DISABLED: 'bg-warning-50 text-warning-700',
+            DELETED: 'bg-neutral-100 text-neutral-700',
+        };
+        const labels: Record<string, string> = {
+            DRAFT: t('status.draft'),
+            PENDING: t('status.pending'),
+            APPROVED: t('status.approved'),
+            REJECTED: t('status.rejected'),
+            DISABLED: t('status.disabled'),
+            DELETED: t('status.deleted'),
         };
         return (
-            <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${styles[status] || styles.DRAFT}`}>
-                {status}
+            <span
+                className={cn(
+                    'inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold',
+                    styles[status] || styles.DRAFT
+                )}
+            >
+                <span className="size-1.5 rounded-full bg-current" aria-hidden />
+                <span className="text-caption">{labels[status] || status}</span>
             </span>
         );
     };
 
     const categoryBadge = (cat: string) => {
         const styles: Record<string, string> = {
-            MARKETING: 'bg-purple-50 text-purple-600',
-            UTILITY: 'bg-blue-50 text-blue-600',
-            AUTHENTICATION: 'bg-cyan-50 text-cyan-600',
+            MARKETING: 'bg-primary-50 text-primary-700',
+            UTILITY: 'bg-info-50 text-info-700',
+            AUTHENTICATION: 'bg-neutral-100 text-neutral-700',
+        };
+        const labels: Record<string, string> = {
+            MARKETING: t('category.marketing'),
+            UTILITY: t('category.utility'),
+            AUTHENTICATION: t('category.authentication'),
         };
         return (
-            <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${styles[cat] || 'bg-gray-50 text-gray-500'}`}>
-                {cat}
+            <span
+                className={cn(
+                    'rounded-md px-1.5 py-0.5 font-medium',
+                    styles[cat] || 'bg-neutral-50 text-neutral-500'
+                )}
+            >
+                <span className="text-caption">{labels[cat] || cat}</span>
             </span>
         );
     };
 
-    const filtered = templates.filter((t) =>
-        t.status !== 'DELETED' &&
-        (channelFilter === 'ALL' || (t.channelType || 'WHATSAPP') === channelFilter) &&
-        (t.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-         (t.bodyText || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-         (t.subject || '').toLowerCase().includes(searchQuery.toLowerCase()))
+    const filtered = templates.filter(
+        (t) =>
+            t.status !== 'DELETED' &&
+            (channelFilter === 'ALL' || (t.channelType || 'WHATSAPP') === channelFilter) &&
+            (statusFilter === 'ALL' || (t.status || 'DRAFT') === statusFilter) &&
+            (categoryFilter === ANY || t.category === categoryFilter) &&
+            (languageFilter === ANY || t.language === languageFilter) &&
+            (t.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                (t.bodyText || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+                (t.subject || '').toLowerCase().includes(searchQuery.toLowerCase()))
     );
+    // Only the languages the loaded templates actually use.
+    const languageOptions = Array.from(
+        new Set(
+            templates.filter((x) => x.status !== 'DELETED' && x.language).map((x) => x.language)
+        )
+    ).sort();
+    const filtersActive =
+        searchQuery !== '' ||
+        channelFilter !== 'ALL' ||
+        statusFilter !== 'ALL' ||
+        categoryFilter !== ANY ||
+        languageFilter !== ANY;
+    const clearFilters = () => {
+        setSearchQuery('');
+        setChannelFilter('ALL');
+        setStatusFilter('ALL');
+        setCategoryFilter(ANY);
+        setLanguageFilter(ANY);
+    };
 
     return (
-        <div className="p-4 sm:p-6 w-full max-w-6xl mx-auto">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-                <div>
-                    <h1 className="text-2xl font-bold text-gray-800">Message Templates</h1>
-                    <p className="text-sm text-gray-500 mt-1">
-                        {canCreateViaApi
-                            ? 'Create, manage, and submit templates for Meta approval'
-                            : 'View synced templates. Create new templates in WATI Dashboard.'}
-                    </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
+        <div className="w-full">
+            {/* Page header */}
+            <PageHeader className="mb-5" title={t('pageTitle')} description={canCreateViaApi ? t('subtitleApi') : t('subtitleWati')} meta={activeProvider && (
+                                <span className="rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
+                                    {t('providerChip', { provider: providerLabel })}
+                                </span>
+                            )} actions={<>{senderAccounts.length > 1 && (
+                        <Select value={sender || '__default__'} onValueChange={(v) => setSender(v === '__default__' ? '' : v)}>
+                            <SelectTrigger className="h-9 w-56" aria-label="WhatsApp number">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {senderAccounts.map((a) => (
+                                    <SelectItem key={a.channelId} value={a.isDefault ? '__default__' : a.channelId}>
+                                        {[a.label, a.businessName, a.number].filter(Boolean).join(' · ') || a.channelId}
+                                        {a.isDefault ? ' (default)' : ''}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    )}
                     <SettingsQuickAccessButton
                         settingsKey={SettingsTabs.WhatsApp}
-                        label="WhatsApp settings"
+                        label={t('whatsappSettings')}
                     />
-                    <button onClick={handleSync} disabled={syncing}
-                        className="flex items-center gap-1 px-3 py-2 text-sm border rounded-lg hover:bg-gray-50">
+                    <MyButton
+                        buttonType="secondary"
+                        scale="medium"
+                        onClick={handleSync}
+                        disable={syncing}
+                        className="gap-1.5 sm:min-w-0"
+                    >
                         <ArrowClockwise size={16} className={syncing ? 'animate-spin' : ''} />
-                        {syncing ? 'Syncing...' : 'Sync Templates'}
-                    </button>
+                        {syncing ? t('syncing') : t('syncTemplates')}
+                    </MyButton>
 
                     {canCreateViaApi ? (
-                        <button onClick={() => setIsCreating(true)}
-                            className="flex items-center gap-1 px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700">
-                            <Plus size={16} /> Create Template
-                        </button>
+                        <MyButton
+                            buttonType="primary"
+                            scale="medium"
+                            onClick={() => setIsCreating(true)}
+                            className="gap-1.5 sm:min-w-0"
+                        >
+                            <Plus size={16} /> {t('createTemplate')}
+                        </MyButton>
                     ) : (
-                        <a href="https://app.wati.io/template-messages" target="_blank" rel="noopener noreferrer"
-                            className="flex items-center gap-1 px-4 py-2 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700">
-                            <ArrowSquareOut size={16} /> Create in WATI
+                        <a
+                            href="https://app.wati.io/template-messages"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex h-9 items-center gap-1.5 rounded-md bg-primary-500 px-3 text-body font-semibold text-neutral-50 hover:bg-primary-solid-hover"
+                        >
+                            <ArrowSquareOut size={16} /> {t('createInWati')}
                         </a>
-                    )}
-                </div>
-            </div>
+                    )}</>} />
 
             {/* Provider info banner */}
             {activeProvider === 'WATI' && (
-                <div className="flex items-start gap-2 p-3 mb-4 bg-blue-50 border border-blue-200 rounded-lg">
-                    <Info size={18} className="text-blue-500 mt-0.5 shrink-0" />
-                    <div className="text-xs text-blue-700">
-                        <p className="font-medium">WATI Provider Active</p>
+                <div className="mb-4 flex items-start gap-2 rounded-xl border border-neutral-200 bg-neutral-50 p-3">
+                    <Info size={18} className="mt-0.5 shrink-0 text-neutral-500" />
+                    <div className="text-caption text-neutral-700">
+                        <p className="font-semibold text-neutral-800">{t('watiBanner.title')}</p>
                         <p className="mt-0.5">
-                            Templates must be created in the <a href="https://app.wati.io/template-messages" target="_blank" rel="noopener noreferrer" className="underline font-medium">WATI Dashboard</a>.
-                            Once approved by Meta, click "Sync Templates" to import them here.
-                            You can then use them in chatbot flows and the WhatsApp inbox.
+                            {t('watiBanner.beforeLink')}{' '}
+                            <a
+                                href="https://app.wati.io/template-messages"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="font-medium text-neutral-900 underline"
+                            >
+                                {t('watiBanner.linkText')}
+                            </a>
+                            {t('watiBanner.afterLink')}
                         </p>
                     </div>
                 </div>
             )}
 
-            {/* Channel filter tabs */}
-            <div className="flex gap-1 mb-3">
-                {(['ALL', 'WHATSAPP', 'EMAIL'] as const).map((tab) => (
-                    <button key={tab} onClick={() => setChannelFilter(tab)}
-                        className={`px-3 py-1.5 text-xs rounded-lg font-medium transition ${
-                            channelFilter === tab
-                                ? 'bg-blue-600 text-white'
-                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                        }`}>
-                        {tab === 'ALL' ? 'All' : tab === 'WHATSAPP' ? 'WhatsApp' : 'Email'}
-                    </button>
-                ))}
+            {/* Status counts — click one to show only those templates. */}
+            <TemplatesEnhancedCounts
+                statuses={templates.map((x) => x.status ?? 'DRAFT')}
+                active={statusFilter}
+                onSelect={setStatusFilter}
+            />
+
+            {/* Toolbar: search + channel / category / language over the loaded list */}
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+                <SearchField
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={t('searchPlaceholder')}
+                />
+                    <Segmented
+                        value={channelFilter}
+                        onChange={setChannelFilter}
+                        options={(['ALL', 'WHATSAPP', 'EMAIL'] as const).map((tab) => ({ value: tab, label: tab === 'ALL'
+                            ? t('tabAll')
+                            : tab === 'WHATSAPP'
+                              ? t('tabWhatsapp')
+                              : t('tabEmail') }))}
+                    />
+                    <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                        <SelectTrigger
+                            className="w-44"
+                            aria-label={t('filters.allCategories')}
+                        >
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value={ANY}>{t('filters.allCategories')}</SelectItem>
+                            <SelectItem value="MARKETING">{t('category.marketing')}</SelectItem>
+                            <SelectItem value="UTILITY">{t('category.utility')}</SelectItem>
+                            <SelectItem value="AUTHENTICATION">
+                                {t('category.authentication')}
+                            </SelectItem>
+                        </SelectContent>
+                    </Select>
+                    <Select value={languageFilter} onValueChange={setLanguageFilter}>
+                        <SelectTrigger
+                            className="w-44"
+                            aria-label={t('filters.allLanguages')}
+                        >
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value={ANY}>{t('filters.allLanguages')}</SelectItem>
+                            {languageOptions.map((code) => (
+                                <SelectItem key={code} value={code}>
+                                    {tBuilder(`languages.${code}`, { defaultValue: code })}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    {filtersActive && (
+                        <MyButton type="button" buttonType="text" scale="small" onClick={clearFilters}>
+                            {t('filters.clear')}
+                        </MyButton>
+                    )}
             </div>
 
-            {/* Search */}
-            <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search templates..."
-                className="w-full px-3 py-2 text-sm border rounded-lg mb-4" />
-
             {loading ? (
-                <p className="text-center text-gray-400 py-8">Loading templates...</p>
+                <div
+                    className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
+                    aria-label={t('loadingTemplates')}
+                >
+                    {Array.from({ length: 6 }).map((_, i) => (
+                        <Skeleton key={i} className="h-56 rounded-xl" />
+                    ))}
+                </div>
             ) : loadError ? (
-                <div className="flex flex-col items-center gap-3 rounded-lg border border-danger-200 bg-danger-50 py-10 text-center">
-                    <WarningCircle size={24} className="text-danger-600" />
-                    <p className="max-w-md px-4 text-sm text-danger-600">{loadError}</p>
-                    <button onClick={loadTemplates}
-                        className="rounded-lg border border-danger-200 bg-white px-4 py-2 text-sm hover:bg-danger-50">
-                        Try again
+                <ErrorState title={loadError} onRetry={loadTemplates} />
+            ) : filtered.length === 0 ? (
+                <EmptyState
+                    title={
+                        templates.length === 0
+                            ? t('noTemplatesYet', { provider: providerLabel })
+                            : t('noTemplatesMatchSearch')
+                    }
+                    action={
+                        templates.length === 0 && canCreateViaApi ? (
+                            <MyButton
+                                buttonType="secondary"
+                                scale="medium"
+                                onClick={() => setIsCreating(true)}
+                            >
+                                <Plus size={16} /> {t('createTemplate')}
+                            </MyButton>
+                        ) : filtersActive ? (
+                            <MyButton buttonType="secondary" scale="medium" onClick={clearFilters}>
+                                {t('filters.clear')}
+                            </MyButton>
+                        ) : undefined
+                    }
+                />
+            ) : (
+                <>
+                    <p className="mb-2 text-caption text-neutral-500">
+                        {t('resultsCount', { count: filtered.length })}
+                    </p>
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                        {filtered.map((tpl) => (
+                            <TemplateCard
+                                key={tpl.id}
+                                tpl={tpl}
+                                statusBadge={statusBadge(tpl.status || 'DRAFT')}
+                                categoryBadge={categoryBadge(tpl.category)}
+                                canEdit={
+                                    canCreateViaApi &&
+                                    (tpl.status === 'DRAFT' || tpl.status === 'REJECTED')
+                                }
+                                onEdit={() => setEditingTemplate(tpl)}
+                                onSubmit={() => handleSubmit(tpl.id!)}
+                                onDelete={() => handleDelete(tpl)}
+                            />
+                        ))}
+                    </div>
+                    {canCreateViaApi && (
+                        <p className="mt-4 flex items-start gap-2 rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-caption text-neutral-600">
+                            <Info size={14} className="mt-0.5 shrink-0 text-neutral-400" />
+                            {t('actionsNote')}
+                        </p>
+                    )}
+                </>
+            )}
+        </div>
+    );
+}
+
+/** Select value for "no filter" (Radix Select can't use an empty string). */
+const ANY = '__any__';
+
+const PLACEHOLDER_TOKEN = /\{\{\s*[\w.]+\s*\}\}/g;
+
+/**
+ * One template as a card: name and status on top, the message the way the learner sees it in the
+ * middle (long bodies folded), and what it carries — header, variables, buttons — at the bottom.
+ */
+function TemplateCard({
+    tpl,
+    statusBadge,
+    categoryBadge,
+    canEdit,
+    onEdit,
+    onSubmit,
+    onDelete,
+}: {
+    tpl: WhatsAppTemplateDTO;
+    statusBadge: ReactNode;
+    categoryBadge: ReactNode;
+    canEdit: boolean;
+    onEdit: () => void;
+    onSubmit: () => void;
+    onDelete: () => void;
+}) {
+    const { t } = useTranslation('communicationTemplateListPage');
+    const [expanded, setExpanded] = useState(false);
+    const isWhatsApp = (tpl.channelType || 'WHATSAPP') === 'WHATSAPP';
+    const body = tpl.bodyText || '';
+    const isLong = body.split('\n').length > 6 || body.length > 260;
+    const variableCount = new Set(`${tpl.headerText || ''} ${body}`.match(PLACEHOLDER_TOKEN) || []).size;
+    const buttonCount = tpl.buttons?.length || 0;
+    const headerType = (tpl.headerType || 'NONE').toUpperCase();
+    // Meta sends the literal "NONE" when nothing was rejected.
+    const rejection =
+        tpl.rejectionReason && tpl.rejectionReason.trim().toUpperCase() !== 'NONE' ? tpl.rejectionReason : null;
+
+    const chip = 'flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-caption text-neutral-600';
+
+    return (
+        <div className="flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm transition hover:border-primary-200 hover:shadow-md">
+            {/* Name + status */}
+            <div className="flex items-start justify-between gap-2 border-b border-neutral-100 px-4 py-3">
+                <div className="min-w-0">
+                    <p className="break-all font-mono text-body font-semibold text-neutral-800">
+                        {tpl.name}
+                    </p>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        {statusBadge}
+                        {categoryBadge}
+                        <span className="font-mono text-caption text-neutral-500">
+                            {tpl.language}
+                        </span>
+                        {!isWhatsApp && (
+                            <span className="flex items-center gap-1 text-caption text-neutral-500">
+                                <EnvelopeSimple size={12} /> {t('tabEmail')}
+                            </span>
+                        )}
+                    </div>
+                </div>
+                <div className="flex shrink-0 items-center">
+                    {canEdit && (
+                        <>
+                            <button onClick={onEdit} title={t('edit')} className="rounded p-2 hover:bg-muted">
+                                <PencilSimple size={16} className="text-neutral-500" />
+                            </button>
+                            <button onClick={onSubmit} title={t('submitToMeta')} className="rounded p-2 hover:bg-muted">
+                                <PaperPlaneRight size={16} className="text-info-600" />
+                            </button>
+                        </>
+                    )}
+                    <button onClick={onDelete} title={t('delete')} className="rounded p-2 hover:bg-danger-50">
+                        <Trash size={16} className="text-danger-500" />
                     </button>
                 </div>
-            ) : filtered.length === 0 ? (
-                <div className="text-center py-12">
-                    <p className="text-gray-400 mb-4">
-                        {templates.length === 0
-                            ? `No templates yet. Create one or sync from ${providerLabel}.`
-                            : 'No templates match your search.'}
-                    </p>
-                    {templates.length === 0 && canCreateViaApi && (
-                        <button onClick={() => setIsCreating(true)}
-                            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
-                            Create Template
-                        </button>
+            </div>
+
+            {/* The message as it arrives */}
+            <div className={cn('flex flex-1 flex-col p-3', isWhatsApp ? 'bg-success-50' : 'bg-muted')}>
+                {isWhatsApp ? (
+                    <WhatsAppTemplateBubble
+                        headerType={tpl.headerType}
+                        headerText={tpl.headerText}
+                        headerSampleUrl={tpl.headerSampleUrl}
+                        bodyText={body}
+                        footerText={tpl.footerText}
+                        buttons={tpl.buttons}
+                        clampBody={isLong && !expanded}
+                        className="max-w-sm"
+                    />
+                ) : (
+                    <div className="rounded-lg bg-card p-3 shadow-sm">
+                        {tpl.subject && <p className="mb-1 text-body font-semibold text-neutral-800">{tpl.subject}</p>}
+                        <p className={cn('whitespace-pre-wrap break-words text-caption text-neutral-600', !expanded && 'line-clamp-6')}>
+                            {body}
+                        </p>
+                    </div>
+                )}
+                {isLong && (
+                    <button
+                        onClick={() => setExpanded((v) => !v)}
+                        className="mt-2 flex items-center gap-1 self-start text-caption font-semibold text-info-600 hover:underline"
+                    >
+                        {expanded ? <CaretUp size={12} /> : <CaretDown size={12} />}
+                        {expanded
+                            ? t('showLess', { defaultValue: 'Show less' })
+                            : t('showFullMessage', { defaultValue: 'Show full message' })}
+                    </button>
+                )}
+            </div>
+
+            {rejection && (
+                <p className="border-t bg-danger-50 px-4 py-2 text-caption text-danger-600">
+                    {t('rejectionReason', { reason: rejection })}
+                </p>
+            )}
+
+            {/* What it carries */}
+            {isWhatsApp && (headerType !== 'NONE' || variableCount > 0 || buttonCount > 0) && (
+                <div className="flex flex-wrap gap-1.5 border-t px-4 py-2">
+                    {headerType !== 'NONE' && (
+                        <span className={chip}>
+                            <ImageSquare size={12} />
+                            {t('summary.header', {
+                                type: t(`summary.headerType.${headerType.toLowerCase()}`, { defaultValue: headerType }),
+                                defaultValue: '{{type}} header',
+                            })}
+                        </span>
                     )}
-                </div>
-            ) : (
-                <div className="space-y-2">
-                    {filtered.map((t) => (
-                        <div key={t.id} className="flex items-center justify-between p-4 bg-white rounded-lg border hover:border-blue-200 transition">
-                            <div className="flex-1 min-w-0">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <span className="font-mono text-sm font-medium text-gray-800 break-all">{t.name}</span>
-                                    {statusBadge(t.status || 'DRAFT')}
-                                    {categoryBadge(t.category)}
-                                    <span className="text-xs text-gray-400">{t.language}</span>
-                                    {t.createdViaVacademy && (
-                                        <span className="text-[10px] px-1 py-0.5 bg-blue-50 text-blue-500 rounded">Vacademy</span>
-                                    )}
-                                </div>
-                                <p className="text-xs text-gray-500 mt-1 whitespace-pre-wrap">{t.bodyText}</p>
-                                {t.rejectionReason && (
-                                    <p className="text-xs text-red-500 mt-1">Rejection: {t.rejectionReason}</p>
-                                )}
-                            </div>
-                            <div className="flex items-center gap-1 ml-3 shrink-0">
-                                {canCreateViaApi && (t.status === 'DRAFT' || t.status === 'REJECTED') && (
-                                    <>
-                                        <button onClick={() => setEditingTemplate(t)} title="Edit"
-                                            className="p-2 rounded hover:bg-gray-100">
-                                            <PencilSimple size={16} className="text-gray-500" />
-                                        </button>
-                                        <button onClick={() => handleSubmit(t.id!)} title="Submit to Meta"
-                                            className="p-2 rounded hover:bg-gray-100">
-                                            <PaperPlaneRight size={16} className="text-blue-500" />
-                                        </button>
-                                    </>
-                                )}
-                                <button onClick={() => handleDelete(t)} title="Delete"
-                                    className="p-2 rounded hover:bg-gray-100">
-                                    <Trash size={16} className="text-red-400" />
-                                </button>
-                            </div>
-                        </div>
-                    ))}
+                    {variableCount > 0 && (
+                        <span className={chip}>
+                            <BracketsCurly size={12} />
+                            {t('summary.variables', { count: variableCount, defaultValue: variableCount === 1 ? '{{count}} variable' : '{{count}} variables' })}
+                        </span>
+                    )}
+                    {buttonCount > 0 && (
+                        <span className={chip}>
+                            <HandTap size={12} />
+                            {t('summary.buttons', { count: buttonCount, defaultValue: buttonCount === 1 ? '{{count}} button' : '{{count}} buttons' })}
+                        </span>
+                    )}
                 </div>
             )}
         </div>

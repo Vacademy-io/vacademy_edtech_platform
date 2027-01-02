@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MagnifyingGlass, SpinnerGap, User as UserIcon } from '@phosphor-icons/react';
+import { SpinnerGap, User as UserIcon } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import {
     Dialog,
@@ -7,7 +7,6 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import {
@@ -18,6 +17,7 @@ import {
 } from '@/services/chat/chatApi';
 import { getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { RoleTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { SearchField } from '@/components/design-system/search-field';
 
 interface NewChatModalProps {
     open: boolean;
@@ -100,7 +100,7 @@ export function NewChatModal({ open, onOpenChange, onConversationReady }: NewCha
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="w-full max-w-lg p-0">
                 <DialogHeader className="border-b border-neutral-200 px-5 py-4">
-                    <DialogTitle className="text-base font-semibold text-neutral-700">
+                    <DialogTitle>
                         New message
                     </DialogTitle>
                 </DialogHeader>
@@ -111,18 +111,14 @@ export function NewChatModal({ open, onOpenChange, onConversationReady }: NewCha
                             e.preventDefault();
                             void runSearch();
                         }}
-                        className="relative mb-3"
+                        className="mb-3"
                     >
-                        <MagnifyingGlass
-                            size={16}
-                            className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
-                        />
-                        <Input
-                            autoFocus
+                        <SearchField
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
                             placeholder="Search by name..."
-                            className="pl-9"
+                            autoFocus
+                            fill
                         />
                     </form>
 
@@ -135,7 +131,7 @@ export function NewChatModal({ open, onOpenChange, onConversationReady }: NewCha
                                 className={cn(
                                     'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
                                     role === r.value
-                                        ? 'border-primary-500 bg-primary-50 text-primary-600'
+                                        ? 'border-primary-300 bg-primary-50 text-primary-700'
                                         : 'border-neutral-200 text-neutral-500 hover:bg-neutral-50'
                                 )}
                             >
@@ -152,13 +148,13 @@ export function NewChatModal({ open, onOpenChange, onConversationReady }: NewCha
                         )}
 
                         {!isSearching && !searched && (
-                            <p className="py-10 text-center text-sm text-neutral-400">
+                            <p className="py-10 text-center text-sm text-neutral-500">
                                 Search for people to start a direct message.
                             </p>
                         )}
 
                         {!isSearching && searched && people.length === 0 && (
-                            <p className="py-10 text-center text-sm text-neutral-400">
+                            <p className="py-10 text-center text-sm text-neutral-500">
                                 No people found.
                             </p>
                         )}
@@ -170,13 +166,13 @@ export function NewChatModal({ open, onOpenChange, onConversationReady }: NewCha
                                     className="flex items-center gap-3 border-b border-neutral-100 py-2.5"
                                 >
                                     <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-500">
-                                        <UserIcon size={18} weight="duotone" />
+                                        <UserIcon size={18} />
                                     </div>
                                     <div className="min-w-0 flex-1">
                                         <div className="truncate text-sm font-medium text-neutral-700">
                                             {person.fullName || person.email || 'Unknown'}
                                         </div>
-                                        <div className="truncate text-xs text-neutral-400">
+                                        <div className="truncate text-xs text-neutral-500">
                                             {person.role}
                                             {person.email ? ` · ${person.email}` : ''}
                                         </div>
@@ -185,7 +181,7 @@ export function NewChatModal({ open, onOpenChange, onConversationReady }: NewCha
                                         size="sm"
                                         disabled={startingId === person.userId}
                                         onClick={() => handleStartDm(person)}
-                                        className="bg-primary-500 hover:bg-primary-600"
+                                        className="bg-primary-500 text-primary-foreground hover:opacity-90"
                                     >
                                         {startingId === person.userId ? (
                                             <SpinnerGap size={14} className="animate-spin" />

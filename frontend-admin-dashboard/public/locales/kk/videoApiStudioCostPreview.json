@@ -1,0 +1,72 @@
+{
+    "hook": {
+        "previewFailedFallback": "Алдын ала есептеу сәтсіз аяқталды"
+    },
+    "avatarRow": {
+        "presetAvatar": "Дайын аватар",
+        "customAvatar": "Арнайы аватар",
+        "labelWithName": "{{label}} — {{name}}",
+        "perShotIdentityImages": "Әр кадрға жеке кейіпкер суреттері"
+    },
+    "inline": {
+        "expectedCredits_one": "~{{value}} кредит",
+        "expectedCredits_other": "~{{value}} кредит",
+        "range": "({{low}}–{{high}})",
+        "balanceAvailable": "{{value}} қолжетімді"
+    },
+    "modal": {
+        "title": "Генерацияны растау",
+        "estimating": "Құны есептелуде…",
+        "loadFailed": "Бағалауды жүктеу мүмкін болмады: {{error}}. Дегенмен жалғастыра аласыз.",
+        "selections": {
+            "heading": "Сіздің таңдауларыңыз",
+            "quality": "Сапа",
+            "model": "Модель",
+            "modelDefault": "әдепкі",
+            "duration": "Ұзақтық",
+            "orientation": "Бағдар",
+            "orientationLandscape": "Көлденең",
+            "orientationPortrait": "Тік",
+            "audience": "Аудитория",
+            "language": "Тіл",
+            "voice": "Дауыс",
+            "captions": "Субтитрлер",
+            "backgroundMusic": "Фондық музыка",
+            "soundEffects": "Дыбыстық әсерлер",
+            "reviewMode": "Тексеру режимі",
+            "reviewModeOn": "қосулы (сценарийде тоқтау)",
+            "attachments": "Тіркемелер",
+            "attachmentsValue_one": "{{count}} файл",
+            "attachmentsValue_other": "{{count}} файл"
+        },
+        "cost": {
+            "heading": "Болжамды құны",
+            "component": "Құрамдас",
+            "credits": "Кредиттер",
+            "expectedTotal": "Күтілетін жиыны",
+            "range": "Ауқым: {{low}}–{{high}} кредит"
+        },
+        "balance": {
+            "current": "Ағымдағы баланс",
+            "currentValue": "{{value}} кредит",
+            "afterExpected": "Күтілетін төлемнен кейін",
+            "afterHigh": "Ең нашар жағдай (жоғары)",
+            "insufficient": "Ең жоғары бағалауды жабуға кредит жеткіліксіз."
+        },
+        "assumptions": {
+            "summary": "Болжамдар"
+        },
+        "footer": {
+            "cancel": "Бас тарту",
+            "insufficientTopUp": "Кредит жеткіліксіз — толтыру",
+            "confirm": "Растап, жасау",
+            "confirmCredits_one": " · {{value}} кредит",
+            "confirmCredits_other": " · {{value}} кредит"
+        }
+    },
+    "common": {
+        "on": "қосулы",
+        "off": "өшірулі",
+        "emptyValue": "—"
+    }
+}

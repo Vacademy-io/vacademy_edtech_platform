@@ -1,0 +1,10 @@
+{
+    "title": "Estadísticas del rango seleccionado",
+    "subtitle": "Según tus filtros actuales",
+    "usersFound_one": "{{count}} usuario encontrado",
+    "usersFound_many": "{{count}} usuarios encontrados",
+    "usersFound_other": "{{count}} usuarios encontrados",
+    "new": "Nuevos",
+    "retainer": "Recurrentes",
+    "viewMembers": "Ver miembros"
+}

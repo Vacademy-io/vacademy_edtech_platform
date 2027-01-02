@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { EditorContent, useEditor, Editor } from '@tiptap/react';
 import { Node, mergeAttributes } from '@tiptap/core';
@@ -15,7 +16,7 @@ import Typography from '@tiptap/extension-typography';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Eye, Code, Monitor, Tablet, Smartphone, FileText } from 'lucide-react';
+import { Code, Eye, FileText, ImageSquare, LinkSimple, Monitor } from '@phosphor-icons/react';
 import './EmailRichTextEditor.css';
 
 interface EmailRichTextEditorProps {
@@ -216,8 +217,8 @@ const PreviewModal = ({
               )}
               {value ? (
                 <div
-                  className="prose prose-sm max-w-none"
-                  dangerouslySetInnerHTML={{ __html: value }}
+                  className="prose prose-plain-tables prose-sm max-w-none"
+                  dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(value) }}
                 />
               ) : (
                 <div className="flex items-center justify-center h-32 text-gray-500 text-sm">
@@ -291,7 +292,7 @@ export function EmailRichTextEditor({
         HTMLAttributes: {
           rel: 'noopener noreferrer',
           target: '_blank',
-          class: 'text-blue-600 underline font-medium hover:text-blue-700',
+          class: 'text-primary-600 underline font-medium hover:text-primary-700',
           style: 'color:#2563eb;text-decoration:underline;font-weight:500;',
         },
         protocols: ['http', 'https', 'mailto', 'tel'],
@@ -455,7 +456,7 @@ export function EmailRichTextEditor({
             onClick={insertLink}
             className="rounded px-2 py-1 hover:bg-neutral-100"
           >
-            🔗
+            <LinkSimple size={16} />
           </button>
           <button
             type="button"
@@ -463,7 +464,7 @@ export function EmailRichTextEditor({
             onClick={insertImage}
             className="rounded px-2 py-1 hover:bg-neutral-100"
           >
-            🖼️
+            <ImageSquare size={16} />
           </button>
         </div>
 
@@ -530,7 +531,7 @@ export function EmailRichTextEditor({
           <div className="w-full max-w-md rounded-md border bg-white p-4 shadow-lg">
             <div className="mb-3 text-sm font-medium">Insert Link</div>
             <div className="mb-2">
-              <label className="mb-1 block text-xs text-neutral-600">URL</label>
+              <label className="mb-1 block text-caption font-medium text-neutral-600">URL</label>
               <input
                 className="w-full rounded border px-3 py-2 text-sm"
                 placeholder="https://..."
@@ -539,7 +540,7 @@ export function EmailRichTextEditor({
               />
             </div>
             <div className="mb-3">
-              <label className="mb-1 block text-xs text-neutral-600">Text</label>
+              <label className="mb-1 block text-caption font-medium text-neutral-600">Text</label>
               <input
                 className="w-full rounded border px-3 py-2 text-sm"
                 placeholder="Link text"

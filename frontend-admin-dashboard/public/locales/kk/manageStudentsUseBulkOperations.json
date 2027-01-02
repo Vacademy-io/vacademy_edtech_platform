@@ -1,0 +1,26 @@
+{
+    "updateBatch": {
+        "successTitle": "Сәтті",
+        "successDescription": "Таңдалған студенттердің топтары сәтті жаңартылды",
+        "errorTitle": "Қате",
+        "errorDescription": "Топтарды жаңарту сәтсіз аяқталды. Қайталап көріңіз."
+    },
+    "extendSession": {
+        "successTitle": "Сәтті",
+        "successDescription": "Таңдалған студенттердің сессиялары сәтті ұзартылды",
+        "errorTitle": "Қате",
+        "errorDescription": "Сессияларды ұзарту сәтсіз аяқталды. Қайталап көріңіз."
+    },
+    "terminate": {
+        "successTitle": "Сәтті",
+        "successDescription": "Таңдалған студенттердің тіркеулері сәтті тоқтатылды",
+        "errorTitle": "Қате",
+        "errorDescription": "Тіркеулерді тоқтату сәтсіз аяқталды. Қайталап көріңіз."
+    },
+    "delete": {
+        "successTitle": "Сәтті",
+        "successDescription": "Таңдалған студенттер сәтті жойылды",
+        "errorTitle": "Қате",
+        "errorDescription": "Студенттерді жою сәтсіз аяқталды. Қайталап көріңіз."
+    }
+}

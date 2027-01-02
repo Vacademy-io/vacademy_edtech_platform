@@ -1,0 +1,12 @@
+{
+    "heading": "Leaderboard",
+    "table": {
+        "duration": "{{minutes}} min {{seconds}} sec",
+        "percentileLabel": "Percentile",
+        "marksLabel": "Marks"
+    },
+    "export": {
+        "pdfSuccess": "PDF downloaded",
+        "csvSuccess": "CSV downloaded"
+    }
+}

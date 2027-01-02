@@ -1,0 +1,10 @@
+{
+    "title": "Generar factura",
+    "invoiceFor": "Factura para",
+    "generating": "Generando...",
+    "downloadInvoice": "Descargar factura",
+    "sendInvoiceViaEmail": "Enviar factura por correo",
+    "recipientEmail": "Correo del destinatario",
+    "sending": "Enviando...",
+    "sendEmail": "Enviar correo"
+}

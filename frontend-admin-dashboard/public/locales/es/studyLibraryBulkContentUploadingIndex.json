@@ -1,0 +1,21 @@
+{
+    "pageTitle": "Carga masiva de contenido",
+    "pageDescription": "Sube un zip de carpetas y archivos a un curso de una sola vez.",
+    "tabs": {
+        "single": "Un {{term}}",
+        "multiple": "Varios {{term}}",
+        "csv": "Por hoja de cálculo (CSV)"
+    },
+    "multi": {
+        "heading": "Un zip, varios {{term}}",
+        "description": "Nombra cada carpeta de primer nivel con el nombre de un {{term}}. El contenido interior se asocia automáticamente a la estructura existente de ese {{term}}; revisarás todo antes de subir nada."
+    },
+    "single": {
+        "heading": "¿Dónde debe ir este contenido?",
+        "description": "Elige el {{term}} (y el lote) al que pertenece este zip. La estructura de carpetas del zip pasa a ser la estructura del {{term}}."
+    },
+    "selectPlaceholder": "Seleccionar {{term}}",
+    "searchPlaceholder": "Buscar {{term}}…",
+    "noneFound": "No se encontró ningún {{term}}.",
+    "pickersEmptyState": "Selecciona {{course}}, {{session}} y {{level}} para empezar a subir."
+}

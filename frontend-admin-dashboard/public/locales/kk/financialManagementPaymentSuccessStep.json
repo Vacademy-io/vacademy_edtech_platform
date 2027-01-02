@@ -1,0 +1,34 @@
+{
+    "paymentSubmitted": "Төлем жіберілді",
+    "paymentRecordedFor": "Төлем тіркелді:",
+    "receiptWillBeGenerated": "Түбіртек автоматты түрде жасалып, жіберіледі.",
+    "amountPaidNow": "Қазір төленген сома",
+    "downloadReceipt": "Түбіртекті жүктеу",
+    "payForAnotherStudent": "Басқа оқушы үшін төлеу",
+    "receipt": {
+        "receiptNo": "Түбіртек №",
+        "date": "Күні",
+        "studentLabel": "Оқушы:",
+        "modeLabel": "Тәсіл:",
+        "txnIdLabel": "Транз. ID:"
+    },
+    "table": {
+        "feeType": "Төлем түрі",
+        "dueDate": "Төлеу мерзімі",
+        "expected": "Күтілетін",
+        "adjustment": "Түзету",
+        "paid": "Төленген",
+        "outstanding": "Қалдық",
+        "status": "Күйі"
+    },
+    "adjustmentType": {
+        "concession": "Жеңілдік",
+        "penalty": "Айыппұл"
+    },
+    "totals": {
+        "totalExpected": "Жалпы күтілетін",
+        "totalPaid": "Жалпы төленген",
+        "totalConcession": "Жалпы жеңілдік",
+        "totalPenalty": "Жалпы айыппұл"
+    }
+}

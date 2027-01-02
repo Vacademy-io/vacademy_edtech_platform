@@ -1,0 +1,7 @@
+{
+    "toggle": {
+        "switchToInstructorView": "प्रशिक्षक दृश्य पर स्विच करें",
+        "switchToLearnerView": "शिक्षार्थी दृश्य पर स्विच करें"
+    },
+    "slideOrderSaveFailed": "नया क्रम सहेजा नहीं जा सका। कृपया पुनः प्रयास करें।"
+}

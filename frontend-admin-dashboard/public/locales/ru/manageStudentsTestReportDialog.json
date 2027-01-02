@@ -1,0 +1,105 @@
+{
+    "title": "Отчёт о тесте учащегося",
+    "toast": {
+        "exportPdfSuccess": "Данные отчёта о тесте для PDF успешно экспортированы!",
+        "exportPdfFailed": "Не удалось экспортировать отчёт. Повторите попытку."
+    },
+    "info": {
+        "subject": "Предмет:",
+        "attemptDate": "Дата попытки:",
+        "marks": "Баллы:",
+        "completionTime": "Время выполнения:",
+        "minutes": "{{value}} мин",
+        "startTime": "Время начала:",
+        "endTime": "Время окончания:"
+    },
+    "score": {
+        "heading": "Отчёт о баллах",
+        "rank": "Место",
+        "percentile": "Процентиль",
+        "marks": "Баллы"
+    },
+    "response": {
+        "heading": "Разбор ответов",
+        "attempted": "Отвечено:",
+        "skipped": "Пропущено:"
+    },
+    "marksBreakdown": {
+        "heading": "Разбивка баллов",
+        "correctRespondents": "Ответили верно:",
+        "partiallyCorrectRespondents": "Ответили частично верно:",
+        "wrongRespondents": "Ответили неверно:",
+        "skipped": "Пропустили:"
+    },
+    "review": {
+        "heading": "Проверка ответов",
+        "question": "Вопрос ({{number}}.)",
+        "timeTakenSeconds_one": "{{count}} сек",
+        "timeTakenSeconds_few": "{{count}} сек",
+        "timeTakenSeconds_many": "{{count}} сек",
+        "timeTakenSeconds_other": "{{count}} сек",
+        "studentAnswer": "Ответ учащегося:",
+        "marksLabel": "Баллы: {{marks}}",
+        "correctAnswer": "Правильный ответ:",
+        "explanation": "Пояснение:",
+        "noResponse": "Нет ответа",
+        "empty": "Проверка ответов недоступна"
+    },
+    "meta": {
+        "timeRange": "{{start}} – {{end}}"
+    },
+    "stats": {
+        "score": "Балл",
+        "rank": "Место",
+        "percentile": "Процентиль",
+        "timeTaken": "Затраченное время"
+    },
+    "duration": {
+        "seconds": "{{value}} сек",
+        "minutes": "{{minutes}} мин",
+        "minutesSeconds": "{{minutes}} мин {{seconds}} сек",
+        "hoursMinutes": "{{hours}} ч {{minutes}} мин"
+    },
+    "charts": {
+        "attempted": "Отвечено",
+        "skipped": "Пропущено",
+        "correct": "Верно",
+        "partial": "Частично верно",
+        "wrong": "Неверно",
+        "attemptedCenter": "отвечено",
+        "marksCenter": "баллы"
+    },
+    "filter": {
+        "ariaLabel": "Фильтр вопросов по результату",
+        "all": "Все ({{n}})",
+        "correct": "Верные ({{n}})",
+        "partial": "Частично ({{n}})",
+        "wrong": "Неверные ({{n}})",
+        "pending": "Не оценены ({{n}})",
+        "skipped": "Пропущенные ({{n}})"
+    },
+    "status": {
+        "correct": "Верно",
+        "partial": "Частично верно",
+        "wrong": "Неверно",
+        "pending": "Ещё не оценено",
+        "skipped": "Пропущено"
+    },
+    "answer": {
+        "questionShort": "В{{number}}",
+        "marks": "баллы: {{marks}}",
+        "learnerChoice": "Выбор учащегося",
+        "correct": "Верно",
+        "learnerAnswer": "Ответ учащегося",
+        "correctAnswer": "Правильный ответ",
+        "noOptionChosen": "Вариант не выбран",
+        "choiceNotOnPaper": "Выбранного учащимся варианта больше нет в этом вопросе: вопрос изменён после теста.",
+        "optionsUnavailable": "Не удалось загрузить варианты ответа для этого вопроса.",
+        "explanation": "Пояснение",
+        "teacherRemark": "Комментарий преподавателя",
+        "aiFeedback": "Отзыв ИИ",
+        "noMatch": "Нет вопросов, соответствующих фильтру.",
+        "sectionFallback": "Раздел {{number}}"
+    },
+    "openSubmission": "Открыть работу"
+}

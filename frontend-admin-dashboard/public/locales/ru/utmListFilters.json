@@ -1,0 +1,22 @@
+{
+    "dimensions": {
+        "source": "UTM-источник",
+        "medium": "UTM-канал трафика",
+        "campaign": "UTM-кампания",
+        "content": "UTM-контент",
+        "term": "UTM-ключевое слово",
+        "sourceType": "UTM-канал"
+    },
+    "sourceTypes": {
+        "audience": "Форма аудитории",
+        "liveSession": "Живое занятие",
+        "assessment": "Оценочная работа",
+        "enrollInvite": "Приглашение на зачисление",
+        "productPage": "Страница продукта",
+        "catalogue": "Сайт-каталог",
+        "custom": "Другая страница"
+    },
+    "untagged": "Без кампании (без меток)",
+    "searchPlaceholder": "Поиск: {{dimension}}…",
+    "chip": "{{dimension}}: {{value}}"
+}

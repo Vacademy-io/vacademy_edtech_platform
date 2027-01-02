@@ -1,0 +1,67 @@
+{
+    "header": {
+        "title": "Base de conocimiento",
+        "description": "Añada conocimiento específico del instituto para el chatbot de IA (eventos, políticas, preguntas frecuentes, etc.)",
+        "itemCount_one": "{{count}} elemento",
+        "itemCount_many": "{{count}} elementos",
+        "itemCount_other": "{{count}} elementos"
+    },
+    "toolbar": {
+        "searchPlaceholder": "Buscar elementos de conocimiento...",
+        "allCategories": "Todas las categorías",
+        "addButton": "Añadir conocimiento"
+    },
+    "list": {
+        "emptyNoItems": "Aún no hay elementos de conocimiento. Añada el primero para hacer más inteligente al chatbot.",
+        "emptyNoMatch": "Ningún elemento coincide con su búsqueda.",
+        "inactiveBadge": "Inactivo"
+    },
+    "categories": {
+        "event": "Evento",
+        "policy": "Política",
+        "process": "Proceso",
+        "faq": "Preguntas frecuentes",
+        "announcement": "Anuncio",
+        "result": "Resultado",
+        "general": "General"
+    },
+    "form": {
+        "editTitle": "Editar elemento de conocimiento",
+        "addTitle": "Añadir elemento de conocimiento",
+        "editDescription": "Actualice este elemento de conocimiento. Los cambios se reflejarán en las respuestas del chatbot.",
+        "addDescription": "Añada un nuevo elemento de conocimiento que el chatbot de IA pueda consultar durante las conversaciones.",
+        "titleLabel": "Título",
+        "titlePlaceholder": "p. ej., Día del Deporte Anual 2026",
+        "categoryLabel": "Categoría",
+        "contentLabel": "Contenido",
+        "contentPlaceholder": "Introduzca el contenido que el chatbot de IA debe conocer...",
+        "contentHint": "Este texto será incrustado y consultado por el chatbot de IA durante las conversaciones.",
+        "tagsLabel": "Etiquetas",
+        "tagsPlaceholder": "p. ej., deportes, anual, 2026 (separadas por comas)",
+        "tagsHint": "Etiquetas separadas por comas para ayudar a categorizar y encontrar este elemento.",
+        "cancel": "Cancelar",
+        "saving": "Guardando...",
+        "updateItem": "Actualizar elemento",
+        "addItem": "Añadir elemento"
+    },
+    "deleteDialog": {
+        "title": "Eliminar elemento de conocimiento",
+        "description": "¿Seguro que desea eliminar este elemento de conocimiento? Esta acción no se puede deshacer y el chatbot dejará de tener acceso a esta información.",
+        "cancel": "Cancelar",
+        "deleting": "Eliminando...",
+        "confirm": "Eliminar"
+    },
+    "toasts": {
+        "loadFailed": "No se pudieron cargar los elementos de la base de conocimiento",
+        "titleRequired": "El título es obligatorio",
+        "contentRequired": "El contenido es obligatorio",
+        "itemUpdated": "Elemento de conocimiento actualizado",
+        "itemCreated": "Elemento de conocimiento creado",
+        "saveFailed": "No se pudo guardar el elemento de conocimiento",
+        "itemActivated": "Elemento activado",
+        "itemDeactivated": "Elemento desactivado",
+        "toggleFailed": "No se pudo actualizar el estado del elemento",
+        "itemDeleted": "Elemento de conocimiento eliminado",
+        "deleteFailed": "No se pudo eliminar el elemento de conocimiento"
+    }
+}

@@ -3,12 +3,10 @@ import { LayoutContainer } from '@/components/common/layout-container/layout-con
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { useEffect, useState } from 'react';
 import {
-    ChalkboardTeacher,
     Microphone,
     UploadSimple,
     Plus,
     Trash,
-    FileText,
     CheckCircle,
     Clock,
     ArrowLeft,
@@ -46,6 +44,11 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { format, subDays } from 'date-fns';
+import { useTranslation } from 'react-i18next';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
+import { actionName } from '@/lib/action-names';
 
 export const Route = createLazyFileRoute('/instructor-copilot/')({
     component: InstructorCopilotPage,
@@ -54,6 +57,7 @@ export const Route = createLazyFileRoute('/instructor-copilot/')({
 type AudioSource = 'upload' | 'record' | null;
 
 function InstructorCopilotPage() {
+    const { t } = useTranslation('instructorCopilotIndex');
     const { setNavHeading } = useNavHeadingStore();
 
     // Navigation State
@@ -96,21 +100,21 @@ function InstructorCopilotPage() {
     const createLogMutation = useMutation({
         mutationFn: createInstructorCopilotLog,
         onSuccess: (newLog) => {
-            toast.success('Content generation started successfully!');
+            toast.success(t('toast.generationStarted'));
             queryClient.invalidateQueries({ queryKey: ['instructor-copilot-logs'] });
             setSelectedLog(newLog);
             // Don't carry over audioUrl to log view as per previous logic
         },
         onError: (error) => {
             console.error('Error creating log:', error);
-            toast.error('Failed to start content generation.');
+            toast.error(t('toast.generationStartFailed'));
         },
     });
 
     const deleteLogMutation = useMutation({
         mutationFn: deleteInstructorCopilotLog,
         onSuccess: () => {
-            toast.success('Log deleted successfully');
+            toast.success(t('toast.logDeleted'));
             queryClient.invalidateQueries({ queryKey: ['instructor-copilot-logs'] });
             if (selectedLog) {
                 // If we delete the currently viewed log, go back to logs list
@@ -118,14 +122,14 @@ function InstructorCopilotPage() {
             }
         },
         onError: () => {
-            toast.error('Failed to delete log');
+            toast.error(t('toast.logDeleteFailed'));
         },
     });
 
     const retryLogMutation = useMutation({
         mutationFn: retryInstructorCopilotLog,
         onSuccess: () => {
-            toast.success('Content regeneration started!');
+            toast.success(t('toast.regenerationStarted'));
             setLastRegenerationTime(Date.now());
             setCanRegenerate(false);
             setTimeout(
@@ -137,18 +141,13 @@ function InstructorCopilotPage() {
             queryClient.invalidateQueries({ queryKey: ['instructor-copilot-logs'] });
         },
         onError: () => {
-            toast.error('Failed to regenerate content');
+            toast.error(t('toast.regenerationFailed'));
         },
     });
 
     useEffect(() => {
-        setNavHeading(
-            <div className="flex items-center gap-2">
-                <ChalkboardTeacher size={24} className="text-primary-500" />
-                <h1 className="text-lg font-semibold">Instructor Copilot</h1>
-            </div>
-        );
-    }, [setNavHeading]);
+        setNavHeading(t('navHeading'));
+    }, [setNavHeading, t]);
 
     // Cooldown countdown effect
     useEffect(() => {
@@ -174,30 +173,30 @@ function InstructorCopilotPage() {
     const handleFileSelected = async (file: File) => {
         try {
             setIsProcessing(true);
-            setProcessingStatus('Uploading audio file...');
-            toast.info('Uploading audio file...');
+            setProcessingStatus(t('status.uploadingAudio'));
+            toast.info(t('toast.uploadingAudio'));
 
             // Upload file
             const uploadUrl = await uploadAudioFile(file);
 
-            setProcessingStatus('Creating transcription job...');
-            toast.info('Processing transcription...');
+            setProcessingStatus(t('status.creatingTranscriptionJob'));
+            toast.info(t('toast.processingTranscription'));
 
             // Create transcription
             const transcriptId = await createTranscription(uploadUrl);
 
-            setProcessingStatus('Transcribing audio...');
+            setProcessingStatus(t('status.transcribingAudio'));
 
             // Wait for transcription
             const result = await waitForTranscription(transcriptId, (status) => {
-                setProcessingStatus(`Transcription status: ${status}`);
+                setProcessingStatus(t('status.transcriptionStatus', { status }));
             });
 
             if (result.status === 'completed' && result.text) {
                 setTranscription(result.text);
                 const fileUrl = URL.createObjectURL(file);
                 setAudioUrl(fileUrl);
-                toast.success('Transcription completed!');
+                toast.success(t('toast.transcriptionCompleted'));
 
                 // Auto-start content generation after transcription
                 await autoGenerateContent(result.text);
@@ -206,7 +205,7 @@ function InstructorCopilotPage() {
             }
         } catch (error) {
             console.error('Error processing audio:', error);
-            toast.error('Failed to process audio file');
+            toast.error(t('toast.audioProcessFailed'));
         } finally {
             setIsProcessing(false);
             setProcessingStatus('');
@@ -269,7 +268,7 @@ function InstructorCopilotPage() {
 
     const handleDeleteLog = async (id: string, e?: React.MouseEvent) => {
         e?.stopPropagation();
-        if (confirm('Are you sure you want to delete this log?')) {
+        if (confirm(t('confirmDeleteLog'))) {
             await deleteLogMutation.mutateAsync(id);
         }
     };
@@ -306,16 +305,17 @@ function InstructorCopilotPage() {
             <div className="flex items-center gap-4">
                 <Button variant="ghost" onClick={handleCloseLogDetail} className="gap-2">
                     <ArrowLeft size={16} />
-                    Back
+                    {t('back')}
                 </Button>
                 <div>
-                    <h1 className="text-xl font-bold sm:text-2xl">
-                        {selectedLog?.title || 'Untitled Session'}
+                    <h1 className="text-xl font-semibold sm:text-2xl">
+                        {selectedLog?.title || t('untitledSession')}
                     </h1>
                     <p className="text-sm text-gray-500">
-                        Generated on{' '}
                         {selectedLog?.created_at &&
-                            format(new Date(selectedLog.created_at), 'PPP p')}
+                            t('generatedOn', {
+                                date: format(new Date(selectedLog.created_at), 'PPP p'),
+                            })}
                     </p>
                 </div>
                 {!selectedLog?.summary && (
@@ -326,10 +326,13 @@ function InstructorCopilotPage() {
                         className="gap-2"
                     >
                         {retryLogMutation.isPending
-                            ? 'Regenerating...'
+                            ? t('regenerating')
                             : !canRegenerate
-                              ? `Wait ${Math.floor(cooldownSeconds / 60)}:${String(cooldownSeconds % 60).padStart(2, '0')}`
-                              : 'Regenerate Content'}
+                              ? t('waitCountdown', {
+                                    minutes: Math.floor(cooldownSeconds / 60),
+                                    seconds: String(cooldownSeconds % 60).padStart(2, '0'),
+                                })
+                              : t('regenerateContent')}
                     </Button>
                 )}
             </div>
@@ -362,44 +365,39 @@ function InstructorCopilotPage() {
             <div className="flex items-center justify-between">
                 <Button variant="ghost" onClick={handleResetSession} size="sm" className="gap-2">
                     <ArrowLeft size={16} />
-                    Back to Selection
+                    {t('backToSelection')}
                 </Button>
             </div>
 
             {!audioUrl ? (
-                <Card>
-                    <CardHeader>
-                        <CardTitle>
-                            {inLectureMode === 'record' ? 'Record Audio' : 'Upload Audio'}
-                        </CardTitle>
-                        <CardDescription>
-                            {inLectureMode === 'record'
-                                ? 'Record your live lecture directly.'
-                                : 'Upload a pre-recorded lecture audio file.'}
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        {inLectureMode === 'record' ? (
-                            <AudioRecorder onRecordingComplete={handleRecordingComplete} />
-                        ) : (
-                            <FileUploader
-                                onFileSelected={handleFileSelected}
-                                onUploadComplete={handleFileUploadComplete}
-                            />
-                        )}
+                <SectionCard
+                    title={inLectureMode === 'record' ? t('recordAudio') : t('uploadAudio')}
+                    description={
+                        inLectureMode === 'record'
+                            ? t('recordLectureDescription')
+                            : t('uploadLectureDescription')
+                    }
+                >
+                    {inLectureMode === 'record' ? (
+                        <AudioRecorder onRecordingComplete={handleRecordingComplete} />
+                    ) : (
+                        <FileUploader
+                            onFileSelected={handleFileSelected}
+                            onUploadComplete={handleFileUploadComplete}
+                        />
+                    )}
 
-                        {isProcessing && (
-                            <div className="mt-6 rounded-lg border border-blue-200 bg-blue-50 p-4">
-                                <div className="flex items-center gap-3">
-                                    <div className="size-5 animate-spin rounded-full border-b-2 border-blue-600" />
-                                    <p className="text-sm font-medium text-blue-800">
-                                        {processingStatus}
-                                    </p>
-                                </div>
+                    {isProcessing && (
+                        <div className="mt-6 rounded-lg border border-neutral-200 bg-neutral-50 p-4">
+                            <div className="flex items-center gap-3">
+                                <div className="size-5 animate-spin rounded-full border-b-2 border-primary-500" />
+                                <p className="text-sm font-medium text-neutral-900">
+                                    {processingStatus}
+                                </p>
                             </div>
-                        )}
-                    </CardContent>
-                </Card>
+                        </div>
+                    )}
+                </SectionCard>
             ) : (
                 <div className="space-y-6">
                     <Card>
@@ -409,11 +407,11 @@ function InstructorCopilotPage() {
                                     <div className="space-y-4">
                                         <AudioPlayer audioUrl={audioUrl} />
                                         {isGenerating && (
-                                            <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
+                                            <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4">
                                                 <div className="flex items-center gap-3">
-                                                    <div className="size-5 animate-spin rounded-full border-b-2 border-blue-600" />
-                                                    <p className="text-sm font-medium text-blue-800">
-                                                        Generating content...
+                                                    <div className="size-5 animate-spin rounded-full border-b-2 border-primary-500" />
+                                                    <p className="text-sm font-medium text-neutral-900">
+                                                        {t('generatingContent')}
                                                     </p>
                                                 </div>
                                             </div>
@@ -423,7 +421,7 @@ function InstructorCopilotPage() {
                                             onClick={handleResetSession}
                                             className="w-full"
                                         >
-                                            Cancel
+                                            {t('cancel')}
                                         </Button>
                                     </div>
                                 </div>
@@ -448,9 +446,9 @@ function InstructorCopilotPage() {
                     className="gap-2"
                 >
                     <ArrowLeft size={16} />
-                    Back to Menu
+                    {t('backToMenu')}
                 </Button>
-                <h2 className="text-xl font-semibold">Previous Lecture Logs</h2>
+                <h2 className="text-xl font-semibold">{t('previousLectureLogs')}</h2>
             </div>
 
             {isLoadingLogs ? (
@@ -471,24 +469,27 @@ function InstructorCopilotPage() {
                                 <div className="flex items-start justify-between">
                                     <div className="space-y-1">
                                         <CardTitle className="line-clamp-1 text-base">
-                                            {log.title || 'Untitled Session'}
+                                            {log.title || t('untitledSession')}
                                         </CardTitle>
                                         <CardDescription className="text-xs">
                                             {format(new Date(log.created_at), 'PPP p')}
                                         </CardDescription>
                                     </div>
                                     <Badge variant={log.summary ? 'default' : 'secondary'}>
-                                        {log.summary ? 'Ready' : 'Processing'}
+                                        {log.summary
+                                            ? t('logStatus.ready')
+                                            : t('logStatus.processing')}
                                     </Badge>
                                 </div>
                             </CardHeader>
                             <CardContent className="grow">
                                 <p className="line-clamp-3 text-sm text-gray-500">
-                                    {log.summary || 'Content generation in progress...'}
+                                    {log.summary || t('contentGenerationInProgress')}
                                 </p>
                             </CardContent>
                             <CardFooter className="flex justify-between border-t p-4">
                                 <Button
+                                    title={actionName('delete')}
                                     variant="ghost"
                                     size="sm"
                                     className="text-red-500 hover:bg-red-50 hover:text-red-700"
@@ -497,18 +498,14 @@ function InstructorCopilotPage() {
                                     <Trash size={16} />
                                 </Button>
                                 <Button size="sm" variant="outline">
-                                    View Details
+                                    {t('viewDetails')}
                                 </Button>
                             </CardFooter>
                         </Card>
                     ))}
                 </div>
             ) : (
-                <div className="flex flex-col items-center justify-center rounded-lg border border-dashed py-12 text-center text-gray-500">
-                    <FileText size={48} className="mb-4 text-gray-300" />
-                    <p className="text-lg font-medium">No sessions yet</p>
-                    <p className="text-sm">Start a new session to see your logs here.</p>
-                </div>
+                <EmptyState title={t('noSessionsYet')} description={t('startSessionToSeeLogs')} />
             )}
         </div>
     );
@@ -516,35 +513,32 @@ function InstructorCopilotPage() {
     return (
         <LayoutContainer>
             <Helmet>
-                <title>Instructor Copilot</title>
-                <meta
-                    name="description"
-                    content="Manage your lectures, record sessions, and analyze performance with Instructor Copilot."
-                />
+                <title>{t('pageTitle')}</title>
+                <meta name="description" content={t('pageDescription')} />
             </Helmet>
 
-            <div className="space-y-8 px-4 py-0 lg:px-0">
+            <div className="space-y-4">
+                <PageHeader title={t('navHeading')} />
                 {/* Main Tabs */}
-                <div className="flex items-center justify-center">
+                <div>
                     <Tabs
                         value={activeTab}
                         onValueChange={(v) => setActiveTab(v as any)}
                         className="w-full"
                     >
-                        <TabsList className="grid w-full grid-cols-2 lg:mx-auto lg:w-[400px]">
-                            <TabsTrigger value="lecture">Lecture</TabsTrigger>
-                            <TabsTrigger value="assessment">Assessment</TabsTrigger>
+                        <TabsList variant="line">
+                            <TabsTrigger value="lecture">{t('tabs.lecture')}</TabsTrigger>
+                            <TabsTrigger value="assessment">{t('tabs.assessment')}</TabsTrigger>
                         </TabsList>
 
-                        <TabsContent value="assessment" className="mt-8 text-center">
-                            <div className="flex flex-col items-center justify-center rounded-lg border border-dashed py-12 text-center text-gray-500">
-                                <FileText size={48} className="mb-4 text-gray-300" />
-                                <p className="text-lg font-medium">Assessment Tools</p>
-                                <p className="text-sm">Coming soon.</p>
-                            </div>
+                        <TabsContent value="assessment" className="mt-5">
+                            <EmptyState
+                                title={t('assessmentTools')}
+                                description={t('comingSoon')}
+                            />
                         </TabsContent>
 
-                        <TabsContent value="lecture" className="mt-8">
+                        <TabsContent value="lecture" className="mt-5">
                             {/* If viewing a selected log (from history or just created), show detail view irrespective of current dashboard state,
                                  UNLESS we are in the 'creation' flow which handles its own view */}
                             {selectedLog ? (

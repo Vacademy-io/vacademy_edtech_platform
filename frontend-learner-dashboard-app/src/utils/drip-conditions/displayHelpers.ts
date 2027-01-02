@@ -37,6 +37,8 @@ export function getDripConditionSummary(
         return "prerequisites";
       case "sequential":
         return "sequence";
+      case "batch_unit_complete":
+        return "batch syllabus";
       default:
         return "custom";
     }

@@ -1,5 +1,7 @@
-import React, { useMemo } from 'react';
-import { Star, ChatText, WarningCircle, UserList } from '@phosphor-icons/react';
+import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Stat, statColumns, StatStrip } from '@/components/design-system/stat-strip';
 import type { LiveSessionReport } from '../../-services/utils';
 
 interface FeedbackStatsProps {
@@ -8,6 +10,7 @@ interface FeedbackStatsProps {
 }
 
 export function FeedbackStats({ data, feedbackConfig }: FeedbackStatsProps) {
+    const { t } = useTranslation('studyLibraryFeedbackStats');
     const stats = useMemo(() => {
         if (!feedbackConfig?.enabled || !feedbackConfig?.questions?.length) {
             return null;
@@ -70,88 +73,68 @@ export function FeedbackStats({ data, feedbackConfig }: FeedbackStatsProps) {
         return null;
     }
 
+    const ratings = stats.questionStats.filter((q: any) => q.type === 'star_rating');
+    const written = stats.questionStats.filter((q: any) => q.type === 'text');
+
     return (
-        <div className="mb-6 space-y-4 rounded-xl border border-purple-100 bg-gradient-to-br from-purple-50 to-white p-5 shadow-sm">
-            <div className="flex items-center gap-2 border-b border-purple-100 pb-3">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-purple-100 text-purple-600">
-                    <ChatText weight="fill" size={18} />
+        <SectionCard
+            title={t('learnerFeedbackStats')}
+            description={t('totalResponsesCollected', { count: stats.totalSubmissions })}
+            flush
+        >
+            {ratings.length > 0 && (
+                <StatStrip columns={statColumns(ratings.length)} compact>
+                    {ratings.map((q: any) => (
+                        <Stat
+                            key={q.id}
+                            label={q.label}
+                            value={
+                                <>
+                                    {q.average}
+                                    <span className="text-body font-normal text-neutral-500">
+                                        {' '}
+                                        / {q.max_stars || 5}
+                                    </span>
+                                </>
+                            }
+                            hint={
+                                <>
+                                    {t('ratingsCount', { count: q.count })}
+                                    {q.lowRatingsCount > 0 && (
+                                        <span className="ms-1.5 text-danger-600">
+                                            {t('lowRatingsCount', { count: q.lowRatingsCount })}
+                                        </span>
+                                    )}
+                                </>
+                            }
+                        />
+                    ))}
+                </StatStrip>
+            )}
+            {written.map((q: any) => (
+                <div
+                    key={q.id}
+                    className="border-t border-neutral-200 px-4 py-3.5 first:border-t-0 md:px-5"
+                >
+                    <h3 className="text-body font-semibold text-neutral-900">{q.label}</h3>
+                    {q.textResponses.length > 0 ? (
+                        <ul className="mt-1 max-h-72 divide-y divide-neutral-100 overflow-y-auto">
+                            {q.textResponses.map((answer: any, idx: number) => (
+                                <li key={idx} className="py-2">
+                                    <p className="text-pretty text-body text-neutral-900">
+                                        {answer.response}
+                                    </p>
+                                    <p className="text-caption text-neutral-600">{answer.name}</p>
+                                </li>
+                            ))}
+                        </ul>
+                    ) : (
+                        <p className="mt-1 text-body text-neutral-600">
+                            {t('noWrittenResponsesYet')}
+                        </p>
+                    )}
                 </div>
-                <div>
-                    <h3 className="font-semibold text-purple-900">Learner Feedback Stats</h3>
-                    <p className="text-xs text-purple-600">
-                        {stats.totalSubmissions} total responses collected
-                    </p>
-                </div>
-            </div>
-
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {stats.questionStats.map((qStat: any) => {
-                    if (qStat.type === 'star_rating') {
-                        return (
-                            <div key={qStat.id} className="rounded-lg border border-purple-100 bg-white p-4">
-                                <p className="mb-2 text-sm font-medium text-gray-700 line-clamp-2" title={qStat.label}>
-                                    {qStat.label}
-                                </p>
-                                <div className="flex items-end gap-3">
-                                    <div className="flex items-center gap-1.5 text-2xl font-bold text-gray-900">
-                                        <Star weight="fill" className="text-yellow-400" />
-                                        <span>{qStat.average}</span>
-                                        <span className="text-sm font-normal text-gray-400">/ {qStat.max_stars || 5}</span>
-                                    </div>
-                                    <div className="flex flex-col text-xs text-gray-500">
-                                        <span>{qStat.count} ratings</span>
-                                        {qStat.lowRatingsCount > 0 && (
-                                            <span className="flex items-center gap-1 text-red-500 font-medium mt-0.5">
-                                                <WarningCircle weight="fill" size={12} />
-                                                {qStat.lowRatingsCount} low (&lt; 3)
-                                            </span>
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
-                        );
-                    }
-
-                    if (qStat.type === 'text') {
-                        return (
-                            <div key={qStat.id} className="col-span-full rounded-lg border border-purple-100 bg-white p-4">
-                                <p className="mb-3 text-sm font-medium text-gray-700">
-                                    {qStat.label}
-                                </p>
-                                {qStat.textResponses.length > 0 ? (
-                                    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 max-h-48 overflow-y-auto pr-2 custom-scrollbar">
-                                        {qStat.textResponses.map((tr: any, idx: number) => (
-                                            <div key={idx} className="rounded border border-gray-100 bg-gray-50 p-2.5 text-sm">
-                                                <div className="flex items-center gap-1.5 mb-1.5 text-xs font-medium text-purple-700">
-                                                    <UserList size={12} />
-                                                    {tr.name}
-                                                </div>
-                                                <p className="text-gray-600 line-clamp-3" title={tr.response}>"{tr.response}"</p>
-                                            </div>
-                                        ))}
-                                    </div>
-                                ) : (
-                                    <p className="text-sm italic text-gray-400">No written responses yet.</p>
-                                )}
-                            </div>
-                        );
-                    }
-
-                    return null;
-                })}
-            </div>
-            <style>{`
-                .custom-scrollbar::-webkit-scrollbar {
-                    width: 4px;
-                }
-                .custom-scrollbar::-webkit-scrollbar-track {
-                    background: transparent;
-                }
-                .custom-scrollbar::-webkit-scrollbar-thumb {
-                    background-color: #E9D5FF;
-                    border-radius: 20px;
-                }
-            `}</style>
-        </div>
+            ))}
+        </SectionCard>
     );
 }

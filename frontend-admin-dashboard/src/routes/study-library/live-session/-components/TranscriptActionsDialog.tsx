@@ -13,11 +13,11 @@ import {
     FileText,
     Translate as Languages,
     CircleNotch as Loader2,
-    Sparkle as Sparkles,
-    MagicWand as Wand2,
     GraduationCap,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import ReactMarkdown from 'react-markdown';
 import type { Components } from 'react-markdown';
 // `remark-gfm` adds GitHub-Flavored Markdown support to react-markdown:
@@ -33,6 +33,16 @@ import { saveStudyNotes, type AssessmentArtifact } from '../-services/utils';
 import { PastPapersSection } from './PastPapersSection';
 import { AddToCourseDialog } from './add-to-course/AddToCourseDialog';
 import type { jsPDF as JsPDF } from 'jspdf';
+import type { TFunction } from 'i18next';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import { formatDateTime } from '@/lib/formatters';
 
 /**
  * Single entrypoint dialog opened from the "Show Transcript" button on a
@@ -92,22 +102,24 @@ interface TextState {
     error?: string;
 }
 
-const LANGUAGE_NAMES: Record<string, string> = {
-    en: 'English',
-    hi: 'Hindi',
-    bn: 'Bengali',
-    ta: 'Tamil',
-    te: 'Telugu',
-    mr: 'Marathi',
-    gu: 'Gujarati',
-    kn: 'Kannada',
-    ml: 'Malayalam',
-    pa: 'Punjabi',
-    ur: 'Urdu',
-};
+const buildLanguageNames = (t: TFunction): Record<string, string> => ({
+    en: t('languages.en'),
+    hi: t('languages.hi'),
+    bn: t('languages.bn'),
+    ta: t('languages.ta'),
+    te: t('languages.te'),
+    mr: t('languages.mr'),
+    gu: t('languages.gu'),
+    kn: t('languages.kn'),
+    ml: t('languages.ml'),
+    pa: t('languages.pa'),
+    ur: t('languages.ur'),
+});
 
-const langName = (code?: string) =>
-    code ? LANGUAGE_NAMES[code.toLowerCase()] ?? code.toUpperCase() : 'Source';
+const langName = (code: string | undefined, t: TFunction) =>
+    code
+        ? (buildLanguageNames(t)[code.toLowerCase()] ?? code.toUpperCase())
+        : t('languages.source');
 
 /**
  * Break a long Whisper transcript into readable paragraphs by sentence
@@ -496,19 +508,19 @@ const NOTES_MARKDOWN_COMPONENTS = {
     img: NotesImage,
     // Document title — large, bold, primary-coloured underline strip
     h1: ({ children }) => (
-        <h1 className="mb-5 mt-0 border-b-2 border-primary-500 pb-2 text-3xl font-bold tracking-tight text-neutral-900">
+        <h1 className="mb-5 mt-0 border-b-2 border-primary-500 pb-2 text-3xl font-semibold text-neutral-900">
             {children}
         </h1>
     ),
     // Section header — left bar + light tint, like a sidebar callout
     h2: ({ children }) => (
-        <h2 className="mb-3 mt-7 rounded-r-md border-l-4 border-primary-500 bg-primary-50/50 px-3 py-1.5 text-2xl font-bold tracking-tight text-neutral-900">
+        <h2 className="mb-3 mt-7 text-2xl font-semibold text-neutral-900">
             {children}
         </h2>
     ),
     // Sub-section — distinct, slightly smaller, with primary-coloured text
     h3: ({ children }) => (
-        <h3 className="mb-2 mt-5 text-lg font-bold text-primary-700">{children}</h3>
+        <h3 className="mb-2 mt-5 text-title text-neutral-900">{children}</h3>
     ),
     // Body paragraphs
     p: ({ children }) => (
@@ -534,12 +546,12 @@ const NOTES_MARKDOWN_COMPONENTS = {
     ),
     // Inline emphasis
     strong: ({ children }) => (
-        <strong className="font-bold text-neutral-900">{children}</strong>
+        <strong className="font-semibold text-neutral-900">{children}</strong>
     ),
     em: ({ children }) => <em className="italic text-neutral-700">{children}</em>,
     // "Key takeaway" callout — distinctly styled card so the eye lands on it
     blockquote: ({ children }) => (
-        <blockquote className="my-5 rounded-r-lg border-l-4 border-l-primary-500 bg-primary-50 px-5 py-3 text-neutral-900 [&>p]:my-0 [&>p]:font-medium">
+        <blockquote className="my-5 border-s-2 border-neutral-300 ps-4 text-neutral-900 [&>p]:my-0 [&>p]:font-medium">
             {children}
         </blockquote>
     ),
@@ -557,20 +569,23 @@ const NOTES_MARKDOWN_COMPONENTS = {
     ),
     // Tables — used by the LLM for comparison sections (hyper vs hypo, etc.)
     table: ({ children }) => (
-        <div className="my-5 overflow-x-auto rounded-lg border border-neutral-200">
-            <table className="w-full border-collapse text-sm">{children}</table>
+        <div className="my-5 overflow-x-auto rounded-xl border border-neutral-200">
+            <Table>{children}</Table>
         </div>
     ),
-    thead: ({ children }) => <thead className="bg-primary-50">{children}</thead>,
+    thead: ({ children }) => <TableHeader>{children}</TableHeader>,
+    tbody: ({ children }) => <TableBody>{children}</TableBody>,
+    // The line between two rows of a table.
+    tr: ({ children }) => <TableRow>{children}</TableRow>,
     th: ({ children }) => (
-        <th className="border-b border-neutral-200 px-3 py-2 text-left font-semibold text-neutral-900">
+        <TableHead>
             {children}
-        </th>
+        </TableHead>
     ),
     td: ({ children }) => (
-        <td className="border-b border-neutral-100 px-3 py-2 align-top text-neutral-800">
+        <TableCell className="align-top">
             {children}
-        </td>
+        </TableCell>
     ),
     // Links
     a: ({ children, href }) => (
@@ -587,12 +602,12 @@ const NOTES_MARKDOWN_COMPONENTS = {
     hr: () => <hr className="my-6 border-neutral-200" />,
 } as Components;
 
-const copyToClipboard = async (text: string, label: string) => {
+const copyToClipboard = async (text: string, label: string, t: TFunction) => {
     try {
         await navigator.clipboard.writeText(text);
-        toast.success(`${label} copied`);
+        toast.success(t('toasts.copied', { label }));
     } catch {
-        toast.error('Could not access clipboard');
+        toast.error(t('toasts.clipboardError'));
     }
 };
 
@@ -612,6 +627,7 @@ export function TranscriptActionsDialog({
     onOpenArtifact,
     linkedBatches,
 }: Props) {
+    const { t, i18n } = useTranslation('studyLibraryLiveSessionTranscriptActionsDialog');
     const [source, setSource] = useState<TextState>({ state: 'idle', text: '' });
     const [english, setEnglish] = useState<TextState>({ state: 'idle', text: '' });
     // Hydrate notes from the server-side cache so reopening the dialog shows
@@ -709,7 +725,9 @@ export function TranscriptActionsDialog({
     const activeText = showingEnglish && english.text
         ? english.text
         : source.text || english.text;
-    const activeLanguageLabel = showingEnglish ? 'English' : langName(detectedLanguage);
+    const activeLanguageLabel = showingEnglish
+        ? t('languages.en')
+        : langName(detectedLanguage, t);
 
     const activeParagraphs = useMemo(() => formatTranscript(activeText), [activeText]);
     const activeWordCount = useMemo(() => wordCount(activeText), [activeText]);
@@ -717,7 +735,7 @@ export function TranscriptActionsDialog({
     const handleGenerateNotes = async () => {
         const transcriptForLlm = english.text || source.text;
         if (!transcriptForLlm || transcriptForLlm.trim().length < 20) {
-            toast.error('Transcript is empty or too short to generate notes');
+            toast.error(t('errors.transcriptTooShort'));
             return;
         }
         setNotes({ state: 'loading', markdown: '' });
@@ -757,16 +775,16 @@ export function TranscriptActionsDialog({
                 onSavedNotesChange?.(data.markdown, generatedAt);
             } catch (saveErr) {
                 console.warn('[study-notes] save failed (non-fatal):', saveErr);
-                toast.warning('Notes generated, but caching failed — regenerate to retry.');
+                toast.warning(t('errors.cachingFailed'));
             }
-            toast.success('Lecture notes generated');
+            toast.success(t('toasts.notesGenerated'));
         } catch (e) {
             // Prefer the ai-service detail (e.g. the 402 "insufficient credits"
             // message) over the generic axios "status code 402".
             const axiosDetail = (e as { response?: { data?: { detail?: string } } })?.response
                 ?.data?.detail;
             const msg =
-                axiosDetail || (e instanceof Error ? e.message : 'Failed to generate notes');
+                axiosDetail || (e instanceof Error ? e.message : t('errors.generateFailed'));
             setNotes({ state: 'error', markdown: '', error: msg });
             toast.error(msg);
         }
@@ -776,7 +794,7 @@ export function TranscriptActionsDialog({
         <MyDialog
             open={open}
             onOpenChange={onOpenChange}
-            heading="Transcript"
+            heading={t('dialogHeading')}
             dialogWidth="max-w-3xl"
         >
             {/* MyDialog already caps the body to a sensible viewport
@@ -785,19 +803,22 @@ export function TranscriptActionsDialog({
             <div className="flex flex-col gap-4 p-5">
                 {/* Status pill */}
                 <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
-                        <Sparkles className="size-3" />
-                        Transcript ready
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
+                        <AiMark className="size-3" />
+                        {t('statusPill.transcriptReady')}
                     </span>
                     {detectedLanguage && (
                         <span className="inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-white px-2.5 py-1 text-xs font-medium text-neutral-600">
                             <Languages className="size-3" />
-                            {langName(detectedLanguage)}
+                            {langName(detectedLanguage, t)}
                         </span>
                     )}
                     {transcriptReady && activeWordCount > 0 && (
                         <span className="inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-white px-2.5 py-1 text-xs font-medium text-neutral-600">
-                            {activeWordCount.toLocaleString()} words
+                            {t('statusPill.wordCount', {
+                                count: activeWordCount,
+                                formattedCount: activeWordCount.toLocaleString(i18n.language),
+                            })}
                         </span>
                     )}
                 </div>
@@ -820,7 +841,7 @@ export function TranscriptActionsDialog({
                                                 : 'rounded-sm px-2.5 py-1 text-xs font-medium text-neutral-500 hover:text-neutral-700'
                                         }
                                     >
-                                        {langName(detectedLanguage)}
+                                        {langName(detectedLanguage, t)}
                                     </button>
                                     <button
                                         type="button"
@@ -831,12 +852,14 @@ export function TranscriptActionsDialog({
                                                 : 'rounded-sm px-2.5 py-1 text-xs font-medium text-neutral-500 hover:text-neutral-700'
                                         }
                                     >
-                                        English
+                                        {t('languages.en')}
                                     </button>
                                 </div>
                             ) : (
                                 <div className="text-xs font-medium text-neutral-500">
-                                    {activeLanguageLabel} transcript
+                                    {t('reader.transcriptLabel', {
+                                        language: activeLanguageLabel,
+                                    })}
                                 </div>
                             )}
                             <div className="flex items-center gap-1.5">
@@ -847,12 +870,15 @@ export function TranscriptActionsDialog({
                                     onClick={() =>
                                         copyToClipboard(
                                             activeText,
-                                            `${activeLanguageLabel} transcript`,
+                                            t('reader.transcriptLabel', {
+                                                language: activeLanguageLabel,
+                                            }),
+                                            t,
                                         )
                                     }
                                 >
-                                    <Copy className="mr-1.5 size-3.5" />
-                                    Copy
+                                    <Copy className="size-3.5" />
+                                    {t('buttons.copy')}
                                 </MyButton>
                                 <MyButton
                                     type="button"
@@ -866,7 +892,7 @@ export function TranscriptActionsDialog({
                                         )
                                     }
                                 >
-                                    <Download className="mr-1.5 size-3.5" />
+                                    <Download className="size-3.5" />
                                     .txt
                                 </MyButton>
                             </div>
@@ -885,7 +911,7 @@ export function TranscriptActionsDialog({
                                     ))
                                 ) : (
                                     <p className="text-neutral-500">
-                                        Transcript is empty for this recording.
+                                        {t('reader.emptyTranscript')}
                                     </p>
                                 )}
                             </div>
@@ -897,21 +923,19 @@ export function TranscriptActionsDialog({
                 {notes.state === 'idle' && (
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <ActionCard
-                            icon={<FileText className="size-5" />}
-                            title="Create Assessment"
-                            description="Auto-generate an MCQ assessment from this lecture and publish it to your batches."
-                            cta="Create Assessment"
+                            icon={<FileText className="size-4" />}
+                            title={t('actions.createAssessment.title')}
+                            description={t('actions.createAssessment.description')}
+                            cta={t('actions.createAssessment.cta')}
                             onClick={onCreateAssessment}
-                            tone="primary"
                             disabled={!transcriptReady}
                         />
                         <ActionCard
-                            icon={<BookText className="size-5" />}
-                            title="Generate Lecture Notes"
-                            description="Turn this transcript into clean, structured study notes you can share with learners."
-                            cta="Generate Notes"
+                            icon={<BookText className="size-4" />}
+                            title={t('actions.generateNotes.title')}
+                            description={t('actions.generateNotes.description')}
+                            cta={t('actions.generateNotes.cta')}
                             onClick={handleGenerateNotes}
-                            tone="violet"
                             disabled={!transcriptReady}
                         />
                     </div>
@@ -960,10 +984,10 @@ export function TranscriptActionsDialog({
                     <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
                         <Loader2 className="size-6 animate-spin text-primary-500" />
                         <div className="text-sm font-medium text-neutral-800">
-                            Generating lecture notes…
+                            {t('loading.generatingNotes')}
                         </div>
                         <div className="text-xs text-neutral-500">
-                            Usually takes 5–15 seconds.
+                            {t('loading.usuallyTakes')}
                         </div>
                     </div>
                 )}
@@ -973,7 +997,7 @@ export function TranscriptActionsDialog({
                     <div className="flex flex-col items-center justify-center gap-3 py-8 text-center">
                         <Alert variant="destructive" className="max-w-md text-left">
                             <AlertDescription>
-                                {notes.error ?? 'Could not generate notes.'}
+                                {notes.error ?? t('errors.couldNotGenerateNotes')}
                             </AlertDescription>
                         </Alert>
                         <div className="flex items-center gap-2">
@@ -983,15 +1007,15 @@ export function TranscriptActionsDialog({
                                 scale="small"
                                 onClick={() => setNotes({ state: 'idle', markdown: '' })}
                             >
-                                Back
+                                {t('buttons.back')}
                             </MyButton>
                             <MyButton
                                 type="button"
                                 scale="small"
                                 onClick={handleGenerateNotes}
                             >
-                                <Wand2 className="mr-1.5 size-3.5" />
-                                Retry
+                                <AiMark className="size-3.5" />
+                                {t('buttons.retry')}
                             </MyButton>
                         </div>
                     </div>
@@ -1009,16 +1033,18 @@ export function TranscriptActionsDialog({
                                     onClick={() => setNotes({ state: 'idle', markdown: '' })}
                                     className="text-xs font-medium text-primary-600 hover:underline"
                                 >
-                                    ← Back to actions
+                                    {t('loaded.backToActions')}
                                 </button>
                                 {notesGeneratedAt && (
                                     <span
                                         className="text-xs text-neutral-500"
-                                        title={new Date(notesGeneratedAt).toLocaleString()}
+                                        title={formatDateTime(notesGeneratedAt)}
                                     >
-                                        Generated{' '}
-                                        {formatDistanceToNow(new Date(notesGeneratedAt), {
-                                            addSuffix: true,
+                                        {t('loaded.generated', {
+                                            timeAgo: formatDistanceToNow(
+                                                new Date(notesGeneratedAt),
+                                                { addSuffix: true },
+                                            ),
                                         })}
                                     </span>
                                 )}
@@ -1030,19 +1056,23 @@ export function TranscriptActionsDialog({
                                     scale="small"
                                     onClick={() => setAddToCourseOpen(true)}
                                 >
-                                    <GraduationCap className="mr-1.5 size-3.5" />
-                                    Add to course
+                                    <GraduationCap className="size-3.5" />
+                                    {t('loaded.addToCourse')}
                                 </MyButton>
                                 <MyButton
                                     type="button"
                                     buttonType="secondary"
                                     scale="small"
                                     onClick={() =>
-                                        copyToClipboard(notes.markdown, 'Lecture notes')
+                                        copyToClipboard(
+                                            notes.markdown,
+                                            t('loaded.lectureNotes'),
+                                            t,
+                                        )
                                     }
                                 >
-                                    <Copy className="mr-1.5 size-3.5" />
-                                    Copy
+                                    <Copy className="size-3.5" />
+                                    {t('buttons.copy')}
                                 </MyButton>
                                 <MyButton
                                     type="button"
@@ -1058,20 +1088,22 @@ export function TranscriptActionsDialog({
                                                 node,
                                                 `${fileBase}.notes.pdf`,
                                             );
-                                            toast.success('PDF downloaded');
+                                            toast.success(t('toasts.pdfDownloaded'));
                                         } catch (e) {
                                             const msg =
                                                 e instanceof Error
                                                     ? e.message
-                                                    : 'Could not generate PDF';
+                                                    : t('errors.pdfGenerationFailed');
                                             toast.error(msg);
                                         } finally {
                                             setDownloadingPdf(false);
                                         }
                                     }}
                                 >
-                                    <Download className="mr-1.5 size-3.5" />
-                                    {downloadingPdf ? 'Preparing…' : 'Download PDF'}
+                                    <Download className="size-3.5" />
+                                    {downloadingPdf
+                                        ? t('loaded.preparing')
+                                        : t('loaded.downloadPdf')}
                                 </MyButton>
                                 <MyButton
                                     type="button"
@@ -1079,8 +1111,8 @@ export function TranscriptActionsDialog({
                                     scale="small"
                                     onClick={handleGenerateNotes}
                                 >
-                                    <Wand2 className="mr-1.5 size-3.5" />
-                                    Regenerate
+                                    <AiMark className="size-3.5" />
+                                    {t('loaded.regenerate')}
                                 </MyButton>
                             </div>
                         </div>
@@ -1098,6 +1130,7 @@ export function TranscriptActionsDialog({
                                 and the PDF would crop/stretch the image. */}
                             <div
                                 ref={notesPrintRef}
+                                data-pdf-page
                                 className="overflow-hidden bg-white px-8 py-6 text-base"
                             >
                                 <ReactMarkdown
@@ -1116,7 +1149,7 @@ export function TranscriptActionsDialog({
                     the middle of generating notes. */}
                 {!transcriptReady && notes.state === 'idle' && (
                     <div className="rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs text-neutral-500">
-                        Loading transcript…
+                        {t('reader.loadingTranscript')}
                     </div>
                 )}
 
@@ -1136,7 +1169,7 @@ export function TranscriptActionsDialog({
                         // Capture the exact rendered notes node the Download-PDF
                         // button uses, so the uploaded PDF slide matches 1:1.
                         const printNode = notesPrintRef.current;
-                        if (!printNode) throw new Error('Notes are not ready to export.');
+                        if (!printNode) throw new Error(t('errors.notesNotReady'));
                         return captureNodeToPdfBlob(printNode, captureOpts);
                     }}
                 />
@@ -1145,18 +1178,13 @@ export function TranscriptActionsDialog({
     );
 }
 
-/**
- * Single CTA card with icon + tinted background. Two tones supported —
- * primary (blue) for the create-assessment path, violet for notes — so the
- * two actions read as visually distinct without being garish.
- */
+/** One of the things that can be made from a transcript. */
 function ActionCard({
     icon,
     title,
     description,
     cta,
     onClick,
-    tone,
     disabled,
 }: {
     icon: React.ReactNode;
@@ -1164,48 +1192,29 @@ function ActionCard({
     description: string;
     cta: string;
     onClick: () => void;
-    tone: 'primary' | 'violet';
     disabled?: boolean;
 }) {
-    const toneStyles =
-        tone === 'primary'
-            ? {
-                  ring: 'hover:border-primary-300 hover:bg-primary-50/40',
-                  iconBg: 'bg-primary-50 text-primary-600',
-                  // Match MyButton's primary variant: hover goes to the
-                  // lighter primary-400, not darker primary-600. Going
-                  // darker on this orange palette reads as a different
-                  // (brown-ish) colour and feels off-brand.
-                  cta: 'bg-primary-500 hover:bg-primary-400 active:bg-primary-400',
-              }
-            : {
-                  ring: 'hover:border-violet-300 hover:bg-violet-50/40',
-                  iconBg: 'bg-violet-50 text-violet-600',
-                  cta: 'bg-violet-500 hover:bg-violet-400 active:bg-violet-400',
-              };
     return (
-        <div
-            className={`flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4 transition-colors ${toneStyles.ring}`}
-        >
-            <div
-                className={`flex size-10 items-center justify-center rounded-lg ${toneStyles.iconBg}`}
-            >
-                {icon}
-            </div>
+        <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4">
             <div>
-                <div className="text-sm font-semibold text-neutral-800">{title}</div>
-                <div className="mt-0.5 text-xs leading-relaxed text-neutral-500">
+                <div className="flex items-center gap-2 text-body font-semibold text-neutral-900">
+                    <span className="shrink-0 text-neutral-500">{icon}</span>
+                    {title}
+                </div>
+                <div className="mt-1 text-caption leading-relaxed text-neutral-600">
                     {description}
                 </div>
             </div>
-            <button
+            <MyButton
                 type="button"
+                buttonType="secondary"
+                scale="medium"
+                className="mt-auto w-full"
                 disabled={disabled}
                 onClick={onClick}
-                className={`mt-auto inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-2 text-xs font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${toneStyles.cta}`}
             >
                 {cta}
-            </button>
+            </MyButton>
         </div>
     );
 }

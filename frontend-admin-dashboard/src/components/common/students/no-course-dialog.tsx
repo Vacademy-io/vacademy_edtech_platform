@@ -23,11 +23,11 @@ export const NoCourseDialog = ({
             <DialogTrigger asChild>{trigger}</DialogTrigger>
             <DialogContent className="p-0 font-normal">
                 <DialogHeader>
-                    <div className="rounded-md bg-primary-50 px-6 py-4 text-base font-semibold text-primary-500">
+                    <div className="border-b px-6 py-4 text-title text-neutral-900">
                         Create {getTerminology(ContentTerms.Course, SystemTerms.Course)} First
                     </div>
                     <p className="mt-2 p-2 text-sm text-gray-500">
-                        {`${content || 'You need to create a course and add a subject in it before'} ${type.toLocaleLowerCase()}.`}
+                        {`${content || `You need to create a ${getTerminology(ContentTerms.Course, SystemTerms.Course).toLocaleLowerCase()} and add a subject in it before`} ${type.toLocaleLowerCase()}.`}
                     </p>
                 </DialogHeader>
                 <div className="my-4 flex w-full justify-end gap-2 px-2">

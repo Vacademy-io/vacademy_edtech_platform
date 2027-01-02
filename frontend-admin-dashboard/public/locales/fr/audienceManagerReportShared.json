@@ -1,0 +1,29 @@
+{
+    "emptyHint": {
+        "default": "Aucune donnée sur cette période."
+    },
+    "skeleton": {
+        "ariaLabel": "Chargement du rapport"
+    },
+    "errorState": {
+        "deployPendingTitle": "Ce rapport n’est pas encore disponible",
+        "genericTitle": "Impossible de charger ce rapport",
+        "deployPendingBody": "Il n’est pas encore activé pour votre établissement. Il apparaîtra ici de lui-même dès qu’il le sera.",
+        "genericBody": "Une erreur s'est produite lors du chargement des données. Vérifiez votre connexion et réessayez.",
+        "retry": "Réessayer"
+    },
+    "export": {
+        "defaultLabel": "Exporter en CSV",
+        "dialogTitle": "Choisir les colonnes à exporter",
+        "selectAll": "Tout sélectionner",
+        "deselectAll": "Tout désélectionner",
+        "columnsSelected": "{{selected}} / {{total}} colonnes",
+        "cancel": "Annuler",
+        "export": "Exporter"
+    },
+    "breakdownBar": {
+        "converted_one": "({{count}} conv.)",
+        "converted_many": "({{count}} conv.)",
+        "converted_other": "({{count}} conv.)"
+    }
+}

@@ -1,92 +1,83 @@
-import React from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link } from '@tanstack/react-router';
+import { MyButton } from '@/components/design-system/button';
+import { ErrorState } from '@/components/design-system/empty-state';
+import { PageHeader } from '@/components/design-system/page-header';
+import { StatStripSkeleton } from '@/components/design-system/stat-strip';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useCollectionDashboard } from '../-hooks/useCollectionDashboard';
-import { CollectionSummaryCards } from './SummaryCards';
-import { CollectionDashboardFilters } from './CollectionDashboardFilters';
-import { CollectionPipelineChart } from './CollectionPipelineChart';
-import { CollectionRateGauge } from './CollectionRateGauge';
 import { ClassWiseCollectionTable } from './ClassWiseCollectionTable';
+import { CollectionDashboardFilters } from './CollectionDashboardFilters';
+import { CollectionEnhanced } from './CollectionEnhanced';
+import { CollectionProgress } from './CollectionProgress';
 import { PaymentModeInsights } from './PaymentModeInsights';
+import { CollectionSummaryCards } from './SummaryCards';
 
-/**
- * CollectionDashboardMain
- * 
- * Orchestrates the School Collection dashboard by connecting the
- * useCollectionDashboard hook to specialized UI components.
- */
+/** Fees collected against fees expected, for the whole school and class by class. */
 export default function CollectionDashboardMain() {
+    const { t } = useTranslation('financialManagementCollectionDashboardMain');
+    const { t: tFilters } = useTranslation('financialManagementCollectionDashboardFilters');
+    const { t: tCentre } = useTranslation('centreCollections');
     const {
         sessionId,
         setSessionId,
         availableSessions,
         selectedFeeTypeIds,
+        setSelectedFeeTypeIds,
         feeTypeOptions,
-        toggleFeeType,
-        clearFeeTypes,
         isLoading,
+        isFetching,
         isError,
         summaryCards,
-        pipelineData,
-        classWiseDetails,
-        pieData,
+        classRows,
+        paymentModes,
         collectionRate,
-        gaugeData,
-        refetch
+        dashboardData,
+        refetch,
     } = useCollectionDashboard();
 
-    if (isError) {
-        return (
-            <div className="flex flex-col items-center justify-center p-20 bg-red-50 rounded-2xl border border-red-100 text-center gap-4 animate-in fade-in transition duration-500">
-                <div className="text-red-600 font-black text-xl uppercase tracking-tighter">Something went wrong</div>
-                <p className="text-red-400 text-sm font-medium">We couldn't load the collection data at this time.</p>
-                <button 
-                    onClick={() => refetch()}
-                    className="px-6 py-2 bg-red-600 text-white rounded-full font-bold text-sm hover:bg-red-700 transition-all shadow-lg hover:shadow-red-200"
-                >
-                    Retry Loading
-                </button>
-            </div>
-        );
-    }
-
     return (
-        <div className="flex flex-col gap-8 animate-in fade-in slide-in-from-bottom-4 duration-700 w-full max-w-[1500px] mx-auto p-2">
-            {/* Filters & Title Section */}
-            <CollectionDashboardFilters 
+        <div className="flex w-full flex-col gap-6">
+            <PageHeader
+                title={tFilters('heading')}
+                actions={
+                    <MyButton asChild buttonType="secondary">
+                        <Link to="/financial-management/centre-collections">{tCentre('title')}</Link>
+                    </MyButton>
+                }
+            />
+            <CollectionDashboardFilters
                 sessionId={sessionId}
                 setSessionId={setSessionId}
                 availableSessions={availableSessions}
-                selectedFeeTypeIds={selectedFeeTypeIds}
                 feeTypeOptions={feeTypeOptions}
-                toggleFeeType={toggleFeeType}
-                clearFeeTypes={clearFeeTypes}
+                selectedFeeTypeIds={selectedFeeTypeIds}
+                onFeeTypesChange={setSelectedFeeTypeIds}
             />
 
-            {isLoading ? (
-                <div className="flex flex-col items-center justify-center min-h-[400px] gap-4">
-                    <div className="w-12 h-12 border-4 border-indigo-600/20 border-t-indigo-600 rounded-full animate-spin"></div>
-                    <div className="text-indigo-600 font-bold uppercase tracking-widest text-xs animate-pulse">
-                        Analyzing Financial Data...
-                    </div>
+            {isError ? (
+                <ErrorState
+                    title={t('errorTitle')}
+                    message={t('errorMessage')}
+                    onRetry={() => void refetch()}
+                    retrying={isFetching}
+                />
+            ) : isLoading || !dashboardData ? (
+                <div className="flex flex-col gap-6" role="status" aria-label={t('analyzingData')}>
+                    <StatStripSkeleton count={5} />
+                    <Skeleton className="h-36 w-full rounded-xl" />
+                    <Skeleton className="h-72 w-full rounded-xl" />
                 </div>
             ) : (
                 <>
-                    {/* Summary Overview */}
                     <CollectionSummaryCards cards={summaryCards} />
-
-                    {/* Charts Section */}
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 h-auto lg:h-[400px]">
-                        <CollectionPipelineChart data={pipelineData} />
-                        <CollectionRateGauge collectionRate={collectionRate} gaugeData={gaugeData} />
-                    </div>
-
-                    {/*Class wise Details Section */}
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
-                        <div className="lg:col-span-2">
-                            <ClassWiseCollectionTable classWiseDetails={classWiseDetails} />
+                    <CollectionProgress data={dashboardData} collectionRate={collectionRate} />
+                    <CollectionEnhanced data={dashboardData} />
+                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                        <div className="min-w-0 lg:col-span-2">
+                            <ClassWiseCollectionTable rows={classRows} />
                         </div>
-                        <div className="lg:col-span-1 h-full">
-                            <PaymentModeInsights pieData={pieData} />
-                        </div>
+                        <PaymentModeInsights modes={paymentModes} />
                     </div>
                 </>
             )}

@@ -1,0 +1,62 @@
+{
+    "card": {
+        "title": "Who and when",
+        "edit": "Change",
+        "notActive": "Nobody is put on this flow until you activate it."
+    },
+    "who": {
+        "title": "Who it is for",
+        "help": "Leave a box empty to include everyone. If you fill several, a person must fit all of them.",
+        "everyone": "Everyone",
+        "newOnly": "New only",
+        "returningOnly": "Returning only",
+        "leadList": "Lead list",
+        "any": "Any",
+        "search": "Search…",
+        "selectedCount_one": "{{count}} selected",
+        "selectedCount_other": "{{count}} selected",
+        "learnerType": {
+            "ANY": "New and returning",
+            "NEW": "New only",
+            "RETURNING": "Returning only"
+        }
+    },
+    "when": {
+        "title": "When it starts",
+        "help": "Staff can always start a flow from a person's profile. Choose an event to also start it on its own.",
+        "manual": "Staff start it by hand",
+        "events": {
+            "ENROLLED": "When someone joins a {{batch}}",
+            "PAYMENT_RECEIVED": "When a payment is received",
+            "LEAD_RECEIVED": "When a new lead arrives",
+            "LEAD_STATUS_CHANGED": "When a lead's status changes"
+        },
+        "leadStatusIs": "When a lead becomes {{status}}",
+        "statusLabel": "Lead status",
+        "pickStatus": "Pick a status",
+        "autoNote": "Works for people from now on, including those added in bulk. If several flows fit the same person, only the most specific one starts."
+    },
+    "dialog": {
+        "heading": "Who this flow is for, and when it starts",
+        "cancel": "Cancel",
+        "saving": "Saving…",
+        "save": "Save"
+    },
+    "toasts": {
+        "saved": "Saved",
+        "saveError": "Could not save. Please try again."
+    },
+    "people": {
+        "column": "People",
+        "summary": "{{inProgress}} in progress, {{completed}} done",
+        "stuck_one": "{{count}} stuck over 7 days",
+        "stuck_other": "{{count}} stuck over 7 days",
+        "stuckTitle": "Stuck over 7 days",
+        "stuckDetail": "Waiting on the same step"
+    },
+    "start": {
+        "suggested": "Meant for this person",
+        "other": "Other flows",
+        "alreadyOn": "This person is already on this flow."
+    }
+}

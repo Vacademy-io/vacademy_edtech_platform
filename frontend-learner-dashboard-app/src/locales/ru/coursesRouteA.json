@@ -1,0 +1,146 @@
+{
+  "common": {
+    "loading": "Загрузка...",
+    "login": "Войти",
+    "unknownInstructor": "Неизвестный преподаватель"
+  },
+  "courseCard": {
+    "noTagsAvailable": "Тегов нет",
+    "moreTags": "+ ещё {{count}}",
+    "viewButton": "Открыть: {{course}}"
+  },
+  "catalogPage": {
+    "bannerAlt": "Баннер: {{course}}"
+  },
+  "header": {
+    "nav": {
+      "home": "Главная",
+      "about": "О нас",
+      "impact": "Результаты",
+      "getInvolved": "Присоединиться",
+      "contact": "Контакты"
+    },
+    "loadingLogoAriaLabel": "Загрузка логотипа",
+    "toggleMobileMenuAriaLabel": "Открыть или закрыть мобильное меню",
+    "logoAlt": "логотип",
+    "donate": "Пожертвовать"
+  },
+  "donationDialog": {
+    "closeAriaLabel": "Закрыть",
+    "continueButton": "Продолжить",
+    "errors": {
+      "amountRequired": "Выберите или введите сумму пожертвования",
+      "invalidEmail": "Введите корректный адрес электронной почты"
+    }
+  },
+  "coursesPage": {
+    "untitledPackage": "Пакет без названия",
+    "defaultLevelName": "Начальный",
+    "empty": {
+      "title": "Нет доступных: {{courses}}",
+      "description": "Измените параметры поиска или загляните позже: {{courses}}."
+    }
+  },
+  "filterPanel": {
+    "title": "Фильтры",
+    "clearAll": "Сбросить всё",
+    "apply": "Применить",
+    "showLess": "Показать меньше",
+    "showMore": "Показать больше",
+    "noItemsAvailable": "Нет доступных: {{title}}.",
+    "filtersUnavailable": "Фильтры «{{title}}» сейчас недоступны."
+  },
+  "footer": {
+    "tagline": "Помогаем детям через образование",
+    "logoAlt": "Логотип",
+    "quickLinks": "Быстрые ссылки",
+    "contactUs": "Свяжитесь с нами",
+    "websiteLabel": "Codecircle.org",
+    "emailLabel": "Эл. почта:",
+    "newsletterTitle": "Подпишитесь на рассылку",
+    "namePlaceholder": "Ваше имя",
+    "emailPlaceholder": "Ваша эл. почта",
+    "subscribeButton": "Подписаться",
+    "copyright": "© 2025 Codecircle.org. Все права защищены",
+    "privacyPolicy": "Политика конфиденциальности",
+    "termsOfService": "Условия использования"
+  },
+  "hero": {
+    "bannerAlt": "Баннер каталога: {{course}}"
+  },
+  "cta": {
+    "titlePrefix": "Хотите создать свой",
+    "titleSuffix": "?",
+    "subtitle1": "Поделитесь знаниями с миром!",
+    "subtitle2": "Войдите и начните создавать свои: {{courses}}, чтобы другие могли их изучать."
+  },
+  "pagination": {
+    "ariaLabel": "Постраничная навигация",
+    "previous": "Назад",
+    "next": "Далее"
+  },
+  "searchAndSortBar": {
+    "searchPlaceholder": "Поиск по названию: {{courses}} ...",
+    "sortNewest": "Сортировка: сначала новые",
+    "sortOldest": "Сортировка: сначала старые"
+  },
+  "supporters": {
+    "titlePrefix": "Наши",
+    "titleHighlight": "поддерживающие"
+  },
+  "donation": {
+    "amountStep": {
+      "loadingOptions": "Загрузка способов оплаты...",
+      "other": "Другая сумма",
+      "minAmountPlaceholder": "{{currencySymbol}} (мин. {{currencySymbol}}{{minAmount}})"
+    },
+    "summary": {
+      "title": "Сводка пожертвования",
+      "amountLabel": "Сумма:",
+      "emailLabel": "Эл. почта:",
+      "editButton": "Изменить"
+    },
+    "emailStep": {
+      "emailLabel": "Ваша эл. почта",
+      "emailPlaceholder": "you@example.com",
+      "receiptNote": "Мы отправим квитанцию на этот адрес"
+    },
+    "header": {
+      "title": "Поддержите бесплатное обучение",
+      "subtitle": "Выберите сумму пожертвования"
+    },
+    "paymentStep": {
+      "loadingGateway": "Загрузка платёжного шлюза...",
+      "gatewayUnavailable": "Платёжный шлюз недоступен",
+      "cardDetailsLabel": "Данные карты",
+      "errors": {
+        "gatewayNotConfigured": "Платёжный шлюз не настроен",
+        "failedToLoad": "Не удалось загрузить платёжный шлюз"
+      }
+    },
+    "successStep": {
+      "thankYouTitle": "Спасибо!",
+      "donationProcessingPrefix": "Ваше пожертвование в размере",
+      "donationProcessingSuffix": "обрабатывается.",
+      "thankYouMessage": "Спасибо, что поддерживаете бесплатное обучение и делаете образование доступным для всех!",
+      "paymentFailedTitle": "Ошибка оплаты",
+      "paymentFailedPrefix": "Не удалось обработать ваше пожертвование в размере",
+      "paymentFailedSuffix": ".",
+      "paymentIssueTitle": "Проблема с оплатой",
+      "tryAgainButton": "Повторить"
+    },
+    "paymentForm": {
+      "processing": "Обработка...",
+      "donateNow": "Пожертвовать",
+      "securePaymentBy": "Безопасная оплата через",
+      "stripeBrand": "Stripe",
+      "errors": {
+        "stripeNotLoaded": "Stripe не загружен. Обновите страницу.",
+        "cardElementNotFound": "Поле карты не найдено.",
+        "paymentMethodCreationFailed": "Не удалось создать способ оплаты.",
+        "paymentProcessingFailed": "Не удалось обработать платёж",
+        "paymentFailedRetry": "Ошибка оплаты. Попробуйте ещё раз."
+      }
+    }
+  }
+}

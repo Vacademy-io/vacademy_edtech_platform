@@ -1,0 +1,12 @@
+{
+    "readyToSubmitHeading": "Готово к отправке",
+    "reachedEndPrefix": "Вы дошли до конца формы:",
+    "admissionFormLabel": "Форма зачисления",
+    "reachedEndSuffix": ". Проверьте все данные перед окончательной отправкой.",
+    "admissionSummaryHeading": "Сводка по зачислению",
+    "studentNameLabel": "Имя ученика:",
+    "classLabel": "Класс:",
+    "clickPrefix": "Нажмите",
+    "submitAdmissionLabel": "Отправить зачисление",
+    "clickSuffix": "ниже, чтобы завершить эту запись."
+}

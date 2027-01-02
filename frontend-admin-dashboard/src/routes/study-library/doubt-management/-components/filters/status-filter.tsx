@@ -1,48 +1,45 @@
-import SelectChips from '@/components/design-system/SelectChips';
 import { useEffect, useState } from 'react';
-import { FilterType } from '../../-types/filter-type';
+import { useTranslation } from 'react-i18next';
+import { MultiSelectFilter } from '@/components/shared/leads/multi-select-filter';
 import { useDoubtFilters } from '../../-stores/filter-store';
+import { useDoubtStatuses } from '../../-services/use-doubt-statuses';
 
+/**
+ * Status filter over the institute's configurable workflow statuses (Pending / In progress /
+ * … / Resolved). Several can be picked; none means all. The coarse `status` filter stays pinned to
+ * ACTIVE+RESOLVED so soft-deleted rows never surface, and the chosen keys go out as
+ * `workflow_statuses` (legacy rows match through their coarse status on the backend).
+ */
 export const StatusFilter = () => {
+    const { t } = useTranslation('studyLibraryStatusFilter');
     const { updateFilters } = useDoubtFilters();
-
-    const statusFilterList: FilterType[] = [
-        {
-            label: 'All',
-            value: 'ACTIVE,RESOLVED',
-        },
-        {
-            label: 'Resolved',
-            value: 'RESOLVED',
-        },
-        {
-            label: 'Unresolved',
-            value: 'ACTIVE',
-        },
-    ];
-
-    const [selectedStatus, setSelectedStatus] = useState([statusFilterList[0]!]);
-
-    const handleStatusChange = (status: FilterType[]) => {
-        setSelectedStatus(status);
-    };
+    const { enabledStatuses } = useDoubtStatuses();
+    const [picked, setPicked] = useState<string[]>([]);
 
     useEffect(() => {
+        // Narrow the coarse status from the picked kinds too: exact on the new backend, and the
+        // old "Resolved / Unresolved" behaviour on a backend that predates workflow statuses.
+        const coarse = new Set<string>();
+        picked.forEach((key) =>
+            coarse.add(
+                enabledStatuses.find((s) => s.key === key)?.kind === 'RESOLVED'
+                    ? 'RESOLVED'
+                    : 'ACTIVE'
+            )
+        );
         updateFilters({
-            status: selectedStatus.flatMap((status) => status.value.split(',')),
+            status: coarse.size > 0 ? [...coarse] : ['ACTIVE', 'RESOLVED'],
+            workflow_statuses: picked,
         });
-    }, [selectedStatus]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [picked, enabledStatuses]);
 
     return (
-        <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-neutral-600">Status</span>
-            <SelectChips
-                options={statusFilterList}
-                selected={selectedStatus}
-                onChange={handleStatusChange}
-                hasClearFilter={false}
-                className="min-w-40"
-            />
-        </div>
+        <MultiSelectFilter
+            label={t('label.status')}
+            options={enabledStatuses.map((s) => ({ label: s.label, value: s.key }))}
+            selected={picked}
+            onChange={setPicked}
+        />
     );
 };

@@ -1,87 +1,120 @@
 import React from "react";
-import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
+import { Check, Timer } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
-import { usePlayGamificationStore } from "@/stores/play-gamification-store";
 import iconStreak from "@/assets/cleaner-play/icon-streak.webp";
+import { streakCountdown, streakPrompt, useStreakState } from "./useDashboardHeroData";
+import { VIVID_CARD } from "@/components/design-system/play/tones";
 
 /**
- * Weekday initials, Monday-first. A function (not a module const) so the
- * labels re-resolve when the learner switches language — a module-scope array
- * would freeze the English initials at import time.
+ * Play skin's streak card. Reads the one streak value every surface shares
+ * (useStreakState: the server's, falling back to the browser estimate), so it
+ * always agrees with the hero chip and the achievements dialog.
+ *
+ * States (D42): kept (warm card, number), at risk (number plus "Do 1 task to
+ * keep your N-day streak", with a countdown in the last four hours) and zero
+ * ("Start a streak today"). The dots are the last seven days, today last.
+ *
+ * In Play proper the card is the streak's own hue (tangerine): a tinted card
+ * with the week on a white panel. Cleaner Play keeps it white.
  */
-const getDayLabels = (t: TFunction<"dashboard">): string[] => [
-  t("streak.dayInitial.monday"),
-  t("streak.dayInitial.tuesday"),
-  t("streak.dayInitial.wednesday"),
-  t("streak.dayInitial.thursday"),
-  t("streak.dayInitial.friday"),
-  t("streak.dayInitial.saturday"),
-  t("streak.dayInitial.sunday"),
-];
-
 export const StreakCounterWidget: React.FC = () => {
   const { t } = useTranslation("dashboard");
-  const dayLabels = getDayLabels(t);
-  const data = usePlayGamificationStore((s) => s.data);
-  const isLoading = usePlayGamificationStore((s) => s.isLoading);
-  const streak = data?.currentStreak ?? 0;
-  const best = data?.longestStreak ?? 0;
-  const dots = data?.weeklyDots ?? Array(7).fill(false);
-  const hasStreak = streak > 0;
+  const { t: tE } = useTranslation("dashboardEngagement");
+  const streak = useStreakState();
+  const hasStreak = streak.current > 0;
+  const prompt = streakPrompt(streak, tE);
+  const countdown = streakCountdown(streak, tE);
 
-  if (isLoading) {
+  if (streak.isLoading) {
     return (
-      <div className="h-full min-h-36 animate-pulse rounded-play-card-sm border border-border bg-play-warn-soft/50 shadow-play-soft-card" />
+      <div
+        data-tone="tangerine"
+        className={cn(
+          "min-h-36 animate-pulse rounded-play-card border border-play-line bg-white shadow-play-card",
+          VIVID_CARD
+        )}
+      />
     );
   }
 
   return (
     <div
+      data-tone="tangerine"
       className={cn(
-        "flex h-full flex-col gap-3 rounded-play-card-sm border border-border p-4 shadow-play-soft-card",
-        // Inactive = quiet white (matches the pastel language) — the old
-        // flat-gray --play-c-surface fallback clashed with the -soft cards.
-        hasStreak ? "bg-play-warn-soft" : "bg-white"
+        "flex flex-col gap-4 rounded-play-card border border-play-line bg-white p-4 shadow-play-card sm:p-5",
+        VIVID_CARD
       )}
     >
       <div className="flex items-center gap-3">
-        <img src={iconStreak} alt="" aria-hidden="true" className="h-11 w-11 shrink-0 object-contain" />
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-play-card-sm bg-play-warn-soft vivid:bg-white vivid:shadow-play-lip-tone-sm">
+          <img src={iconStreak} alt="" aria-hidden="true" className="size-8 object-contain" />
+        </span>
         {hasStreak ? (
-          <div>
-            <p className="text-h2 font-black leading-none text-play-warn-soft-ink">{streak}</p>
-            <p className="text-caption font-bold uppercase tracking-wide text-play-ink/60">
+          <div className="min-w-0 flex-1">
+            <p className="text-h2 font-black leading-none tabular-nums text-play-ink">
+              {streak.current}
+            </p>
+            <p className="mt-1 text-caption font-bold uppercase tracking-wide text-play-ink/60 vivid:text-play-tone-ink">
               {t("streak.dayStreakLabel")}
             </p>
           </div>
         ) : (
-          <p className="text-body font-black leading-tight text-play-ink">
-            {t("streak.emptyPrompt")}
-          </p>
+          <p className="min-w-0 flex-1 text-body font-black leading-tight text-play-ink">{prompt}</p>
+        )}
+        {streak.longest > 0 && (
+          <span className="shrink-0 rounded-full bg-play-warn-soft px-2.5 py-1 text-3xs font-black uppercase tracking-wide text-play-warn-soft-ink vivid:bg-white vivid:text-play-tone-ink">
+            {t("streak.best", { count: streak.longest })}
+          </span>
         )}
       </div>
 
-      <div className="flex items-center gap-1.5">
-        {dayLabels.map((label, i) => (
-          <div
-            key={i}
-            className={cn(
-              "flex h-7 w-7 items-center justify-center rounded-full text-caption font-black",
-              // play-ink/5 reads on both the peach active card and the white
-              // inactive card (bg-white/70 was invisible on white).
-              dots[i] ? "bg-play-warn text-white" : "bg-play-ink/5 text-play-ink/50"
-            )}
-          >
-            {dots[i] ? "✓" : label}
-          </div>
-        ))}
-      </div>
-
-      {best > 0 && (
-        <p className="mt-auto text-caption font-bold uppercase tracking-wide text-play-ink/60">
-          {t("streak.best", { count: best })}
+      {/* The week sits in one warm panel that takes whatever height the row
+          gives the card, so the card never ends in an empty gap beside a
+          taller neighbour. Seven equal cells: round dots up to 44 px that
+          shrink (never squash) when the card is narrow. */}
+      <div className="flex flex-1 flex-col justify-between gap-3 rounded-play-card-sm bg-play-warn-soft p-3 vivid:bg-white vivid:shadow-play-lip-tone-sm sm:p-4">
+        <p aria-hidden="true" className="text-3xs font-bold uppercase tracking-wide text-play-ink/60 vivid:text-play-tone-ink">
+          {tE("streakStatus.lastSevenDays")}
         </p>
-      )}
+        <ol className="grid grid-cols-7 gap-1.5" aria-label={tE("streakStatus.lastSevenDays")}>
+          {streak.days.map((day) => (
+            <li
+              key={day.key}
+              className={cn(
+                "relative flex aspect-square w-full max-w-11 items-center justify-center justify-self-center overflow-hidden rounded-full text-3xs font-black leading-none sm:text-caption",
+                // Play proper: the panel is white, so a day kept is a filled
+                // coin on its lip and a day missed is a tinted one.
+                day.active
+                  ? "bg-play-warn text-white vivid:text-play-tone-fg vivid:shadow-play-2d-tone"
+                  : "bg-white text-play-ink/60 vivid:bg-play-tone-soft vivid:text-play-tone-ink",
+                // Today is ringed with a gap in the panel's own colour, so the
+                // ring still reads around a filled (active) dot.
+                day.isToday &&
+                  "ring-2 ring-play-warn ring-offset-2 ring-offset-play-warn-soft vivid:ring-offset-white"
+              )}
+            >
+              <span aria-hidden>
+                {day.active ? <Check weight="bold" className="size-3 sm:size-4" /> : day.label}
+              </span>
+              <span className="sr-only">
+                {tE(day.active ? "streakStatus.dayActive" : "streakStatus.dayInactive", {
+                  day: day.fullLabel || day.label,
+                })}
+              </span>
+            </li>
+          ))}
+        </ol>
+        {hasStreak && prompt && (
+          <p className="flex items-start gap-1.5 text-caption font-bold text-play-warn-soft-ink vivid:text-play-tone-ink">
+            <Timer weight="fill" aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+            <span>
+              {prompt}
+              {countdown && <span className="font-black"> · {countdown}</span>}
+            </span>
+          </p>
+        )}
+      </div>
     </div>
   );
 };

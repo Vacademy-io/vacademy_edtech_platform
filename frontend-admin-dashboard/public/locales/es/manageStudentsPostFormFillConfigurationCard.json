@@ -1,0 +1,50 @@
+{
+    "title": "Configuración posterior al formulario",
+    "redirectPath": {
+        "label": "Ruta de redirección (opcional)",
+        "placeholder": "/dashboard o https://example.com",
+        "helpText": "Si se define, el usuario será redirigido de inmediato a esta ruta tras una inscripción exitosa, sin pasar por la página de éxito."
+    },
+    "showLoginButton": {
+        "label": "Mostrar botón de inicio de sesión",
+        "helpText": "Muestra el botón de inicio de sesión en la página de éxito si no hay redirección inmediata."
+    },
+    "registrationSubtitle": {
+        "label": "Subtítulo del formulario de inscripción (opcional)",
+        "placeholder": "Completa tus datos para empezar",
+        "helpText": "Reemplaza la línea predeterminada \"Completa tus datos para inscribirte en el curso\" bajo Datos de registro. Déjalo en blanco para mantener el valor predeterminado."
+    },
+    "hidePlanDuration": {
+        "label": "Ocultar duración del plan",
+        "helpText": "Oculta la vigencia del plan (por ejemplo, \"365 días\") que se muestra bajo el precio en la página de inscripción."
+    },
+    "content": {
+        "label": "Contenido de la página de éxito (opcional)",
+        "placeholder": "Contenido HTML/texto",
+        "helpText": "Contenido personalizado que se muestra en la página de éxito. Reemplaza el mensaje predeterminado. Puedes usar HTML.",
+        "tokensPrefix": "Marcadores admitidos:",
+        "tokensJoiner": "y",
+        "tokensSuffix": "Se reemplazan en tiempo de ejecución por el título del curso y el importe que el estudiante pagó por el plan seleccionado."
+    },
+    "collectBillingContactDetails": {
+        "label": "Recopilar datos de contacto de facturación",
+        "helpText": "Permite que los estudiantes añadan un contacto de facturación independiente (nombre, correo, cargo) durante la inscripción. El correo de facturación también recibe facturas y avisos de renovación."
+    },
+    "billingContactFields": {
+        "heading": "Campos del contacto de facturación",
+        "helpText": "Personaliza las etiquetas que ven los estudiantes, marca campos como opcionales y (para el tercer campo) indica las opciones del menú desplegable como lista separada por comas. Deja las opciones en blanco para mostrarlo como campo de texto libre.",
+        "fieldLabelTemplate": "Etiqueta del campo {{field}}",
+        "fieldLabelPlaceholder": "Etiqueta del campo",
+        "fieldNames": {
+            "name": "nombre",
+            "email": "correo",
+            "role": "cargo"
+        },
+        "required": "Obligatorio",
+        "options": {
+            "label": "Opciones (separadas por comas)",
+            "placeholder": "Propietario, Gerente, Finanzas",
+            "helpText": "Déjalo en blanco para mostrar este campo como texto libre."
+        }
+    }
+}

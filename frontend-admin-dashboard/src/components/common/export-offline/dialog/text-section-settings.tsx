@@ -37,6 +37,7 @@ export function TextSectionSettings({
             <div className="flex items-center justify-between">
                 <Label>{title}</Label>
                 <Switch
+                    aria-label={title}
                     checked={settings.visible}
                     onCheckedChange={(checked) => onChange({ ...settings, visible: checked })}
                 />
@@ -47,6 +48,7 @@ export function TextSectionSettings({
                     {showSectionNameOption && (
                         <div className="flex items-center space-x-2">
                             <Switch
+                                aria-label="Use Section Name"
                                 checked={settings.useSectionName}
                                 onCheckedChange={(checked) =>
                                     onChange({ ...settings, useSectionName: checked })
@@ -71,6 +73,7 @@ export function TextSectionSettings({
                         <div className="space-y-2">
                             <Label>Font Size (px)</Label>
                             <Input
+                                aria-label="Font Size (px)"
                                 type="number"
                                 min={10}
                                 max={36}
@@ -89,7 +92,7 @@ export function TextSectionSettings({
                                     onChange({ ...settings, fontWeight: value })
                                 }
                             >
-                                <SelectTrigger>
+                                <SelectTrigger aria-label="Font Weight">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -108,7 +111,7 @@ export function TextSectionSettings({
                                     onChange({ ...settings, fontStyle: value })
                                 }
                             >
-                                <SelectTrigger>
+                                <SelectTrigger aria-label="Font Style">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -126,7 +129,7 @@ export function TextSectionSettings({
                                     onChange({ ...settings, textAlign: value })
                                 }
                             >
-                                <SelectTrigger>
+                                <SelectTrigger aria-label="Text Alignment">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>

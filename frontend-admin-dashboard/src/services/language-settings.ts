@@ -20,6 +20,39 @@ export interface LanguageSetting {
     enabled_locales?: string[];
     content_source_locale?: string;
     timezone?: string;
+    /** Language AI-written reports and feedback are written in; absent = English. */
+    report_language?: string;
+}
+
+/**
+ * Languages AI-written reports and feedback can be written in (LANGUAGE_SETTING.report_language).
+ * Wider than the portal's UI locales: the model writes them, no translation files needed.
+ * Only languages the report PDF can draw; same codes as admin-core
+ * InstituteReportLanguageService.LANGUAGES.
+ */
+export const REPORT_LANGUAGES: ReadonlyArray<{ code: string; label: string }> = [
+    { code: 'en', label: 'English' },
+    { code: 'hi', label: 'हिन्दी (Hindi)' },
+    { code: 'sa', label: 'संस्कृतम् (Sanskrit)' },
+    { code: 'mr', label: 'मराठी (Marathi)' },
+    { code: 'ne', label: 'नेपाली (Nepali)' },
+    { code: 'fr', label: 'Français (French)' },
+    { code: 'es', label: 'Español (Spanish)' },
+    { code: 'de', label: 'Deutsch (German)' },
+    { code: 'pt', label: 'Português (Portuguese)' },
+    { code: 'it', label: 'Italiano (Italian)' },
+    { code: 'id', label: 'Bahasa Indonesia (Indonesian)' },
+    { code: 'tr', label: 'Türkçe (Turkish)' },
+    { code: 'ru', label: 'Русский (Russian)' },
+    { code: 'kk', label: 'Қазақша (Kazakh)' },
+];
+
+export const DEFAULT_REPORT_LANGUAGE = 'en';
+
+/** A listed report language code, or English for anything else. */
+export function normalizeReportLanguage(value: unknown): string {
+    const code = typeof value === 'string' ? value.trim().toLowerCase() : '';
+    return REPORT_LANGUAGES.some((l) => l.code === code) ? code : DEFAULT_REPORT_LANGUAGE;
 }
 
 /** Reads the cached institute language setting; null when absent/corrupt. */

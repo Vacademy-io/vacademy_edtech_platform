@@ -1,16 +1,8 @@
 import { createLazyFileRoute, useNavigate } from '@tanstack/react-router';
 import { Helmet } from 'react-helmet';
 import { useEffect, useMemo, useState } from 'react';
-import {
-    ArrowLeft,
-    Books,
-    Exam,
-    GraduationCap,
-    ListNumbers,
-    Plus,
-    Spinner,
-    WarningCircle,
-} from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
+import { ArrowLeft, Exam, GraduationCap, ListNumbers, Plus, Spinner, WarningCircle } from '@phosphor-icons/react';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { MyButton } from '@/components/design-system/button';
@@ -18,29 +10,23 @@ import { MyDialog } from '@/components/design-system/dialog';
 import { StatusChip } from '@/components/design-system/status-chips';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { LANGUAGE_LABEL, PURPOSE_OPTIONS } from './-constants';
+import { buildLanguageLabel, buildPurposeOptions } from './-constants';
 import { useKnowledgeBase, useReviewPages } from './-hooks';
 import { getOutline } from './-services/knowledge-base-service';
 import { AddSourceDialog } from './-components/AddSourceDialog';
 import { AskPanel } from './-components/AskPanel';
 import { SourcesTable } from './-components/SourcesTable';
 import { GenerationHistory } from './-components/GenerationHistory';
+import { CompanionsSection } from './-components/companion/CompanionsSection';
 import type { OutlineNode } from './-types';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 export const Route = createLazyFileRoute('/knowledge-base/$kbId')({
     component: KnowledgeBaseDetailPage,
 });
 
 const formatCount = (n: number) => new Intl.NumberFormat('en-IN').format(n);
-
-function StatTile({ label, value }: { label: string; value: string }) {
-    return (
-        <div className="rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2">
-            <p className="text-caption text-neutral-500">{label}</p>
-            <p className="text-subtitle font-semibold text-neutral-700">{value}</p>
-        </div>
-    );
-}
 
 function ReviewPagesDialog({
     kbId,
@@ -51,24 +37,21 @@ function ReviewPagesDialog({
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }) {
+    const { t } = useTranslation('knowledgeBaseKbIdIndex');
     const { data: pages, isLoading } = useReviewPages(kbId, open);
 
     return (
         <MyDialog
-            heading="Pages that may be inaccurate"
+            heading={t('reviewDialog.heading')}
             open={open}
             onOpenChange={onOpenChange}
             dialogWidth="max-w-2xl"
         >
             <div className="flex flex-col gap-3 p-6">
-                <p className="text-body text-neutral-500">
-                    These pages were scanned rather than digital, and came out unreliable when read.
-                    Everything else in this knowledge base is unaffected. The usual fix is to
-                    re-upload a clearer scan of just these pages as a separate document.
-                </p>
+                <p className="text-body text-neutral-500">{t('reviewDialog.description')}</p>
                 {isLoading && <Skeleton className="h-32 w-full rounded-md" />}
                 {!isLoading && (pages?.length ?? 0) === 0 && (
-                    <p className="text-body text-neutral-500">Nothing needs a look right now.</p>
+                    <p className="text-body text-neutral-500">{t('reviewDialog.empty')}</p>
                 )}
                 {!isLoading && (pages?.length ?? 0) > 0 && (
                     <div className="max-h-80 overflow-y-auto rounded-md border border-neutral-200">
@@ -82,15 +65,21 @@ function ReviewPagesDialog({
                                         {page.source_title}
                                     </p>
                                     <p className="text-caption text-neutral-500">
-                                        Page {page.page_number}
+                                        {t('reviewDialog.pageLabel', {
+                                            number: page.page_number,
+                                        })}
                                         {page.text_chars === 0
-                                            ? ' — no text could be read'
-                                            : ` — only ${formatCount(page.text_chars)} characters read`}
+                                            ? ` — ${t('reviewDialog.noTextRead')}`
+                                            : ` — ${t('reviewDialog.charsRead', {
+                                                  formatted: formatCount(page.text_chars),
+                                              })}`}
                                     </p>
                                 </div>
                                 {page.confidence != null && (
                                     <span className="shrink-0 text-caption text-neutral-500">
-                                        {Math.round(page.confidence * 100)}% confidence
+                                        {t('reviewDialog.confidence', {
+                                            percent: Math.round(page.confidence * 100),
+                                        })}
                                     </span>
                                 )}
                             </div>
@@ -111,6 +100,7 @@ function OutlineDialog({
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }) {
+    const { t } = useTranslation('knowledgeBaseKbIdIndex');
     const [nodes, setNodes] = useState<OutlineNode[] | null>(null);
     const [loading, setLoading] = useState(false);
 
@@ -125,22 +115,16 @@ function OutlineDialog({
 
     return (
         <MyDialog
-            heading="What this knowledge base covers"
+            heading={t('outlineDialog.heading')}
             open={open}
             onOpenChange={onOpenChange}
             dialogWidth="max-w-3xl"
         >
             <div className="flex flex-col gap-3 p-6">
-                <p className="text-body text-neutral-500">
-                    Built while reading your material. This is what the AI will use to plan courses
-                    and question papers, so it is worth a skim — if a chapter is missing here, it
-                    will be missing from anything generated later.
-                </p>
+                <p className="text-body text-neutral-500">{t('outlineDialog.description')}</p>
                 {loading && <Skeleton className="h-40 w-full rounded-md" />}
                 {!loading && (nodes?.length ?? 0) === 0 && (
-                    <p className="text-body text-neutral-500">
-                        No summary yet. It is built once a document finishes processing.
-                    </p>
+                    <p className="text-body text-neutral-500">{t('outlineDialog.empty')}</p>
                 )}
                 {!loading && (nodes?.length ?? 0) > 0 && (
                     <div className="max-h-96 space-y-3 overflow-y-auto">
@@ -151,7 +135,7 @@ function OutlineDialog({
                                     key={node.id}
                                     className={
                                         node.level === 'book'
-                                            ? 'rounded-md border border-primary-100 bg-primary-50 p-3'
+                                            ? 'rounded-md border border-primary-300 bg-primary-50 p-3'
                                             : node.level === 'chapter'
                                               ? 'ml-3 rounded-md border border-neutral-200 p-3'
                                               : 'ml-6 rounded-md border border-neutral-100 bg-neutral-50 p-3'
@@ -159,11 +143,13 @@ function OutlineDialog({
                                 >
                                     <div className="flex items-start justify-between gap-2">
                                         <p className="text-body font-medium text-neutral-700">
-                                            {node.title || 'Untitled'}
+                                            {node.title || t('outlineDialog.untitled')}
                                         </p>
                                         {node.page_start != null && (
-                                            <span className="shrink-0 text-caption text-neutral-400">
-                                                p. {node.page_start}
+                                            <span className="shrink-0 text-caption text-neutral-500">
+                                                {t('outlineDialog.pagePrefix', {
+                                                    start: node.page_start,
+                                                })}
                                                 {node.page_end && node.page_end !== node.page_start
                                                     ? `-${node.page_end}`
                                                     : ''}
@@ -199,6 +185,10 @@ function OutlineDialog({
 function KnowledgeBaseDetailPage() {
     const { kbId } = Route.useParams();
     const navigate = useNavigate();
+    const { t: tConstants } = useTranslation('knowledgeBaseConstants');
+    const { t } = useTranslation('knowledgeBaseKbIdIndex');
+    const purposeOptions = useMemo(() => buildPurposeOptions(tConstants), [tConstants]);
+    const languageLabel = useMemo(() => buildLanguageLabel(tConstants), [tConstants]);
     const { setNavHeading } = useNavHeadingStore();
     const [addOpen, setAddOpen] = useState(false);
     const [reviewOpen, setReviewOpen] = useState(false);
@@ -207,8 +197,8 @@ function KnowledgeBaseDetailPage() {
     const { data: kb, isLoading, isError, refetch } = useKnowledgeBase(kbId);
 
     useEffect(() => {
-        setNavHeading(kb?.name ?? 'Knowledge Base');
-    }, [kb?.name, setNavHeading]);
+        setNavHeading(kb?.name ?? t('navHeadingDefault'));
+    }, [kb?.name, setNavHeading, t]);
 
     const sources = kb?.sources ?? [];
     const writable = kb?.writable ?? false;
@@ -224,20 +214,26 @@ function KnowledgeBaseDetailPage() {
         const titles = readySources.slice(0, 2).map((s) => s.title);
         if (titles.length === 0) return [];
         return [
-            `What topics does ${titles[0]} cover?`,
-            'List the main formulas in this material.',
-            'Suggest five exam questions from this material.',
+            t('suggestions.whatTopics', { title: titles[0] }),
+            t('suggestions.mainFormulas'),
+            t('suggestions.suggestExamQuestions'),
         ];
-    }, [readySources]);
+    }, [readySources, t]);
 
     const purposeLabel =
-        PURPOSE_OPTIONS.find((p) => p.value === kb?.purpose)?.label ??
-        (kb?.purpose === 'institute_info' ? 'Institute info' : 'General reference');
+        purposeOptions.find((p) => p.value === kb?.purpose)?.label ??
+        (kb?.purpose === 'institute_info'
+            ? t('purpose.instituteInfo')
+            : t('purpose.generalReference'));
 
     return (
         <LayoutContainer>
             <Helmet>
-                <title>{kb?.name ? `${kb.name} — Knowledge Base` : 'Knowledge Base'}</title>
+                <title>
+                    {kb?.name
+                        ? t('pageTitleWithName', { name: kb.name })
+                        : t('pageTitleDefault')}
+                </title>
             </Helmet>
 
             <div className="flex flex-col gap-5">
@@ -247,8 +243,8 @@ function KnowledgeBaseDetailPage() {
                     onClick={() => navigate({ to: '/knowledge-base' })}
                     className="w-fit"
                 >
-                    <ArrowLeft className="mr-1 size-4" />
-                    All knowledge bases
+                    <ArrowLeft className="size-4" />
+                    {t('backToAll')}
                 </MyButton>
 
                 {isLoading && (
@@ -259,15 +255,13 @@ function KnowledgeBaseDetailPage() {
                 )}
 
                 {isError && (
-                    <Card className="flex flex-col items-center gap-3 p-8 text-center">
-                        <WarningCircle className="size-7 text-danger-500" />
-                        <p className="text-body text-neutral-600">
-                            Could not load this knowledge base.
-                        </p>
-                        <MyButton buttonType="secondary" scale="medium" onClick={() => refetch()}>
-                            Try again
-                        </MyButton>
-                    </Card>
+                    <EmptyState
+                        tone="danger"
+                        title={t('loadError')}
+                        action={<MyButton buttonType="secondary" scale="medium" onClick={() => refetch()}>
+                                {t('tryAgainButton')}
+                            </MyButton>}
+                    />
                 )}
 
                 {!isLoading && !isError && kb && (
@@ -275,9 +269,6 @@ function KnowledgeBaseDetailPage() {
                         <Card className="flex flex-col gap-4 p-4">
                             <div className="flex flex-wrap items-start justify-between gap-3">
                                 <div className="flex min-w-0 items-start gap-3">
-                                    <div className="rounded-lg bg-primary-50 p-2">
-                                        <Books className="size-6 text-primary-500" />
-                                    </div>
                                     <div className="min-w-0">
                                         <p className="truncate text-title font-semibold text-neutral-700">
                                             {kb.name}
@@ -285,7 +276,7 @@ function KnowledgeBaseDetailPage() {
                                         <p className="text-caption text-neutral-500">
                                             {purposeLabel}
                                             {kb.language_hint
-                                                ? ` · ${LANGUAGE_LABEL[kb.language_hint] ?? kb.language_hint}`
+                                                ? ` · ${languageLabel[kb.language_hint] ?? kb.language_hint}`
                                                 : ''}
                                         </p>
                                         {kb.description && (
@@ -300,7 +291,7 @@ function KnowledgeBaseDetailPage() {
                                     {kb.owner_type === 'PLATFORM' && (
                                         <StatusChip
                                             status="INFO"
-                                            text="Shared library — read only"
+                                            text={t('sharedLibraryBadge')}
                                             textSize="text-caption"
                                             showIcon={false}
                                         />
@@ -310,8 +301,8 @@ function KnowledgeBaseDetailPage() {
                                         scale="medium"
                                         onClick={() => setOutlineOpen(true)}
                                     >
-                                        <ListNumbers className="mr-1 size-4" />
-                                        What it covers
+                                        <ListNumbers className="size-4" />
+                                        {t('whatItCoversButton')}
                                     </MyButton>
                                     {readySources.length > 0 && (
                                         <MyButton
@@ -324,8 +315,8 @@ function KnowledgeBaseDetailPage() {
                                                 })
                                             }
                                         >
-                                            <Exam className="mr-1 size-4" />
-                                            Create question paper
+                                            <Exam className="size-4" />
+                                            {t('createQuestionPaperButton')}
                                         </MyButton>
                                     )}
                                     {readySources.length > 0 && (
@@ -339,8 +330,8 @@ function KnowledgeBaseDetailPage() {
                                                 })
                                             }
                                         >
-                                            <GraduationCap className="mr-1 size-4" />
-                                            Create course
+                                            <GraduationCap className="size-4" />
+                                            {t('createCourseButton')}
                                         </MyButton>
                                     )}
                                     {writable && (
@@ -349,36 +340,37 @@ function KnowledgeBaseDetailPage() {
                                             scale="medium"
                                             onClick={() => setAddOpen(true)}
                                         >
-                                            <Plus className="mr-1 size-4" />
-                                            Add material
+                                            <Plus className="size-4" />
+                                            {t('addMaterialButton')}
                                         </MyButton>
                                     )}
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                                <StatTile
-                                    label="Sources"
+                            <StatStrip compact>
+                                <Stat
+                                    label={t('stats.sources')}
                                     value={formatCount(kb.stats?.sources ?? sources.length)}
                                 />
-                                <StatTile label="Pages" value={formatCount(kb.stats?.pages ?? 0)} />
-                                <StatTile
-                                    label="Searchable passages"
+                                <Stat
+                                    label={t('stats.pages')}
+                                    value={formatCount(kb.stats?.pages ?? 0)}
+                                />
+                                <Stat
+                                    label={t('stats.searchablePassages')}
                                     value={formatCount(kb.stats?.chunks ?? 0)}
                                 />
-                                <StatTile
-                                    label="Diagrams & tables"
+                                <Stat
+                                    label={t('stats.diagramsAndTables')}
                                     value={formatCount(kb.stats?.figures ?? 0)}
                                 />
-                            </div>
+                            </StatStrip>
 
                             <div className="flex flex-wrap items-center gap-3">
                                 {processing > 0 && (
                                     <span className="flex items-center gap-1.5 text-caption text-primary-500">
                                         <Spinner className="size-4 animate-spin" />
-                                        Reading {processing}{' '}
-                                        {processing === 1 ? 'source' : 'sources'}— you can leave
-                                        this page, it keeps going.
+                                        {t('processingSources', { count: processing })}
                                     </span>
                                 )}
                                 {kb.review_pages > 0 && (
@@ -388,8 +380,11 @@ function KnowledgeBaseDetailPage() {
                                         onClick={() => setReviewOpen(true)}
                                         className="text-warning-600"
                                     >
-                                        <WarningCircle className="mr-1 size-4" />
-                                        {formatCount(kb.review_pages)} pages may be inaccurate
+                                        <WarningCircle className="size-4" />
+                                        {t('reviewPagesWarning', {
+                                            count: kb.review_pages,
+                                            formatted: formatCount(kb.review_pages),
+                                        })}
                                     </MyButton>
                                 )}
                             </div>
@@ -398,14 +393,14 @@ function KnowledgeBaseDetailPage() {
                         <div className="grid gap-4 lg:grid-cols-2">
                             <div className="flex flex-col gap-2">
                                 <p className="text-subtitle font-semibold text-neutral-700">
-                                    Material
+                                    {t('materialHeading')}
                                 </p>
                                 <SourcesTable kbId={kbId} sources={sources} writable={writable} />
                             </div>
 
                             <div className="flex flex-col gap-2">
                                 <p className="text-subtitle font-semibold text-neutral-700">
-                                    Check it works
+                                    {t('checkItWorksHeading')}
                                 </p>
                                 <AskPanel
                                     kbId={kbId}
@@ -416,9 +411,13 @@ function KnowledgeBaseDetailPage() {
                             </div>
                         </div>
 
+                        {kb.purpose !== 'institute_info' && (
+                            <CompanionsSection kbId={kbId} kbName={kb.name} />
+                        )}
+
                         <div className="flex flex-col gap-2">
                             <p className="text-subtitle font-semibold text-neutral-700">
-                                Made from this knowledge base
+                                {t('madeFromHeading')}
                             </p>
                             <GenerationHistory kbId={kbId} />
                         </div>

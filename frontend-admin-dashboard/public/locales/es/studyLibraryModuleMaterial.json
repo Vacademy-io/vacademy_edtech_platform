@@ -1,0 +1,8 @@
+{
+    "courseNotFound": "Curso no encontrado",
+    "subjectNotFound": "Materia no encontrada",
+    "levelNotFound": "Nivel no encontrado",
+    "heading": "Gestiona tus módulos",
+    "subtitle": "Explora y gestiona los módulos de {{subject}} de {{level}}. Haz clic en un módulo para ver y organizar capítulos, libros electrónicos y videoclases, o añade nuevos recursos para ampliar tu material de estudio.",
+    "selectSession": "Seleccionar {{term}}"
+}

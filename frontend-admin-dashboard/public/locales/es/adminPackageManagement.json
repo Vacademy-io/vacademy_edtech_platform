@@ -1,0 +1,41 @@
+{
+    "title": "Gestión de {{package}}",
+    "badge_one": "{{count}} {{packages}}",
+    "badge_many": "{{count}} {{packages}}",
+    "badge_other": "{{count}} {{packages}}",
+    "subtitle": "Todo {{batch}} que vende: precios, ofertas, invitaciones, contenido y docentes en una sola tabla.",
+    "actions": {
+        "offers": "Aplicar precio de oferta",
+        "bulkCreate": "Crear en lote"
+    },
+    "empty": {
+        "title": "No se encontraron {{packages}}",
+        "text": "Ningún elemento de {{packages}} coincide con los filtros actuales. Intente ajustar los criterios de búsqueda.",
+        "clear": "Borrar filtros"
+    },
+    "loading": "Cargando {{packages}}…",
+    "showing": "Mostrando {{from}} – {{to}} de {{total}} {{packages}}",
+    "table": {
+        "status": "Estado",
+        "readTime": "Tiempo de lectura",
+        "startDate": "Fecha de inicio",
+        "group": "Grupo",
+        "depth": "Profundidad",
+        "tags": "Etiquetas",
+        "published": "Publicado",
+        "yes": "Sí",
+        "no": "No",
+        "hours": "{{hours}} h {{minutes}} min",
+        "minutes": "{{minutes}} min"
+    },
+    "filters": {
+        "search": "Buscar: {{packages}}",
+        "apply": "Aplicar",
+        "count": "{{count, number}} {{batches}}",
+        "sort": "Ordenar: {{by}}",
+        "name": "Nombre: {{term}}",
+        "created": "Fecha de creación",
+        "smallest": "De menor a mayor",
+        "largest": "De mayor a menor"
+    }
+}

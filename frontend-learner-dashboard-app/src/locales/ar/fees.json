@@ -1,0 +1,109 @@
+{
+    "title": "الرسوم",
+    "subtitle": "ما دفعته، وما بقي عليك، وإيصالاتك.",
+    "summary": {
+        "total": "إجمالي الرسوم",
+        "paid": "المدفوع حتى الآن",
+        "outstanding": "المتبقي",
+        "overdue": "{{amount}} متأخرة السداد.",
+        "overdueHint": "يرجى دفعها في أقرب وقت.",
+        "nextDue": "الدفعة القادمة: {{amount}} قبل {{date}}.",
+        "allPaid": "تم دفع كل شيء. لا يوجد مبلغ مستحق."
+    },
+    "plan": {
+        "untitled": "خطة الرسوم",
+        "paidOf": "تم دفع {{paid}} من {{total}}",
+        "allPaid": "مدفوعة بالكامل — {{total}}"
+    },
+    "installment": {
+        "fee": "رسوم",
+        "numberOf": "القسط {{number}} من {{total}}",
+        "dueOn": "يستحق في {{date}}",
+        "amount": "الرسوم",
+        "concession": "خصم",
+        "lateFee": "غرامة تأخير",
+        "paid": "المدفوع",
+        "toPay": "المطلوب دفعه",
+        "select": "تحديد {{name}}"
+    },
+    "status": {
+        "paid": "مدفوع",
+        "partly_paid": "مدفوع جزئيًا",
+        "due": "مستحق",
+        "overdue": "متأخر",
+        "overdueDays_zero": "متأخر",
+        "overdueDays_one": "متأخر يومًا واحدًا",
+        "overdueDays_two": "متأخر يومين",
+        "overdueDays_few": "متأخر {{count}} أيام",
+        "overdueDays_many": "متأخر {{count}} يومًا",
+        "overdueDays_other": "متأخر {{count}} يوم",
+        "waived": "معفى",
+        "cancelled": "ملغى"
+    },
+    "pay": {
+        "selectedTotal_zero": "لم يتم تحديد أقساط",
+        "selectedTotal_one": "تم تحديد قسط واحد: {{amount}}",
+        "selectedTotal_two": "تم تحديد قسطين: {{amount}}",
+        "selectedTotal_few": "تم تحديد {{count}} أقساط: {{amount}}",
+        "selectedTotal_many": "تم تحديد {{count}} قسطًا: {{amount}}",
+        "selectedTotal_other": "تم تحديد {{count}} قسط: {{amount}}",
+        "oldestFirst": "الدفعة تسدد دائمًا أقدم الأقساط أولًا، لذلك تُحدَّد الأقساط السابقة معها.",
+        "payAmount": "ادفع {{amount}}",
+        "working": "يرجى الانتظار…",
+        "gatewayDescription_zero": "أقساط الرسوم",
+        "gatewayDescription_one": "قسط رسوم واحد",
+        "gatewayDescription_two": "قسطا رسوم",
+        "gatewayDescription_few": "{{count}} أقساط رسوم",
+        "gatewayDescription_many": "{{count}} قسط رسوم",
+        "gatewayDescription_other": "{{count}} قسط رسوم",
+        "nothingSelected": "حدد الأقساط التي تريد دفعها.",
+        "pay": "ادفع"
+    },
+    "centre": {
+        "title": "ادفع في مركزك",
+        "body": "الدفع عبر الإنترنت غير متاح لخطة الرسوم هذه. يرجى الدفع في شباك الرسوم بمركزك، أو اسأل مؤسستك عن طريقة الدفع."
+    },
+    "result": {
+        "paidTitle": "تم استلام الدفعة",
+        "paidBody": "استلمنا {{amount}}. سيظهر إيصالك في الأسفل بعد قليل.",
+        "failedTitle": "لم تتم عملية الدفع",
+        "failedBody": {
+            "start": "تعذر بدء عملية الدفع. لم يُخصم أي مبلغ. يرجى المحاولة مرة أخرى، أو الدفع في مركزك.",
+            "declined": "لم تكتمل عملية الدفع. إذا خُصم مبلغ من حسابك فسيعيده البنك. يرجى المحاولة مرة أخرى.",
+            "gateway": "تعذر فتح نافذة الدفع. لم يُخصم أي مبلغ. يرجى التحقق من اتصالك والمحاولة مرة أخرى."
+        },
+        "confirmingTitle": "جارٍ تأكيد دفعتك…",
+        "confirmingBody": "يستغرق هذا بضع ثوانٍ. يرجى إبقاء هذه الصفحة مفتوحة.",
+        "pendingTitle": "ما زلنا نؤكد دفعتك",
+        "pendingBody": "يرجى عدم الدفع مرة أخرى. قد يستغرق تأكيد البنك بضع دقائق. تحقق مرة أخرى بعد قليل.",
+        "checkAgain": "تحقق مرة أخرى",
+        "cancelledTitle": "لم يتم الدفع",
+        "cancelledBody": "لقد أغلقت نافذة الدفع. لم يُخصم أي مبلغ.",
+        "dismiss": "حسنًا"
+    },
+    "receipts": {
+        "title": "الإيصالات",
+        "loading": "جارٍ تحميل الإيصالات…",
+        "none": "لا توجد إيصالات بعد. يظهر الإيصال هنا بعد كل دفعة.",
+        "number": "إيصال {{number}}",
+        "download": "تنزيل",
+        "downloadNamed": "تنزيل الإيصال {{number}}",
+        "downloadFailed": "تعذر تنزيل الإيصال. يرجى المحاولة مرة أخرى.",
+        "noPdf": "اطلب نسخة من مؤسستك",
+        "mode": {
+            "online": "مدفوع عبر الإنترنت",
+            "cash": "نقدًا",
+            "cheque": "شيك",
+            "bank": "تحويل بنكي",
+            "upi": "UPI",
+            "card": "بطاقة",
+            "other": "مدفوع في المركز"
+        }
+    },
+    "card": {
+        "title": "رسوم مستحقة",
+        "overdue": "{{amount}} متأخرة السداد",
+        "dueBy": "{{amount}} مستحقة قبل {{date}}",
+        "view": "عرض الرسوم"
+    }
+}

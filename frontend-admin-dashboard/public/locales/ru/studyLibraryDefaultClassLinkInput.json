@@ -1,0 +1,12 @@
+{
+    "addDefaultLinkForThisDay": "Добавить ссылку по умолчанию на этот день",
+    "shownToLearnersWhenNotLive": "Показывается учащимся, когда занятия не идут в прямом эфире",
+    "defaultLink": "Ссылка по умолчанию",
+    "shownWhenNotLive": "Показывается, когда занятия не идут в эфире",
+    "copy": "Копировать",
+    "remove": "Удалить",
+    "className": "Название занятия",
+    "classNamePlaceholder": "например, Урок математики",
+    "linkUrl": "URL ссылки",
+    "linkUrlPlaceholder": "https://example.com"
+}

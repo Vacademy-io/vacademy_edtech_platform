@@ -1,0 +1,27 @@
+{
+    "trigger": {
+        "createLink": "Создать ссылку: {{term}}"
+    },
+    "dialog": {
+        "title": "Выберите курс и потоки"
+    },
+    "courseSelect": {
+        "label": "Выберите {{term}}",
+        "placeholder": "Выберите курс"
+    },
+    "addBatch": {
+        "heading": "Добавить поток",
+        "sessionPlaceholder": "Выберите сессию",
+        "levelPlaceholder": "Выберите уровень",
+        "button": "Добавить поток"
+    },
+    "selectedBatches": {
+        "heading": "Выбранные потоки",
+        "parentHint": "(Выберите родительский поток — его данные будут использованы для ссылки-приглашения)",
+        "parentBadge": "Родительский поток"
+    },
+    "actions": {
+        "cancel": "Отмена",
+        "continue": "Продолжить"
+    }
+}

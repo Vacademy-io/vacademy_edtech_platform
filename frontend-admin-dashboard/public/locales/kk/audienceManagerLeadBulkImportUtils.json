@@ -1,0 +1,18 @@
+{
+    "errors": {
+        "unknownCounsellorEmail": "Белгісіз кеңесші электрондық поштасы: {{email}}",
+        "ambiguousCounsellorName": "\"{{name}}\" деген бірнеше кеңесші бар — орнына олардың электрондық поштасын пайдаланыңыз",
+        "unknownCounsellor": "Белгісіз кеңесші: {{name}}",
+        "unknownLeadStatus": "Белгісіз лид мәртебесі: {{status}}.",
+        "validStatuses": "Жарамды: {{statuses}}",
+        "fieldRequired": "{{field}} міндетті",
+        "invalidEmail": "Жарамсыз электрондық пошта: {{email}}",
+        "invalidMobile": "Жарамсыз ұялы телефон нөмірі: {{mobile}}"
+    },
+    "csvTemplate": {
+        "leadOwnerColumn": "Лид иесі (кеңесшінің электрондық поштасы)",
+        "leadStatusColumn": "Лид мәртебесі",
+        "sampleName": "John Doe",
+        "sampleStatus": "Жаңа"
+    }
+}

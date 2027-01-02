@@ -1,0 +1,35 @@
+{
+    "header": {
+        "title": "Tendencia de actividad diaria",
+        "subtitle": "Actividad de usuarios durante la última semana"
+    },
+    "error": {
+        "message": "No se pudieron cargar los datos de tendencia"
+    },
+    "empty": {
+        "message": "No se registró actividad esta semana"
+    },
+    "stats": {
+        "users": "Usuarios",
+        "sessions": "Sesiones",
+        "avgDuration": "Duración prom.",
+        "avgDurationUnit": "m"
+    },
+    "chart": {
+        "months": [
+            "ene",
+            "feb",
+            "mar",
+            "abr",
+            "may",
+            "jun",
+            "jul",
+            "ago",
+            "sep",
+            "oct",
+            "nov",
+            "dic"
+        ],
+        "dateLabel": "{{day}} {{month}}"
+    }
+}

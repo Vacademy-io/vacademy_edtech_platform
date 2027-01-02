@@ -1,9 +1,10 @@
 import { Badge } from '@/components/ui/badge';
 import { TabsContent } from '@/components/ui/tabs';
-import { RoleTypeEmptyScreen } from '@/svgs';
 import InviteUsersOptions from './InviteUsersOptions';
 import { RolesDummyDataType, UserRolesDataEntry } from '@/types/dashboard/user-roles';
 import { mapRoleToCustomName } from '@/utils/roleUtils';
+import { useTranslation } from 'react-i18next';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 interface InviteUsersTabProps {
     selectedTab: keyof RolesDummyDataType;
@@ -16,13 +17,15 @@ const InviteUsersTab: React.FC<InviteUsersTabProps> = ({
     selectedTabData,
     refetchData,
 }) => {
+    const { t } = useTranslation('dashboardInviteUsersTab');
     return (
         <>
             {selectedTab === 'invites' && selectedTabData.length === 0 ? (
-                <div className="flex h-[60vh] w-screen flex-col items-center justify-center">
-                    <RoleTypeEmptyScreen />
-                    <p>No users have been invited yet.</p>
-                </div>
+                <EmptyState
+                    compact
+                    title={t('emptyState.message')}
+                    className="w-screen"
+                />
             ) : (
                 <TabsContent key="invites" value="invites" className="mt-6 flex flex-col gap-6">
                     {selectedTabData?.map((item, idx) => {
@@ -39,16 +42,16 @@ const InviteUsersTab: React.FC<InviteUsersTabProps> = ({
                                                 return (
                                                     <Badge
                                                         key={index}
-                                                        className={`whitespace-nowrap rounded-lg border border-neutral-300 py-1.5 font-thin shadow-none ${
+                                                        className={`whitespace-nowrap rounded-lg border border-neutral-300 py-1.5 shadow-none ${
                                                             role.role_name === 'ADMIN'
-                                                                ? 'bg-[#F4F9FF]'
+                                                                ? 'bg-info-50'
                                                                 : role.role_name ===
                                                                     'CONTENT CREATOR'
-                                                                  ? 'bg-[#F4FFF9]'
+                                                                  ? 'bg-success-50'
                                                                   : role.role_name ===
                                                                       'ASSESSMENT CREATOR'
-                                                                    ? 'bg-[#FFF4F5]'
-                                                                    : 'bg-[#F5F0FF]'
+                                                                    ? 'bg-danger-50'
+                                                                    : 'bg-neutral-100'
                                                         }`}
                                                     >
                                                         {customRoleName}

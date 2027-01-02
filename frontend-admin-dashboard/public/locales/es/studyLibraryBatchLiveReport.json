@@ -1,0 +1,112 @@
+{
+    "duration": {
+        "none": "—",
+        "minutes_one": "{{count}} min",
+        "minutes_many": "{{count}} min",
+        "minutes_other": "{{count}} min",
+        "hours_one": "{{count}} h",
+        "hours_many": "{{count}} h",
+        "hours_other": "{{count}} h",
+        "hoursMinutes": "{{h}} h {{m}} min"
+    },
+    "engagement": {
+        "talkTime_one": "{{count}} min de voz",
+        "talkTime_many": "{{count}} min de voz",
+        "talkTime_other": "{{count}} min de voz",
+        "chats_one": "{{count}} mensaje",
+        "chats_many": "{{count}} mensajes",
+        "chats_other": "{{count}} mensajes",
+        "polls_one": "{{count}} encuesta",
+        "polls_many": "{{count}} encuestas",
+        "polls_other": "{{count}} encuestas",
+        "raiseHand_one": "{{count}} mano",
+        "raiseHand_many": "{{count}} manos",
+        "raiseHand_other": "{{count}} manos",
+        "emojis_one": "{{count}} emoji",
+        "emojis_many": "{{count}} emojis",
+        "emojis_other": "{{count}} emojis",
+        "none": "sin interacción"
+    },
+    "table": {
+        "date": "Fecha",
+        "class": "Clase",
+        "present": "Presentes",
+        "absent": "Ausentes",
+        "attendance": "Asistencia",
+        "avgDuration": "Duración media",
+        "engagement": "Participación",
+        "rank": "Posición",
+        "name": "Nombre",
+        "classesAttended": "Clases asistidas"
+    },
+    "export": {
+        "generatedOn": "Generado el {{date}}",
+        "exportSuccess": "Informe de clases en vivo exportado",
+        "exportFailed": "No se pudo exportar el PDF",
+        "csvExportSuccess": "CSV exportado",
+        "csvExportFailed": "No se pudo exportar el CSV"
+    },
+    "errors": {
+        "loadFailed": "Algo salió mal al cargar el informe. Inténtalo de nuevo.",
+        "batchLoadFailed": "No se pudo cargar el informe de {{name}}."
+    },
+    "emptyState": {
+        "title": "No se encontraron clases en vivo",
+        "description": "No se impartieron clases en vivo para este lote en el período seleccionado."
+    },
+    "actions": {
+        "attendanceTracker": "Control de asistencia",
+        "exporting": "Exportando…",
+        "exportPdf": "Exportar PDF",
+        "exportCsv": "Exportar CSV"
+    },
+    "metrics": {
+        "avgAttendance": "Asistencia media",
+        "learnersCount_one": "{{count}} estudiante",
+        "learnersCount_many": "{{count}} estudiantes",
+        "learnersCount_other": "{{count}} estudiantes",
+        "classesHeld": "Clases impartidas",
+        "avgDurationPerClass": "Duración media / clase",
+        "presentLearners": "estudiantes presentes",
+        "avgEngagement": "Participación media",
+        "participationPoints": "puntos de participación",
+        "engagementInfo": "Puntos de participación: total ponderado de la participación en clase (el tiempo de voz cuenta más, luego encuestas, mensajes y manos levantadas), sumado en todas las clases del período. Más alto = más participación; no hay límite superior. Solo disponible para clases sincronizadas con proveedor (Zoom/BBB)."
+    },
+    "sections": {
+        "attendanceTrendTitle": "Tendencia de asistencia",
+        "attendanceTrendSubtitle": "Tasa de asistencia clase por clase en el período seleccionado",
+        "classBreakdownTitle": "Desglose por clase",
+        "classBreakdownSubtitle": "Asistencia, duración y participación de cada clase impartida",
+        "leaderboardTitle": "Clasificación",
+        "leaderboardSubtitle": "Ordenada por asistencia y luego por participación. Los totales de interacción se suman en todas las clases del período seleccionado."
+    },
+    "multiBatchTitle": "Informe de {{term}} · {{count}} seleccionados",
+    "comparison": {
+        "title": "Comparación de {{term}}",
+        "subtitle": "Asistencia, duración y participación de cada lote seleccionado, lado a lado",
+        "learners": "Estudiantes"
+    },
+    "csv": {
+        "fileStem": "live-class-report",
+        "summaryTitle": "Resumen",
+        "startDate": "Fecha de inicio",
+        "endDate": "Fecha de fin",
+        "avgAttendancePct": "Asistencia media (%)",
+        "avgDurationMin": "Duración media (min)",
+        "avgEngagementIndex": "Participación media (puntos)",
+        "classesTitle": "Desglose por clase",
+        "unmarked": "Sin marcar",
+        "invited": "Invitados",
+        "attendancePct": "Asistencia (%)",
+        "leaderboardTitle": "Clasificación",
+        "attended": "Clases asistidas",
+        "totalClasses": "Total de clases",
+        "engagementIndex": "Participación (puntos)",
+        "engagementScore": "Puntuación de participación (0-100)",
+        "talkTimeMin": "Tiempo de voz (min)",
+        "chats": "Mensajes",
+        "polls": "Votos en encuestas",
+        "raiseHands": "Manos levantadas",
+        "emojis": "Emojis"
+    }
+}

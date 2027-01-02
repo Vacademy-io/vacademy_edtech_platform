@@ -1,0 +1,23 @@
+{
+    "autoTitle": "Вопрос ({{type}}) {{index}}",
+    "questionWord": "Вопрос",
+    "addSuccess": "Вопрос успешно добавлен!",
+    "addError": "Не удалось добавить вопрос",
+    "quickAccess": "Быстрый доступ",
+    "mcqSingleCorrect": "Вопросы с выбором ответа (один правильный)",
+    "mcqMultipleCorrect": "Вопросы с выбором ответа (несколько правильных)",
+    "numerical": "Числовой",
+    "trueFalse": "Верно/Неверно",
+    "writingSkills": "Навыки письма",
+    "longAnswer": "Развёрнутый ответ",
+    "singleWord": "Одно слово",
+    "readingSkills": "Навыки чтения",
+    "comprehensionSingleCorrect": "Тест на понимание текста (один правильный)",
+    "comprehensionMultipleCorrect": "Тест на понимание текста (несколько правильных)",
+    "comprehensionNumeric": "Понимание текста: числовой",
+    "cbeSection": "Компьютерный экзамен (CBE)",
+    "cbeResponse": "Электронная таблица и письменный ответ",
+    "cbeTitleType": "Таблица и письменный ответ",
+    "showAnswerAfterSubmit": "Показывать правильный ответ после отправки",
+    "showAnswerAfterSubmitHint": "Сразу после отправки учащиеся видят, верен их ответ или нет, а также правильный ответ. Если выключено, они видят только объяснение."
+}

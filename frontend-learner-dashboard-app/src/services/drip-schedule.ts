@@ -1,6 +1,9 @@
 import { Preferences } from "@capacitor/preferences";
 import authenticatedAxiosInstance from "@/lib/auth/axiosInstance";
-import { LEARNER_BATCH_DETAIL } from "@/constants/urls";
+import {
+  LEARNER_BATCH_DETAIL,
+  LEARNER_SYLLABUS_UNLOCKED_UNITS,
+} from "@/constants/urls";
 import { getInstituteDetails } from "@/services/signup-api";
 import { getInstituteId } from "@/utils/study-library/get-list-from-stores/getPackageSessionId";
 import {
@@ -38,6 +41,40 @@ export const readInstituteDripSettings =
       return { enabled: false, applyConfiguredRules: false, conditions: [] };
     }
   };
+
+/**
+ * Whether the institute has syllabus tracking on (SYLLABUS_TRACKING_SETTING),
+ * read from the same cached settings blob as the drip settings. Unlock rules
+ * saved on a chapter or slide ("when the batch completes a unit") are not
+ * visible in the course-wide settings, so this is what tells the course page
+ * to look up the batch's completed units. Off when unknown.
+ */
+export const readSyllabusTrackingEnabled = async (): Promise<boolean> => {
+  const enabledIn = (raw: string | null | undefined): boolean => {
+    if (!raw || raw === "undefined" || raw === "null") return false;
+    try {
+      const parsed = JSON.parse(raw);
+      const setting =
+        parsed?.setting?.SYLLABUS_TRACKING_SETTING ??
+        parsed?.SYLLABUS_TRACKING_SETTING ??
+        null;
+      return setting?.data?.enabled === true;
+    } catch {
+      return false;
+    }
+  };
+  try {
+    const snapshot = await Preferences.get({ key: DRIP_SETTINGS_CACHE_KEY });
+    if (snapshot?.value) return enabledIn(snapshot.value);
+    const stored = await Preferences.get({ key: "InstituteDetails" });
+    const raw = stored?.value;
+    if (!raw || raw === "undefined" || raw === "null") return false;
+    const parsed = JSON.parse(raw) as { institute_settings_json?: string };
+    return enabledIn(parsed.institute_settings_json);
+  } catch {
+    return false;
+  }
+};
 
 /**
  * The backend field is spelled `enrollMentDate` (sic) and serialised with
@@ -152,5 +189,39 @@ export const fetchEnrollmentAnchor = async (
   } catch (error) {
     console.warn("[Drip] enrollment anchor lookup failed", error);
     return { enrollmentDate: null, sessionStartDate: null };
+  }
+};
+
+interface UnlockedUnitsResponse {
+  enabled?: boolean;
+  unit_ids?: string[] | null;
+}
+
+/**
+ * Syllabus units the learner's batch has completed, for `batch_unit_complete`
+ * drip rules.
+ *
+ * Returns null — "unknown", which those rules read as satisfied — when
+ * syllabus tracking is off for the institute or the lookup fails: material is
+ * never locked because of a network error. An empty array (tracking on, no unit
+ * finished yet) does lock.
+ */
+export const fetchBatchUnlockedUnits = async (
+  instituteId: string,
+  packageSessionId: string,
+): Promise<string[] | null> => {
+  try {
+    const { data } =
+      await authenticatedAxiosInstance.get<UnlockedUnitsResponse>(
+        LEARNER_SYLLABUS_UNLOCKED_UNITS,
+        { params: { instituteId, packageSessionId } },
+      );
+    if (data?.enabled !== true) return null;
+    return Array.isArray(data.unit_ids)
+      ? data.unit_ids.filter((id): id is string => typeof id === "string")
+      : [];
+  } catch (error) {
+    console.warn("[Drip] batch unlocked-units lookup failed", error);
+    return null;
   }
 };

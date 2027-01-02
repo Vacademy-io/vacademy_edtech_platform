@@ -1,0 +1,5 @@
+{
+    "loginError": "Couldn't sign you in",
+    "invalidCredentials": "Wrong username or password",
+    "loadingDemoAccount": "Opening your demo account…"
+}

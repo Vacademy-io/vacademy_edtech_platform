@@ -28,10 +28,10 @@ public class ReferralOption {
     private String name;
 
     @Column(name = "source", nullable = false)
-    private String source; // e.g., "campaign", "user_referral"
+    private String source; // INSTITUTE (ReferralOptionSource)
 
     @Column(name = "source_id")
-    private String sourceId;  // Could link to a campaign or user
+    private String sourceId;  // The id of the institute the option belongs to
 
     @Column(name = "status", nullable = false)
     private String status;  // ACTIVE, INACTIVE, EXPIRED

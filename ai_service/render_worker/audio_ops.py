@@ -24,7 +24,9 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Optional, Tuple
-from urllib.request import Request as _UrlReq, urlopen
+from urllib.request import Request as _UrlReq
+
+from net_guard import open_public
 
 # Env var names, checked in order. AWS_S3_PUBLIC_BUCKET is what deploy.sh
 # actually sets on the container today; AWS_BUCKET_NAME is the older name
@@ -469,7 +471,7 @@ def _get_s3_client():
 def _download_url(url: str, dest: Path) -> None:
     try:
         req = _UrlReq(url, headers={"User-Agent": DEFAULT_USER_AGENT})
-        with urlopen(req, timeout=DOWNLOAD_TIMEOUT_S) as resp:
+        with open_public(req, timeout=DOWNLOAD_TIMEOUT_S) as resp:
             dest.write_bytes(resp.read())
     except Exception as exc:
         raise AudioOpsError(f"Failed to download {url}: {exc}") from exc

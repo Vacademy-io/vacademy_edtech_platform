@@ -1,7 +1,7 @@
 import React from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { CheckCircle, XCircle, AlertTriangle } from 'lucide-react';
+import { CheckCircle, XCircle, Warning } from '@phosphor-icons/react';
 
 interface EmailResultDialogProps {
     isOpen: boolean;
@@ -11,6 +11,7 @@ interface EmailResultDialogProps {
         totalStudents: number;
         processedStudents: number;
         failedStudents: number;
+        inProgress?: boolean;
         errors?: Array<{ studentId: string; error: string }>;
     };
 }
@@ -20,10 +21,19 @@ export const EmailResultDialog: React.FC<EmailResultDialogProps> = ({
     onClose,
     result
 }) => {
-    const { success, totalStudents, processedStudents, failedStudents, errors } = result;
+    const { success, totalStudents, processedStudents, failedStudents, errors, inProgress } = result;
     const successCount = processedStudents - failedStudents;
 
     const getDialogContent = () => {
+        if (inProgress) {
+            return {
+                icon: <CheckCircle className="h-12 w-12 text-green-500" />,
+                title: "Sending in the Background",
+                message: `Your email to ${totalStudents} student(s) is going out at a paced rate. This continues even if you close this page, so please do not send it again.`,
+                buttonText: "Close",
+                buttonVariant: "default" as const
+            };
+        }
         if (success && failedStudents === 0) {
             return {
                 icon: <CheckCircle className="h-12 w-12 text-green-500" />,
@@ -34,7 +44,7 @@ export const EmailResultDialog: React.FC<EmailResultDialogProps> = ({
             };
         } else if (success && failedStudents > 0) {
             return {
-                icon: <AlertTriangle className="h-12 w-12 text-yellow-500" />,
+                icon: <Warning className="h-12 w-12 text-yellow-500" />,
                 title: "Partially Successful",
                 message: `Sent ${successCount} email(s) successfully, but ${failedStudents} failed.`,
                 buttonText: "View Details",
@@ -44,8 +54,8 @@ export const EmailResultDialog: React.FC<EmailResultDialogProps> = ({
             return {
                 icon: <XCircle className="h-12 w-12 text-red-500" />,
                 title: "Failed to Send Emails",
-                message: `Failed to send all ${failedStudents} email(s). Please check the details and try again.`,
-                buttonText: "Try Again",
+                message: `Could not complete this send to ${failedStudents} student(s). Please check the details before sending again.`,
+                buttonText: "Close",
                 buttonVariant: "destructive" as const
             };
         }
@@ -57,7 +67,7 @@ export const EmailResultDialog: React.FC<EmailResultDialogProps> = ({
         <Dialog open={isOpen} onOpenChange={onClose}>
             <DialogContent className="w-[95vw] max-w-md sm:w-[90vw] md:w-[85vw] lg:w-[80vw] xl:w-[75vw] 2xl:max-w-md">
                 <DialogHeader className="px-4 sm:px-6">
-                    <DialogTitle className="text-center text-lg sm:text-xl">
+                    <DialogTitle className="text-center">
                         {content.title}
                     </DialogTitle>
                 </DialogHeader>

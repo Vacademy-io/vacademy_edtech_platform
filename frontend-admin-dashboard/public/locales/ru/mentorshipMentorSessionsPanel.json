@@ -1,0 +1,87 @@
+{
+    "filters": {
+        "all": "Все",
+        "upcoming": "Предстоящие",
+        "awaitingReview": "Ждут отметки",
+        "completed": "Завершённые",
+        "noShows": "Неявки",
+        "cancelled": "Отменённые"
+    },
+    "fallback": {
+        "mentor": "Наставник",
+        "learner": "Учащийся",
+        "mentorLower": "наставник",
+        "learnerLower": "учащийся"
+    },
+    "columns": {
+        "mentor": "Наставник",
+        "mentee": "Подопечный",
+        "when": "Когда",
+        "duration": "Длительность",
+        "topic": "Тема",
+        "status": "Статус",
+        "rating": "Оценка",
+        "actions": "Действия"
+    },
+    "openSessionDetails": "Открыть сведения о сессии",
+    "durationMinutes_one": "{{count}} минута",
+    "durationMinutes_few": "{{count}} минуты",
+    "durationMinutes_many": "{{count}} минут",
+    "durationMinutes_other": "{{count}} минуты",
+    "durationMinutesShort_one": "{{count}} мин",
+    "durationMinutesShort_few": "{{count}} мин",
+    "durationMinutesShort_many": "{{count}} мин",
+    "durationMinutesShort_other": "{{count}} мин",
+    "whoAndTemplate": "{{mentor}} и {{student}}",
+    "viewSessionAria": "Посмотреть сведения о сессии: {{who}}",
+    "viewSessionDetailsTitle": "Посмотреть сведения о сессии",
+    "joinSessionAria": "Присоединиться к сессии: {{who}}",
+    "noMeetingLinkAria": "Пока нет ссылки на встречу: {{who}}",
+    "joinMeetingTitle": "Присоединиться к встрече",
+    "noMeetingLinkTitle": "Пока нет ссылки на встречу",
+    "rescheduleAria": "Перенести эту сессию",
+    "rescheduleTitle": "Перенести",
+    "cancelAria": "Отменить эту сессию",
+    "cancelTitle": "Отменить",
+    "mentorsFilterLabel": "Наставник",
+    "mentorsSearchPlaceholder": "Поиск наставников",
+    "loadError": "Не удалось загрузить сессии.",
+    "retry": "Повторить",
+    "emptyStateFiltered": "Нет сессий по этому фильтру",
+    "emptyStateAll": "Сессий пока нет",
+    "emptyStateHint": "Здесь появятся сессии, забронированные через страницы записи к наставникам.",
+    "lifecycle": {
+        "completed": "Завершена",
+        "noShow": "Неявка",
+        "cancelled": "Отменена",
+        "rescheduled": "Перенесена",
+        "upcoming": "Предстоит",
+        "awaitingReview": "Ждёт отметки"
+    },
+    "detailDialog": {
+        "heading": "Сведения о сессии",
+        "defaultTitle": "Сессия с наставником",
+        "openMeetingLink": "Открыть ссылку на встречу",
+        "mentorNotesLabel": "Заметки наставника",
+        "learnerFeedbackLabel": "Отзыв учащегося",
+        "ratingOutOfFive": "{{rating}}/5"
+    },
+    "fieldLabels": {
+        "mentor": "Наставник",
+        "learner": "Учащийся",
+        "when": "Когда",
+        "duration": "Длительность",
+        "topic": "Тема",
+        "bookingStatus": "Статус бронирования"
+    },
+    "searchPlaceholder": "Поиск: наставник, {{learner}} или тема",
+    "shownCount_one": "Показана {{count}} сессия",
+    "shownCount_few": "Показаны {{count}} сессии",
+    "shownCount_many": "Показано {{count}} сессий",
+    "shownCount_other": "Показаны {{count}} сессии",
+    "week": {
+        "title": "Эта неделя",
+        "subtitle": "Сегодня и следующие шесть дней · нажмите на сессию, чтобы увидеть сведения",
+        "more": "Ещё +{{count}}"
+    }
+}

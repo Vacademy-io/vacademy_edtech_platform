@@ -1,0 +1,52 @@
+{
+    "header": {
+        "title": "Исходные видео",
+        "subtitle": "Загружайте видео для индексации ИИ (расшифровка, визуальные метаданные, выделение спикеров)",
+        "refreshButton": "Обновить"
+    },
+    "uploadVideoButton": "Загрузить видео",
+    "noApiKey": {
+        "message": "API-ключ не найден. Сначала создайте его в студии Video API.",
+        "goToApiKeysButton": "Перейти к API-ключам"
+    },
+    "table": {
+        "columnName": "Название",
+        "columnMode": "Режим",
+        "columnStatus": "Статус",
+        "columnDuration": "Длительность",
+        "columnCreated": "Создано",
+        "columnOutputs": "Результаты",
+        "deleteTooltip": "Удалить",
+        "noValue": "-",
+        "processingProgress": "{{percent}}%",
+        "durationSeconds_one": "{{count}} с",
+        "durationSeconds_few": "{{count}} с",
+        "durationSeconds_many": "{{count}} с",
+        "durationSeconds_other": "{{count}} с"
+    },
+    "empty": {
+        "loading": "Загрузка...",
+        "title": "Исходных видео пока нет",
+        "subtitle": "Загрузите подкаст или запись демо, чтобы начать"
+    },
+    "status": {
+        "PENDING": "Ожидает",
+        "QUEUED": "В очереди",
+        "PROCESSING": "Обработка",
+        "COMPLETED": "Завершено",
+        "FAILED": "Ошибка"
+    },
+    "mode": {
+        "podcast": "Подкаст",
+        "demo": "Демо"
+    },
+    "deleteConfirm": {
+        "message": "Удалить «{{name}}»? Это действие нельзя отменить."
+    },
+    "toast": {
+        "apiKeysLoadError": "Не удалось загрузить API-ключи",
+        "videosLoadError": "Не удалось загрузить исходные видео",
+        "deleteSuccess": "Удалено",
+        "deleteError": "Не удалось удалить"
+    }
+}

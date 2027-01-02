@@ -24,7 +24,9 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -46,8 +48,15 @@ public class UploadDocxService {
     private static final Pattern OPTION_PATTERN = Pattern.compile("^\\s*\\([a-zA-Z]\\.?\\)\\s?.*");
     private static final String OPTION_STRIP_REGEX = "^" + LEADING_WS + "\\([a-zA-Z]\\.?\\)\\s?";
 
+    // cleanHtmlTags strips the surrounding <p> tags, so each extra Word paragraph that is appended to a
+    // question stem or explanation needs an explicit line break, otherwise the lines run together.
+    private static final String PARAGRAPH_BREAK = "<br>";
+
     // Tag marker: "Tag:" or "Tags:" (case-insensitive).
     private static final Pattern TAG_PATTERN = Pattern.compile("(?i)^\\s*tags?:.*");
+
+    // One option letter in a comma-separated "Ans:" list, bracket and dot optional: "A", "(a)", "c.", "(C.)".
+    private static final Pattern LISTED_ANSWER_PATTERN = Pattern.compile("^\\(?\\s*([a-zA-Z])\\s*\\.?\\s*\\)?$");
 
     private boolean isQuestionLine(String text) {
         return QUESTION_PATTERN.matcher(text).matches();
@@ -119,9 +128,22 @@ public class UploadDocxService {
             question.setQuestionResponseType(QuestionResponseTypes.OPTION.name());
 
             // Multi-line question stem: append paragraphs until any known marker is reached.
-            while (i + 1 < paragraphs.size() && !isBoundaryLine(paragraphs.get(i + 1).text().trim())) {
+            // A table (e.g. "match the following") is kept whole: its cells are paragraphs too, and labels
+            // like "(A)" or "(1)" inside it must not be mistaken for option / question markers.
+            Element questionTable = outermostTable(paragraphs.get(i));
+            while (i + 1 < paragraphs.size()) {
+                Element next = paragraphs.get(i + 1);
+                Element table = outermostTable(next);
+                if (table != null && table != questionTable) {
+                    i = lastParagraphInside(paragraphs, i + 1, table);
+                    question.appendQuestionHtml(tableHtml(table));
+                    continue;
+                }
+                if (isBoundaryLine(next.text().trim())) {
+                    break;
+                }
                 i++;
-                question.appendQuestionHtml(cleanHtmlTags(paragraphs.get(i).outerHtml(), QUESTION_STRIP_REGEX));
+                question.appendQuestionHtml(PARAGRAPH_BREAK + cleanHtmlTags(next.outerHtml(), QUESTION_STRIP_REGEX));
             }
 
             // Tags may sit right after the stem, before the options (e.g. "Tag: Graph Theory").
@@ -142,19 +164,21 @@ public class UploadDocxService {
                 }
             }
 
-            // Extract answer (accepts "Ans: a", "Ans: A", "Ans: (B)").
+            // Extract answer (accepts "Ans: a", "Ans: A", "Ans: (B)"); option letters separated by
+            // commas ("Ans: A, C") make it a multiple-correct question.
             if (i + 1 < paragraphs.size() && isAnswerLine(paragraphs.get(i + 1).text().trim())) {
                 i++;
                 String contentAfterAns = paragraphs.get(i).text().trim().substring("Ans:".length()).trim();
+                List<Integer> answerIds = getAnswerIds(contentAfterAns);
+                String questionType = answerIds.size() > 1 ? QuestionTypes.MCQM.name() : QuestionTypes.MCQS.name();
                 MCQEvaluationDTO mcqEvaluation = new MCQEvaluationDTO();
-                mcqEvaluation.setType(QuestionTypes.MCQS.name());
-                question.setQuestionType(QuestionTypes.MCQS.name());
+                mcqEvaluation.setType(questionType);
+                question.setQuestionType(questionType);
                 MCQEvaluationDTO.MCQData mcqData = new MCQEvaluationDTO.MCQData();
 
-                Integer answerId = getAnswerId(contentAfterAns);
-                if (answerId != null) {
+                if (!answerIds.isEmpty()) {
                     try {
-                        mcqData.setCorrectOptionIds(List.of(answerId.toString()));
+                        mcqData.setCorrectOptionIds(answerIds.stream().map(String::valueOf).toList());
                         mcqEvaluation.setData(mcqData);
                         question.setAutoEvaluationJson(questionEvaluationService.setEvaluationJson(mcqEvaluation));
                         question.setParsedEvaluationObject(EvaluationJsonToMapConverter.convertJsonToMap(question.getAutoEvaluationJson()));
@@ -176,9 +200,15 @@ public class UploadDocxService {
                 while (i + 1 < paragraphs.size()
                         && !isTagLine(paragraphs.get(i + 1).text().trim())
                         && !isQuestionLine(paragraphs.get(i + 1).text().trim())) {
+                    Element table = outermostTable(paragraphs.get(i + 1));
+                    if (table != null) {
+                        i = lastParagraphInside(paragraphs, i + 1, table);
+                        question.appendExplanationHtml(tableHtml(table));
+                        continue;
+                    }
                     i++;
                     String filteredInternalText = paragraphs.get(i).outerHtml().replaceAll(explanationRegex, "").trim();
-                    question.appendExplanationHtml(cleanHtmlTags(filteredInternalText, explanationRegex));
+                    question.appendExplanationHtml(PARAGRAPH_BREAK + cleanHtmlTags(filteredInternalText, explanationRegex));
                 }
             }
 
@@ -189,6 +219,35 @@ public class UploadDocxService {
         }
 
         return questions;
+    }
+
+    // Outermost table that contains this paragraph, or null when the paragraph is not inside a table.
+    private Element outermostTable(Element paragraph) {
+        Element found = null;
+        for (Element parent : paragraph.parents()) {
+            if ("table".equalsIgnoreCase(parent.tagName())) {
+                found = parent;
+            }
+        }
+        return found;
+    }
+
+    // Index of the last paragraph (from "from" onwards) that still sits inside the given table.
+    private int lastParagraphInside(Elements paragraphs, int from, Element table) {
+        int last = from;
+        while (last + 1 < paragraphs.size() && paragraphs.get(last + 1).parents().contains(table)) {
+            last++;
+        }
+        return last;
+    }
+
+    // Table markup with visible borders, since the converted HTML carries no styling of its own.
+    private String tableHtml(Element table) {
+        Element copy = table.clone();
+        copy.attr("border", "1");
+        copy.attr("cellpadding", "6");
+        copy.attr("style", "border-collapse:collapse");
+        return copy.outerHtml();
     }
 
     private int extractQuestionNumber(String text) {
@@ -217,6 +276,33 @@ public class UploadDocxService {
     private String cleanHtmlTags(String input, String regex) {
         if (input == null) return null;
         return input.replaceAll("(?i)</?(p|strong)>", "").replaceAll(regex, "");
+    }
+
+    // A comma-separated list of option letters ("A, C", "(a), (c)") names every correct option.
+    // Any other answer line is read exactly as before, by getAnswerId.
+    private List<Integer> getAnswerIds(String text) {
+        List<Integer> listed = getListedAnswerIds(text);
+        if (listed != null) {
+            return listed;
+        }
+        Integer answerId = getAnswerId(text);
+        return answerId == null ? List.of() : List.of(answerId);
+    }
+
+    // Zero-based indexes of a comma-separated list of option letters, or null when the text is not such a list.
+    private List<Integer> getListedAnswerIds(String text) {
+        if (text == null || !text.contains(",")) {
+            return null;
+        }
+        Set<Integer> ids = new LinkedHashSet<>();
+        for (String part : text.replace('\u00A0', ' ').split(",")) {
+            Matcher letter = LISTED_ANSWER_PATTERN.matcher(part.trim());
+            if (!letter.matches()) {
+                return null;
+            }
+            ids.add(Character.toLowerCase(letter.group(1).charAt(0)) - 'a');
+        }
+        return new ArrayList<>(ids);
     }
 
     private Integer getAnswerId(String text) {

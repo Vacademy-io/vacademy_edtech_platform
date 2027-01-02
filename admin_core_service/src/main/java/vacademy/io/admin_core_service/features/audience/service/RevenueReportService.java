@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.audience.service;
 
+import vacademy.io.admin_core_service.features.commerce.common.CommercePlans;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.RowCallbackHandler;
@@ -8,9 +9,12 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vacademy.io.admin_core_service.features.audience.dto.reports.CohortAnalysisReportDTO;
+import vacademy.io.admin_core_service.features.audience.dto.reports.CollectionReportDTO;
 import vacademy.io.admin_core_service.features.audience.dto.reports.RevenueForecastDTO;
+import vacademy.io.admin_core_service.features.audience.dto.reports.RevenuePaymentsDTO;
 import vacademy.io.admin_core_service.features.audience.dto.reports.RevenueReportDTO;
 import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
+import vacademy.io.admin_core_service.features.user_subscription.repository.PaymentGroupSql;
 import vacademy.io.common.auth.dto.UserDTO;
 
 import java.sql.Timestamp;
@@ -68,44 +72,68 @@ public class RevenueReportService {
      * SAME way the rest of the report suite resolves it: the enquiry counsellor on the lead's
      * representative response (best_score_response_id → linked_users), falling back to the lead
      * profile's assigned_counselor_id. assigned_counselor_id alone is almost never populated, so
-     * scoping on it would zero out every scoped (non-admin) caller. Source falls back
-     * best_source_type → representative-response source_type → 'UNKNOWN'.
+     * scoping on it would zero out every scoped (non-admin) caller. Source = the student's first
+     * enquiry, see {@link #leadAttribution}.
      */
-    private static final String CONV_CTE = """
-            conv AS (
+    private static final String CONV_CTE = "conv AS (" + leadAttribution(true) + ")\n";
+
+    /**
+     * Lead attribution: source = the student's first enquiry (its campaign type), counsellor = the
+     * enquiry counsellor on the profile's best-scoring response, falling back to
+     * assigned_counselor_id.
+     */
+    private static String leadAttribution(boolean convertedOnly) {
+        return """
                 SELECT ulp.user_id,
-                       COALESCE(ulp.best_source_type, ar.source_type, 'UNKNOWN') AS source_type,
+                       """ + ReportSourceSql.firstEnquirySource("fe", "ulp.best_source_type") + """
+                           AS source_type,
                        COALESCE(lu.user_id, ulp.assigned_counselor_id)           AS counsellor_id
                 FROM user_lead_profile ulp
                 LEFT JOIN audience_response ar ON ar.id = ulp.best_score_response_id
+                """ + ReportSourceSql.firstEnquiryJoin("fe", "ulp.user_id", "ulp.institute_id") + """
                 LEFT JOIN LATERAL (
                     SELECT lu2.user_id FROM linked_users lu2
                     WHERE lu2.source = 'ENQUIRY' AND lu2.source_id = ar.enquiry_id
                     ORDER BY lu2.created_at DESC LIMIT 1
                 ) lu ON true
                 WHERE ulp.institute_id = :instituteId
-                  AND ulp.conversion_status = 'CONVERTED'
+                  AND ulp.merged_into_user_id IS NULL
+                """ + (convertedOnly ? """
+                  AND """ + " " + ReportSourceSql.countsAsConverted("ulp") + """
                   AND (:scopeCsv IS NULL OR COALESCE(lu.user_id, ulp.assigned_counselor_id) = ANY(STRING_TO_ARRAY(:scopeCsv, ',')))
-            )
-            """;
+                """ : "");
+    }
 
-    /** PAID payments in-window from the scoped converted leads. payment_amount NOT NULL keeps SUM/COUNT aligned. */
+    /**
+     * PAID payments in-window from the scoped converted leads. payment_amount NOT NULL keeps
+     * SUM/COUNT aligned. The window and {@code pay_day} follow {@link ReportPaymentSql}: a hand-recorded
+     * payment counts on its transaction date, not on the day it was entered.
+     *
+     * <p>One row per payment_log row, but a payment stored per course (admission package, multi-course
+     * checkout) is several rows: money is the SUM of the rows, and "payments" counts
+     * {@code pay_key} once ({@link PaymentGroupSql}). A checkout's planless parent row repeats its
+     * courses' money and is left out.
+     */
     private static final String PAID_CTE = """
             paid AS (
                 SELECT c.user_id, c.source_type, c.counsellor_id,
-                       pl.payment_amount, pl.created_at
+                       pl.payment_amount,""" + PaymentGroupSql.GROUP_KEY_PL + """
+                    AS pay_key,""" + ReportPaymentSql.paymentDay("pl") + """
+                    AS pay_day
                 FROM payment_log pl
                 JOIN conv c ON c.user_id = pl.user_id
                 WHERE pl.payment_status = 'PAID'
                   AND pl.payment_amount IS NOT NULL
-                  AND pl.created_at >= :fromTs AND pl.created_at < :toTs
+                  AND""" + PaymentGroupSql.NOT_ORDER_PARENT_PL + "AND" + CommercePlans.NOT_COMMERCE_LOG_PL + """
+                  AND """ + ReportPaymentSql.inWindow("pl") + """
+
             )
             """;
 
     private static final String REVENUE_TOTALS_SQL = "WITH " + CONV_CTE + ", " + PAID_CTE + """
             SELECT COALESCE(SUM(payment_amount), 0) AS revenue,
                    COUNT(DISTINCT user_id)          AS paying_leads,
-                   COUNT(*)                         AS payments
+                   COUNT(DISTINCT pay_key)          AS payments
             FROM paid
             """;
 
@@ -113,7 +141,7 @@ public class RevenueReportService {
             SELECT source_type,
                    COALESCE(SUM(payment_amount), 0) AS revenue,
                    COUNT(DISTINCT user_id)          AS paying_leads,
-                   COUNT(*)                         AS payments
+                   COUNT(DISTINCT pay_key)          AS payments
             FROM paid
             GROUP BY source_type
             ORDER BY revenue DESC, source_type
@@ -123,7 +151,7 @@ public class RevenueReportService {
             SELECT paid.counsellor_id              AS user_id,
                    COALESCE(SUM(paid.payment_amount), 0) AS revenue,
                    COUNT(DISTINCT paid.user_id)    AS paying_leads,
-                   COUNT(*)                        AS payments
+                   COUNT(DISTINCT paid.pay_key)    AS payments
             FROM paid
             WHERE paid.counsellor_id IS NOT NULL
             GROUP BY paid.counsellor_id
@@ -131,9 +159,9 @@ public class RevenueReportService {
             """;
 
     private static final String REVENUE_TREND_SQL = "WITH " + CONV_CTE + ", " + PAID_CTE + """
-            SELECT (created_at AT TIME ZONE 'UTC' AT TIME ZONE :tz)::date AS day,
+            SELECT pay_day AS day,
                    COALESCE(SUM(payment_amount), 0) AS revenue,
-                   COUNT(*)                         AS payments
+                   COUNT(DISTINCT pay_key)          AS payments
             FROM paid
             GROUP BY 1
             ORDER BY 1
@@ -160,7 +188,7 @@ public class RevenueReportService {
         Window w = resolveWindow(fromDate, toDate, zone);
         String scopeCsv = scopeResolver.resolveScopeUsersCsv(
                 instituteId, callerUserId, trimToNull(teamId), trimToNull(counsellorUserId));
-        MapSqlParameterSource p = baseParams(instituteId, w, scopeCsv).addValue("tz", zone.getId());
+        MapSqlParameterSource p = ReportSourceSql.bind(baseParams(instituteId, w, scopeCsv), settings).addValue("tz", zone.getId());
 
         RevenueReportDTO.Totals totals = jdbc.queryForObject(REVENUE_TOTALS_SQL, p, (rs, i) -> {
             double revenue = rs.getDouble("revenue");
@@ -196,6 +224,7 @@ public class RevenueReportService {
                     .avgDealValue(payingLeads > 0 ? round2(revenue / payingLeads) : null)
                     .build();
         });
+
         Map<String, String> names = resolveNames(
                 byCounsellor.stream().map(RevenueReportDTO.CounsellorRow::getUserId).toList());
         byCounsellor.forEach(r -> r.setName(names.getOrDefault(r.getUserId(), r.getUserId())));
@@ -218,6 +247,239 @@ public class RevenueReportService {
                 .byCounsellor(byCounsellor)
                 .trend(trend)
                 .build();
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    // Revenue payments (drill-down behind a Collected number)
+    // ─────────────────────────────────────────────────────────────────────
+
+    private static final int PAYMENTS_LIMIT = 2000;
+
+    /**
+     * The payment rows behind {@link #PAID_CTE}, with the student, receipt and course. Same CTEs, so
+     * a counsellor-scoped list sums to that counsellor's Collected. Totals are window functions,
+     * computed before the LIMIT, so they cover every match.
+     * One row per payment: the per-course rows of one payment (admission package, multi-course
+     * checkout) come back as a single row with their amounts summed, every receipt number and every
+     * course, so the count here matches the Payments figure of the tab.
+     */
+    private static final String PAYMENTS_SQL = "WITH " + CONV_CTE + ", " + """
+            paid AS (
+                SELECT pl.id, pl.user_id, pl.user_plan_id, c.source_type, c.counsellor_id,
+                       pl.payment_amount, pl.payment_mode, pl.payment_sub_mode, pl.vendor,
+                       pl.payment_reference, pl.created_at,""" + PaymentGroupSql.GROUP_KEY_PL + """
+                    AS pay_key,
+                       """ + ReportPaymentSql.paymentDay("pl") + """
+                    AS pay_day
+                FROM payment_log pl
+                JOIN conv c ON c.user_id = pl.user_id
+                WHERE pl.payment_status = 'PAID'
+                  AND pl.payment_amount IS NOT NULL
+                  AND""" + PaymentGroupSql.NOT_ORDER_PARENT_PL + "AND" + CommercePlans.NOT_COMMERCE_LOG_PL + """
+                  AND """ + ReportPaymentSql.inWindow("pl") + """
+
+            ),
+            grouped AS (
+                SELECT DISTINCT ON (p.pay_key)
+                       p.pay_key, p.id, p.user_id, p.source_type, p.counsellor_id,
+                       p.payment_mode, p.payment_sub_mode, p.vendor, p.payment_reference,
+                       p.created_at, p.pay_day,
+                       SUM(p.payment_amount) OVER (PARTITION BY p.pay_key) AS payment_amount,
+                       ARRAY_AGG(p.id) OVER (PARTITION BY p.pay_key)           AS log_ids,
+                       ARRAY_AGG(p.user_plan_id) OVER (PARTITION BY p.pay_key) AS plan_ids
+                FROM paid p
+                ORDER BY p.pay_key, p.created_at, p.id
+            ),
+            page AS (
+                SELECT g.*,
+                       SUM(g.payment_amount) OVER () AS total_amount,
+                       COUNT(*) OVER ()              AS total_count
+                FROM grouped g
+                ORDER BY g.pay_day DESC, g.created_at DESC, g.id
+                LIMIT :limit
+            )
+            SELECT pg.*,
+                   (pg.created_at AT TIME ZONE 'UTC' AT TIME ZONE :tz)::date AS entry_day,
+                   st.full_name, st.mobile_number,
+                   (SELECT string_agg(DISTINCT i.invoice_number, ', ')
+                      FROM invoice_payment_log_mapping m
+                      JOIN invoice i ON i.id = m.invoice_id
+                     WHERE m.payment_log_id = ANY(pg.log_ids)) AS receipt,
+                   (SELECT string_agg(DISTINCT pk.package_name, ', ')
+                      FROM student_session_institute_group_mapping s
+                      JOIN package_session ps ON ps.id = s.package_session_id
+                      JOIN package pk ON pk.id = ps.package_id
+                     WHERE s.user_id = pg.user_id
+                       AND s.institute_id = :instituteId
+                       AND s.user_plan_id = ANY(pg.plan_ids)) AS courses
+            FROM page pg
+            LEFT JOIN LATERAL (
+                SELECT full_name, mobile_number FROM student
+                WHERE user_id = pg.user_id
+                ORDER BY created_at DESC LIMIT 1
+            ) st ON true
+            ORDER BY pg.pay_day DESC, pg.created_at DESC, pg.id
+            """;
+
+    /**
+     * Every payment counted in the Revenue tab's Collected for the same filters. Pass the clicked
+     * counsellor as {@code counsellorUserId} to get exactly that row's payments (RBAC still applies).
+     */
+    @Transactional(readOnly = true)
+    public RevenuePaymentsDTO getRevenuePayments(String instituteId, String fromDate, String toDate,
+                                                 String teamId, String counsellorUserId, String callerUserId) {
+        LeadReportSettingService.ReportSettings settings = settingService.get(instituteId);
+        ZoneId zone = safeZone(settings.timezone());
+        Window w = resolveWindow(fromDate, toDate, zone);
+        String scopeCsv = scopeResolver.resolveScopeUsersCsv(
+                instituteId, callerUserId, trimToNull(teamId), trimToNull(counsellorUserId));
+        MapSqlParameterSource p = ReportSourceSql.bind(baseParams(instituteId, w, scopeCsv), settings)
+                .addValue("tz", zone.getId())
+                .addValue("limit", PAYMENTS_LIMIT);
+
+        double[] total = {0};
+        long[] count = {0};
+        List<RevenuePaymentsDTO.PaymentRow> rows = jdbc.query(PAYMENTS_SQL, p, (rs, i) -> {
+            total[0] = rs.getDouble("total_amount");
+            count[0] = rs.getLong("total_count");
+            java.sql.Date entry = rs.getDate("entry_day");
+            return RevenuePaymentsDTO.PaymentRow.builder()
+                    .paymentId(rs.getString("id"))
+                    .userId(rs.getString("user_id"))
+                    .studentName(rs.getString("full_name"))
+                    .phone(rs.getString("mobile_number"))
+                    .paymentDate(rs.getDate("pay_day").toLocalDate().toString())
+                    .enteredOn(entry == null ? null : entry.toLocalDate().toString())
+                    .amount(round2(rs.getDouble("payment_amount")))
+                    .paymentMode(Optional.ofNullable(rs.getString("payment_mode")).orElse(rs.getString("vendor")))
+                    .paymentSubMode(rs.getString("payment_sub_mode"))
+                    .paymentReference(rs.getString("payment_reference"))
+                    .receiptNumber(rs.getString("receipt"))
+                    .courses(rs.getString("courses"))
+                    .sourceType(rs.getString("source_type"))
+                    .counsellorId(rs.getString("counsellor_id"))
+                    .build();
+        });
+
+        Map<String, String> names = resolveNames(rows.stream()
+                .map(RevenuePaymentsDTO.PaymentRow::getCounsellorId).filter(id -> id != null).distinct().toList());
+        rows.forEach(r -> r.setCounsellorName(r.getCounsellorId() == null ? null : names.get(r.getCounsellorId())));
+
+        return RevenuePaymentsDTO.builder()
+                .currency(resolveCurrency(instituteId))
+                .total(round2(total[0]))
+                .count(count[0])
+                .truncated(count[0] > rows.size())
+                .payments(rows)
+                .build();
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    // Collections by branch and account
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Every PAID payment of the institute in the window, not only those of converted leads: this is
+     * checked against bank accounts, so a student who was enrolled without an enquiry counts too.
+     * A counsellor-scoped caller sees only the payments of their own leads. The branch is the
+     * report's custom field: on an enrolment first, else the latest on the student or an enquiry.
+     */
+    private static final String COLLECTIONS_SQL = "WITH lead AS (" + leadAttribution(false) + ")," + """
+            paid AS (
+                SELECT pl.user_id, pl.payment_amount, pl.payment_mode, pl.payment_sub_mode, pl.vendor,
+                       pl.payment_details_json,""" + PaymentGroupSql.GROUP_KEY_PL + """
+                    AS pay_key
+                FROM enroll_invite ei
+                JOIN user_plan up ON up.enroll_invite_id = ei.id
+                JOIN payment_log pl ON pl.user_plan_id = up.id
+                WHERE ei.institute_id = :instituteId
+                  AND pl.payment_status = 'PAID'
+                  AND pl.payment_amount IS NOT NULL
+                  AND""" + PaymentGroupSql.NOT_ORDER_PARENT_PL + "AND" + CommercePlans.NOT_COMMERCE_LOG_PL + """
+                  AND """ + ReportPaymentSql.inWindow("pl") + """
+
+                  AND (:scopeCsv IS NULL OR EXISTS (
+                      SELECT 1 FROM lead l WHERE l.user_id = pl.user_id
+                        AND l.counsellor_id = ANY(STRING_TO_ARRAY(:scopeCsv, ','))))
+            ),
+            payers AS (SELECT DISTINCT user_id FROM paid),
+            fv AS (
+                SELECT DISTINCT ON (k.user_id) k.user_id, TRIM(k.value) AS value
+                FROM (
+                    SELECT s.user_id, v.value, 0 AS pri, COALESCE(v.updated_at, v.created_at) AS ts
+                    FROM payers py
+                    JOIN student_session_institute_group_mapping s
+                      ON s.user_id = py.user_id AND s.institute_id = :instituteId
+                    JOIN custom_field_values v
+                      ON v.source_type = 'STUDENT_SESSION_INSTITUTE_GROUP_MAPPING' AND v.source_id = s.id
+                    WHERE v.custom_field_id = :fieldId AND v.value <> ''
+                    UNION ALL
+                    SELECT py.user_id, v.value, 1, COALESCE(v.updated_at, v.created_at)
+                    FROM payers py
+                    JOIN custom_field_values v ON v.source_type = 'USER' AND v.source_id = py.user_id
+                    WHERE v.custom_field_id = :fieldId AND v.value <> ''
+                    UNION ALL
+                    SELECT py.user_id, v.value, 1, COALESCE(v.updated_at, v.created_at)
+                    FROM payers py
+                    JOIN audience_response r ON r.user_id = py.user_id
+                    JOIN custom_field_values v ON v.source_type = 'AUDIENCE_RESPONSE' AND v.source_id = r.id
+                    WHERE v.custom_field_id = :fieldId AND v.value <> ''
+                ) k
+                ORDER BY k.user_id, k.pri, k.ts DESC
+            )
+            SELECT fv.value AS field_value, COALESCE(p.payment_mode, p.vendor) AS mode, p.payment_sub_mode AS account,
+                   MAX(p.payment_details_json) AS details,
+                   SUM(p.payment_amount)       AS amount,
+                   COUNT(DISTINCT p.pay_key)   AS payments,
+                   COUNT(DISTINCT p.user_id)   AS students
+            FROM paid p
+            LEFT JOIN fv ON fv.user_id = p.user_id
+            GROUP BY 1, 2, 3
+            ORDER BY fv.value NULLS LAST, amount DESC
+            """;
+
+    /** Collected money by the report's custom field (Branch) and the account it was received in. */
+    @Transactional(readOnly = true)
+    public CollectionReportDTO getCollections(String instituteId, String fromDate, String toDate,
+                                              String teamId, String counsellorUserId, String callerUserId) {
+        LeadReportSettingService.ReportSettings settings = settingService.get(instituteId);
+        ZoneId zone = safeZone(settings.timezone());
+        Window w = resolveWindow(fromDate, toDate, zone);
+        String scopeCsv = scopeResolver.resolveScopeUsersCsv(
+                instituteId, callerUserId, trimToNull(teamId), trimToNull(counsellorUserId));
+        String fieldId = settings.admissionFieldId();
+        MapSqlParameterSource p = ReportSourceSql.bind(baseParams(instituteId, w, scopeCsv), settings)
+                .addValue("tz", zone.getId())
+                .addValue("fieldId", fieldId, Types.VARCHAR);
+        List<CollectionReportDTO.Row> rows = jdbc.query(COLLECTIONS_SQL, p, (rs, i) -> {
+            String details = rs.getString("details");
+            return CollectionReportDTO.Row.builder()
+                    .fieldValue(rs.getString("field_value"))
+                    .mode(recordedLabel(details, "mode_label", rs.getString("mode")))
+                    .account(recordedLabel(details, "sub_mode_label", rs.getString("account")))
+                    .amount(round2(rs.getDouble("amount")))
+                    .payments(rs.getLong("payments"))
+                    .students(rs.getLong("students"))
+                    .build();
+        });
+        return CollectionReportDTO.builder()
+                .currency(resolveCurrency(instituteId))
+                .fieldName(fieldId == null ? null : jdbc.queryForList(
+                        "SELECT field_name FROM custom_fields WHERE id = :fieldId", p, String.class)
+                        .stream().findFirst().orElse(null))
+                .rows(rows)
+                .build();
+    }
+
+    /** The name stored with the payment when it was recorded, else the code. */
+    static String recordedLabel(String detailsJson, String key, String code) {
+        if (code == null || detailsJson == null || detailsJson.isBlank()) return code;
+        try {
+            String label = new com.fasterxml.jackson.databind.ObjectMapper().readTree(detailsJson).path(key).asText("");
+            return label.isBlank() ? code : label.trim();
+        } catch (Exception e) {
+            return code;
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -256,6 +518,7 @@ public class RevenueReportService {
                        ulp.converted_at
             """ + LEAD_SCOPE_JOIN + """
                 WHERE ulp.institute_id = :instituteId
+                  AND ulp.merged_into_user_id IS NULL
                   AND COALESCE(ulp.created_at, ulp.last_calculated_at) >= :fromTs
                   AND COALESCE(ulp.created_at, ulp.last_calculated_at) <  :toTs
             """ + LEAD_SCOPE_PRED + """
@@ -264,6 +527,7 @@ public class RevenueReportService {
                 SELECT pl.user_id, SUM(pl.payment_amount) AS revenue
                 FROM payment_log pl
                 WHERE pl.payment_status = 'PAID' AND pl.payment_amount IS NOT NULL
+                  AND""" + PaymentGroupSql.NOT_ORDER_PARENT_PL + "AND" + CommercePlans.NOT_COMMERCE_LOG_PL + """
                 GROUP BY pl.user_id
             )
             SELECT to_char((l.acq AT TIME ZONE 'UTC' AT TIME ZONE :tz), 'YYYY-MM') AS cohort,
@@ -288,7 +552,7 @@ public class RevenueReportService {
         Window w = resolveWindow(fromDate, toDate, zone);
         String scopeCsv = scopeResolver.resolveScopeUsersCsv(
                 instituteId, callerUserId, trimToNull(teamId), trimToNull(counsellorUserId));
-        MapSqlParameterSource p = baseParams(instituteId, w, scopeCsv).addValue("tz", zone.getId());
+        MapSqlParameterSource p = ReportSourceSql.bind(baseParams(instituteId, w, scopeCsv), settings).addValue("tz", zone.getId());
 
         List<CohortAnalysisReportDTO.CohortRow> cohorts = jdbc.query(COHORT_SQL, p, (rs, i) -> {
             long leads = rs.getLong("leads");
@@ -331,6 +595,7 @@ public class RevenueReportService {
                        WHERE ulp.converted_at >= :fromTs AND ulp.converted_at < :toTs) AS conversions
             """ + LEAD_SCOPE_JOIN + """
             WHERE ulp.institute_id = :instituteId
+              AND ulp.merged_into_user_id IS NULL
             """ + LEAD_SCOPE_PRED;
 
     /** Open pipeline right now: leads not yet won or lost, scoped. */
@@ -338,6 +603,7 @@ public class RevenueReportService {
             SELECT COUNT(*) AS open_leads
             """ + LEAD_SCOPE_JOIN + """
             WHERE ulp.institute_id = :instituteId
+              AND ulp.merged_into_user_id IS NULL
               AND ulp.conversion_status = 'LEAD'
             """ + LEAD_SCOPE_PRED;
 
@@ -354,7 +620,7 @@ public class RevenueReportService {
                 toUtc(today.plusDays(1), zone));
         String scopeCsv = scopeResolver.resolveScopeUsersCsv(
                 instituteId, callerUserId, trimToNull(teamId), trimToNull(counsellorUserId));
-        MapSqlParameterSource p = baseParams(instituteId, trailing, scopeCsv);
+        MapSqlParameterSource p = ReportSourceSql.bind(baseParams(instituteId, trailing, scopeCsv), settings).addValue("tz", zone.getId());
 
         double[] rev = jdbc.queryForObject(TRAILING_REVENUE_SQL, p,
                 (rs, i) -> new double[]{rs.getDouble("revenue"), rs.getLong("paying_leads")});
@@ -431,10 +697,8 @@ public class RevenueReportService {
     private List<RevenueReportDTO.DayPoint> gapFillDays(Window w, ZoneId zone,
                                                         Map<String, RevenueReportDTO.DayPoint> byDay) {
         List<RevenueReportDTO.DayPoint> out = new ArrayList<>();
-        LocalDate from = w.fromUtc().toLocalDateTime().atZone(ZoneOffset.UTC)
-                .withZoneSameInstant(zone).toLocalDate();
-        LocalDate toExclusive = w.toUtc().toLocalDateTime().atZone(ZoneOffset.UTC)
-                .withZoneSameInstant(zone).toLocalDate();
+        LocalDate from = localDay(w.fromUtc(), zone);
+        LocalDate toExclusive = localDay(w.toUtc(), zone);
         for (LocalDate d = from; d.isBefore(toExclusive); d = d.plusDays(1)) {
             String key = d.toString();
             out.add(byDay.getOrDefault(key, RevenueReportDTO.DayPoint.builder()
@@ -448,6 +712,11 @@ public class RevenueReportService {
         LocalDate to = parseOr(toDate, today);
         LocalDate from = parseOr(fromDate, to.minusDays(DEFAULT_RANGE_DAYS - 1L));
         return new Window(toUtc(from, zone), toUtc(to.plusDays(1), zone));
+    }
+
+    /** Institute-TZ calendar date of a UTC wall-clock window bound. */
+    private static LocalDate localDay(Timestamp utc, ZoneId zone) {
+        return utc.toLocalDateTime().atZone(ZoneOffset.UTC).withZoneSameInstant(zone).toLocalDate();
     }
 
     private static Timestamp toUtc(LocalDate localDate, ZoneId zone) {

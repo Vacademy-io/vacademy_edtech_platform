@@ -16,6 +16,8 @@ import {
     WorkflowExecutionLogDTO,
     ExecutionSummary,
     EnrollmentWorkflowRun,
+    PagedUserWorkflowRuns,
+    WorkflowRetryResponse,
     AiDraftRequest,
     AiDraftResponse,
 } from '@/types/workflow/workflow-types';
@@ -451,6 +453,58 @@ export function getEnrollmentWorkflowRunsQuery(instituteId: string, packageSessi
     });
 }
 
+// Per-learner automation runs (learner side-view "Workflows" tab)
+/**
+ * The automations that ran FOR one learner/lead, newest first.
+ *
+ * Only runs whose subject was recorded at dispatch are returned — runs that
+ * pre-date that are invisible here rather than guessed at, so the tab never
+ * claims someone else's automation ran for this person.
+ */
+export async function fetchUserWorkflowRuns(
+    userId: string,
+    instituteId: string,
+    pageNo = 0,
+    pageSize = 20
+): Promise<PagedUserWorkflowRuns> {
+    const response = await authenticatedAxiosInstance.get(
+        `${BASE_URL}/admin-core-service/v1/workflow-execution/user/${userId}`,
+        { params: { instituteId, pageNo, pageSize } }
+    );
+    return response.data;
+}
+
+export function getUserWorkflowRunsQuery(
+    userId: string,
+    instituteId: string,
+    pageNo = 0,
+    pageSize = 20
+) {
+    return queryOptions({
+        queryKey: ['USER_WORKFLOW_RUNS', userId, instituteId, pageNo, pageSize],
+        queryFn: () => fetchUserWorkflowRuns(userId, instituteId, pageNo, pageSize),
+        staleTime: 15_000,
+        enabled: !!userId && !!instituteId,
+    });
+}
+
+/**
+ * Re-run a past execution with the inputs it originally started from. The backend
+ * creates a NEW execution and dispatches it asynchronously, so this resolves as
+ * soon as the run is queued — poll the run list to watch it finish.
+ */
+export async function retryWorkflowExecution(
+    executionId: string,
+    instituteId: string
+): Promise<WorkflowRetryResponse> {
+    const response = await authenticatedAxiosInstance.post(
+        `${BASE_URL}/admin-core-service/v1/workflow-execution/${executionId}/retry`,
+        null,
+        { params: { instituteId } }
+    );
+    return response.data;
+}
+
 // Context schema for variable picker
 export interface ContextVariableDTO {
     key: string;
@@ -499,6 +553,8 @@ export interface TemplateItem {
     dynamic_parameters?: string; // JSON string
     status: string;
     type: string;
+    /** WhatsApp only: the language the template is approved in, e.g. `hi`. */
+    language?: string;
 }
 
 // Catalog fetch functions
@@ -592,6 +648,7 @@ export function getActionTypesQuery() {
 type WhatsAppTemplateRow = {
     id?: string;
     name: string;
+    language?: string;
     bodyText?: string;
     status?: string;
     bodyVariableNames?: string[];
@@ -619,6 +676,7 @@ function toTemplateItem(t: WhatsAppTemplateRow): TemplateItem {
         content: t.bodyText,
         status: t.status ?? 'APPROVED',
         type: 'WHATSAPP',
+        language: t.language || undefined,
         dynamic_parameters: Object.keys(dynamicParams).length
             ? JSON.stringify(dynamicParams)
             : undefined,
@@ -633,10 +691,17 @@ function toTemplateItem(t: WhatsAppTemplateRow): TemplateItem {
  */
 export async function fetchWhatsAppTemplates(
     instituteId: string,
-    { approvedOnly }: { approvedOnly: boolean }
+    {
+        approvedOnly,
+        sender,
+    }: {
+        approvedOnly: boolean;
+        /** A WhatsApp number's channel id (its templates); empty = the default number's. */
+        sender?: string;
+    }
 ): Promise<TemplateItem[]> {
     const response = await authenticatedAxiosInstance.get(`${WHATSAPP_TEMPLATE_BASE}/list`, {
-        params: { instituteId },
+        params: sender ? { instituteId, sender } : { instituteId },
     });
     const list: WhatsAppTemplateRow[] = Array.isArray(response.data) ? response.data : [];
     const rows = approvedOnly
@@ -660,6 +725,55 @@ export async function syncWhatsAppTemplatesFromMeta(instituteId: string): Promis
     return Number(response.data?.synced ?? 0);
 }
 
+/**
+ * The body placeholders a WhatsApp template actually declares, in order.
+ *
+ * Meta validates the parameter COUNT exactly: send six body params to a
+ * template that declares none and the whole send fails with
+ * `(#132000) number of localizable_params (6) does not match the expected
+ * number of params (0)`. So anything auto-filling templateVars for a
+ * SEND_WHATSAPP node has to intersect its guesses with this list first.
+ *
+ * Returns [] for a template with no body variables, which is a meaningful
+ * answer ("send no params"), not a failure.
+ */
+export function whatsappTemplateParamKeys(template: TemplateItem | undefined): string[] {
+    if (!template?.dynamic_parameters) return [];
+    try {
+        const parsed = JSON.parse(template.dynamic_parameters) as Record<string, string>;
+        return Object.keys(parsed);
+    } catch {
+        return [];
+    }
+}
+
+/**
+ * Narrow a set of placeholder→field mappings to only the placeholders a given
+ * WhatsApp template declares. Returns undefined when nothing is left, so the
+ * caller can omit `templateVars` from the node config entirely.
+ *
+ * Placeholders the template declares but we have no mapping for are reported
+ * in `unmapped` — Meta needs a value for every one of them, so the caller
+ * should tell the admin to finish the mapping in the workflow builder rather
+ * than guess (a wrong guess sends real, wrong text to a real person).
+ */
+export function restrictVarsToWhatsappTemplate(
+    vars: Record<string, string> | undefined,
+    paramKeys: string[]
+): { templateVars?: Record<string, string>; unmapped: string[] } {
+    const mapped: Record<string, string> = {};
+    const unmapped: string[] = [];
+    for (const key of paramKeys) {
+        const value = vars?.[key];
+        if (value) mapped[key] = value;
+        else unmapped.push(key);
+    }
+    return {
+        templateVars: Object.keys(mapped).length > 0 ? mapped : undefined,
+        unmapped,
+    };
+}
+
 /** Templates for read-only preview — includes ones still awaiting Meta approval. */
 export function getWhatsAppTemplatesForPreviewQuery(instituteId: string) {
     return queryOptions({
@@ -670,7 +784,12 @@ export function getWhatsAppTemplatesForPreviewQuery(instituteId: string) {
     });
 }
 
-export async function fetchTemplatesByType(instituteId: string, type: string): Promise<TemplateItem[]> {
+export async function fetchTemplatesByType(
+    instituteId: string,
+    type: string,
+    /** For WHATSAPP: the number whose templates to list; empty = the default number. */
+    sender?: string
+): Promise<TemplateItem[]> {
     // WhatsApp templates live in notification-service (whatsapp-templates/list).
     // admin-core-service template endpoint is for legacy email/in-app templates and returns
     // [] for WhatsApp — route accordingly and adapt the DTO to the TemplateItem shape.
@@ -678,7 +797,7 @@ export async function fetchTemplatesByType(instituteId: string, type: string): P
     // query in node-config-panel falls through to the legacy endpoint and returns [],
     // avoiding duplicate template entries in the dropdown.
     if (type === 'WHATSAPP') {
-        return fetchWhatsAppTemplates(instituteId, { approvedOnly: true });
+        return fetchWhatsAppTemplates(instituteId, { approvedOnly: true, sender });
     }
     const response = await authenticatedAxiosInstance.get(
         `${BASE_URL}/admin-core-service/institute/template/v1/institute/${instituteId}/type/${type}`
@@ -686,10 +805,10 @@ export async function fetchTemplatesByType(instituteId: string, type: string): P
     return response.data;
 }
 
-export function getTemplatesByTypeQuery(instituteId: string, type: string) {
+export function getTemplatesByTypeQuery(instituteId: string, type: string, sender?: string) {
     return queryOptions({
-        queryKey: ['TEMPLATES_BY_TYPE', instituteId, type],
-        queryFn: () => fetchTemplatesByType(instituteId, type),
+        queryKey: ['TEMPLATES_BY_TYPE', instituteId, type, sender ?? ''],
+        queryFn: () => fetchTemplatesByType(instituteId, type, sender),
         staleTime: 300_000,
         enabled: !!instituteId,
     });

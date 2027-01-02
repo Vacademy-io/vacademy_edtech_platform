@@ -35,4 +35,16 @@ public class BillingSummaryRequestDTO {
 
     /** Optional. Narrows to enrolments whose invite covers any of these package sessions. */
     private List<String> packageSessionIds;
+
+    /**
+     * Optional. Name, email or phone from the search box. Only the learner lists
+     * (outstanding-learners) read it; the summary cards ignore it and keep describing everyone.
+     */
+    private String searchString;
+
+    /**
+     * Optional centre filter (CentreFilter): centre ids, and/or "NONE" for records with no
+     * centre. Absent or empty = every centre, exactly as before.
+     */
+    private List<String> subOrgIds;
 }

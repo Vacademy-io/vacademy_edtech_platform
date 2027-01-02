@@ -1,0 +1,73 @@
+{
+    "overview": {
+        "loading": "Cargando datos de la encuesta...",
+        "errorTitle": "Error al cargar los datos de la encuesta",
+        "tryAgain": "Reintentar",
+        "emptyTitle": "No hay datos de la encuesta",
+        "emptyDescription": "No se encontraron respuestas de encuesta para esta evaluación.",
+        "totalParticipants": "Total de participantes",
+        "responded": "respondieron",
+        "outOf": "de",
+        "completionRate": "Tasa de finalización",
+        "individualResponsesTitle": "Respuestas individuales",
+        "loadingResponses": "Cargando respuestas...",
+        "loadingQuestionsData": "Cargando datos de las preguntas...",
+        "loadingBatchData": "Cargando datos del lote...",
+        "noResponsesForQuestion": "No se encontraron respuestas para esta pregunta.",
+        "questionIdLabel": "ID de la pregunta: {{id}}",
+        "tableName": "Nombre",
+        "tableEmail": "Correo electrónico",
+        "tableBatch": "Lote",
+        "tableResponse": "Respuesta",
+        "notApplicable": "N/D"
+    },
+    "question": {
+        "number": "P{{number}}",
+        "viewIndividualResponses": "Ver respuestas individuales",
+        "unsupportedType": "Tipo de pregunta no compatible"
+    },
+    "common": {
+        "responseCount_one": "{{count}} respuesta",
+        "responseCount_many": "{{count}} de respuestas",
+        "responseCount_other": "{{count}} respuestas"
+    },
+    "charts": {
+        "tooltipResponsesPercent_one": "{{count}} respuesta ({{percentage}}%)",
+        "tooltipResponsesPercent_many": "{{count}} de respuestas ({{percentage}}%)",
+        "tooltipResponsesPercent_other": "{{count}} respuestas ({{percentage}}%)",
+        "countLabel": "Cantidad"
+    },
+    "legend": {
+        "percentResponses_one": "{{percentage}}% ({{count}} respuesta)",
+        "percentResponses_many": "{{percentage}}% ({{count}} de respuestas)",
+        "percentResponses_other": "{{percentage}}% ({{count}} respuestas)"
+    },
+    "trueFalse": {
+        "true": "Verdadero",
+        "false": "Falso",
+        "tooltipPercent_one": "{{percentage}}% ({{count}} respuesta)",
+        "tooltipPercent_many": "{{percentage}}% ({{count}} de respuestas)",
+        "tooltipPercent_other": "{{percentage}}% ({{count}} respuestas)"
+    },
+    "textQuestion": {
+        "recentResponses_one": "Respuestas recientes ({{count}} respuesta en total):",
+        "recentResponses_many": "Respuestas recientes ({{count}} de respuestas en total):",
+        "recentResponses_other": "Respuestas recientes ({{count}} respuestas en total):",
+        "similarResponses_one": "{{count}} respuesta similar",
+        "similarResponses_many": "{{count}} de respuestas similares",
+        "similarResponses_other": "{{count}} respuestas similares"
+    },
+    "numerical": {
+        "responseDistribution": "Distribución de respuestas:",
+        "responsesPercent_one": "{{count}} respuesta ({{percentage}}%)",
+        "responsesPercent_many": "{{count}} de respuestas ({{percentage}}%)",
+        "responsesPercent_other": "{{count}} respuestas ({{percentage}}%)"
+    },
+    "responses": {
+        "noOptionsSelected": "No se seleccionó ninguna opción",
+        "noNumericAnswer": "No se dio una respuesta numérica",
+        "noTextAnswer": "No se dio una respuesta de texto",
+        "unknownType": "Tipo de respuesta desconocido",
+        "errorParsing": "Error al procesar los datos de la respuesta"
+    }
+}

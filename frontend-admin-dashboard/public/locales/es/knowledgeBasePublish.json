@@ -1,0 +1,33 @@
+{
+    "heading": "Publicar en la biblioteca",
+    "description": "Describa una base de conocimiento y publíquela para que cualquier institución pueda desbloquearla y usarla. Al publicarla, queda de solo lectura para ellas: solo esta institución puede seguir editando el material.",
+    "notDescribedYet": "Aún sin describir",
+    "withdrawNotice": "Retirar una biblioteca la quita del catálogo, pero nunca revoca el acceso que una institución ya pagó.",
+    "status": {
+        "draft": "Borrador",
+        "published": "Publicada",
+        "withdrawn": "Retirada"
+    },
+    "actions": {
+        "knowledgeBase": "Base de conocimiento",
+        "backToKnowledgeBase": "Volver a la base de conocimiento",
+        "edit": "Editar",
+        "describe": "Describir",
+        "publish": "Publicar",
+        "withdraw": "Retirar"
+    },
+    "emptyState": {
+        "title": "Aún no hay bases de conocimiento en esta institución",
+        "description": "Cree una y agregue primero su material; luego vuelva para describirla."
+    },
+    "forbidden": {
+        "title": "Esta institución no puede publicar en la biblioteca",
+        "description": "Las bibliotecas se publican desde una institución interna de Vacademy."
+    },
+    "toast": {
+        "published": "Publicada en la biblioteca",
+        "withdrawn": "Retirada. Las instituciones que ya la desbloquearon conservan su acceso.",
+        "returnedToDraft": "Devuelta a borrador",
+        "statusChangeFailed": "No se pudo cambiar el estado"
+    }
+}

@@ -1,0 +1,87 @@
+{
+    "navHeading": {
+        "fallback": "Étapes d'admission"
+    },
+    "actions": {
+        "backToFlows": "Retour à tous les parcours",
+        "retry": "Réessayer",
+        "activating": "Mise en service…",
+        "activateFlow": "Mettre en service",
+        "addStep": "Ajouter une étape",
+        "edit": "Modifier",
+        "cancel": "Annuler",
+        "removing": "Suppression…",
+        "remove": "Supprimer"
+    },
+    "states": {
+        "loadingFlow": "Chargement du parcours…",
+        "loadFlowError": "Impossible de charger ce parcours.",
+        "addStepBeforeActivating": "Ajoutez au moins une étape avant la mise en service.",
+        "loadingSteps": "Chargement des étapes…",
+        "noStepsTitle": "Aucune étape pour l'instant",
+        "noStepsDescription": "Ajoutez la première étape, par exemple un formulaire de candidature."
+    },
+    "tags": {
+        "optional": "Facultatif",
+        "grantsStudentRole": "Donne un accès élève",
+        "sendsCredentials": "Envoie les identifiants"
+    },
+    "statusLabels": {
+        "draft": "Brouillon",
+        "active": "Actif",
+        "archived": "Archivé"
+    },
+    "stepTypeLabels": {
+        "FORM": "Formulaire",
+        "PAYMENT": "Paiement",
+        "DOCUMENTS": "Documents",
+        "EXAM": "Examen",
+        "INTERVIEW": "Entretien",
+        "TASK": "Tâche du personnel",
+        "SELECTION": "Offre",
+        "ENROL": "Inscription"
+    },
+    "deleteDialog": {
+        "title": "Supprimer cette étape ?",
+        "description": "« {{stepName}} » sera archivée. Les apprenants déjà sur cette étape conservent leur progression, mais elle n'apparaîtra plus pour quiconque commence le parcours après cela."
+    },
+    "toasts": {
+        "reorderError": "Impossible d'enregistrer le nouvel ordre. Annulation en cours.",
+        "stepRemoved": "Étape supprimée",
+        "removeError": "Impossible de supprimer l'étape.",
+        "flowActivated": "Il est en service",
+        "activateError": "Mise en service impossible."
+    },
+    "sections": {
+        "steps": "Steps",
+        "stepsDragHint": "Drag the handle to reorder",
+        "howItRuns": "Du début à la fin",
+        "people": "Personnes engagées"
+    },
+    "meta": {
+        "fields_one": "{{count}} field",
+        "fields_other": "{{count}} fields",
+        "roleEdit": "{{role}} peut remplir",
+        "roleView": "{{role}} view",
+        "staffOnly": "Équipe uniquement"
+    },
+    "flow": {
+        "startTitle": "Lancé par votre équipe",
+        "startText": "Quelqu'un le choisit sur la fiche d'un prospect ou d'un {{learner}}",
+        "optional": "Optional — can be skipped",
+        "required": "Required",
+        "doneTitle": "Tout est terminé",
+        "doneText": "La personne a terminé toutes les étapes",
+        "applyTitle": "Démarre quand quelqu'un candidate",
+        "usedBy": "Utilisé pour les candidatures à : {{intakes}}"
+    },
+    "people": {
+        "unavailable": "Counts are not available right now.",
+        "status": {
+            "IN_PROGRESS": "In progress",
+            "COMPLETED": "Completed",
+            "ABANDONED": "Laissé inachevé",
+            "CANCELLED": "Arrêté"
+        }
+    }
+}

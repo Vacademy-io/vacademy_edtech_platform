@@ -48,6 +48,18 @@ public class CertificateVerificationService {
     private final IssuedCertificateRepository issuedCertificateRepository;
     private final InstituteRepository instituteRepository;
     private final AuthService authService;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private vacademy.io.admin_core_service.features.name_split.PersonNameService personNameService;
+
+    /**
+     * Shrinks long values to their boxes on the verification document, the same
+     * way issued certificates are fitted. Stateless, so built here rather than
+     * injected — an initialised final field stays out of the generated
+     * constructor that the verification tests call directly.
+     */
+    private final CertificateTextFitService textFitService = new CertificateTextFitService();
     /**
      * Deliberately NOT a constructor dependency.
      *
@@ -269,7 +281,20 @@ public class CertificateVerificationService {
         // Parsed once and shared by every settings read below.
         com.fasterxml.jackson.databind.JsonNode certificateConfig = readCertificateConfig(institute);
 
-        return CertificateVerificationDto.builder()
+        // Masked unless the institute opted in to full details. The opt-in is
+        // the only way the username and email ever reach this public response.
+        boolean fullDetails = Boolean.TRUE.equals(readFlag(certificateConfig, "verificationShowFullDetails"));
+        // The name alone can be unmasked without the rest of the full details:
+        // "Issued to" then matches the certificate, and the learner's email and
+        // username stay off this public response.
+        boolean showFullName = fullDetails
+                || Boolean.TRUE.equals(readFlag(certificateConfig, "verificationShowFullName"));
+        UserDTO learner = resolveLearner(certificate.getUserId());
+        String fullName = learner != null && learner.getFullName() != null ? learner.getFullName().trim() : "";
+        // Shown as the certificate prints it: "Smith, Mary Anne" reads "Smith Mary Anne".
+        String printedName = vacademy.io.admin_core_service.features.name_split.NameParts.printed(fullName);
+
+        CertificateVerificationDto.CertificateVerificationDtoBuilder builder = CertificateVerificationDto.builder()
                 .valid(true)
                 .certificateId(certificate.getCertificateId())
                 .instituteName(institute != null ? institute.getInstituteName() : "")
@@ -287,11 +312,50 @@ public class CertificateVerificationService {
                 .courseName(certificate.getCourseName())
                 .issuedAt(certificate.getIssuedAt())
                 .completionPercentage(certificate.getCompletionPercentage())
-                .learnerName(maskName(resolveLearnerName(certificate.getUserId())))
+                .learnerName(showFullName ? printedName : maskName(printedName))
                 .verificationMode(resolveVerificationMode(certificateConfig))
                 .documentType(resolveDocumentType(certificateConfig))
-                .documentUrl(resolveDocumentUrl(certificateConfig, certificate))
-                .build();
+                .documentUrl(resolveDocumentUrl(certificateConfig, certificate));
+        if (fullDetails && learner != null) {
+            // A name saved surname first with a comma ("Smith, Mary Anne") says which part is
+            // which, so it wins. Otherwise, with "Separate first and last name" on, the
+            // learner's own First / Last Name; else the first and last word, as before.
+            String instituteId = institute != null ? institute.getId() : null;
+            vacademy.io.admin_core_service.features.name_split.NameParts surnameFirst =
+                    vacademy.io.admin_core_service.features.name_split.NameParts.surnameFirst(fullName);
+            vacademy.io.admin_core_service.features.name_split.NameParts split = surnameFirst != null
+                    ? surnameFirst
+                    : personNameService != null && personNameService.isSplitEnabled(instituteId)
+                            ? personNameService.resolve(learner.getId(), instituteId, fullName)
+                            : new vacademy.io.admin_core_service.features.name_split.NameParts(
+                                    firstName(fullName), lastName(fullName));
+            builder.learnerUsername(learner.getUsername())
+                    .learnerFirstName(split.first())
+                    .learnerLastName(split.last())
+                    .learnerEmail(learner.getEmail());
+        }
+        return builder.build();
+    }
+
+    /** First word of the full name — "Alex Sample" → "Alex". */
+    static String firstName(String fullName) {
+        if (!StringUtils.hasText(fullName)) {
+            return "";
+        }
+        return fullName.trim().split("\\s+")[0];
+    }
+
+    /**
+     * Last word of the full name, or empty for a one-word name — "Alex Q Sample"
+     * → "Sample". Middle names belong to neither, matching how a record split
+     * into first/last name is usually filled in.
+     */
+    static String lastName(String fullName) {
+        if (!StringUtils.hasText(fullName)) {
+            return "";
+        }
+        String[] parts = fullName.trim().split("\\s+");
+        return parts.length > 1 ? parts[parts.length - 1] : "";
     }
 
     /**
@@ -399,7 +463,9 @@ public class CertificateVerificationService {
         if (!StringUtils.hasText(template)) {
             return Optional.empty();
         }
-        return Optional.of(substituteVerificationTokens(template, dto));
+        // Fitted after substitution, as on the certificate: only the real value
+        // says whether it fits. A no-op for documents without data-fit fields.
+        return Optional.of(textFitService.fitTemplate(substituteVerificationTokens(template, dto)));
     }
 
     /**
@@ -423,6 +489,11 @@ public class CertificateVerificationService {
                 : new java.text.SimpleDateFormat("dd MMM yyyy").format(dto.getIssuedAt()));
         values.put("COMPLETION_PERCENTAGE", dto.getCompletionPercentage() == null ? ""
                 : dto.getCompletionPercentage() + "%");
+        // Empty unless the institute opted in to full details — see toDto.
+        values.put("USERNAME", nullToEmpty(dto.getLearnerUsername()));
+        values.put("FIRST_NAME", nullToEmpty(dto.getLearnerFirstName()));
+        values.put("LAST_NAME", nullToEmpty(dto.getLearnerLastName()));
+        values.put("EMAIL", nullToEmpty(dto.getLearnerEmail()));
 
         String out = template;
         for (java.util.Map.Entry<String, String> entry : values.entrySet()) {
@@ -582,16 +653,16 @@ public class CertificateVerificationService {
         return null;
     }
 
-    private String resolveLearnerName(String userId) {
+    private UserDTO resolveLearner(String userId) {
         try {
             List<UserDTO> users = authService.getUsersFromAuthServiceByUserIds(List.of(userId));
             if (users != null && !users.isEmpty()) {
-                return Optional.ofNullable(users.get(0).getFullName()).orElse("");
+                return users.get(0);
             }
         } catch (Exception e) {
-            log.warn("Could not resolve learner name for verification of user {}", userId, e);
+            log.warn("Could not resolve learner for verification of user {}", userId, e);
         }
-        return "";
+        return null;
     }
 
     /**

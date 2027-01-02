@@ -1,0 +1,13 @@
+{
+    "flashcard": {
+        "front": "Алды",
+        "back": "Арты"
+    },
+    "quiz": {
+        "label": "ТЕСТ"
+    },
+    "multiLangCode": {
+        "editorHeading": "{{language}} код редакторы",
+        "outputLabel": "Нәтиже:"
+    }
+}

@@ -15,6 +15,7 @@ import {
 import { cn } from '@/lib/utils';
 import type { CounsellorOption } from '@/hooks/use-lead-counsellor-options';
 import { assignLeads } from '@/routes/counsellors/-services/counsellor-workbench-services';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 export type BulkAssignMode = 'ROUND_ROBIN' | 'SINGLE' | 'MANUAL' | 'REMOVE';
 type Mode = BulkAssignMode;
@@ -248,7 +249,7 @@ export function BulkAssignCounsellorDialog({
                             className={cn(
                                 'flex flex-col items-center gap-1 rounded-lg border p-3 text-center transition-colors',
                                 mode === m.key
-                                    ? 'border-primary-400 bg-primary-50 text-primary-700'
+                                    ? 'border-primary-300 bg-primary-50 text-primary-700'
                                     : 'border-neutral-200 text-neutral-600 hover:border-neutral-300'
                             )}
                         >
@@ -264,7 +265,7 @@ export function BulkAssignCounsellorDialog({
                 {/* SINGLE: one counsellor */}
                 {mode === 'SINGLE' && (
                     <Select value={singleTarget} onValueChange={setSingleTarget}>
-                        <SelectTrigger>
+                        <SelectTrigger aria-label="Select a counsellor">
                             <SelectValue placeholder="Select a counsellor" />
                         </SelectTrigger>
                         <SelectContent>
@@ -307,7 +308,7 @@ export function BulkAssignCounsellorDialog({
                         </div>
                         <div className="flex max-h-40 flex-col gap-1 overflow-y-auto rounded-md border border-neutral-200 p-2">
                             {counsellorOptions.length === 0 && (
-                                <span className="text-caption text-neutral-400">
+                                <span className="text-caption text-neutral-500">
                                     No counsellors available.
                                 </span>
                             )}
@@ -362,30 +363,30 @@ export function BulkAssignCounsellorDialog({
                             </MyButton>
                         )}
                     </div>
-                    <div className="max-h-64 overflow-y-auto rounded-md border border-neutral-200">
-                        <table className="w-full text-left text-body">
-                            <thead className="sticky top-0 bg-neutral-50">
-                                <tr>
-                                    <th className="px-3 py-2 font-medium text-neutral-600">Lead</th>
-                                    <th className="px-3 py-2 font-medium text-neutral-600">
+                    <div className="max-h-64 overflow-y-auto rounded-xl border border-neutral-200">
+                        <Table bare>
+                            <TableHeader className="bg-neutral-50 shadow-baseline sticky top-0">
+                                <TableRow>
+                                    <TableHead>Lead</TableHead>
+                                    <TableHead>
                                         Counsellor
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-neutral-100">
+                                    </TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {leads.map((lead, index) => {
                                     const value = targetFor(lead, index);
                                     return (
-                                        <tr key={lead.userId}>
-                                            <td className="truncate px-3 py-2 text-neutral-800">
+                                        <TableRow key={lead.userId}>
+                                            <TableCell className="truncate">
                                                 {lead.name}
-                                            </td>
-                                            <td className="px-3 py-2">
+                                            </TableCell>
+                                            <TableCell>
                                                 <Select
                                                     value={value || undefined}
                                                     onValueChange={(v) => setOverride(lead.userId, v)}
                                                 >
-                                                    <SelectTrigger className="h-8">
+                                                    <SelectTrigger aria-label="Select counsellor" className="h-8">
                                                         <SelectValue placeholder="Select counsellor" />
                                                     </SelectTrigger>
                                                     <SelectContent>
@@ -396,12 +397,12 @@ export function BulkAssignCounsellorDialog({
                                                         ))}
                                                     </SelectContent>
                                                 </Select>
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                        </TableRow>
                                     );
                                 })}
-                            </tbody>
-                        </table>
+                            </TableBody>
+                        </Table>
                     </div>
                 </div>
                 )}

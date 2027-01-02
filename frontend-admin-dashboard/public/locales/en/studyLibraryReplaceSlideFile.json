@@ -1,0 +1,65 @@
+{
+    "button": "Replace file",
+    "buttonHint": "Upload a new file for this slide without deleting it",
+    "heading": "Replace file",
+    "intro": {
+        "SCORM": "Upload the new SCORM package (.zip). The slide keeps its place in the chapter, its settings and its Activity Stats.",
+        "PDF": "Upload the new PDF. The slide keeps its place in the chapter, its settings and its Activity Stats.",
+        "VIDEO": "Upload the new video file. The slide keeps its place in the chapter, its settings and its Activity Stats.",
+        "AUDIO": "Upload the new audio file. The slide keeps its place in the chapter, its settings and its Activity Stats."
+    },
+    "dropzone": {
+        "title": "Choose the new file",
+        "selected": "Selected: {{name}}",
+        "change": "Click or drop another file to change it",
+        "hint": {
+            "SCORM": "Drop a .zip here or click to browse",
+            "PDF": "Drop a PDF here or click to browse",
+            "VIDEO": "Drop a video here or click to browse",
+            "AUDIO": "Drop an audio file here or click to browse"
+        }
+    },
+    "kinds": {
+        "SCORM": "SCORM (.zip)",
+        "PDF": "PDF",
+        "VIDEO": "video",
+        "AUDIO": "audio"
+    },
+    "live": {
+        "now": "Students see the new file as soon as you replace it.",
+        "afterPublish": "Students see the new file after you publish this slide."
+    },
+    "activity": {
+        "checking": "Checking student activity on this slide…",
+        "none": "No student has activity on this slide yet, so no student data is affected.",
+        "checkFailed": "Could not check student activity on this slide. If students have used it, their data on it may be lost.",
+        "title": "Students with activity on this slide: {{count}}. Their data may be lost.",
+        "loss": {
+            "SCORM": "Their saved data in this SCORM will be lost: they start it again from the beginning, and their place, score and answers from the old file do not carry over. Earlier attempts stay in Activity Stats → View Activity.",
+            "PDF": "Their progress so far was recorded on the old PDF, so it may be lost or stop matching the new one (for example, pages read).",
+            "VIDEO": "Their progress so far was recorded on the old video, so it may be lost or stop matching the new one (for example, minutes watched).",
+            "AUDIO": "Their progress so far was recorded on the old audio, so it may be lost or stop matching the new one (for example, minutes listened)."
+        }
+    },
+    "videoQuestions": "Questions inside this video stay at the same times. Check them after you replace the video.",
+    "actions": {
+        "cancel": "Cancel",
+        "replace": "Replace file",
+        "replaceAnyway": "Replace anyway",
+        "uploading": "Uploading…",
+        "saving": "Saving…"
+    },
+    "errors": {
+        "wrongType": "This file does not fit this slide. Choose a {{kind}} file.",
+        "tooLarge": "This file is {{size}}. The limit is {{max}}.",
+        "pdfUnreadable": "Could not read this PDF. Try another file.",
+        "lengthUnreadable": "Could not read the length of this file. Try another file.",
+        "generic": "Something went wrong"
+    },
+    "toasts": {
+        "replaced": "File replaced",
+        "failed": "Could not replace the file: {{message}}",
+        "scormTrackingWarning": "The new package may not report progress or a score. Check it in the preview.",
+        "uploadFailed": "Upload failed"
+    }
+}

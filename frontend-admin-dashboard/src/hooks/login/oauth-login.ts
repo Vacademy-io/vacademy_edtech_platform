@@ -1,3 +1,5 @@
+import { OAUTH_CODE_HANDOFF } from '@/lib/auth/oauth-code-handoff';
+import { SIGN_IN_STEP_OAUTH_STATE } from '@/lib/auth/sign-in-step';
 import { toast } from 'sonner';
 import { BASE_URL } from '@/constants/urls';
 
@@ -17,6 +19,9 @@ export const handleOAuthLogin = (provider: OAuthProvider, options: OAuthLoginOpt
             from: `${window.location.origin}/login/oauth/redirect?assess=${assess}&lms=${lms}`,
             account_type: isSignup ? 'signup' : 'login',
             user_type: 'admin',
+            ...OAUTH_CODE_HANDOFF,
+            // This page can show the second sign-in step (GitHub sign-ins of staff may need it).
+            ...SIGN_IN_STEP_OAUTH_STATE,
         };
 
         const base64State = btoa(JSON.stringify(stateObj));

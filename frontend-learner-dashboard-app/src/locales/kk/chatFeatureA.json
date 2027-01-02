@@ -1,0 +1,111 @@
+{
+    "common": {
+        "cancel": "Бас тарту",
+        "save": "Сақтау",
+        "saving": "Сақталуда…",
+        "loading": "Жүктелуде…",
+        "memberFallback": "Мүше",
+        "typeCommunity": "Қауымдастық",
+        "typeDirectMessage": "Жеке хабарлама",
+        "typeGroupMessages": "Топтық хабарламалар",
+        "noPermissionToPost": "Мұнда жазуға рұқсатыңыз жоқ."
+    },
+    "conversationList": {
+        "typeFallback": {
+            "batchGroup": "{{batch}} тобы"
+        },
+        "empty": {
+            "title": "Әңгімелер әлі жоқ",
+            "description": "Жаңа әңгіме бастаңыз немесе қауымдастық арнасын ашыңыз."
+        },
+        "noMessagesYet": "Хабарламалар әлі жоқ",
+        "unreadOverflow": "99+"
+    },
+    "thread": {
+        "loadEarlier": "Бұрынғы хабарламаларды жүктеу",
+        "empty": "Хабарламалар әлі жоқ. Сәлемдесіп, әңгімені бастаңыз.",
+        "deletedMessage": "Бұл хабарлама жойылды",
+        "editMessage": "Хабарламаны өңдеу",
+        "deleteMessage": "Хабарламаны жою",
+        "attachmentAltFallback": "тіркеме",
+        "attachmentNameFallback": "Тіркеме",
+        "failedAria": "Хабарлама жіберілмеді",
+        "retry": "Қайталау",
+        "dismissFailedAria": "Сәтсіз хабарламаны жабу",
+        "sendingAria": "Хабарлама жіберілуде",
+        "sending": "Жіберілуде…",
+        "timestampEdited": "{{time}} · өңделген",
+        "dayToday": "Бүгін",
+        "dayYesterday": "Кеше",
+        "editDialog": {
+            "inputAria": "Хабарлама мәтіні",
+            "notice": "Әңгімедегі барлық адам өзгерісті «өңделген» деген белгімен көреді."
+        },
+        "deleteDialog": {
+            "body": "Бұл хабарламаны әңгімедегі барлығы үшін жояды. Оны қайтару мүмкін емес.",
+            "confirm": "Жою"
+        }
+    },
+    "composer": {
+        "placeholder": "Хабарлама жазыңыз…",
+        "attachAria": "Сурет тіркеу",
+        "sendAria": "Хабарлама жіберу",
+        "removeAttachmentAria": "Тіркемені алып тастау",
+        "disabledDefault": "Бұл әңгімеде жаза алмайсыз.",
+        "imageOnlyError": "Тек сурет тіркемелеріне рұқсат етіледі.",
+        "uploadFailedError": "Суретті жүктеу мүмкін болмады. Қайталап көріңіз."
+    },
+    "communityRules": {
+        "defaultTitle": "Қауымдастық ережелері",
+        "acceptNotice": "Осы арнаға жазу үшін ережелерді қабылдаңыз.",
+        "accept": "Қабылдау және жалғастыру",
+        "accepting": "Қабылдануда…"
+    },
+    "newChatModal": {
+        "title": "Жаңа хабарлама",
+        "searchPlaceholder": "Адамдарды аты бойынша іздеу…",
+        "everyone": "Барлығы",
+        "empty": "Ешкім табылмады.",
+        "opening": "Ашылуда…",
+        "startError": "Чатты бастау мүмкін болмады. Қайталап көріңіз."
+    },
+    "ruleRejection": {
+        "slowMode": "Баяу режим қосулы — қайта жіберер алдында күте тұрыңыз",
+        "blockedByModeration": "Хабарлама бұғатталды: онда тыйым салынған сөз бар",
+        "rulesNotAcknowledged": "Алдымен қауымдастық ережелерін қабылдаңыз",
+        "linksNotAllowed": "Мұнда сілтемеге рұқсат жоқ",
+        "attachmentsNotAllowed": "Мұнда тіркемеге рұқсат жоқ",
+        "newMemberReadonly": "Жаңа мүшелер әзірге жаза алмайды",
+        "chatDisabled": "Бұл институт үшін чат өшірілген"
+    },
+    "screen": {
+        "loadThreadError": "Бұл әңгімені жүктеу мүмкін болмады.",
+        "sendGenericError": "Хабарлама жіберілмеді.",
+        "deleteError": "Хабарламаны жою мүмкін болмады. Қайталап көріңіз.",
+        "editError": "Өзгерісті сақтау мүмкін болмады. Қайталап көріңіз.",
+        "acknowledgeError": "Ережелерді қабылдау мүмкін болмады. Қайталап көріңіз.",
+        "ackGateReason": "Жазуды бастау үшін жоғарыдағы қауымдастық ережелерін қабылдаңыз.",
+        "headerGroupFallback": "Топ",
+        "newMessage": "Жаңа хабарлама",
+        "chatDisabledTitle": "Институтыңыз үшін қолданба ішіндегі хабарламалар өшірілген",
+        "chatDisabledDescription": "Хабарламалар қазір қолжетімсіз. Кейінірек тексеріңіз немесе институт әкімшісіне хабарласыңыз.",
+        "header": {
+            "messages": "Хабарламалар",
+            "refreshAria": "Жаңарту",
+            "backAria": "Артқа",
+            "communitySubtitle": "Институт қауымдастығы"
+        },
+        "emptySelection": {
+            "title": "Әңгімені таңдаңыз",
+            "description": "Тізімнен әңгімені таңдаңыз, қауымдастық арнасын ашыңыз немесе жаңа жеке хабарлама бастаңыз."
+        }
+    },
+    "batchPanel": {
+        "disabledFallback": "Бұл институт үшін хабарламалар өшірілген",
+        "genericErrorTitle": "Талқылауды жүктеу мүмкін болмады",
+        "genericErrorDescription": "Хабарламаларды ашу кезінде қате орын алды. Кейінірек қайталап көріңіз."
+    },
+    "route": {
+        "openChatError": "Чатты ашу мүмкін болмады. Қайталап көріңіз."
+    }
+}

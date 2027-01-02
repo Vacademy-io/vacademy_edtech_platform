@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2 } from 'lucide-react';
+import { CircleNotch } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { cn } from '@/lib/utils';
 
@@ -54,15 +54,13 @@ export const SlideRegenerateModal = ({ isOpen, onClose, onSubmit, isRegenerating
             >
                 {isRegenerating ? (
                     <div className="flex h-full items-center space-x-3">
-                        <Loader2 className="size-6 animate-spin text-purple-500" />
+                        <CircleNotch className="size-6 animate-spin text-neutral-400" />
                         <span className="font-semibold text-neutral-700">Regenerating...</span>
                     </div>
                 ) : (
                     <>
                         <DialogHeader className="mb-4">
-                            <DialogTitle className="text-xl font-semibold">
-                                Regenerate Slide with AI
-                            </DialogTitle>
+                            <DialogTitle>Regenerate Slide with AI</DialogTitle>
                             <DialogDescription className="text-sm text-neutral-500">
                                 Describe the changes you want to make to this slide. The current
                                 content will be sent to the AI for modification.
@@ -76,12 +74,7 @@ export const SlideRegenerateModal = ({ isOpen, onClose, onSubmit, isRegenerating
                             className="space-y-5"
                         >
                             <div>
-                                <Label
-                                    htmlFor="ai-regenerate-prompt"
-                                    className="text-sm font-medium"
-                                >
-                                    Your Instructions
-                                </Label>
+                                <Label htmlFor="ai-regenerate-prompt">Your Instructions</Label>
                                 <Textarea
                                     id="ai-regenerate-prompt"
                                     value={prompt}
@@ -93,7 +86,7 @@ export const SlideRegenerateModal = ({ isOpen, onClose, onSubmit, isRegenerating
                                     disabled={isRegenerating}
                                 />
                             </div>
-                            <DialogFooter className="mt-6 !justify-stretch space-y-2 sm:flex sm:flex-row sm:space-x-3 sm:space-y-0">
+                            <DialogFooter className="mt-6">
                                 <MyButton
                                     type="button"
                                     buttonType="secondary"
@@ -110,7 +103,7 @@ export const SlideRegenerateModal = ({ isOpen, onClose, onSubmit, isRegenerating
                                 >
                                     {isRegenerating ? (
                                         <>
-                                            <Loader2 className="mr-2 size-4 animate-spin" />
+                                            <CircleNotch className="me-2 size-4 animate-spin" />
                                             Please wait...
                                         </>
                                     ) : (

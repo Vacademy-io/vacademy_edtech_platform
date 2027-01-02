@@ -17,7 +17,7 @@ interface Props {
 
 export default function ShiftCountPicker({ onPick }: Props) {
     return (
-        <div className="rounded border border-dashed border-neutral-300 bg-neutral-50 p-4">
+        <div className="rounded-lg border border-dashed border-neutral-300 bg-neutral-50 p-4">
             <p className="mb-3 text-sm text-neutral-700">
                 How many shifts on this day?
             </p>

@@ -1,0 +1,47 @@
+{
+    "learn": {
+        "count_one": "{{count}} {{course}}",
+        "count_other": "{{count}} {{courses}}",
+        "searchLabel": "{{courses}} ішінен іздеу",
+        "retry": "Қайталау"
+    },
+    "course": {
+        "back": "Артқа",
+        "progressLabel": "{{course}} прогресі",
+        "percentOfCourse": "{{course}} бойынша {{percent}}%",
+        "sizeLabel": "{{course}} көлемі",
+        "countChip": "{{count}} {{term}}",
+        "doneOf": "{{total}} {{slides}} ішінен {{done}} орындалды",
+        "levelEyebrow": "{{level}} {{index}}",
+        "levelDone": "{{count}} {{term}} · Дайын",
+        "onlyUnfinished": "Тек аяқталмағандар",
+        "expandAll": "Барлығын ашу",
+        "collapseAll": "Барлығын жабу",
+        "searchSlides": "{{slides}} іздеу",
+        "noSlides": "Бұл жерде әлі {{slides}} жоқ",
+        "continue": "Жалғастыру",
+        "locked": "Құлыптаулы",
+        "quizTag": "Викторина",
+        "pickUpEyebrow": "Тоқтаған жерден жалғастырыңыз",
+        "nextUpEyebrow": "Келесі",
+        "pickUpCta": "Жалғастыру",
+        "inProgress": "Орындалуда",
+        "stateLabel": "{{state}}: {{title}}"
+    },
+    "lesson": {
+        "position": "{{total}} ішінен {{index}}",
+        "positionLabel": "{{slide}} {{index}} / {{total}}",
+        "chapterProgress": "{{chapter}} прогресі",
+        "upNext": "Келесі: {{title}}",
+        "upNextShort": "Келесі",
+        "upNextLocked": "Келесі: {{title}} · Құлыптаулы",
+        "chapterComplete": "{{chapter}} аяқталды",
+        "dismiss": "Жабу",
+        "navLabel": "{{slide}} навигациясы",
+        "close": "{{slide}} жабу",
+        "outline": "{{chapter}} мазмұны",
+        "prevShort": "Алдыңғы",
+        "nextChapterShort": "Келесі {{chapter}}",
+        "feedback": "Пікір"
+    }
+}

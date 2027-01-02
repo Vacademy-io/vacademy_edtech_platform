@@ -4,7 +4,8 @@ public enum LiveClassAction {
     CREATED("Created"),
     STARTING("Starting"),
     STARTED("Started"),
-    RESCHEDULED("Rescheduled");
+    RESCHEDULED("Rescheduled"),
+    REGISTERED("Registered");
     
     private final String displayName;
     

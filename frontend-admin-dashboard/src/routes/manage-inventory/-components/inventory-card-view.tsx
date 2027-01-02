@@ -5,19 +5,21 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Progress } from '@/components/ui/progress';
 import {
-    Edit,
+    PencilSimple,
     Plus,
     Minus,
     Infinity as InfinityIcon,
-    AlertTriangle,
-    Loader2,
+    Warning,
+    CircleNotch,
     GraduationCap,
     Calendar,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import { PackageSessionInventory } from '../-types/inventory-types';
 import { UpdateCapacityDialog } from './update-capacity-dialog';
+import { HeldSlots } from './held-slots';
 import { useReserveSlot, useReleaseSlot } from '../-hooks/use-inventory-data';
 import { toast } from 'sonner';
+import { actionName } from '@/lib/action-names';
 
 interface InventoryCardViewProps {
     items: PackageSessionInventory[];
@@ -45,7 +47,7 @@ export const InventoryCardView = ({ items, isLoading }: InventoryCardViewProps) 
         setLoadingItemId(item.id);
         try {
             await reserveSlot.mutateAsync(item.id);
-            toast.success('Slot reserved successfully');
+            toast.success('Slot reserved');
         } catch (error) {
             toast.error('Failed to reserve slot');
         } finally {
@@ -62,7 +64,7 @@ export const InventoryCardView = ({ items, isLoading }: InventoryCardViewProps) 
         setLoadingItemId(item.id);
         try {
             await releaseSlot.mutateAsync(item.id);
-            toast.success('Slot released successfully');
+            toast.success('Slot released');
         } catch (error) {
             toast.error('Failed to release slot');
         } finally {
@@ -162,16 +164,16 @@ export const InventoryCardView = ({ items, isLoading }: InventoryCardViewProps) 
                     return (
                         <Card
                             key={item.id}
-                            className="group overflow-hidden border shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
+                            className="group overflow-hidden border shadow-sm transition-colors duration-300 hover:border-neutral-300"
                         >
                             {/* Gradient Header Bar */}
                             <div
                                 className={`h-1.5 ${
                                     item.isUnlimited
-                                        ? 'bg-gradient-to-r from-emerald-400 to-teal-500'
+                                        ? 'bg-success-500'
                                         : availabilityInfo.isLow
-                                          ? 'bg-gradient-to-r from-orange-400 to-red-500'
-                                          : 'bg-gradient-to-r from-blue-400 to-indigo-500'
+                                          ? 'bg-primary-500'
+                                          : 'bg-primary-500'
                                 }`}
                             />
 
@@ -212,12 +214,15 @@ export const InventoryCardView = ({ items, isLoading }: InventoryCardViewProps) 
                                                 Unlimited
                                             </Badge>
                                         ) : (
-                                            <span
-                                                className={`text-sm font-semibold ${availabilityInfo.textColor}`}
-                                            >
-                                                {item.availableSlots?.toLocaleString()} /{' '}
-                                                {item.maxSeats?.toLocaleString()}
-                                            </span>
+                                            <div className="flex flex-wrap items-center justify-end gap-2">
+                                                <span
+                                                    className={`text-sm font-semibold ${availabilityInfo.textColor}`}
+                                                >
+                                                    {item.availableSlots?.toLocaleString()} /{' '}
+                                                    {item.maxSeats?.toLocaleString()}
+                                                </span>
+                                                <HeldSlots item={item} />
+                                            </div>
                                         )}
                                     </div>
 
@@ -248,7 +253,7 @@ export const InventoryCardView = ({ items, isLoading }: InventoryCardViewProps) 
                                 {/* Warning Badge */}
                                 {availabilityInfo.isLow && !item.isLoadingInventory && (
                                     <div className="flex items-center gap-2 rounded-md bg-orange-50 p-2 text-xs text-orange-700 dark:bg-orange-950/50 dark:text-orange-300">
-                                        <AlertTriangle className="size-4" />
+                                        <Warning className="size-4" />
                                         <span>Low availability - consider increasing capacity</span>
                                     </div>
                                 )}
@@ -264,10 +269,10 @@ export const InventoryCardView = ({ items, isLoading }: InventoryCardViewProps) 
                                         setIsCapacityDialogOpen(true);
                                     }}
                                 >
-                                    <Edit className="size-3.5" />
+                                    <PencilSimple className="size-3.5" />
                                     Capacity
                                 </Button>
-                                <Button
+                                <Button title={actionName('decrease')}
                                     variant="outline"
                                     size="sm"
                                     className="gap-1"
@@ -279,12 +284,12 @@ export const InventoryCardView = ({ items, isLoading }: InventoryCardViewProps) 
                                     }
                                 >
                                     {isItemLoading && reserveSlot.isPending ? (
-                                        <Loader2 className="size-3.5 animate-spin" />
+                                        <CircleNotch className="size-3.5 animate-spin" />
                                     ) : (
                                         <Minus className="size-3.5" />
                                     )}
                                 </Button>
-                                <Button
+                                <Button title={actionName('increase')}
                                     variant="outline"
                                     size="sm"
                                     className="gap-1"
@@ -292,7 +297,7 @@ export const InventoryCardView = ({ items, isLoading }: InventoryCardViewProps) 
                                     disabled={item.isUnlimited || isItemLoading}
                                 >
                                     {isItemLoading && releaseSlot.isPending ? (
-                                        <Loader2 className="size-3.5 animate-spin" />
+                                        <CircleNotch className="size-3.5 animate-spin" />
                                     ) : (
                                         <Plus className="size-3.5" />
                                     )}

@@ -1,0 +1,68 @@
+{
+    "courseEnrollment": {
+        "configuration": {
+            "title": "Настройки: {{course}}",
+            "previewBadge": "Режим просмотра: {{course}}",
+            "previewDescription": "Изучите структуру: {{course}}. Запишитесь, чтобы получить доступ к материалам ({{slides}}).",
+            "selectSession": "Выберите: {{session}}",
+            "selectLevel": "Выберите: {{level}}",
+            "noSessionsTitleAll": "Нет доступных значений ({{session}}) для: {{course}}",
+            "noSessionsTitleEnrolled": "Вы не записаны ни на одно значение ({{session}}) для: {{course}}",
+            "noSessionsDescriptionAll": "Для «{{course}}» могут быть не настроены активные значения ({{session}}).",
+            "noSessionsDescriptionEnrolled": "Обратитесь к вашему {{teacher}} или {{admin}}, чтобы записаться."
+        },
+        "certificate": {
+            "title": "Сертификат доступен",
+            "description": "Теперь вы можете просмотреть или скачать свой сертификат.",
+            "viewButton": "Посмотреть сертификат"
+        },
+        "enrollButton": "Записаться"
+    },
+    "courseSidebar": {
+        "overviewTitle": "Обзор: {{course}}",
+        "errorLoadingCounts": "Ошибка загрузки количества: {{slides}}"
+    },
+    "chapterPath": {
+        "emptyModule": "Пока здесь нечего изучать. Загляните позже!",
+        "slideState": {
+            "completed": "пройдено",
+            "current": "следующий",
+            "locked": "закрыто",
+            "upcoming": "не начато"
+        },
+        "slideAriaLabel": "{{title}} — {{state}}",
+        "enrollToStart": "Запишитесь, чтобы начать обучение",
+        "locked": "Закрыто",
+        "start": "Начать",
+        "chapterTitle": "{{chapter}}: {{name}}",
+        "moduleComplete": "{{module}}: завершено!",
+        "finishLine": "Финиш",
+        "previousModule": "Предыдущий: {{module}}",
+        "nextModule": "Следующий: {{module}}",
+        "moduleProgress": "{{module}} {{current}} из {{total}}",
+        "noSlidesYet": "В этом разделе ({{module}}) пока нет материалов ({{slides}})."
+    },
+    "courseContent": {
+        "whatYoullLearn": "Чему вы научитесь",
+        "aboutThisCourse": "О курсе: {{course}}",
+        "whoShouldJoin": "Кому подойдёт",
+        "instructorsHeading": "{{teacher}}"
+    },
+    "videoPlayer": {
+        "vimeoTitle": "Видеоплеер Vimeo",
+        "youtubeTitle": "Видеоплеер YouTube",
+        "unsupported": "Ваш браузер не поддерживает видео."
+    },
+    "certificateGeneration": {
+        "toast": {
+            "successTitle": "Сертификат успешно создан!",
+            "successDescription": "Теперь вы можете просмотреть свой сертификат.",
+            "error": "Не удалось создать сертификат. Повторите попытку позже."
+        }
+    },
+    "enrollmentActions": {
+        "toast": {
+            "updateFailed": "Не удалось обновить статус записи. Обновите страницу."
+        }
+    }
+}

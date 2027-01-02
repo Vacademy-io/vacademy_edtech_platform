@@ -38,6 +38,10 @@ public class ToolExecutor {
             String url = buildUrl(tool, arguments, session);
             HttpMethod method = HttpMethod.valueOf(tool.getMethod().toUpperCase());
             HttpHeaders headers = buildHeaders(session.getUserToken());
+            // The forwarded call acts in the session's institute, like the dashboard's own calls.
+            if (session.getInstituteId() != null && !session.getInstituteId().isBlank()) {
+                headers.set("clientId", session.getInstituteId());
+            }
 
             // Get request body if present
             Object body = arguments.get("body");

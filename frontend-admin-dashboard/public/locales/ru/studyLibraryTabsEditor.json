@@ -1,0 +1,26 @@
+{
+    "tabbedContent": "Контент с вкладками",
+    "addTab": "+ Добавить вкладку",
+    "preview": "Предпросмотр",
+    "edit": "Редактировать",
+    "switchOrRenameHint": "Нажмите для переключения · Двойной щелчок для переименования",
+    "untitled": "Без названия",
+    "renameTab": "Переименовать вкладку",
+    "removeTab": "Удалить вкладку",
+    "tabColorLabel": "Цвет вкладки:",
+    "defaultTabLabel": "Вкладка {{number}}",
+    "genericTab": "Вкладка",
+    "contentPlaceholder": "Содержимое «{{label}}»…",
+    "emptyTabContent": "Пустая вкладка",
+    "tabColors": {
+        "default": "По умолчанию",
+        "blue": "Синий",
+        "green": "Зелёный",
+        "red": "Красный",
+        "orange": "Оранжевый",
+        "purple": "Фиолетовый",
+        "teal": "Бирюзовый",
+        "pink": "Розовый",
+        "gray": "Серый"
+    }
+}

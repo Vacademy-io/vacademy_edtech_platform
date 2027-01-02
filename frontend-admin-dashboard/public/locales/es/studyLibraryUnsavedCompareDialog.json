@@ -1,0 +1,7 @@
+{
+    "heading": "Comparar con la versión guardada",
+    "description": "A la izquierda está la última versión guardada de este/a {{slide}}; a la derecha, tu edición actual sin guardar (conservada solo en este navegador). Usa Guardar borrador o Publicar para conservar la versión actual, o Descartar cambios para volver a la guardada.",
+    "saved": "Guardada",
+    "currentUnsaved": "Actual (sin guardar)",
+    "noSavedVersion": "Aún no hay versión guardada"
+}

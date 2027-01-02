@@ -1,0 +1,18 @@
+{
+    "heading": "Участники теста",
+    "participantsCountInternal_one": "{{count}} участник (внутренний)",
+    "participantsCountInternal_few": "{{count}} участника (внутренние)",
+    "participantsCountInternal_many": "{{count}} участников (внутренние)",
+    "participantsCountInternal_other": "{{count}} участника (внутренние)",
+    "joinLink": "Ссылка для входа",
+    "qrCode": "QR-код",
+    "notifyParticipantsViaEmail": "Уведомлять участников по email:",
+    "whenAssessmentCreated": "При создании теста:",
+    "beforeAssessmentGoesLive": "Перед началом теста:",
+    "minutesValue_one": "{{count}} мин",
+    "minutesValue_few": "{{count}} мин",
+    "minutesValue_many": "{{count}} мин",
+    "minutesValue_other": "{{count}} мин",
+    "whenAssessmentGoesLive": "При начале теста:",
+    "whenAssessmentReportsGenerated": "При создании отчётов по тесту:"
+}

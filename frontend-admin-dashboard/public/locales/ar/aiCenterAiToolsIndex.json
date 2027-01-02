@@ -1,0 +1,57 @@
+{
+    "navHeading": "أدوات الذكاء الاصطناعي",
+    "headerSubtitle": "لنساعدك في الوصول إلى الأداة المناسبة خلال نقرتين فقط.",
+    "recentWorkHeading": "أعمالك الأخيرة",
+    "viewAll": "عرض الكل",
+    "topicBasedQuestionsFallback": "أسئلة قائمة على موضوع",
+    "categories": {
+        "assessment": {
+            "title": "إنشاء تقييم"
+        },
+        "lecture-plan": {
+            "title": "التخطيط لمحاضرة",
+            "subtitle": "خطة زمنية مع النقاط الرئيسية وواجب منزلي اختياري."
+        },
+        "lecture-review": {
+            "title": "مراجعة أسلوب تدريسي",
+            "subtitle": "ما الذي نجح في حصة سجلتها وما الذي ينبغي تغييره."
+        }
+    },
+    "subOptions": {
+        "assessment": {
+            "fromTopic": {
+                "title": "من موضوع",
+                "subtitle": "اكتب موضوعًا واحصل على مجموعة أولى من الأسئلة."
+            },
+            "fromDocument": {
+                "title": "من ملف",
+                "subtitle": "أسئلة جديدة حول محتوى ملف PDF أو Word أو PowerPoint."
+            },
+            "fromAudio": {
+                "title": "من تسجيل صوتي",
+                "subtitle": "أسئلة حول ما قيل في حصة أو محاضرة مسجلة."
+            },
+            "fromPhoto": {
+                "title": "من صورة",
+                "subtitle": "صوّر ورقة مطبوعة واحصل على أسئلة يمكنك تعديلها."
+            },
+            "fromExistingPaper": {
+                "title": "من ورقة أسئلة موجودة",
+                "subtitle": "أسئلة ورقة لديك بالفعل، كما هي مطبوعة."
+            },
+            "pickQuestions": {
+                "title": "اختيار أسئلة من ورقة أسئلة",
+                "subtitle": "حدد الأسئلة التي تريدها واحصل عليها وحدها."
+            },
+            "sortQuestions": {
+                "title": "فرز الأسئلة حسب الموضوع",
+                "subtitle": "أسئلة الورقة مجمعة حسب الموضوع وجاهزة لإعادة الاستخدام."
+            },
+            "chatWithDocument": {
+                "title": "الدردشة مع مستند",
+                "subtitle": "اطلب من ملف PDF ملخصًا أو شرحًا أو أسئلة."
+            }
+        }
+    },
+    "classesHeading": "حصصك"
+}

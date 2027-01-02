@@ -1,0 +1,37 @@
+<!-- Template 1 — Classic Split: details on the left, sticky registration card on the right -->
+<style>
+.t1{--p:var(--vx-primary,#4f46e5);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0f172a;min-height:100vh;background:radial-gradient(1200px 500px at 85% -10%,color-mix(in srgb,var(--p) 14%,#fff),transparent),linear-gradient(#f8fafc,#fff);padding:32px 20px}
+.t1 *{box-sizing:border-box}
+.t1-wrap{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:start}
+.t1-brand{display:flex;align-items:center;gap:12px;margin-bottom:28px}
+.t1-brand img{height:40px;width:auto;object-fit:contain}
+.t1-brand b{font-size:15px;color:#334155}
+.t1-chip{display:inline-block;background:color-mix(in srgb,var(--p) 12%,#fff);color:var(--p);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:6px 12px;border-radius:999px}
+.t1 h1{font-size:clamp(28px,4vw,44px);line-height:1.12;margin:16px 0 20px;letter-spacing:-.02em}
+.t1-meta{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:24px}
+.t1-meta span{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:500;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.t1-cover{width:100%;border-radius:20px;display:block;margin:0 0 24px;box-shadow:0 20px 40px -20px rgba(15,23,42,.35)}
+.t1-desc{font-size:16px;line-height:1.7;color:#475569}
+.t1-card{position:sticky;top:24px;background:#fff;border:1px solid #e2e8f0;border-radius:24px;padding:28px;box-shadow:0 30px 60px -30px rgba(15,23,42,.25)}
+.t1-card h2{margin:0 0 4px;font-size:20px}
+.t1-card p{margin:0 0 18px;color:#64748b;font-size:14px}
+.t1-price{display:flex;justify-content:space-between;background:color-mix(in srgb,var(--p) 8%,#fff);border-radius:12px;padding:12px 14px;margin-bottom:16px;font-weight:600}
+.t1-price em{font-style:normal;color:var(--p)}
+@media(max-width:900px){.t1-wrap{grid-template-columns:1fr;gap:28px}.t1-card{position:static}}
+</style>
+<div class="t1"><div class="t1-wrap">
+  <div>
+    <div class="t1-brand">{{#institute.logo}}<img src="{{institute.logo}}" alt="">{{/institute.logo}}<b>{{institute.name}}</b></div>
+    {{#session.subject}}<span class="t1-chip">{{session.subject}}</span>{{/session.subject}}
+    <h1>{{session.title}}</h1>
+    <div class="t1-meta"><span>📅 {{session.date}}</span><span>🕒 {{session.time}} {{session.timezone}}</span>{{#session.location}}<span>📍 {{session.location}}</span>{{/session.location}}{{#session.price}}<span>🎟️ {{session.price}}</span>{{/session.price}}</div>
+    {{#session.cover}}<img class="t1-cover" src="{{session.cover}}" alt="">{{/session.cover}}
+    <div class="t1-desc">{{session.description_html}}</div>
+  </div>
+  <aside class="t1-card">
+    <h2>{{label.register_heading}}</h2><p>{{label.starts_in}}</p>
+    <div data-vacademy="countdown"></div>
+    <div style="height:16px"></div>
+    <div data-vacademy="registration-form"></div>
+  </aside>
+</div></div>

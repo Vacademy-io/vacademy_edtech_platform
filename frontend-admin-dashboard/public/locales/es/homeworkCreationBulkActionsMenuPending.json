@@ -1,0 +1,11 @@
+{
+    "menu": {
+        "sendReminder": "Enviar recordatorio",
+        "removeParticipants": "Quitar participantes"
+    },
+    "actionInfo": {
+        "selectedStudents_one": "{{count}} estudiante",
+        "selectedStudents_many": "{{count}} estudiantes",
+        "selectedStudents_other": "{{count}} estudiantes"
+    }
+}

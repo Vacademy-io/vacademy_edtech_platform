@@ -1,0 +1,63 @@
+{
+    "header": {
+        "mcqSingleCorrect": "Opción múltiple (una correcta):",
+        "mcqMultipleCorrect": "Opción múltiple (varias correctas):",
+        "total": "Total:"
+    },
+    "uploadSection": {
+        "title": "Cargar examen",
+        "uploadFromDevice": "Cargar desde el dispositivo",
+        "uploadFromDeviceDialogTitle": "Cargar examen desde el dispositivo",
+        "createManually": "Crear manualmente",
+        "createManuallyDialogTitle": "Crear examen manualmente",
+        "chooseSavedPaper": "Elegir examen guardado",
+        "chooseSavedDialogTitle": "Elegir un examen guardado de la lista"
+    },
+    "sectionDescription": {
+        "title": "Descripción de la sección",
+        "placeholder": "Describir esta sección"
+    },
+    "duration": {
+        "questionDuration": "Duración por pregunta",
+        "sectionDuration": "Duración de la sección",
+        "hrs": "h",
+        "minutes": "minutos"
+    },
+    "markingScheme": {
+        "marksPerQuestion": {
+            "title": "Puntos por pregunta",
+            "default": "(Predeterminado)"
+        },
+        "negativeMarking": "Puntuación negativa",
+        "partialMarking": "Puntuación parcial"
+    },
+    "randomization": {
+        "problemRandomization": "Aleatorización de problemas"
+    },
+    "table": {
+        "adaptiveMarkingRulesTitle": "Reglas de puntuación adaptativa",
+        "headers": {
+            "qno": "N.º",
+            "question": "Pregunta",
+            "questionType": "Tipo de pregunta",
+            "marks": "Puntos",
+            "penalty": "Penalización",
+            "time": "Tiempo"
+        },
+        "questionTypeLabels": {
+            "MCQS": "Opción múltiple (una correcta)",
+            "MCQM": "Opción múltiple (varias correctas)",
+            "NUMERIC": "Numérica",
+            "CMCQS": "Opción múltiple de comprensión (una correcta)",
+            "CMCQM": "Opción múltiple de comprensión (varias correctas)",
+            "CNUMERIC": "Numérica de comprensión",
+            "ONE_WORD": "Una palabra",
+            "LONG_ANSWER": "Respuesta larga",
+            "TRUE_FALSE": "Verdadero/Falso",
+            "CODING": "Programación"
+        }
+    },
+    "totalMarks": {
+        "label": "Puntos totales"
+    }
+}

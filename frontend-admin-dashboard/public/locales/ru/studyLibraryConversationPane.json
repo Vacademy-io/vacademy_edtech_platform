@@ -1,0 +1,8 @@
+{
+    "anonymous": "Аноним",
+    "backToList": "Назад к списку",
+    "guest": "Гость",
+    "assigned": "Назначено",
+    "nameAsked": "{{name}} · задан вопрос",
+    "noPermissionToReply": "У вас нет прав отвечать на этот вопрос."
+}

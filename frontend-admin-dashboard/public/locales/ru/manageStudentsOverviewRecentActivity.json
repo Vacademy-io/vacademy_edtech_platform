@@ -1,0 +1,24 @@
+{
+    "heading": "Недавняя активность",
+    "viewAll": "Все",
+    "loading": "Загрузка активности…",
+    "fallbackTitle": "Активность",
+    "empty": {
+        "title": "Нет недавней активности",
+        "hint": "Здесь появятся заметки, звонки и последующие действия."
+    },
+    "relativeTime": {
+        "minutesAgo_one": "{{count}} мин назад",
+        "minutesAgo_few": "{{count}} мин назад",
+        "minutesAgo_many": "{{count}} мин назад",
+        "minutesAgo_other": "{{count}} мин назад",
+        "hoursAgo_one": "{{count}} ч назад",
+        "hoursAgo_few": "{{count}} ч назад",
+        "hoursAgo_many": "{{count}} ч назад",
+        "hoursAgo_other": "{{count}} ч назад",
+        "daysAgo_one": "{{count}} дн. назад",
+        "daysAgo_few": "{{count}} дн. назад",
+        "daysAgo_many": "{{count}} дн. назад",
+        "daysAgo_other": "{{count}} дн. назад"
+    }
+}

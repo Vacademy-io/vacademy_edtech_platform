@@ -1,0 +1,6 @@
+{
+    "blockedReasons": {
+        "cancelled": "Esta ejecución fue cancelada: no hay nada que pagar.",
+        "notApproved": "Un archivo bancario solo puede generarse a partir de una ejecución aprobada, de modo que los montos sean los autorizados por el instituto. Apruebe primero la ejecución."
+    }
+}

@@ -13,6 +13,8 @@ import org.springframework.web.client.RestTemplate;
 import vacademy.io.notification_service.constants.NotificationConstants;
 import vacademy.io.notification_service.institute.InstituteInfoDTO;
 import vacademy.io.notification_service.institute.InstituteInternalService;
+import vacademy.io.notification_service.service.WhatsAppSenderAccounts;
+import vacademy.io.notification_service.util.LogMask;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -47,7 +49,9 @@ public class WatiMessageProvider implements ChatbotMessageProvider {
     }
 
     public void evictConfig(String instituteId) {
-        configCache.remove(instituteId);
+        if (instituteId == null) return;
+        String numberPrefix = instituteId + "|";
+        configCache.keySet().removeIf(k -> k.equals(instituteId) || k.startsWith(numberPrefix));
         log.info("Evicted WATI config cache for institute {}", instituteId);
     }
 
@@ -59,7 +63,7 @@ public class WatiMessageProvider implements ChatbotMessageProvider {
     @Override
     public String sendTemplate(String phone, Map<String, Object> templatePayload,
                                String instituteId, String businessChannelId) {
-        WatiConfig config = resolveConfig(instituteId);
+        WatiConfig config = resolveConfig(instituteId, businessChannelId);
         if (config == null) throw new RuntimeException("WATI config not found for institute: " + instituteId);
 
         String templateName = (String) templatePayload.get("templateName");
@@ -119,6 +123,8 @@ public class WatiMessageProvider implements ChatbotMessageProvider {
         String formattedPhone = phone.replaceAll("[^0-9]", "");
         String url = config.apiUrl + "/api/v1/sendTemplateMessage?whatsappNumber=" + formattedPhone;
 
+        log.info("Sending WATI template {} to {}: values={}", templateName, LogMask.phone(formattedPhone),
+                parameters.stream().map(parameter -> parameter.get("name")).toList());
         sendRequest(config, url, payload);
         // WATI's send response carries no per-message id usable for status joins;
         // read/delivery attribution for WATI stays phone-based (the pre-existing heuristic).
@@ -126,9 +132,9 @@ public class WatiMessageProvider implements ChatbotMessageProvider {
     }
 
     @Override
-    public void sendInteractive(String phone, Map<String, Object> interactivePayload,
-                                 String instituteId, String businessChannelId) {
-        WatiConfig config = resolveConfig(instituteId);
+    public String sendInteractive(String phone, Map<String, Object> interactivePayload,
+                                   String instituteId, String businessChannelId) {
+        WatiConfig config = resolveConfig(instituteId, businessChannelId);
         if (config == null) throw new RuntimeException("WATI config not found for institute: " + instituteId);
 
         String formattedPhone = phone.replaceAll("[^0-9]", "");
@@ -139,6 +145,8 @@ public class WatiMessageProvider implements ChatbotMessageProvider {
         } else if ("list".equals(interactiveType)) {
             sendInteractiveList(config, formattedPhone, interactivePayload);
         }
+        // WATI's interactive endpoints report no message id, same as its other sends here.
+        return null;
     }
 
     private void sendInteractiveButtons(WatiConfig config, String phone, Map<String, Object> payload) {
@@ -229,7 +237,7 @@ public class WatiMessageProvider implements ChatbotMessageProvider {
 
     @Override
     public String sendText(String phone, String text, String instituteId, String businessChannelId) {
-        WatiConfig config = resolveConfig(instituteId);
+        WatiConfig config = resolveConfig(instituteId, businessChannelId);
         if (config == null) throw new RuntimeException("WATI config not found for institute: " + instituteId);
 
         String formattedPhone = phone.replaceAll("[^0-9]", "");
@@ -246,9 +254,9 @@ public class WatiMessageProvider implements ChatbotMessageProvider {
     }
 
     @Override
-    public void sendMedia(String phone, String mediaType, String mediaUrl, String caption,
+    public String sendMedia(String phone, String mediaType, String mediaUrl, String caption,
                            String filename, String instituteId, String businessChannelId) {
-        WatiConfig config = resolveConfig(instituteId);
+        WatiConfig config = resolveConfig(instituteId, businessChannelId);
         if (config == null) throw new RuntimeException("WATI config not found for institute: " + instituteId);
 
         String formattedPhone = phone.replaceAll("[^0-9]", "");
@@ -261,7 +269,8 @@ public class WatiMessageProvider implements ChatbotMessageProvider {
         try {
             fileBytes = restTemplate.getForObject(mediaUrl, byte[].class);
         } catch (Exception e) {
-            log.error("Failed to download media for WATI session file: url={}, error={}", mediaUrl, e.getMessage());
+            log.error("Failed to download media for WATI session file: url={}, error={}", LogMask.link(mediaUrl),
+                    e.getMessage());
             throw new RuntimeException("Could not download media: " + e.getMessage());
         }
         if (fileBytes == null || fileBytes.length == 0) {
@@ -290,7 +299,8 @@ public class WatiMessageProvider implements ChatbotMessageProvider {
         HttpEntity<MultiValueMap<String, Object>> request = new HttpEntity<>(form, headers);
         try {
             ResponseEntity<String> response = restTemplate.postForEntity(url, request, String.class);
-            log.info("WATI sendSessionFile response: status={}, body={}", response.getStatusCode(), response.getBody());
+            log.info("WATI sendSessionFile response: status={}, body={}", response.getStatusCode(),
+                    LogMask.length(response.getBody()));
             if (!response.getStatusCode().is2xxSuccessful()) {
                 throw new RuntimeException("WATI sendSessionFile returned " + response.getStatusCode());
             }
@@ -300,16 +310,41 @@ public class WatiMessageProvider implements ChatbotMessageProvider {
                 if (respJson.has("result") && respJson.path("result").isBoolean()
                         && !respJson.path("result").booleanValue()) {
                     throw new RuntimeException("WATI sendSessionFile result=false: "
-                            + respJson.path("info").asText("unknown error"));
+                            + failureReason(respJson));
                 }
+                // Session-file sends usually carry no per-message id; return it when they do so
+                // the caller can attribute delivered/read webhooks to this exact message.
+                String messageId = respJson.path("message").path("whatsappMessageId").asText(null);
+                if (messageId != null && !messageId.isBlank()) return messageId;
             }
+            return null;
         } catch (RuntimeException e) {
-            log.error("Failed to send document via WATI sendSessionFile: url={}, error={}", url, e.getMessage());
+            log.error("Failed to send document via WATI sendSessionFile: url={}, error={}", LogMask.link(url),
+                    e.getMessage());
             throw e;
         } catch (Exception e) {
-            log.error("Failed to send document via WATI sendSessionFile: url={}, error={}", url, e.getMessage());
+            log.error("Failed to send document via WATI sendSessionFile: url={}, error={}", LogMask.link(url),
+                    e.getMessage());
             throw new RuntimeException(e);
         }
+    }
+
+    /**
+     * Why WATI refused a send. The reason lives in {@code errors.error}; {@code info} is usually
+     * absent on a refusal, so reading it alone reported "unknown error" and once hid a three-day
+     * out-of-credits outage. Order: errors.error → info → the whole errors node.
+     */
+    private String failureReason(JsonNode respJson) {
+        String error = respJson.path("errors").path("error").asText(null);
+        if (error != null && !error.isBlank()) return error;
+
+        String info = respJson.path("info").asText(null);
+        if (info != null && !info.isBlank()) return info;
+
+        JsonNode errors = respJson.path("errors");
+        if (!errors.isMissingNode() && !errors.isNull()) return errors.toString();
+
+        return "unknown error";
     }
 
     private void sendRequest(WatiConfig config, String url, Map<String, Object> payload) {
@@ -320,7 +355,9 @@ public class WatiMessageProvider implements ChatbotMessageProvider {
         HttpEntity<Map<String, Object>> request = new HttpEntity<>(payload, headers);
         try {
             ResponseEntity<String> response = restTemplate.postForEntity(url, request, String.class);
-            log.info("WATI API response: url={}, status={}, body={}", url, response.getStatusCode(), response.getBody());
+            // WATI answers with the values of the message, so the answer itself stays out of the log.
+            log.info("WATI API response: url={}, status={}, body={}", LogMask.link(url), response.getStatusCode(),
+                    LogMask.length(response.getBody()));
             if (!response.getStatusCode().is2xxSuccessful()) {
                 throw new RuntimeException("WATI API returned " + response.getStatusCode());
             }
@@ -333,8 +370,7 @@ public class WatiMessageProvider implements ChatbotMessageProvider {
                     boolean hasOk = respJson.has("ok");
                     JsonNode resultNode = respJson.path("result");
                     if (hasResult && resultNode.isBoolean() && !resultNode.booleanValue()) {
-                        String info = respJson.path("info").asText("unknown error");
-                        throw new RuntimeException("WATI API result=false: " + info);
+                        throw new RuntimeException("WATI API result=false: " + failureReason(respJson));
                     }
                     if (hasOk && !respJson.path("ok").asBoolean(true)) {
                         String errors = respJson.path("errors").toString();
@@ -347,7 +383,7 @@ public class WatiMessageProvider implements ChatbotMessageProvider {
                 }
             }
         } catch (RuntimeException e) {
-            log.error("Failed to send message via WATI: url={}, error={}", url, e.getMessage());
+            log.error("Failed to send message via WATI: url={}, error={}", LogMask.link(url), e.getMessage());
             throw e;
         }
     }
@@ -365,7 +401,8 @@ public class WatiMessageProvider implements ChatbotMessageProvider {
         try {
             java.net.URI uri = java.net.URI.create(url);
             ResponseEntity<String> response = restTemplate.postForEntity(uri, request, String.class);
-            log.info("WATI API response: status={}, body={}", response.getStatusCode(), response.getBody());
+            log.info("WATI API response: status={}, body={}", response.getStatusCode(),
+                    LogMask.length(response.getBody()));
             if (!response.getStatusCode().is2xxSuccessful()) {
                 throw new RuntimeException("WATI API returned " + response.getStatusCode());
             }
@@ -376,8 +413,7 @@ public class WatiMessageProvider implements ChatbotMessageProvider {
                     boolean hasOk = respJson.has("ok");
                     JsonNode resultNode = respJson.path("result");
                     if (hasResult && resultNode.isBoolean() && !resultNode.booleanValue()) {
-                        String info = respJson.path("info").asText("unknown error");
-                        throw new RuntimeException("WATI API result=false: " + info);
+                        throw new RuntimeException("WATI API result=false: " + failureReason(respJson));
                     }
                     if (hasOk && !respJson.path("ok").asBoolean(true)) {
                         String errors = respJson.path("errors").toString();
@@ -390,9 +426,55 @@ public class WatiMessageProvider implements ChatbotMessageProvider {
                 }
             }
         } catch (RuntimeException e) {
-            log.error("Failed to send message via WATI: url={}, error={}", url, e.getMessage());
+            log.error("Failed to send message via WATI: url={}, error={}", LogMask.link(url), e.getMessage());
             throw e;
         }
+    }
+
+    /**
+     * Base URL + token for reading this institute's inbound WhatsApp media (the institute's WATI tenant).
+     * Null when the institute has no usable configuration.
+     */
+    public ProviderMediaCredentials mediaCredentials(String instituteId) {
+        WatiConfig config = resolveConfig(instituteId);
+        if (config == null || config.apiUrl == null || config.apiUrl.isBlank()
+                || config.apiKey == null || config.apiKey.isBlank()) {
+            return null;
+        }
+        return new ProviderMediaCredentials(config.apiUrl, config.apiKey);
+    }
+
+    /**
+     * The WATI number with this channel id (its number) when the institute added it as a
+     * further number, else the first one. Inbox and chatbot replies pass the number the chat
+     * came in on, so they go out from it.
+     */
+    private WatiConfig resolveConfig(String instituteId, String channelId) {
+        if (channelId == null || channelId.isBlank()) {
+            return resolveConfig(instituteId);
+        }
+        String key = instituteId + "|" + channelId.trim();
+        CachedConfig cached = configCache.get(key);
+        if (cached != null && !cached.isExpired()) {
+            return cached.config() != null ? cached.config() : resolveConfig(instituteId);
+        }
+        WatiConfig config = null;
+        try {
+            InstituteInfoDTO institute = instituteInternalService.getInstituteByInstituteId(instituteId);
+            JsonNode utility = WhatsAppSenderAccounts.utilityNode(objectMapper.readTree(institute.getSetting()));
+            config = WhatsAppSenderAccounts.byChannelId(utility, channelId)
+                    .filter(a -> "WATI".equals(a.provider()) && !a.primary())
+                    .map(a -> new WatiConfig(
+                            a.node().path("apiUrl").asText(a.node().path("api_url").asText("https://live-server.wati.io")),
+                            a.node().path("apiKey").asText(a.node().path("api_key").asText("")),
+                            a.channelId()))
+                    .orElse(null);
+        } catch (Exception e) {
+            log.warn("Could not read WATI number {} of institute {}: {}", channelId, instituteId, e.getMessage());
+            return resolveConfig(instituteId);
+        }
+        configCache.put(key, new CachedConfig(config, System.currentTimeMillis()));
+        return config != null ? config : resolveConfig(instituteId);
     }
 
     private WatiConfig resolveConfig(String instituteId) {

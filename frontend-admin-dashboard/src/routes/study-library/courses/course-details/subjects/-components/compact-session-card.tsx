@@ -7,6 +7,7 @@ import { copyToClipboard } from '@/routes/assessment/create-assessment/$assessme
 import { getSessionJoinLink } from '@/routes/study-library/live-session/-utils/live-sesstions';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import type { SessionSearchResponseItem } from '@/routes/study-library/live-session/-services/utils';
+import { actionName } from '@/lib/action-names';
 
 // Strip any trailing timezone offset so we can re-anchor the wall-clock time in
 // the session's declared timezone (mirrors the logic in LiveSessionCard).
@@ -41,7 +42,7 @@ const CompactSessionCard = ({ session }: { session: SessionSearchResponseItem })
 
     return (
         <div
-            className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-neutral-200 bg-white px-4 py-2.5 transition-shadow hover:shadow-sm"
+            className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-neutral-200 bg-white px-4 py-2.5 transition-colors hover:border-neutral-300"
             onClick={() =>
                 navigate({
                     to: '/study-library/live-session/view/$sessionId',
@@ -51,7 +52,7 @@ const CompactSessionCard = ({ session }: { session: SessionSearchResponseItem })
         >
             <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                    <h4 className="truncate text-sm font-medium text-neutral-700">
+                    <h4 className="truncate text-body font-semibold text-neutral-900">
                         {session.title}
                     </h4>
                     <Badge className="shrink-0 gap-1 rounded-md border border-neutral-300 bg-primary-50 py-0.5 text-xs font-normal shadow-none">
@@ -68,6 +69,7 @@ const CompactSessionCard = ({ session }: { session: SessionSearchResponseItem })
                 </div>
             </div>
             <MyButton
+                title={actionName('copy')}
                 type="button"
                 scale="small"
                 buttonType="secondary"

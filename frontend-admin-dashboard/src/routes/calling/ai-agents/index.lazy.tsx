@@ -5,22 +5,19 @@
  * each one sounds like, and the create/edit flow. Saving here also registers the
  * agent as a campaign server-side, so workflows and the IVR can pick it by name.
  */
+import { AiAgentsEnhancedHeader } from './-components/AiAgentsEnhancedHeader';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createLazyFileRoute, Link } from '@tanstack/react-router';
 import { Helmet } from 'react-helmet';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
-    ArrowsClockwise,
     CaretDown,
     Copy,
-    GearSix,
-    MagnifyingGlass,
+    DotsThreeVertical,
     PencilSimple,
     Play,
     Plus,
-    Robot,
-    Sparkle,
     SpinnerGap,
     Stop,
     Trash,
@@ -29,9 +26,8 @@ import { cn } from '@/lib/utils';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { MyButton } from '@/components/design-system/button';
-import { StatusChip } from '@/components/design-system/status-chips';
-import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { StatusPill } from '@/components/design-system/status-chips';
+import { FilterSelect } from '@/components/design-system/filter-select';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
     AlertDialog,
@@ -44,12 +40,11 @@ import {
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { AiAgentEditorDialog } from './-components/ai-agent-editor-dialog';
@@ -61,9 +56,14 @@ import {
     deleteAgent,
     fetchAgents,
     voicePreviewUrl,
-    DEFAULT_SAMPLE_TEXT,
+    sampleTextFor,
+    agentLanguageLabel,
+    agentVoiceLabel,
     type AiAgent,
 } from './-services/ai-agents';
+import { PageHeader } from '@/components/design-system/page-header';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { SearchField } from '@/components/design-system/search-field';
 
 export const Route = createLazyFileRoute('/calling/ai-agents/')({
     component: AiAgentsPage,
@@ -118,61 +118,46 @@ function AgentCard({
 }) {
     const enabled = agent.enabled !== false;
     const direction = agent.direction ?? 'OUTBOUND';
-    const preview =
-        agent.openingLine?.trim() ||
-        promptPreview(agent.systemPrompt) ||
-        'No opening line yet — this agent will fall back to the platform default.';
+    const preview = agent.openingLine?.trim() || promptPreview(agent.systemPrompt);
+    const questions = agent.extractionQuestions?.length ?? 0;
+    const facts = [
+        questions > 0 && `Asks ${questions} ${questions === 1 ? 'question' : 'questions'}`,
+        (agent.handoffNumbers ?? []).length > 0 && 'hands over to a person',
+        agent.bookingPageId && 'books meetings',
+    ].filter(Boolean);
     return (
-        <Card className="flex flex-col gap-3 p-4">
-            <div className="flex items-start justify-between gap-2">
-                <p className="min-w-0 flex-1 truncate text-subtitle font-semibold text-neutral-700">
-                    {agent.name || 'Untitled agent'}
-                </p>
-                <StatusChip
-                    text={enabled ? 'Active' : 'Disabled'}
-                    textSize="text-caption"
-                    status={enabled ? 'SUCCESS' : 'INFO'}
-                    showIcon={false}
-                />
-            </div>
+        <article className="relative flex min-w-0 flex-col gap-3 rounded-xl border border-neutral-200 bg-card p-4 transition-colors hover:border-neutral-300 md:p-5">
+            <header className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                    <h2>
+                        <button
+                            type="button"
+                            onClick={onEdit}
+                            title={agent.name}
+                            className="line-clamp-2 text-start text-title text-neutral-900 outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                        >
+                            {agent.name || 'Untitled agent'}
+                        </button>
+                    </h2>
+                    <p className="mt-0.5 text-caption text-neutral-600">
+                        {DIRECTION_LABEL[direction] ?? direction} ·{' '}
+                        {agentLanguageLabel(agent.language)} · {agentVoiceLabel(agent.voice)} voice
+                        {agent.maxCallMinutes ? ` · max ${agent.maxCallMinutes} min` : ''}
+                    </p>
+                </div>
+                <StatusPill tone={enabled ? 'success' : 'neutral'}>
+                    {enabled ? 'Active' : 'Disabled'}
+                </StatusPill>
+            </header>
 
-            {/* Meta wraps instead of truncating — "voice shubh · max 6 min" was
-                the half that always got cut off, and it is the useful half. */}
-            <p className="text-caption text-neutral-500">
-                {DIRECTION_LABEL[direction] ?? direction} · {agent.language ?? 'hinglish'} · voice{' '}
-                {agent.voice ?? 'priya'}
-                {agent.maxCallMinutes ? ` · max ${agent.maxCallMinutes} min` : ''}
+            <p className="line-clamp-3 text-pretty text-body text-neutral-700">
+                {preview ? `“${preview}”` : 'No opening line yet. It uses the standard one.'}
             </p>
 
-            <p className="line-clamp-2 min-h-8 text-body text-neutral-500">{preview}</p>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-                {(agent.extractionQuestions ?? []).length > 0 && (
-                    <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-caption text-neutral-500">
-                        {agent.extractionQuestions?.length} question
-                        {agent.extractionQuestions?.length === 1 ? '' : 's'}
-                    </span>
-                )}
-                {(agent.handoffNumbers ?? []).length > 0 && (
-                    <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-caption text-neutral-500">
-                        handoff ready
-                    </span>
-                )}
-                {agent.bookingPageId && (
-                    <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-caption text-neutral-500">
-                        auto-books meetings
-                    </span>
-                )}
-            </div>
-
-            {/* MyButton's medium scale carries sm:min-w-36, so four of them
-                overflow a grid card. The two text actions flex down to fit and
-                the two destructive-ish ones become fixed 36px icon buttons. */}
-            <div className="mt-auto flex items-center gap-2 border-t border-neutral-100 pt-3">
+            <footer className="relative mt-auto flex items-center gap-2 pt-1">
                 <MyButton
                     buttonType="secondary"
-                    scale="medium"
-                    className="min-w-0 flex-1 gap-1 px-2 sm:!min-w-0"
+                    scale="small"
                     disable={previewLoading}
                     onClick={onTogglePreview}
                 >
@@ -183,39 +168,42 @@ function AgentCard({
                     ) : (
                         <Play className="size-4 shrink-0" />
                     )}
-                    <span className="truncate">{isPreviewing ? 'Stop' : 'Hear voice'}</span>
+                    {isPreviewing ? 'Stop' : 'Hear voice'}
                 </MyButton>
-                <MyButton
-                    buttonType="secondary"
-                    scale="medium"
-                    className="min-w-0 flex-1 gap-1 px-2 sm:!min-w-0"
-                    onClick={onEdit}
-                >
-                    <PencilSimple className="size-4 shrink-0" />
-                    <span className="truncate">Edit</span>
-                </MyButton>
-                <MyButton
-                    buttonType="secondary"
-                    layoutVariant="icon"
-                    scale="medium"
-                    className="shrink-0"
-                    onClick={onDuplicate}
-                    aria-label={`Duplicate ${agent.name}`}
-                >
-                    <Copy className="size-4" />
-                </MyButton>
-                <MyButton
-                    buttonType="secondary"
-                    layoutVariant="icon"
-                    scale="medium"
-                    className="shrink-0"
-                    onClick={onDelete}
-                    aria-label={`Delete ${agent.name}`}
-                >
-                    <Trash className="size-4 text-danger-600" />
-                </MyButton>
-            </div>
-        </Card>
+                {facts.length > 0 && (
+                    <span className="min-w-0 flex-1 truncate text-caption text-neutral-500">
+                        {facts.join(' · ')}
+                    </span>
+                )}
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <MyButton
+                            buttonType="text"
+                            scale="small"
+                            layoutVariant="icon"
+                            className="ms-auto shrink-0"
+                            aria-label={`More for ${agent.name || 'this agent'}`}
+                        >
+                            <DotsThreeVertical className="size-4" />
+                        </MyButton>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={onEdit}>
+                            <PencilSimple className="size-4" /> Edit
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={onDuplicate}>
+                            <Copy className="size-4" /> Duplicate
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                            onClick={onDelete}
+                            className="text-danger-600 focus:text-danger-700"
+                        >
+                            <Trash className="size-4" /> Delete
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </footer>
+        </article>
     );
 }
 
@@ -265,7 +253,7 @@ function AiAgentsPage() {
             return;
         }
         stopPreview();
-        const audio = new Audio(voicePreviewUrl(agent, agent.openingLine || DEFAULT_SAMPLE_TEXT));
+        const audio = new Audio(voicePreviewUrl(agent, sampleTextFor(agent)));
         audioRef.current = audio;
         setPreviewId(agent.id ?? null);
         setPreviewState('loading');
@@ -322,128 +310,95 @@ function AiAgentsPage() {
             <Helmet>
                 <title>AI Agents</title>
             </Helmet>
-            <div className="flex flex-col gap-5 p-1">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                        <h1 className="text-h3 font-semibold text-neutral-700">AI Agents</h1>
-                        <p className="max-w-2xl text-body text-neutral-500">
-                            The personas our AI caller speaks with — prompt, opening line, language,
-                            voice and what each call should find out. Every saved agent is available
-                            to workflows, campaigns and the IVR.
-                        </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <Link to="/settings" search={{ selectedTab: 'aiCalling' }}>
-                            <MyButton buttonType="secondary" scale="medium">
-                                <GearSix className="mr-1 size-4" /> AI calling settings
+            <div className="flex flex-col gap-5">
+                <PageHeader
+                    title="AI Agents"
+                    description="Who speaks when the AI calls: the prompt, the opening line, the voice, and what each call should find out."
+                    actions={
+                        <>
+                            <MyButton asChild buttonType="secondary" scale="medium">
+                                <Link to="/settings" search={{ selectedTab: 'aiCalling' }}>
+                                    Calling settings
+                                </Link>
                             </MyButton>
-                        </Link>
-                        {agents.length > 0 && (
-                            <MyButton
-                                buttonType="secondary"
-                                scale="medium"
-                                onClick={() => setGalleryOpen(true)}
-                            >
-                                <Sparkle className="mr-1 size-4" /> From a use case
+                            <MyButton buttonType="primary" scale="medium" onClick={openNew}>
+                                <Plus className="size-4" /> New agent
                             </MyButton>
-                        )}
-                        <MyButton buttonType="primary" scale="medium" onClick={openNew}>
-                            <Plus className="mr-1 size-4" /> New agent
-                        </MyButton>
-                    </div>
-                </div>
+                        </>
+                    }
+                />
+
+                <AiAgentsEnhancedHeader total={agents.length} active={activeCount} />
 
                 {!agentsQuery.isLoading && !agentsQuery.isError && agents.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-3">
-                        <div className="relative w-full sm:w-72">
-                            <MagnifyingGlass className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-                            <Input
-                                value={search}
-                                placeholder="Search agents, prompts, voices…"
-                                className="pl-9"
-                                onChange={(e) => setSearch(e.target.value)}
-                            />
-                        </div>
-                        <Select value={status} onValueChange={(v) => setStatus(v as StatusFilter)}>
-                            <SelectTrigger className="w-40">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="ALL">All statuses</SelectItem>
-                                <SelectItem value="ENABLED">Active</SelectItem>
-                                <SelectItem value="DISABLED">Disabled</SelectItem>
-                            </SelectContent>
-                        </Select>
-                        <Select
-                            value={direction}
-                            onValueChange={(v) => setDirection(v as DirectionFilter)}
-                        >
-                            <SelectTrigger className="w-40">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="ALL">All directions</SelectItem>
-                                <SelectItem value="OUTBOUND">Outbound</SelectItem>
-                                <SelectItem value="INBOUND">Inbound</SelectItem>
-                                <SelectItem value="BOTH">Both</SelectItem>
-                            </SelectContent>
-                        </Select>
-                        <span className="text-caption text-neutral-500">
-                            {visible.length} of {agents.length} · {activeCount} active
-                        </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <SearchField
+                            value={search}
+                            placeholder="Search agents"
+                            onChange={(e) => setSearch(e.target.value)}
+                        />
+                        <FilterSelect
+                            label="Status"
+                            allLabel="All statuses"
+                            value={status === 'ALL' ? '' : status}
+                            onChange={(v) => setStatus((v || 'ALL') as StatusFilter)}
+                            options={[
+                                { value: 'ENABLED', label: 'Active' },
+                                { value: 'DISABLED', label: 'Disabled' },
+                            ]}
+                        />
+                        <FilterSelect
+                            label="Direction"
+                            allLabel="All directions"
+                            value={direction === 'ALL' ? '' : direction}
+                            onChange={(v) => setDirection((v || 'ALL') as DirectionFilter)}
+                            options={[
+                                { value: 'OUTBOUND', label: 'Outbound' },
+                                { value: 'INBOUND', label: 'Inbound' },
+                                { value: 'BOTH', label: 'Both' },
+                            ]}
+                        />
+                        {visible.length !== agents.length && (
+                            <span className="ms-1 text-caption text-neutral-600">
+                                {visible.length} of {agents.length}
+                            </span>
+                        )}
                     </div>
                 )}
 
                 {agentsQuery.isLoading && (
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                         {[0, 1, 2].map((i) => (
-                            <Skeleton key={i} className="h-48 w-full rounded-lg" />
+                            <Skeleton key={i} className="h-44 w-full rounded-xl" />
                         ))}
                     </div>
                 )}
 
                 {agentsQuery.isError && (
-                    <Card className="flex flex-col items-center gap-3 p-8 text-center">
-                        <p className="text-body text-danger-600">Could not load AI agents.</p>
-                        <MyButton
-                            buttonType="secondary"
-                            scale="medium"
-                            onClick={() => agentsQuery.refetch()}
-                        >
-                            <ArrowsClockwise className="mr-1 size-4" /> Try again
-                        </MyButton>
-                    </Card>
+                    <ErrorState
+                        title="Could not load the AI agents"
+                        onRetry={() => void agentsQuery.refetch()}
+                        retrying={agentsQuery.isFetching}
+                    />
                 )}
 
                 {/* No agents yet: the gallery IS the empty state — picking a use
                     case is a far better first step than a blank prompt box. */}
                 {!agentsQuery.isLoading && !agentsQuery.isError && agents.length === 0 && (
                     <div className="flex flex-col gap-4">
-                        <Card className="flex flex-col items-center gap-2 p-8 text-center">
-                            <Robot className="size-10 text-neutral-300" />
-                            <p className="text-subtitle font-medium text-neutral-600">
-                                No agents yet
-                            </p>
-                            <p className="max-w-lg text-body text-neutral-500">
-                                Start from one of the use cases below, or build one from scratch if
-                                you already know exactly what you want it to say.
-                            </p>
-                            <MyButton buttonType="secondary" scale="medium" onClick={openNew}>
-                                <Plus className="mr-1 size-4" /> Start from scratch
-                            </MyButton>
-                        </Card>
-                        <UseCaseGallery onPick={setPickedUseCase} />
+                        <UseCaseGallery
+                            onPick={setPickedUseCase}
+                            title="No agents yet. Start from a use case"
+                        />
                     </div>
                 )}
 
                 {!agentsQuery.isLoading && agents.length > 0 && visible.length === 0 && (
-                    <Card className="p-8 text-center text-body text-neutral-500">
-                        No agents match these filters.
-                    </Card>
+                    <EmptyState title="No agents match these filters" />
                 )}
 
                 {visible.length > 0 && (
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                         {visible.map((a) => (
                             <AgentCard
                                 key={a.id ?? a.name}
@@ -466,18 +421,19 @@ function AiAgentsPage() {
                         <CollapsibleTrigger asChild>
                             <button
                                 type="button"
-                                className="flex w-full items-center gap-2 rounded-lg border border-dashed border-neutral-300 px-4 py-3 text-left transition-colors hover:border-primary-300 hover:bg-primary-50"
+                                className="flex w-full items-center gap-3 rounded-xl border border-neutral-200 px-4 py-3 text-start transition-colors hover:border-neutral-300 hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:px-5"
                             >
-                                <Sparkle className="size-4 text-primary-500" />
-                                <span className="text-body font-medium text-neutral-700">
-                                    Add an agent from a use case
-                                </span>
-                                <span className="hidden text-caption text-neutral-500 sm:inline">
-                                    doubt solving · mentoring · parent updates · admissions · fees
+                                <span className="min-w-0">
+                                    <span className="block text-body font-semibold text-neutral-900">
+                                        Add an agent from a use case
+                                    </span>
+                                    <span className="block text-caption text-neutral-600">
+                                        Doubt solving, mentoring, parent updates, admissions, fees
+                                    </span>
                                 </span>
                                 <CaretDown
                                     className={cn(
-                                        'ml-auto size-4 text-neutral-400 transition-transform',
+                                        'ms-auto size-4 shrink-0 text-neutral-500 transition-transform',
                                         galleryOpen && 'rotate-180'
                                     )}
                                 />
@@ -487,6 +443,33 @@ function AiAgentsPage() {
                             <UseCaseGallery onPick={setPickedUseCase} title="" subtitle="" />
                         </CollapsibleContent>
                     </Collapsible>
+                )}
+
+                {/* Where saved agents are used — reference only. */}
+                {!agentsQuery.isLoading && !agentsQuery.isError && agents.length > 0 && (
+                    <div className="max-w-prose text-body text-neutral-600">
+                        <h2 className="text-body font-semibold text-neutral-900">
+                            Using an agent in a workflow
+                        </h2>
+                        <p className="mt-1">
+                            The workflow step “AI call”, bulk AI calls and the phone menu step “Talk
+                            to AI agent” list the agents on this page by name. A disabled agent
+                            stays saved but cannot be picked. When the call ends, the next steps can
+                            use{' '}
+                            <code className="rounded bg-neutral-100 px-1 text-caption">
+                                callOutcome
+                            </code>
+                            ,{' '}
+                            <code className="rounded bg-neutral-100 px-1 text-caption">
+                                callDisposition
+                            </code>{' '}
+                            and{' '}
+                            <code className="rounded bg-neutral-100 px-1 text-caption">
+                                callAnswers
+                            </code>
+                            .
+                        </p>
+                    </div>
                 )}
             </div>
 
@@ -524,7 +507,7 @@ function AiAgentsPage() {
                             Cancel
                         </AlertDialogCancel>
                         <AlertDialogAction
-                            className="bg-danger-600 hover:bg-danger-700"
+                            className="bg-danger-600 text-white hover:bg-danger-700"
                             disabled={deleteMutation.isPending}
                             onClick={(e) => {
                                 e.preventDefault();

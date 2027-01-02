@@ -1,0 +1,20 @@
+{
+    "emptyState": {
+        "title": "Recursos",
+        "description": "Administre y vea sus archivos subidos.",
+        "heading": "Todavía no hay archivos",
+        "body": "Los archivos que subes a las herramientas de IA aparecen aquí, para volver a descargarlos."
+    },
+    "title": "Recursos",
+    "description": "Lista de archivos únicos, ordenados del más reciente al más antiguo.",
+    "table": {
+        "fileName": "Nombre del archivo",
+        "type": "Tipo",
+        "createdOn": "Fecha de creación",
+        "actions": "Acciones"
+    },
+    "actions": {
+        "download": "Descargar {{fileName}}",
+        "noFile": "-"
+    }
+}

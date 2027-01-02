@@ -1,0 +1,32 @@
+{
+    "tabs": {
+        "selectBatch": "Seleccionar lote",
+        "selectIndividually": "Seleccionar individualmente"
+    },
+    "search": {
+        "placeholder": "Buscar cursos o lotes…",
+        "clearAriaLabel": "Borrar búsqueda"
+    },
+    "emptyStates": {
+        "selectSessionFirst": "Selecciona una sesión arriba para elegir participantes.",
+        "noSearchMatches": "Ningún curso o lote coincide con tu búsqueda.",
+        "noCoursesAvailable": "No hay cursos disponibles para esta sesión."
+    },
+    "actions": {
+        "clear": "Borrar",
+        "selectAllInSession": "Seleccionar todo en esta sesión"
+    },
+    "summary": {
+        "selectedOfTotalBatches": "{{selected}} de {{total}} lotes",
+        "courseCount_one": "{{count}} curso",
+        "courseCount_other": "{{count}} cursos",
+        "courseCount_many": "{{count}} cursos",
+        "withSelections_one": "{{count}} con selección",
+        "withSelections_other": "{{count}} con selección",
+        "withSelections_many": "{{count}} con selección",
+        "batchCount_one": "{{count}} lote",
+        "batchCount_other": "{{count}} lotes",
+        "batchCount_many": "{{count}} lotes",
+        "footerSelected": "{{batchPart}} en {{coursePart}} seleccionados"
+    }
+}

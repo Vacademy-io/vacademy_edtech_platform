@@ -1,5 +1,6 @@
 package vacademy.io.assessment_service.features.institute_pulse.controller;
 
+import vacademy.io.assessment_service.core.security.InstituteStaffRoute;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -43,6 +44,7 @@ public class InstitutePulseController {
      * @param limit       assessments per page; defaults and a hard ceiling applied server-side
      */
     @GetMapping("/summary")
+    @InstituteStaffRoute(institutes = "#instituteId")
     public ResponseEntity<InstitutePulseSummaryResponse> getSummary(
             @RequestParam("instituteId") String instituteId,
             @RequestParam(value = "batchId", required = false) String batchId,

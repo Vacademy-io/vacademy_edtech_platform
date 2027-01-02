@@ -1,0 +1,51 @@
+{
+    "instituteLogoAlt": "logotipo",
+    "noResponseDialog": {
+        "title": "Error al cargar las preguntas",
+        "message": "No pudimos generar las preguntas. Inténtelo de nuevo.",
+        "retryNow": "Reintentar ahora"
+    },
+    "toast": {
+        "noDataExists": "¡No hay datos!",
+        "incompleteQuestions": "¡Algunas preguntas están incompletas o requieren atención!",
+        "sectionsAdded": "Se agregaron {{sections}} secciones con {{questions}} preguntas, como en la hoja",
+        "savedToQuestionBank": "Hoja agregada al banco de preguntas"
+    },
+    "trigger": {
+        "retrying": "Reintentando...",
+        "retry": "Reintentar",
+        "loading": "Cargando…",
+        "viewQuestions": "Ver preguntas"
+    },
+    "header": {
+        "saving": "Guardando...",
+        "saveChanges": "Guardar cambios",
+        "close": "Cerrar",
+        "moreTagsBadge_one": "+{{count}}",
+        "moreTagsBadge_many": "+{{count}}",
+        "moreTagsBadge_other": "+{{count}}",
+        "extractionSummary": "{{questions}} preguntas leídas de la hoja · respuestas para {{keyed}} · explicaciones para {{explained}}",
+        "extractionUnkeyed_one": "{{count}} sin respuesta: márquela antes de usarla",
+        "extractionUnkeyed_many": "{{count}} sin respuesta: márquelas antes de usarlas",
+        "extractionUnkeyed_other": "{{count}} sin respuesta: márquelas antes de usarlas",
+        "extractionCredits": "{{count}} créditos",
+        "extractionCheck": "revisar P. {{numbers}}",
+        "extractionSectionsSplit": "{{count}} secciones ({{names}}): se crearán como secciones",
+        "extractionSectionsSingle": "{{count}} secciones ({{names}}): todas las preguntas van en una sola sección",
+        "extractionMarking": "puntuación +{{marks}} / −{{negative}}",
+        "sectionChoiceLabel": "Cómo agregar las secciones de la hoja",
+        "sectionChoiceSplit": "Crear {{count}} secciones como en la hoja",
+        "sectionChoiceSingle": "Poner todas las preguntas en esta sección",
+        "addToQuestionBank": "Agregar al banco de preguntas",
+        "addingToQuestionBank": "Agregando…",
+        "addedToQuestionBank": "Agregada al banco de preguntas",
+        "extractionDuration": "tiempo {{hrs}} h {{min}} min"
+    },
+    "questionCard": {
+        "duplicate": "Duplicar",
+        "delete": "Eliminar"
+    },
+    "content": {
+        "noQuestionsExist": "No hay preguntas."
+    }
+}

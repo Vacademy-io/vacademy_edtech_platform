@@ -1,0 +1,48 @@
+{
+  "home": {
+    "yourCourse": "{{course}} الخاص بك",
+    "chooseCourse": "{{course}}. عرض كل {{courses}}",
+    "allCourses": "كل {{courses}}",
+    "openCourse": "افتح {{course}}",
+    "percentDone": "اكتمل {{percent}}%",
+    "quickLinks": "روابط سريعة",
+    "tileWithCount": "{{label}}، {{count}}",
+    "more": "المزيد",
+    "viewSchedule": "عرض الجدول"
+  },
+  "pages": {
+    "tests": "الاختبارات",
+    "reports": "التقارير",
+    "attendance": "الحضور",
+    "chat": "الرسائل",
+    "mentors": "المرشدون",
+    "dailyTasks": "المهام اليومية",
+    "syllabus": "المنهج",
+    "fees": "الرسوم",
+    "surveys": "الاستبيانات",
+    "referral": "دعوة صديق"
+  },
+  "course": {
+    "back": "رجوع",
+    "search": "ابحث في {{slides}}",
+    "onlyUnfinished": "غير المكتمل فقط",
+    "studyMaterial": "المواد الدراسية",
+    "materialCode": "مادة",
+    "notes_zero": "لا ملاحظات",
+    "notes_one": "ملاحظة واحدة",
+    "notes_two": "ملاحظتان",
+    "notes_few": "{{count}} ملاحظات",
+    "notes_many": "{{count}} ملاحظة",
+    "notes_other": "{{count}} ملاحظة",
+    "countOf": "{{count}} {{slides}}",
+    "done": "اكتمل {{count}}",
+    "continue": "متابعة",
+    "finished": "مكتمل",
+    "started": "بدأ",
+    "locked": "مقفل",
+    "noSlides": "لا توجد {{slides}} هنا بعد",
+    "noMatch": "لا توجد نتائج",
+    "loadFailed": "تعذر تحميل هذه القائمة.",
+    "retry": "أعد المحاولة"
+  }
+}

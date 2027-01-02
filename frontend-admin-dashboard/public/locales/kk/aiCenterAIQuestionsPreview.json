@@ -1,0 +1,49 @@
+{
+    "instituteLogoAlt": "логотип",
+    "noResponseDialog": {
+        "title": "Сұрақтарды жүктеу мүмкін болмады",
+        "message": "Сіз үшін сұрақтарды жасай алмадық. Қайталап көріңіз.",
+        "retryNow": "Қазір қайталау"
+    },
+    "toast": {
+        "noDataExists": "Деректер жоқ!",
+        "incompleteQuestions": "Кейбір сұрақтарыңыз толық емес немесе назар аударуды қажет етеді!",
+        "sectionsAdded": "Қағаздағыдай {{questions}} сұрақты {{sections}} бөлім қосылды",
+        "savedToQuestionBank": "Қағаз сұрақтар банкіне қосылды"
+    },
+    "trigger": {
+        "retrying": "Қайталануда...",
+        "retry": "Қайталау",
+        "loading": "Жүктелуде…",
+        "viewQuestions": "Сұрақтарды көру"
+    },
+    "header": {
+        "saving": "Сақталуда...",
+        "saveChanges": "Өзгерістерді сақтау",
+        "close": "Жабу",
+        "moreTagsBadge_one": "+{{count}}",
+        "moreTagsBadge_other": "+{{count}}",
+        "extractionSummary": "Қағаздан {{questions}} сұрақ оқылды · {{keyed}} жауап · {{explained}} түсіндірме",
+        "extractionUnkeyed_one": "{{count}} сұрақтың жауабы жоқ — пайдалану алдында белгілеңіз",
+        "extractionUnkeyed_other": "{{count}} сұрақтың жауабы жоқ — пайдалану алдында белгілеңіз",
+        "extractionCredits": "{{count}} кредит",
+        "extractionCheck": "{{numbers}}-сұрақты тексеріңіз",
+        "extractionSectionsSplit": "{{count}} бөлім ({{names}}) — бөлімдер ретінде жасалады",
+        "extractionSectionsSingle": "{{count}} бөлім ({{names}}) — барлық сұрақтар бір бөлімге енеді",
+        "extractionMarking": "бағалау +{{marks}} / −{{negative}}",
+        "sectionChoiceLabel": "Қағаздың бөлімдерін қалай қосу керек",
+        "sectionChoiceSplit": "Қағаздағыдай {{count}} бөлім жасау",
+        "sectionChoiceSingle": "Барлық сұрақтарды осы бөлімге қою",
+        "addToQuestionBank": "Сұрақтар банкіне қосу",
+        "addingToQuestionBank": "Қосылуда…",
+        "addedToQuestionBank": "Сұрақтар банкіне қосылды",
+        "extractionDuration": "уақыты {{hrs}} сағ {{min}} мин"
+    },
+    "questionCard": {
+        "duplicate": "Көшірме жасау",
+        "delete": "Жою"
+    },
+    "content": {
+        "noQuestionsExist": "Сұрақтар жоқ."
+    }
+}

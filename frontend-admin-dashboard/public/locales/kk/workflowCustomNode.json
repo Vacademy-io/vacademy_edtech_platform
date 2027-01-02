@@ -1,0 +1,23 @@
+{
+    "start": "Бастау",
+    "issueCount_one": "{{count}} мәселе",
+    "issueCount_other": "{{count}} мәселе",
+    "issues": {
+        "selectTriggerEvent": "Триггер оқиғасын таңдаңыз",
+        "selectQuery": "Сұрауды таңдаңыз",
+        "selectRecipientsSource": "Алушылар үшін дереккөзді таңдаңыз",
+        "selectWhatsappTemplate": "WhatsApp үлгісін таңдаңыз",
+        "setRecipientsExpression": "Алушылар өрнегін орнатыңыз",
+        "enterUrl": "URL енгізіңіз",
+        "setSourceExpression": "Дереккөз өрнегін орнатыңыз",
+        "setFilterCondition": "Сүзгі шартын орнатыңыз",
+        "setConditionExpression": "Шарт өрнегін орнатыңыз",
+        "setDelayValue": "Кідіріс мәнін орнатыңыз",
+        "selectTable": "Кестені таңдаңыз",
+        "enterNotificationTitle": "Хабарландыру тақырыбын енгізіңіз",
+        "enterNotificationBody": "Хабарландыру мәтінін енгізіңіз",
+        "setDelayDuration": "Кідіріс ұзақтығын орнатыңыз",
+        "selectLeadStatus": "Лид күйін таңдаңыз",
+        "selectLeadTier": "Лид деңгейін таңдаңыз"
+    }
+}

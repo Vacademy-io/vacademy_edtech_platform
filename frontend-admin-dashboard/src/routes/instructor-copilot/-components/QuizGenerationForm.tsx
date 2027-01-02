@@ -1,13 +1,15 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { MagicWand, Spinner } from '@phosphor-icons/react';
+import { Spinner } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { QUIZ_LANGUAGES, QUESTION_TYPES } from '@/constants/dummy-data';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface QuizGenerationFormProps {
     transcript: string;
@@ -23,6 +25,7 @@ interface QuizGenerationFormProps {
 }
 
 export const QuizGenerationForm = ({ transcript, onGenerate, isGenerating = false }: QuizGenerationFormProps) => {
+    const { t } = useTranslation('instructorCopilotQuizGenerationForm');
     const [numQuestions, setNumQuestions] = useState(5);
     const [classLevel, setClassLevel] = useState('');
     const [questionType, setQuestionType] = useState('MCQS');
@@ -38,12 +41,12 @@ export const QuizGenerationForm = ({ transcript, onGenerate, isGenerating = fals
         e.preventDefault();
 
         if (!transcript || !transcript.trim()) {
-            toast.error('No transcript available. Please ensure you have transcribed audio first.');
+            toast.error(t('errors.noTranscript'));
             return;
         }
 
         if (!classLevel.trim()) {
-            toast.error('Please enter a class level');
+            toast.error(t('errors.classLevelRequired'));
             return;
         }
 
@@ -58,22 +61,16 @@ export const QuizGenerationForm = ({ transcript, onGenerate, isGenerating = fals
     };
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    <MagicWand size={20} className="text-primary-500" />
-                    Generate Quiz from Transcript
-                </CardTitle>
-                <CardDescription>
-                    Generate quiz questions based on the instructor's transcript
-                </CardDescription>
-            </CardHeader>
-            <CardContent>
+        <SectionCard
+            title={<><AiMark size={20} className="text-neutral-500" />
+                {t('title')}</>}
+            description={t('description')}
+        >
                 <form onSubmit={handleSubmit} className="space-y-4">
                     {/* Number of Questions */}
                     <div className="space-y-2">
                         <Label htmlFor="numQuestions">
-                            Number of Questions <span className="text-red-500">*</span>
+                            {t('numberOfQuestions')}<span className="ms-0.5 text-danger-600">*</span>
                         </Label>
                         <Input
                             id="numQuestions"
@@ -90,24 +87,24 @@ export const QuizGenerationForm = ({ transcript, onGenerate, isGenerating = fals
                     {/* Class Level */}
                     <div className="space-y-2">
                         <Label htmlFor="classLevel">
-                            Class Level <span className="text-red-500">*</span>
+                            {t('classLevel')}<span className="ms-0.5 text-danger-600">*</span>
                         </Label>
                         <Input
                             id="classLevel"
-                            placeholder="e.g., 9th class NCERT, Grade 10, High School"
+                            placeholder={t('classLevelPlaceholder')}
                             value={classLevel}
                             onChange={(e) => setClassLevel(e.target.value)}
                             required
                             disabled={isGenerating}
                         />
                         <p className="text-xs text-slate-500">
-                            Specify the education level or standard
+                            {t('classLevelHint')}
                         </p>
                     </div>
 
                     {/* Question Type */}
                     <div className="space-y-2">
-                        <Label htmlFor="questionType">Question Type</Label>
+                        <Label htmlFor="questionType">{t('questionType')}</Label>
                         <Select
                             value={questionType}
                             onValueChange={setQuestionType}
@@ -128,7 +125,7 @@ export const QuizGenerationForm = ({ transcript, onGenerate, isGenerating = fals
 
                     {/* Question Language */}
                     <div className="space-y-2">
-                        <Label htmlFor="questionLanguage">Language</Label>
+                        <Label htmlFor="questionLanguage">{t('language')}</Label>
                         <Select
                             value={questionLanguage}
                             onValueChange={setQuestionLanguage}
@@ -156,17 +153,16 @@ export const QuizGenerationForm = ({ transcript, onGenerate, isGenerating = fals
                         {isGenerating ? (
                             <>
                                 <Spinner size={16} className="animate-spin" />
-                                Generating Quiz...
+                                {t('generatingButton')}
                             </>
                         ) : (
                             <>
-                                <MagicWand size={16} />
-                                Generate Quiz from Transcript
+                                <AiMark size={16} />
+                                {t('generateButton')}
                             </>
                         )}
                     </Button>
                 </form>
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 };

@@ -1,0 +1,35 @@
+{
+    "title": "Загрузка видео для индексации",
+    "fileSize": "{{size}} MB",
+    "filePicker": {
+        "selectPrompt": "Нажмите, чтобы выбрать видеофайл",
+        "sizeHint": "MP4, WebM, MOV до {{maxSize}}MB"
+    },
+    "name": {
+        "label": "Название",
+        "placeholder": "напр. Запись демонстрации продукта"
+    },
+    "videoType": {
+        "label": "Тип видео",
+        "podcast": "Подкаст",
+        "demo": "Демонстрация ПО"
+    },
+    "progress": {
+        "uploading": "Загрузка видео...",
+        "indexing": "Запуск индексации..."
+    },
+    "actions": {
+        "cancel": "Отмена",
+        "processing": "Обработка...",
+        "upload": "Загрузить и индексировать"
+    },
+    "errors": {
+        "unsupportedFormat": "Неподдерживаемый формат. Используйте MP4, WebM или MOV.",
+        "fileTooLarge": "Файл слишком большой. Максимум {{maxSize}}MB.",
+        "uploadFailed": "Ошибка загрузки",
+        "publicUrlFailed": "Не удалось получить публичный URL"
+    },
+    "success": {
+        "uploadStarted": "Видео загружено, индексация началась"
+    }
+}

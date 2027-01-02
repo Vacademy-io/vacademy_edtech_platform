@@ -1,0 +1,12 @@
+{
+    "card": {
+        "heading": "Dudas sin resolver",
+        "requiresAction": "Requiere acción"
+    },
+    "message": {
+        "unresolved_one": "Tiene <1>{{count}}</1> duda sin resolver de los últimos 7 días que requiere atención.",
+        "unresolved_many": "Tiene <1>{{count}}</1> dudas sin resolver de los últimos 7 días que requieren atención.",
+        "unresolved_other": "Tiene <1>{{count}}</1> dudas sin resolver de los últimos 7 días que requieren atención.",
+        "allResolved": "Todas las dudas se han resuelto. ¡Buen trabajo!"
+    }
+}

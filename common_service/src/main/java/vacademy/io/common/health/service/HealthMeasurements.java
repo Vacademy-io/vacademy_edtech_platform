@@ -162,7 +162,8 @@ public class HealthMeasurements {
                     .connectionAcquireMs(acquireMs)
                     .queryExecuteMs(0)
                     .totalLatencyMs(acquireMs)
-                    .error(e.getMessage())
+                    // Health routes are anonymous: the detail stays in the log above.
+                    .error("database check failed")
                     .build();
         }
     }

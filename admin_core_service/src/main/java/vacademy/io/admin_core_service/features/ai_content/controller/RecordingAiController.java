@@ -30,6 +30,11 @@ import java.util.Map;
  * scheduleId is in the path because the frontend already knows it from the
  * recording-list context — avoids an O(n) scan across schedules to locate
  * the recording by id alone.
+ *
+ * Who may call them: staff of the institute in use (the STAFF list of
+ * CallerRouteRules), and of the institute the recording is of
+ * (RecordingRouteGuard, asked by the services). The callback is the worker's:
+ * it carries a token of its own.
  */
 @RestController
 @RequestMapping("/admin-core-service/live-sessions")
@@ -54,8 +59,9 @@ public class RecordingAiController {
     @GetMapping("/schedule/{scheduleId}/recording/{recordingId}/transcribe")
     public ResponseEntity<TranscriptionStatusDto> status(
             @PathVariable String scheduleId,
-            @PathVariable String recordingId) {
-        return ResponseEntity.ok(transcriptionService.getStatus(scheduleId, recordingId));
+            @PathVariable String recordingId,
+            @RequestAttribute(name = "user", required = false) CustomUserDetails user) {
+        return ResponseEntity.ok(transcriptionService.getStatus(scheduleId, recordingId, user));
     }
 
     /**
@@ -83,10 +89,11 @@ public class RecordingAiController {
     public ResponseEntity<TranscriptionStatusDto> saveStudyNotes(
             @PathVariable String scheduleId,
             @PathVariable String recordingId,
-            @RequestBody Map<String, String> body) {
+            @RequestBody Map<String, String> body,
+            @RequestAttribute(name = "user", required = false) CustomUserDetails user) {
         String markdown = body == null ? null : body.get("markdown");
         return ResponseEntity.ok(
-                transcriptionService.saveStudyNotes(scheduleId, recordingId, markdown));
+                transcriptionService.saveStudyNotes(scheduleId, recordingId, markdown, user));
     }
 
     // -----------------------------------------------------------------------
@@ -98,9 +105,9 @@ public class RecordingAiController {
      * from a recording's transcript, store as an ai_generated_artifact, and
      * return preview content to the UI. Caller is the Create Assessment modal.
      *
-     * scheduleId is in the path for symmetry with the transcribe endpoint
-     * (and so we can pass it to the service if/when batch resolution needs it),
-     * but the actual orchestration keys off recordingId.
+     * scheduleId is in the path for symmetry with the transcribe endpoint.
+     * The orchestration keys off recordingId; that the two belong together is
+     * a rule of RecordingRouteGuard.
      */
     @PostMapping("/schedule/{scheduleId}/recording/{recordingId}/create-assessment")
     public ResponseEntity<AssessmentArtifactDto> createAssessment(
@@ -108,7 +115,7 @@ public class RecordingAiController {
             @PathVariable String recordingId,
             @RequestBody CreateAssessmentFromRecordingDto body,
             @RequestAttribute("user") CustomUserDetails user) {
-        AssessmentArtifactDto dto = assessmentService.createFromRecording(recordingId, body, user);
+        AssessmentArtifactDto dto = assessmentService.createFromRecording(scheduleId, recordingId, body, user);
         return ResponseEntity.ok(dto);
     }
 
@@ -116,8 +123,9 @@ public class RecordingAiController {
     @GetMapping("/schedule/{scheduleId}/recording/{recordingId}/assessments")
     public ResponseEntity<List<AssessmentArtifactDto>> listAssessments(
             @PathVariable String scheduleId,
-            @PathVariable String recordingId) {
-        return ResponseEntity.ok(assessmentService.listForRecording(recordingId));
+            @PathVariable String recordingId,
+            @RequestAttribute(name = "user", required = false) CustomUserDetails user) {
+        return ResponseEntity.ok(assessmentService.listForRecording(scheduleId, recordingId, user));
     }
 
     /**

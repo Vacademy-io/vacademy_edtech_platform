@@ -1,0 +1,46 @@
+{
+    "description": "Licencias solicitadas por sus empleados. Al aprobar una se descuenta el saldo del empleado para ese tipo de licencia y se escribe un registro de asistencia ON_LEAVE por cada día, de modo que la nómina y la asistencia se mantengan acordes con la decisión.",
+    "filterAriaLabel": "Filtrar solicitudes de licencia por estado",
+    "requestCount_one": "{{count}} solicitud",
+    "requestCount_many": "{{count}} de solicitudes",
+    "requestCount_other": "{{count}} solicitudes",
+    "table": {
+        "columns": {
+            "employee": "Empleado",
+            "leaveType": "Tipo de licencia",
+            "dates": "Desde → hasta",
+            "days": "Días",
+            "halfDay": "Medio día",
+            "reason": "Motivo",
+            "status": "Estado"
+        },
+        "halfDayFallback": "Medio día"
+    },
+    "actions": {
+        "review": "Revisar",
+        "cancel": "Cancelar"
+    },
+    "errors": {
+        "loadFailed": "No se pudieron cargar las solicitudes de licencia."
+    },
+    "empty": {
+        "pendingTitle": "Nada pendiente de su parte",
+        "pendingDescription": "Todas las solicitudes de licencia han sido resueltas. Las nuevas aparecerán aquí cuando los empleados las envíen desde su aplicación.",
+        "otherTitle": "No hay solicitudes {{status}}",
+        "otherDescription": "Pruebe con otro estado; las solicitudes se listan solo cuando un empleado las ha enviado."
+    },
+    "cancelHint": "Cancelar una licencia aprobada devuelve los días al saldo y elimina la asistencia ON_LEAVE que creó.",
+    "toast": {
+        "cancelled": "Licencia cancelada"
+    },
+    "errorsToast": {
+        "cancelFailed": "No se pudo cancelar esta licencia."
+    },
+    "cancelDialog": {
+        "title": "¿Cancelar esta licencia aprobada?",
+        "description": "{{employee}} recupera los días en su saldo de {{leaveType}} y se elimina la asistencia ON_LEAVE de esas fechas. Si la nómina ya bloqueó el mes, el sistema lo rechazará y se lo indicará.",
+        "leaveTypeFallback": "licencia",
+        "keepApproved": "Mantener aprobada",
+        "confirmCancel": "Cancelar licencia"
+    }
+}

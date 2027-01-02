@@ -1,0 +1,24 @@
+{
+    "errors": {
+        "downloadFailed": "{{name}} үшін сертификатты жүктеу мүмкін болмады",
+        "noCertificatesAvailable": "Жүктеуге қолжетімді сертификаттар жоқ"
+    },
+    "summary": {
+        "title": "Сертификат жасау қорытындысы",
+        "generatedOn": "Жасалған уақыты: {{timestamp}}",
+        "totalStudents": "Барлық студенттер: {{count}}",
+        "successful": "Сәтті: {{count}}",
+        "errorsLabel": "Қателер: {{count}}",
+        "successfulCertificatesHeading": "Сәтті сертификаттар:",
+        "errorsHeading": "Қателер:"
+    },
+    "fileSize": {
+        "zeroBytes": "0 байт",
+        "units": {
+            "bytes": "байт",
+            "kb": "КБ",
+            "mb": "МБ",
+            "gb": "ГБ"
+        }
+    }
+}

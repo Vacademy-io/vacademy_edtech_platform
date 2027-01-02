@@ -1,0 +1,29 @@
+{
+    "emptyState": {
+        "message": "Добавьте вопрос, чтобы увидеть его подробности"
+    },
+    "header": {
+        "questionsSettings": "Настройки вопросов",
+        "questionTypeLabel": "Тип вопроса",
+        "numericalTypeLabel": "Числовой тип"
+    },
+    "timeLimit": {
+        "title": "Ограничение по времени",
+        "hrs": "ч",
+        "min": "мин"
+    },
+    "comprehensionText": "Текст для понимания",
+    "question": {
+        "label": "Вопрос"
+    },
+    "answer": {
+        "label": "Ответ:"
+    },
+    "explanation": {
+        "label": "Пояснение:"
+    },
+    "editor": {
+        "showMore": "Показать больше",
+        "showLess": "Показать меньше"
+    }
+}

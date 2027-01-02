@@ -10,7 +10,8 @@ import InfoCardWidget from './InfoCardWidget';
  */
 export default function SuperAdminWidgetsRegion() {
     const { data } = useQuery(getMyWidgetsQuery());
-    const widgets = data ?? [];
+    // A body that is not a list must not crash every home page (it sits on all of them).
+    const widgets = Array.isArray(data) ? data : [];
 
     if (widgets.length === 0) {
         return null;

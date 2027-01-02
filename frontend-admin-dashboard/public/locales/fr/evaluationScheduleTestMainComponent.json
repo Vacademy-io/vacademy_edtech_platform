@@ -1,0 +1,14 @@
+{
+    "noLiveTests": "Aucun test en direct pour le moment",
+    "noUpcomingTests": "Aucun test à venir",
+    "noPreviousTests": "Aucun test terminé pour l’instant",
+    "noDraftTests": "Aucun brouillon",
+    "mode": "Mode",
+    "type": "Type",
+    "assessmentsList": "Liste des évaluations",
+    "helmet": {
+        "title": "Évaluer les tests",
+        "description": "Cette page affiche la liste de tous les tests programmés et permet également d'y programmer une évaluation."
+    },
+    "noCourseDialogType": "Créer une évaluation"
+}

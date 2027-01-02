@@ -1,4 +1,5 @@
 import { MyButton } from '@/components/design-system/button';
+import { useTranslation } from 'react-i18next';
 import { Dialog, DialogClose, DialogContent } from '@/components/ui/dialog';
 import { FormProvider, useForm } from 'react-hook-form';
 import { FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
@@ -17,6 +18,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { YTPlayer } from './youtube-player';
 import { useContentStore } from '../-stores/chapter-sidebar-store';
 import { Switch } from '@/components/ui/switch';
+import { actionName } from '@/lib/action-names';
 
 interface VideoQuestionsTimeFrameDialogProps {
     playerRef: MutableRefObject<YTPlayer | null>;
@@ -31,6 +33,7 @@ const VideoQuestionsTimeFrameEditDialog = ({
     question,
     videoDuration,
 }: VideoQuestionsTimeFrameDialogProps) => {
+    const { t } = useTranslation('studyLibraryVideoQuestionsEditTimeframe');
     const tempEditQuestionTimeFrameForm = useForm<VideoPlayerTimeFormType>({
         resolver: zodResolver(videoPlayerTimeSchema),
         defaultValues: {
@@ -55,13 +58,10 @@ const VideoQuestionsTimeFrameEditDialog = ({
         );
 
         if (timestamp === null || timestamp < 0 || timestamp > videoDuration) {
-            toast.error(
-                'Invalid timestamp. Please enter a valid time in MM:SS format or seconds also current timestamp should be less than video length',
-                {
-                    className: 'error-toast',
-                    duration: 3000,
-                }
-            );
+            toast.error(t('invalidTimestamp'), {
+                className: 'error-toast',
+                duration: 3000,
+            });
             return;
         }
         const currentQuestionIndex = formRefData.current.questions.findIndex(
@@ -133,6 +133,7 @@ const VideoQuestionsTimeFrameEditDialog = ({
     return (
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <MyButton
+                title={actionName('edit')}
                 type="button"
                 buttonType="secondary"
                 scale="small"
@@ -147,9 +148,9 @@ const VideoQuestionsTimeFrameEditDialog = ({
             </MyButton>
 
             <DialogContent className="w-full max-w-md p-0">
-                <h1 className="rounded-t-lg bg-primary-50 p-4 font-semibold text-primary-500">
-                    Time Stamp
-                </h1>
+                <h2 className="rounded-t-lg border-b p-4 text-title text-neutral-900">
+                    {t('timeStampTitle')}
+                </h2>
                 <FormProvider {...tempEditQuestionTimeFrameForm}>
                     <form className="flex flex-col items-center gap-2 p-3 sm:p-4">
                         <div className="flex flex-wrap items-center justify-center gap-2 p-2 sm:gap-3 sm:p-4">
@@ -184,7 +185,7 @@ const VideoQuestionsTimeFrameEditDialog = ({
                                     </FormItem>
                                 )}
                             />
-                            <span>hrs</span>
+                            <span>{t('hrsLabel')}</span>
                             <span>:</span>
                             <FormField
                                 control={tempEditQuestionTimeFrameForm.control}
@@ -217,7 +218,7 @@ const VideoQuestionsTimeFrameEditDialog = ({
                                     </FormItem>
                                 )}
                             />
-                            <span>min</span>
+                            <span>{t('minLabel')}</span>
                             <span>:</span>
                             <FormField
                                 control={tempEditQuestionTimeFrameForm.control}
@@ -250,7 +251,7 @@ const VideoQuestionsTimeFrameEditDialog = ({
                                     </FormItem>
                                 )}
                             />
-                            <span>sec</span>
+                            <span>{t('secLabel')}</span>
 
                             <MyButton
                                 type="button"
@@ -263,7 +264,7 @@ const VideoQuestionsTimeFrameEditDialog = ({
                                     handleSetCurrentTimeStampEditForm();
                                 }}
                             >
-                                Use Current Position
+                                {t('useCurrentPosition')}
                             </MyButton>
                         </div>
                         <div className="mb-2 w-full px-2 sm:px-4">
@@ -273,8 +274,8 @@ const VideoQuestionsTimeFrameEditDialog = ({
                                 render={({ field }) => (
                                     <FormItem className="flex w-full items-center justify-between gap-4">
                                         <FormLabel>
-                                            Allow students to skip this question
-                                            <span className="text-subtitle text-danger-600">*</span>
+                                            {t('allowSkipLabel')}
+                                            <span className="ms-0.5 text-danger-600">*</span>
                                         </FormLabel>
                                         <FormControl>
                                             <Switch
@@ -301,7 +302,7 @@ const VideoQuestionsTimeFrameEditDialog = ({
                         onClick={handleEditTimeStampCurrentQuestion}
                         disable={isButtonDisabled}
                     >
-                        Edit
+                        {t('editButton')}
                     </MyButton>
                 </div>
             </DialogContent>

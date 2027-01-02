@@ -1,0 +1,35 @@
+{
+    "addToBatches_one": "Топтарға қосу ({{count}} таңдалды)",
+    "addToBatches_other": "Топтарға қосу ({{count}} таңдалды)",
+    "applyToAllBatches": "Барлық топтарға қолдану",
+    "position": {
+        "label": "Орны",
+        "endOfChapter": "Тараудың соңы",
+        "beginningOfChapter": "Тараудың басы"
+    },
+    "status": {
+        "label": "Күйі",
+        "published": "Жарияланған",
+        "draft": "Жоба нұсқа"
+    },
+    "notifyLearners": {
+        "label": "Білім алушыларды хабардар ету",
+        "on": "Қосулы",
+        "off": "Өшірулі"
+    },
+    "actions": {
+        "adding": "Қосылуда…",
+        "add": "Қосу"
+    },
+    "fields": {
+        "subject": "Пән",
+        "module": "Модуль",
+        "chapter": "Тарау"
+    },
+    "fixedOrSelect": {
+        "loading": "{{label}} жүктелуде…",
+        "select": "{{label}} таңдаңыз",
+        "search": "{{label}} іздеу…",
+        "noMatches": "Сәйкестік жоқ"
+    }
+}

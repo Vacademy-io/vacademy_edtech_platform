@@ -314,7 +314,7 @@ curl -X POST "http://localhost:8076/notification-service/whatsapp/v1/send-templa
         }
       },
       {
-        "918765432109": {
+        "919000010154": {
           "1": "Student 2",
           "2": "Mathematics",
           "3": "10",

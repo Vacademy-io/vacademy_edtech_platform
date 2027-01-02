@@ -1,5 +1,6 @@
 package vacademy.io.auth_service.feature.analytics.controller;
 
+import vacademy.io.auth_service.feature.user.service.UserAccountAccessGuard;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -14,6 +15,15 @@ public class UserActivityAnalyticsController {
         @Autowired
         private UserActivityTrackingService userActivityTrackingService;
 
+        @Autowired
+        private UserAccountAccessGuard accessGuard;
+
+        /** Who was active and when, by name: for staff of that institute. */
+        private UserActivityAnalyticsDto analyticsFor(String instituteId, CustomUserDetails user) {
+                accessGuard.requireWorksIn(user, instituteId);
+                return userActivityTrackingService.getInstituteAnalytics(instituteId);
+        }
+
         /**
          * Get comprehensive user activity analytics for an institute
          */
@@ -22,7 +32,7 @@ public class UserActivityAnalyticsController {
                         @RequestParam("instituteId") String instituteId,
                         @RequestAttribute("user") CustomUserDetails user) {
 
-                UserActivityAnalyticsDto analytics = userActivityTrackingService.getInstituteAnalytics(instituteId);
+                UserActivityAnalyticsDto analytics = analyticsFor(instituteId, user);
                 return ResponseEntity.ok(analytics);
         }
 
@@ -33,7 +43,7 @@ public class UserActivityAnalyticsController {
         public ResponseEntity<Long> getRealTimeActiveUsers(
                         @RequestParam("instituteId") String instituteId,
                         @RequestAttribute("user") CustomUserDetails user) {
-                UserActivityAnalyticsDto analytics = userActivityTrackingService.getInstituteAnalytics(instituteId);
+                UserActivityAnalyticsDto analytics = analyticsFor(instituteId, user);
                 return ResponseEntity.ok(analytics.getCurrentlyActiveUsers());
         }
 
@@ -45,7 +55,7 @@ public class UserActivityAnalyticsController {
                         @RequestParam("instituteId") String instituteId,
                         @RequestAttribute("user") CustomUserDetails user) {
 
-                UserActivityAnalyticsDto analytics = userActivityTrackingService.getInstituteAnalytics(instituteId);
+                UserActivityAnalyticsDto analytics = analyticsFor(instituteId, user);
                 ActiveUsersResponse response = ActiveUsersResponse.builder()
                                 .currentlyActive(analytics.getCurrentlyActiveUsers())
                                 .last5Minutes(analytics.getActiveUsersLast5Minutes())
@@ -64,7 +74,7 @@ public class UserActivityAnalyticsController {
                         @RequestParam("instituteId") String instituteId,
                         @RequestAttribute("user") CustomUserDetails user) {
 
-                UserActivityAnalyticsDto analytics = userActivityTrackingService.getInstituteAnalytics(instituteId);
+                UserActivityAnalyticsDto analytics = analyticsFor(instituteId, user);
 
                 TodayActivityResponse response = TodayActivityResponse.builder()
                                 .uniqueActiveUsers(analytics.getTodayUniqueActiveUsers())
@@ -86,7 +96,7 @@ public class UserActivityAnalyticsController {
                         @RequestParam("instituteId") String instituteId,
                         @RequestAttribute("user") CustomUserDetails user) {
 
-                UserActivityAnalyticsDto analytics = userActivityTrackingService.getInstituteAnalytics(instituteId);
+                UserActivityAnalyticsDto analytics = analyticsFor(instituteId, user);
 
                 ServiceUsageResponse response = ServiceUsageResponse.builder()
                                 .mostUsedServices(analytics.getMostUsedServices())
@@ -104,7 +114,7 @@ public class UserActivityAnalyticsController {
                         @RequestParam("instituteId") String instituteId,
                         @RequestAttribute("user") CustomUserDetails user) {
 
-                UserActivityAnalyticsDto analytics = userActivityTrackingService.getInstituteAnalytics(instituteId);
+                UserActivityAnalyticsDto analytics = analyticsFor(instituteId, user);
 
                 EngagementTrendsResponse response = EngagementTrendsResponse.builder()
                                 .dailyActivityTrend(analytics.getDailyActivityTrend())
@@ -124,7 +134,7 @@ public class UserActivityAnalyticsController {
                         @RequestParam(value = "limit", defaultValue = "10") int limit,
                         @RequestAttribute("user") CustomUserDetails user) {
 
-                UserActivityAnalyticsDto analytics = userActivityTrackingService.getInstituteAnalytics(instituteId);
+                UserActivityAnalyticsDto analytics = analyticsFor(instituteId, user);
 
                 MostActiveUsersResponse response = MostActiveUsersResponse.builder()
                                 .mostActiveUsers(analytics.getMostActiveUsers().stream()
@@ -143,7 +153,7 @@ public class UserActivityAnalyticsController {
                         @RequestParam("instituteId") String instituteId,
                         @RequestAttribute("user") CustomUserDetails user) {
 
-                UserActivityAnalyticsDto analytics = userActivityTrackingService.getInstituteAnalytics(instituteId);
+                UserActivityAnalyticsDto analytics = analyticsFor(instituteId, user);
 
                 CurrentlyActiveUsersResponse response = CurrentlyActiveUsersResponse.builder()
                                 .totalActiveUsers(analytics.getCurrentlyActiveUsers())

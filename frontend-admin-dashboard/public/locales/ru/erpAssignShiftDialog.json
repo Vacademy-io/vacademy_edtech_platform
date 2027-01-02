@@ -1,0 +1,26 @@
+{
+    "heading": "Назначить смену",
+    "cancel": "Отмена",
+    "assignShift": "Назначить смену",
+    "assigning": "Назначение…",
+    "assignedToast_one": "Назначен {{count}} сотрудник",
+    "assignedToast_few": "Назначено {{count}} сотрудника",
+    "assignedToast_many": "Назначено {{count}} сотрудников",
+    "assignedToast_other": "Назначено {{count}} сотрудника",
+    "assignErrorFallback": "Не удалось назначить смену.",
+    "infoNote": "Назначение закрывает любую смену, на которой сотрудники уже находятся, начиная с даты вступления в силу — сотрудник одновременно может быть только на одной смене. Дни до этой даты по-прежнему оцениваются по старой смене.",
+    "shiftLabel": "Смена",
+    "selectShiftPlaceholder": "Выберите смену",
+    "employeesLabel": "Сотрудники",
+    "loadingEmployees": "Загрузка сотрудников…",
+    "employeesUnavailable": "Сотрудники недоступны",
+    "selectEmployeesPlaceholder": "Выберите сотрудников",
+    "employeesLoadError": "Не удалось загрузить сотрудников. Закройте окно и повторите.",
+    "showingFirstOfTotal": "Показаны первые {{count}} из {{total}} активных сотрудников.",
+    "effectiveFromLabel": "Действует с",
+    "validation": {
+        "shiftRequired": "Выберите смену для назначения.",
+        "employeeRequired": "Выберите хотя бы одного сотрудника.",
+        "dateRequired": "Выберите дату начала назначения."
+    }
+}

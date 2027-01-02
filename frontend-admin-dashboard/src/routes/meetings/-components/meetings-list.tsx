@@ -1,11 +1,29 @@
-import { format } from 'date-fns';
-import { ArrowSquareOut, CalendarBlank, Envelope, User, WarningCircle } from '@phosphor-icons/react';
+import { format, type Locale } from 'date-fns';
+import { ar, enUS, fr, hi } from 'date-fns/locale';
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
+import { ArrowSquareOut } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { StatusChip } from '@/components/design-system/status-chips';
 import { MyButton } from '@/components/design-system/button';
-import { BookingInstanceDTO } from '../-types/meetings-types';
+import { BookingInstanceDTO, BookingInstanceStatus } from '../-types/meetings-types';
 import { groupBookingsByDay, parseUtc, statusToChip } from '../-utils/meetings-utils';
+import { EmptyState } from '@/components/design-system/empty-state';
+
+const DATE_FNS_LOCALES: Record<string, Locale> = { en: enUS, ar, fr, hi };
+
+const STATUS_KEY: Record<string, string> = {
+    CONFIRMED: 'status.confirmed',
+    PENDING: 'status.pending',
+    COMPLETED: 'status.completed',
+    NO_SHOW: 'status.noShow',
+    CANCELLED: 'status.cancelled',
+    RESCHEDULED: 'status.rescheduled',
+};
+
+const statusLabel = (status: BookingInstanceStatus, t: TFunction): string =>
+    t(STATUS_KEY[status] ?? status, status);
 
 interface MeetingsListProps {
     bookings: BookingInstanceDTO[];
@@ -19,64 +37,58 @@ interface MeetingsListProps {
     emptyExtra?: React.ReactNode;
 }
 
-const bookingTitle = (booking: BookingInstanceDTO): string =>
-    booking.booking_page_title || booking.invitee_name || 'Meeting';
+const bookingTitle = (booking: BookingInstanceDTO, t: TFunction): string =>
+    booking.booking_page_title || booking.invitee_name || t('untitledMeeting');
 
-const MeetingRow = ({ booking, showHost }: { booking: BookingInstanceDTO; showHost: boolean }) => {
+const MeetingRow = ({
+    booking,
+    showHost,
+    t,
+    dateFnsLocale,
+}: {
+    booking: BookingInstanceDTO;
+    showHost: boolean;
+    t: TFunction;
+    dateFnsLocale: Locale;
+}) => {
     const start = parseUtc(booking.scheduled_start_utc);
     const end = parseUtc(booking.scheduled_end_utc);
     const cancelled = booking.status === 'CANCELLED';
+    const title = bookingTitle(booking, t);
     // The title is often the invitee's name already — don't repeat it below.
-    const showInvitee = !!booking.invitee_name && booking.invitee_name !== bookingTitle(booking);
+    const showInvitee = !!booking.invitee_name && booking.invitee_name !== title;
+
+    const facts = [
+        showHost && booking.host_name && `${t('hostedBy')} ${booking.host_name}`,
+        showInvitee && `${t('with')} ${booking.invitee_name}`,
+        booking.invitee_email,
+    ].filter(Boolean);
 
     return (
-        <div
-            className={cn(
-                'flex flex-col gap-2 rounded-lg border border-neutral-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between',
-                cancelled && 'bg-neutral-50'
-            )}
-        >
-            <div className={cn('flex min-w-0 items-start gap-3', cancelled && 'opacity-60')}>
-                <div className="flex w-24 shrink-0 flex-col text-body text-neutral-600">
-                    <span className="font-semibold text-neutral-700">
-                        {format(start, 'h:mm a')}
+        <li className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className={cn('flex min-w-0 items-start gap-4', cancelled && 'opacity-60')}>
+                <span className="w-20 shrink-0 text-body tabular-nums">
+                    <span className="block font-medium text-neutral-900">
+                        {format(start, 'h:mm a', { locale: dateFnsLocale })}
                     </span>
-                    <span className="text-caption text-neutral-500">{format(end, 'h:mm a')}</span>
-                </div>
-                <div className="min-w-0">
-                    <p className="truncate text-body font-semibold text-neutral-700">
-                        {bookingTitle(booking)}
-                    </p>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-neutral-500">
-                        {showHost && booking.host_name && (
-                            <span className="flex items-center gap-1">
-                                <User className="size-3.5" />
-                                Hosted by{' '}
-                                <span className="font-medium text-neutral-600">
-                                    {booking.host_name}
-                                </span>
-                            </span>
-                        )}
-                        {showInvitee && (
-                            <span className="flex items-center gap-1">
-                                with{' '}
-                                <span className="font-medium text-neutral-600">
-                                    {booking.invitee_name}
-                                </span>
-                            </span>
-                        )}
-                        {booking.invitee_email && (
-                            <span className="flex items-center gap-1">
-                                <Envelope className="size-3.5" />
-                                {booking.invitee_email}
-                            </span>
-                        )}
-                    </div>
-                </div>
+                    <span className="block text-caption text-neutral-500">
+                        {format(end, 'h:mm a', { locale: dateFnsLocale })}
+                    </span>
+                </span>
+                <span className="min-w-0">
+                    <span className="block truncate text-body font-semibold text-neutral-900">
+                        {title}
+                    </span>
+                    {facts.length > 0 && (
+                        <span className="block break-words text-caption text-neutral-600">
+                            {facts.join(' · ')}
+                        </span>
+                    )}
+                </span>
             </div>
             <div className="flex shrink-0 items-center gap-2">
                 <StatusChip
-                    text={booking.status}
+                    text={statusLabel(booking.status, t)}
                     status={statusToChip(booking.status)}
                     textSize="text-caption"
                 />
@@ -90,12 +102,12 @@ const MeetingRow = ({ booking, showHost }: { booking: BookingInstanceDTO; showHo
                             window.open(booking.meet_link ?? '', '_blank', 'noopener,noreferrer')
                         }
                     >
-                        <ArrowSquareOut className="mr-1 size-3.5" />
-                        Join
+                        <ArrowSquareOut className="size-3.5" />
+                        {t('join')}
                     </MyButton>
                 )}
             </div>
-        </div>
+        </li>
     );
 };
 
@@ -108,6 +120,9 @@ export const MeetingsList = ({
     emptyDescription,
     emptyExtra,
 }: MeetingsListProps) => {
+    const { t, i18n } = useTranslation('meetingsMeetingsList');
+    const dateFnsLocale = DATE_FNS_LOCALES[i18n.language] ?? enUS;
+
     if (isLoading) {
         return (
             <div className="flex min-h-40 items-center justify-center">
@@ -118,26 +133,17 @@ export const MeetingsList = ({
 
     if (error) {
         return (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-neutral-200 bg-white py-12 text-center">
-                <WarningCircle className="size-8 text-danger-600" />
-                <p className="text-body font-semibold text-neutral-700">
-                    Couldn&apos;t load meetings
-                </p>
-                <p className="text-caption text-neutral-500">
-                    Something went wrong fetching this calendar. Try again.
-                </p>
-            </div>
+            <EmptyState
+                tone="danger"
+                title={t('errorTitle')}
+                description={t('errorDescription')}
+            />
         );
     }
 
     if (bookings.length === 0) {
         return (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-neutral-200 bg-white py-12 text-center">
-                <CalendarBlank className="size-8 text-neutral-300" />
-                <p className="text-body font-semibold text-neutral-700">{emptyTitle}</p>
-                <p className="text-caption text-neutral-500">{emptyDescription}</p>
-                {emptyExtra}
-            </div>
+            <EmptyState title={emptyTitle} description={emptyDescription} action={emptyExtra} />
         );
     }
 
@@ -147,14 +153,20 @@ export const MeetingsList = ({
         <div className="flex flex-col gap-5">
             {days.map(({ dayKey, date, items }) => (
                 <div key={dayKey} className="flex flex-col gap-2">
-                    <h3 className="text-body font-semibold text-neutral-600">
-                        {format(date, 'EEEE, MMM d')}
+                    <h3 className="text-body font-semibold text-neutral-900">
+                        {format(date, 'EEEE, d MMMM', { locale: dateFnsLocale })}
                     </h3>
-                    <div className="flex flex-col gap-2">
+                    <ul className="divide-y divide-neutral-100 rounded-xl border border-neutral-200 bg-card">
                         {items.map((booking) => (
-                            <MeetingRow key={booking.id} booking={booking} showHost={showHost} />
+                            <MeetingRow
+                                key={booking.id}
+                                booking={booking}
+                                showHost={showHost}
+                                t={t}
+                                dateFnsLocale={dateFnsLocale}
+                            />
                         ))}
-                    </div>
+                    </ul>
                 </div>
             ))}
         </div>

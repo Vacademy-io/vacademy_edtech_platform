@@ -1,0 +1,34 @@
+{
+    "markBadge": {
+        "marks": "Баллы: {{marks}}"
+    },
+    "comboboxField": {
+        "selectLabel": "Выберите: {{label}}",
+        "searchLabel": "Поиск: {{label}}...",
+        "noResults": "Ничего не найдено."
+    },
+    "selectField": {
+        "selectLabel": "Выберите: {{label}}"
+    },
+    "dropdown": {
+        "placeholder": "Выберите вариант"
+    },
+    "dropdownSchema": {
+        "required": "Обязательное поле"
+    },
+    "modernButton": {
+        "loading": "Загрузка..."
+    },
+    "pagination": {
+        "goTo": "Перейти"
+    },
+    "errorState": {
+        "defaultTitle": "Что-то пошло не так",
+        "retry": "Повторить",
+        "tryAgain": "Попробовать снова"
+    },
+    "table": {
+        "loading": "Загрузка...",
+        "errorLoadingData": "Ошибка загрузки данных"
+    }
+}

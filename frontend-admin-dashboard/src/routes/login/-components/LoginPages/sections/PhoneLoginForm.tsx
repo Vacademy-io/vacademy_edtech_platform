@@ -6,6 +6,7 @@ import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import axios, { AxiosError } from "axios";
+import { useTranslation } from "react-i18next";
 
 interface ErrorResponse {
     message?: string;
@@ -16,8 +17,8 @@ interface ErrorResponse {
 }
 import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { motion, AnimatePresence } from "framer-motion";
-import { Phone, ArrowLeft, RefreshCw, Shield, CheckCircle2 } from "lucide-react";
+import { MyButton } from '@/components/design-system/button';
+import { CodeBoxes, codeBox, OtherWays, QuietLink, Working } from '../ui/sign-in-parts';
 import PhoneInput from "react-phone-input-2";
 import "react-phone-input-2/lib/bootstrap.css";
 
@@ -39,6 +40,19 @@ const otpSchema = z.object({
         .transform((val) => val.join("")),
 });
 
+// Server messages are shown as-is only when they read like a sentence. A nested
+// service dump ("510 : {"url":...}") or a stack trace means nothing to the person
+// logging in, so it falls back to the friendly translated text.
+const readableServerMessage = (message: string | undefined, fallback: string) => {
+    if (!message) return fallback;
+    const looksTechnical =
+        /^\d{3}\s*:/.test(message) ||
+        message.includes("{") ||
+        /https?:\/\//.test(message) ||
+        /exception/i.test(message);
+    return looksTechnical ? fallback : message;
+};
+
 type PhoneFormValues = z.infer<typeof phoneSchema>;
 type OtpFormValues = { otp: string[] };
 
@@ -50,6 +64,7 @@ export function PhoneLoginForm({
     onSwitchToSignup,
     allowUsernamePasswordAuth,
     allowEmailOtpAuth,
+    allowSignup = false,
 }: {
     onSwitchToUsername?: () => void;
     onSwitchToEmail?: () => void;
@@ -58,7 +73,9 @@ export function PhoneLoginForm({
     onSwitchToSignup?: () => void;
     allowUsernamePasswordAuth?: boolean;
     allowEmailOtpAuth?: boolean;
+    allowSignup?: boolean;
 }) {
+    const { t } = useTranslation("loginPhoneLoginForm");
     const [isOtpSent, setIsOtpSent] = useState(false);
     const { defaultCountry, preferredCountries } = useMemo(
         () => getPreferredPhoneCountries(),
@@ -126,7 +143,7 @@ export function PhoneLoginForm({
             setIsLoading(false);
             setIsOtpSent(true);
             startTimer();
-            toast.success("OTP sent to WhatsApp successfully");
+            toast.success(t("toast.otpSent"));
         },
         onError: (error: AxiosError<ErrorResponse>) => {
             setIsLoading(false);
@@ -135,7 +152,7 @@ export function PhoneLoginForm({
                 errorData?.ex === "User not found!" ||
                 errorData?.responseCode === "User not found!"
             ) {
-                toast.error("Account not found. Please sign up to continue.", {
+                toast.error(t("toast.accountNotFound"), {
                     duration: 5000,
                 });
                 setTimeout(() => {
@@ -145,10 +162,13 @@ export function PhoneLoginForm({
                 }, 2000);
             } else if (errorData?.ex || errorData?.responseCode) {
                 toast.error(
-                    errorData.ex || errorData.responseCode || "Failed to send OTP via WhatsApp",
+                    readableServerMessage(
+                        errorData.ex || errorData.responseCode,
+                        t("toast.sendOtpFailedGeneric"),
+                    ),
                 );
             } else {
-                toast.error("Failed to send OTP. Please try again.");
+                toast.error(t("toast.sendOtpFailedGeneric"));
             }
         },
     });
@@ -159,7 +179,7 @@ export function PhoneLoginForm({
         onSuccess: async (response) => {
             try {
                 if (!response.data || !response.data.accessToken) {
-                    toast.error("Logged in successfully, but missing session credentials.");
+                    toast.error(t("toast.loginMissingCredentials"));
                     return;
                 }
 
@@ -181,19 +201,23 @@ export function PhoneLoginForm({
                     navigateFromLoginFlow(result);
                 }
             } catch {
-                toast.error("Error processing login data");
+                toast.error(t("toast.loginProcessingError"));
             }
         },
         onError: (error: AxiosError<ErrorResponse>) => {
             const errorData = error.response?.data;
             if (errorData?.ex || errorData?.responseCode) {
-                toast.error(errorData.ex || errorData.responseCode || "Invalid OTP", {
+                toast.error(
+                    readableServerMessage(
+                        errorData.ex || errorData.responseCode,
+                        t("toast.invalidOtpFallback"),
+                    ), {
                     duration: 5000,
-                    description: "Please check your OTP and try again.",
+                    description: t("toast.invalidOtpDescription"),
                 });
             } else {
-                toast.error("Invalid OTP", {
-                    description: "Please try again",
+                toast.error(t("toast.invalidOtpFallback"), {
+                    description: t("toast.invalidOtpGenericDescription"),
                     duration: 5000,
                 });
             }
@@ -203,6 +227,20 @@ export function PhoneLoginForm({
             setIsLoading(false);
         },
     });
+
+    // A code signs in once, so a double tap must not send it twice.
+    const verifying = useRef(false);
+    const verifyOnce = (data: { phone: string; otp: string }) => {
+        if (verifying.current) return;
+        verifying.current = true;
+        setIsLoading(true);
+        verifyOtpMutation.mutate(data, {
+            onSettled: () => {
+                verifying.current = false;
+                setIsLoading(false);
+            },
+        });
+    };
 
     const onPhoneSubmit = (data: PhoneFormValues) => {
         // Clean numeric phone for DB query (phone is validated as required by the
@@ -216,13 +254,13 @@ export function PhoneLoginForm({
     const onOtpSubmit = () => {
         const otpArray = otpForm.getValues().otp;
         if (otpArray.every((val) => val !== "")) {
-            verifyOtpMutation.mutate({
+            verifyOnce({
                 phone: phoneDial,
                 otp: otpArray.join(""),
             });
         } else {
             setIsLoading(false);
-            toast.error("Please fill all OTP fields");
+            toast.error(t("toast.fillAllOtpFields"));
         }
     };
 
@@ -287,332 +325,150 @@ export function PhoneLoginForm({
     };
 
     return (
-        <div className="w-full space-y-5">
-            <AnimatePresence mode="wait">
-                {!isOtpSent ? (
-                    <motion.div
-                        key="phone"
-                        initial={{ opacity: 0, x: 30 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -30 }}
-                        transition={{ duration: 0.2 }}
+        <div className="flex w-full flex-col gap-4">
+            {!isOtpSent ? (
+                <Form {...phoneForm}>
+                    <form
+                        onSubmit={phoneForm.handleSubmit(onPhoneSubmit)}
+                        className="flex w-full flex-col gap-4"
                     >
-                        <Form {...phoneForm}>
-                            <form
-                                onSubmit={phoneForm.handleSubmit(onPhoneSubmit)}
-                                className="space-y-4"
-                            >
-                                <motion.div
-                                    initial={{ y: 10, opacity: 0 }}
-                                    animate={{ y: 0, opacity: 1 }}
-                                    transition={{ delay: 0.1 }}
-                                    className="space-y-2 relative"
-                                >
-                                    <FormField
-                                        control={phoneForm.control}
-                                        name="phone"
-                                        render={({ field }) => (
-                                            <FormItem>
-                                                <FormControl>
-                                                    <div className="relative">
-                                                        <label className="text-[13px] font-bold text-gray-700 block mb-1">WhatsApp Number</label>
-                                                        <div className="relative flex-1">
-                                                            <PhoneInput
-                                                                country={defaultCountry}
-                                                                preferredCountries={preferredCountries}
-                                                                value={field.value}
-                                                                onChange={(value) => field.onChange(value)}
-                                                                inputClass={`!w-full !px-3 !py-2 !pl-12 !h-[45px] !bg-gray-50/50 hover:!bg-white !border ${phoneForm.formState.errors.phone ? "!border-red-300" : "!border-gray-200"} !rounded-lg !text-sm !font-medium focus:!bg-white focus:!ring-0`}
-                                                                containerClass="!w-full"
-                                                                buttonClass={`!rounded-l-lg !border-gray-200 !bg-gray-50/50 !w-10`}
-                                                                dropdownClass="!rounded-lg !shadow-xl"
-                                                            />
-                                                        </div>
-                                                        {phoneForm.formState.errors.phone && <p className="text-red-500 text-[10px] font-semibold mt-1">{phoneForm.formState.errors.phone.message}</p>}
-                                                    </div>
-                                                </FormControl>
-                                            </FormItem>
-                                        )}
-                                    />
-                                </motion.div>
-
-                                <motion.div
-                                    initial={{ y: 10, opacity: 0 }}
-                                    animate={{ y: 0, opacity: 1 }}
-                                    transition={{ delay: 0.2 }}
-                                    className="pt-1"
-                                >
-                                    <motion.button
-                                        type="submit"
-                                        disabled={isLoading}
-                                        whileHover={{ scale: 1.01 }}
-                                        whileTap={{ scale: 0.99 }}
-                                        className="w-full bg-primary-500 hover:bg-primary-400 text-white font-medium py-3 px-4 rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm hover:shadow-md"
-                                    >
-                                        {isLoading ? (
-                                            <div className="flex items-center justify-center space-x-2">
-                                                <motion.div
-                                                    animate={{ rotate: 360 }}
-                                                    transition={{
-                                                        duration: 1,
-                                                        repeat: Infinity,
-                                                        ease: "linear",
-                                                    }}
-                                                >
-                                                    <RefreshCw className="w-4 h-4" />
-                                                </motion.div>
-                                                <span className="text-sm">Sending OTP...</span>
-                                            </div>
-                                        ) : (
-                                            <div className="flex items-center justify-center space-x-2">
-                                                <Phone className="w-4 h-4" />
-                                                <span className="text-sm">Send OTP (WhatsApp)</span>
-                                            </div>
-                                        )}
-                                    </motion.button>
-                                </motion.div>
-                            </form>
-                        </Form>
-                    </motion.div>
-                ) : (
-                    <motion.div
-                        key="otp"
-                        initial={{ opacity: 0, x: 30 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -30 }}
-                        transition={{ duration: 0.2 }}
-                        className="space-y-5"
-                    >
-                        <motion.div
-                            initial={{ y: 10, opacity: 0 }}
-                            animate={{ y: 0, opacity: 1 }}
-                            transition={{ delay: 0.1 }}
-                            className="text-center space-y-3"
-                        >
-                            <motion.div
-                                initial={{ scale: 0 }}
-                                animate={{ scale: 1 }}
-                                transition={{
-                                    delay: 0.2,
-                                    type: "spring",
-                                }}
-                                className="w-12 h-12 bg-gray-100 rounded-md mx-auto flex items-center justify-center"
-                            >
-                                <Phone className="w-6 h-6 text-gray-700" />
-                            </motion.div>
-                            <div className="space-y-1">
-                                <h3 className="text-lg font-semibold text-gray-900">
-                                    Check your WhatsApp
-                                </h3>
-                                <p className="text-sm text-gray-600">
-                                    We've sent a 6-digit code to
-                                </p>
-                                <motion.div
-                                    initial={{ scale: 0.9, opacity: 0 }}
-                                    animate={{ scale: 1, opacity: 1 }}
-                                    transition={{ delay: 0.3 }}
-                                    className="inline-flex items-center space-x-2 bg-gray-50 border border-gray-200 rounded-lg px-3 py-1"
-                                >
-                                    <CheckCircle2 className="w-3 h-3 text-gray-600" />
-                                    <span className="text-sm font-medium text-gray-800">
-                                        +{phoneDial}
-                                    </span>
-                                </motion.div>
-                            </div>
-                        </motion.div>
-
-                        <Form {...otpForm}>
-                            <form
-                                onSubmit={otpForm.handleSubmit(onOtpSubmit)}
-                                className="space-y-4"
-                            >
-                                <motion.div
-                                    initial={{ y: 10, opacity: 0 }}
-                                    animate={{ y: 0, opacity: 1 }}
-                                    transition={{ delay: 0.4 }}
-                                    className="space-y-3"
-                                >
-                                    <div className="flex justify-center gap-2">
-                                        {[0, 1, 2, 3, 4, 5].map((index) => (
-                                            <motion.div
-                                                key={index}
-                                                initial={{
-                                                    scale: 0,
-                                                    opacity: 0,
-                                                }}
-                                                animate={{
-                                                    scale: 1,
-                                                    opacity: 1,
-                                                }}
-                                                transition={{
-                                                    delay: 0.5 + index * 0.03,
-                                                }}
-                                            >
-                                                <FormField
-                                                    control={otpForm.control}
-                                                    name={`otp.${index}`}
-                                                    render={({ field }) => (
-                                                        <FormItem>
-                                                            <FormControl>
-                                                                <Input
-                                                                    {...field}
-                                                                    ref={(el) =>
-                                                                        (otpInputRefs.current[index] = el)
-                                                                    }
-                                                                    type="text"
-                                                                    inputMode="numeric"
-                                                                    maxLength={1}
-                                                                    className="h-12 w-12 text-center text-lg font-semibold border border-gray-200 rounded-lg transition-all duration-200 focus:border-gray-400 focus:ring-2 focus:ring-gray-100 hover:border-gray-300 bg-white shadow-sm"
-                                                                    onChange={(e) =>
-                                                                        handleOtpChange(e.target, index)
-                                                                    }
-                                                                    onKeyDown={(e) => handleOtpKeyDown(e, index)}
-                                                                    onPaste={(e) => handleOtpPaste(e)}
-                                                                />
-                                                            </FormControl>
-                                                        </FormItem>
-                                                    )}
-                                                />
-                                            </motion.div>
-                                        ))}
-                                    </div>
-                                </motion.div>
-
-                                <motion.div
-                                    initial={{ y: 10, opacity: 0 }}
-                                    animate={{ y: 0, opacity: 1 }}
-                                    transition={{ delay: 0.6 }}
-                                    className="space-y-3"
-                                >
-                                    <motion.button
-                                        type="submit"
-                                        disabled={
-                                            !otpForm.getValues().otp.every((value) => value !== "") ||
-                                            isLoading
-                                        }
-                                        whileHover={{ scale: 1.01 }}
-                                        whileTap={{ scale: 0.99 }}
-                                        className="w-full bg-primary-500 hover:bg-primary-400 text-white font-medium py-3 px-4 rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm hover:shadow-md"
-                                    >
-                                        {isLoading ? (
-                                            <div className="flex items-center justify-center space-x-2">
-                                                <motion.div
-                                                    animate={{ rotate: 360 }}
-                                                    transition={{
-                                                        duration: 1,
-                                                        repeat: Infinity,
-                                                        ease: "linear",
-                                                    }}
-                                                >
-                                                    <RefreshCw className="w-4 h-4" />
-                                                </motion.div>
-                                                <span className="text-sm">Verifying...</span>
-                                            </div>
-                                        ) : (
-                                            <div className="flex items-center justify-center space-x-2">
-                                                <Shield className="w-4 h-4" />
-                                                <span className="text-sm">Verify & Sign In</span>
-                                            </div>
-                                        )}
-                                    </motion.button>
-
-                                    <div className="flex justify-center items-center space-x-3 text-sm">
-                                        <motion.button
-                                            type="button"
-                                            onClick={handleBackToPhone}
-                                            whileHover={{ scale: 1.02 }}
-                                            whileTap={{ scale: 0.98 }}
-                                            className="flex items-center space-x-1 text-gray-500 hover:text-gray-700 transition-colors duration-200 font-medium"
-                                        >
-                                            <ArrowLeft className="w-3 h-3" />
-                                            <span className="text-xs">Back to phone entry</span>
-                                        </motion.button>
-
-                                        <div className="w-px h-3 bg-gray-300"></div>
-
-                                        <motion.button
-                                            type="button"
-                                            whileHover={timer === 0 ? { scale: 1.02 } : {}}
-                                            whileTap={timer === 0 ? { scale: 0.98 } : {}}
-                                            className={`transition-colors duration-200 font-medium ${timer > 0
-                                                ? "text-gray-400 cursor-not-allowed"
-                                                : "text-gray-700 hover:text-gray-900"
-                                                }`}
-                                            onClick={() =>
-                                                timer === 0 &&
-                                                sendOtpMutation.mutate({
-                                                    phone: phoneDial,
-                                                    instituteId: domainRouting.instituteId || "",
-                                                })
-                                            }
-                                            disabled={timer > 0}
-                                        >
-                                            {timer > 0 ? (
-                                                <div className="flex items-center space-x-1">
-                                                    <RefreshCw className="w-3 h-3" />
-                                                    <span className="text-xs">Resend in {timer}s</span>
-                                                </div>
-                                            ) : (
-                                                <div className="flex items-center space-x-1">
-                                                    <RefreshCw className="w-3 h-3" />
-                                                    <span className="text-xs">Resend code</span>
-                                                </div>
+                        <FormField
+                            control={phoneForm.control}
+                            name="phone"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormControl>
+                                        <div className="relative">
+                                            <label className="mb-2 block text-body font-medium leading-none text-neutral-800">
+                                                {t('whatsappLabel')}
+                                            </label>
+                                            <PhoneInput
+                                                country={defaultCountry}
+                                                preferredCountries={preferredCountries}
+                                                value={field.value}
+                                                onChange={(value) => field.onChange(value)}
+                                                inputClass={`!h-10 ${phoneForm.formState.errors.phone ? '!border-danger-500' : ''}`}
+                                            />
+                                            {phoneForm.formState.errors.phone && (
+                                                <p className="mt-1 text-caption text-danger-600">
+                                                    {phoneForm.formState.errors.phone.message}
+                                                </p>
                                             )}
-                                        </motion.button>
-                                    </div>
-                                </motion.div>
-                            </form>
-                        </Form>
-                    </motion.div>
-                )}
-            </AnimatePresence>
-
-            <motion.div
-                initial={{ y: 10, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ delay: 0.8 }}
-                className="text-center pt-3 flex flex-col space-y-2"
-            >
-                <div className="flex flex-col gap-2 items-center text-sm font-medium">
-                    {(allowEmailOtpAuth ?? true) && onSwitchToEmail && (
-                        <motion.button
-                            type="button"
-                            whileHover={{ scale: 1.02 }}
-                            className="text-gray-600 hover:text-gray-800 transition-colors duration-200 relative group"
-                            onClick={onSwitchToEmail}
+                                        </div>
+                                    </FormControl>
+                                </FormItem>
+                            )}
+                        />
+                        <MyButton
+                            type="submit"
+                            scale="large"
+                            disabled={isLoading}
+                            className="h-10 w-full"
                         >
-                            Use Email OTP
-                            <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gray-800 transition-all duration-200 group-hover:w-full"></span>
-                        </motion.button>
-                    )}
-
-                    {(allowUsernamePasswordAuth ?? true) && onSwitchToUsername && (
-                        <motion.button
-                            type="button"
-                            whileHover={{ scale: 1.02 }}
-                            className="text-gray-600 hover:text-gray-800 transition-colors duration-200 relative group"
-                            onClick={onSwitchToUsername}
-                        >
-                            Use Username & Password
-                            <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gray-800 transition-all duration-200 group-hover:w-full"></span>
-                        </motion.button>
-                    )}
-                </div>
-
-                <div className="text-sm text-gray-600 pt-2">
-                    Don't have an account?{" "}
-                    <motion.button
-                        type="button"
-                        whileHover={{ scale: 1.02 }}
-                        onClick={
-                            onSwitchToSignup || (() => navigate({ to: "/signup" }))
-                        }
-                        className="text-gray-800 hover:text-gray-900 font-medium underline cursor-pointer"
+                            {isLoading ? (
+                                <Working>{t('sendingOtp')}</Working>
+                            ) : (
+                                t('sendOtpWhatsapp')
+                            )}
+                        </MyButton>
+                    </form>
+                </Form>
+            ) : (
+                <Form {...otpForm}>
+                    <form
+                        onSubmit={otpForm.handleSubmit(onOtpSubmit)}
+                        className="flex w-full flex-col gap-4"
                     >
-                        Sign up here
-                    </motion.button>
-                </div>
-            </motion.div>
+                        <div className="flex flex-col gap-1">
+                            <h2 className="text-title text-neutral-900">{t('checkWhatsapp')}</h2>
+                            <p className="text-body text-neutral-600">
+                                {t('codeSentTo')}{' '}
+                                <span className="whitespace-nowrap font-medium text-neutral-900">
+                                    +{phoneDial}
+                                </span>
+                            </p>
+                        </div>
+                        <CodeBoxes>
+                            {[0, 1, 2, 3, 4, 5].map((index) => (
+                                <FormField
+                                    key={index}
+                                    control={otpForm.control}
+                                    name={`otp.${index}`}
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormControl>
+                                                <Input
+                                                    {...field}
+                                                    ref={(el) => (otpInputRefs.current[index] = el)}
+                                                    type="text"
+                                                    inputMode="numeric"
+                                                    maxLength={1}
+                                                    className={codeBox}
+                                                    onChange={(e) =>
+                                                        handleOtpChange(e.target, index)
+                                                    }
+                                                    onKeyDown={(e) => handleOtpKeyDown(e, index)}
+                                                    onPaste={(e) => handleOtpPaste(e)}
+                                                />
+                                            </FormControl>
+                                        </FormItem>
+                                    )}
+                                />
+                            ))}
+                        </CodeBoxes>
+                        <MyButton
+                            type="submit"
+                            scale="large"
+                            disabled={
+                                !otpForm.getValues().otp.every((value) => value !== '') || isLoading
+                            }
+                            className="h-10 w-full"
+                        >
+                            {isLoading ? <Working>{t('verifying')}</Working> : t('verifyAndSignIn')}
+                        </MyButton>
+                        <OtherWays>
+                            <QuietLink onClick={handleBackToPhone}>
+                                {t('backToPhoneEntry')}
+                            </QuietLink>
+                            <QuietLink
+                                onClick={() =>
+                                    timer === 0 &&
+                                    sendOtpMutation.mutate({
+                                        phone: phoneDial,
+                                        instituteId: domainRouting.instituteId || '',
+                                    })
+                                }
+                                disabled={timer > 0}
+                            >
+                                {timer > 0 ? t('resendIn', { count: timer }) : t('resendCode')}
+                            </QuietLink>
+                        </OtherWays>
+                    </form>
+                </Form>
+            )}
+
+            {(((allowEmailOtpAuth ?? true) && onSwitchToEmail) ||
+                ((allowUsernamePasswordAuth ?? true) && onSwitchToUsername)) && (
+                <OtherWays>
+                    {(allowEmailOtpAuth ?? true) && onSwitchToEmail && (
+                        <QuietLink onClick={onSwitchToEmail}>{t('useEmailOtp')}</QuietLink>
+                    )}
+                    {(allowUsernamePasswordAuth ?? true) && onSwitchToUsername && (
+                        <QuietLink onClick={onSwitchToUsername}>
+                            {t('useUsernamePassword')}
+                        </QuietLink>
+                    )}
+                </OtherWays>
+            )}
+
+            {allowSignup && (
+                <p className="text-center text-body text-neutral-600">
+                    {t('noAccount')}{' '}
+                    <QuietLink onClick={onSwitchToSignup || (() => navigate({ to: '/signup' }))}>
+                        {t('signUpHere')}
+                    </QuietLink>
+                </p>
+            )}
         </div>
     );
 }

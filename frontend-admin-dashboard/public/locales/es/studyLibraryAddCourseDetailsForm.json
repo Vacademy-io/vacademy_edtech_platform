@@ -1,0 +1,7 @@
+{
+    "enterName": "Ingresa el nombre de {{label}}",
+    "durationDays": "Duración (días)",
+    "enterDurationInDays": "Ingresa la duración en días",
+    "sessions": "Sesiones",
+    "startDate": "Fecha de inicio: {{date}}"
+}

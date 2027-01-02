@@ -1,0 +1,8 @@
+{
+    "success": {
+        "updateCampaign": "लीड सूची अपडेट हो गई"
+    },
+    "errors": {
+        "updateCampaign": "अभियान को अपडेट करने में विफल"
+    }
+}

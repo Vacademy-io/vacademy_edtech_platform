@@ -1,0 +1,16 @@
+{
+    "toggle": {
+        "isGuardianLabel": "¿Es un tutor legal?",
+        "addGuardianButton": "+ Añadir tutor legal",
+        "removeGuardianButton": "Quitar tutor legal"
+    },
+    "hints": {
+        "emailRequired": "Añade un correo electrónico a este registro para habilitar la vinculación del tutor legal.",
+        "linkStudentPrompt": "Añade o vincula al estudiante que inscribe este tutor legal:",
+        "linkGuardianPrompt": "Añade o vincula al tutor legal de este estudiante (opcional):"
+    },
+    "personLabels": {
+        "student": "Estudiante",
+        "guardian": "Tutor legal"
+    }
+}

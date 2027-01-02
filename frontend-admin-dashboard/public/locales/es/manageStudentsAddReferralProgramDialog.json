@@ -1,0 +1,12 @@
+{
+    "errors": {
+        "operationFailed": "No se pudo {{operation}}. Inténtelo de nuevo.",
+        "operations": {
+            "saveReferralProgram": "guardar el programa de referidos"
+        }
+    },
+    "success": {
+        "updated": "¡Programa de referidos actualizado correctamente!",
+        "created": "¡Programa de referidos creado correctamente!"
+    }
+}

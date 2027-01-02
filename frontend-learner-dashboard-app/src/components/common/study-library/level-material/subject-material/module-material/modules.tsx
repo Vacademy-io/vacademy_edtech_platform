@@ -1,4 +1,4 @@
-import { EmptyModulesImage } from "@/assets/svgs"
+import EmptyModulesImage from "@/assets/svgs/empty_modules_image.svg";
 import { ModuleCard } from "./module-card"
 import { useSidebar } from "@/components/ui/sidebar"
 import { ModulesWithChapters } from "@/stores/study-library/use-modules-with-chapters-store";

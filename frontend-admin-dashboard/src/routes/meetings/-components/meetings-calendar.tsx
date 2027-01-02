@@ -11,34 +11,41 @@ import {
     startOfMonth,
     startOfWeek,
     subMonths,
+    type Locale,
 } from 'date-fns';
-import { CaretLeft, CaretRight, Clock, EnvelopeSimple, VideoCamera } from '@phosphor-icons/react';
+import { ar, enUS, fr, hi } from 'date-fns/locale';
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
+import { CaretLeft, CaretRight } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { BookingInstanceDTO, BookingInstanceStatus } from '../-types/meetings-types';
-import { parseUtc } from '../-utils/meetings-utils';
+import { parseUtc, statusToChip } from '../-utils/meetings-utils';
+import { SectionCard } from '@/components/design-system/section-card';
+import { StatusChip } from '@/components/design-system/status-chips';
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DATE_FNS_LOCALES: Record<string, Locale> = { en: enUS, ar, fr, hi };
 const MAX_CHIPS = 3;
 
 const dayKeyOf = (d: Date): string =>
     `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-const chipTitle = (b: BookingInstanceDTO): string =>
-    b.invitee_name || b.booking_page_title || 'Meeting';
+const chipTitle = (b: BookingInstanceDTO, t: TFunction): string =>
+    b.invitee_name || b.booking_page_title || t('untitledMeeting');
 
-/** Status → chip styling for the day-details dialog. */
-const STATUS_CHIP: Record<string, string> = {
-    CONFIRMED: 'bg-success-50 text-success-600',
-    PENDING: 'bg-warning-50 text-warning-600',
-    COMPLETED: 'bg-neutral-100 text-neutral-500',
-    NO_SHOW: 'bg-danger-50 text-danger-600',
+const STATUS_KEY: Record<string, string> = {
+    CONFIRMED: 'status.confirmed',
+    PENDING: 'status.pending',
+    COMPLETED: 'status.completed',
+    NO_SHOW: 'status.noShow',
+    CANCELLED: 'status.cancelled',
+    RESCHEDULED: 'status.rescheduled',
 };
 
-const statusChipClass = (status: BookingInstanceStatus): string =>
-    STATUS_CHIP[status] ?? 'bg-neutral-100 text-neutral-500';
+const statusLabel = (status: BookingInstanceStatus, t: TFunction): string =>
+    t(STATUS_KEY[status] ?? status, status);
 
 interface MeetingsCalendarProps {
     bookings: BookingInstanceDTO[];
@@ -55,6 +62,8 @@ export const MeetingsCalendar = ({
     onMonthChange,
     isLoading,
 }: MeetingsCalendarProps) => {
+    const { t, i18n } = useTranslation('meetingsMeetingsCalendar');
+    const dateFnsLocale = DATE_FNS_LOCALES[i18n.language] ?? enUS;
     // Day the admin clicked — its meetings open in a details dialog.
     const [selectedDay, setSelectedDay] = useState<Date | null>(null);
     const gridStart = startOfWeek(startOfMonth(month), { weekStartsOn: 0 });
@@ -62,6 +71,17 @@ export const MeetingsCalendar = ({
     const days = useMemo(
         () => eachDayOfInterval({ start: gridStart, end: gridEnd }),
         [gridStart, gridEnd]
+    );
+
+    // Locale-correct weekday abbreviations for the header row (Sun..Sat), derived
+    // from date-fns' own locale data rather than a hardcoded English list.
+    const weekdayLabels = useMemo(
+        () =>
+            eachDayOfInterval({
+                start: startOfWeek(new Date(), { weekStartsOn: 0 }),
+                end: endOfWeek(new Date(), { weekStartsOn: 0 }),
+            }).map((d) => format(d, 'EEE', { locale: dateFnsLocale })),
+        [dateFnsLocale]
     );
 
     const byDay = useMemo(() => {
@@ -81,20 +101,16 @@ export const MeetingsCalendar = ({
     }, [bookings]);
 
     return (
-        <div className="rounded-lg border border-neutral-200 bg-white">
-            {/* Month toolbar */}
-            <div className="flex items-center justify-between gap-3 border-b border-neutral-100 px-4 py-3">
-                <h2 className="text-base font-semibold text-neutral-800">
-                    {format(month, 'MMMM yyyy')}
-                </h2>
-                <div className="flex items-center gap-2">
+        <SectionCard
+            title={format(month, 'MMMM yyyy', { locale: dateFnsLocale })}
+            actions={<div className="flex items-center gap-2">
                     <MyButton
                         type="button"
                         buttonType="secondary"
                         scale="small"
                         layoutVariant="icon"
                         onClick={() => onMonthChange(subMonths(month, 1))}
-                        aria-label="Previous month"
+                        aria-label={t('previousMonth')}
                     >
                         <CaretLeft size={16} />
                     </MyButton>
@@ -104,7 +120,7 @@ export const MeetingsCalendar = ({
                         scale="small"
                         onClick={() => onMonthChange(new Date())}
                     >
-                        Today
+                        {t('today')}
                     </MyButton>
                     <MyButton
                         type="button"
@@ -112,19 +128,20 @@ export const MeetingsCalendar = ({
                         scale="small"
                         layoutVariant="icon"
                         onClick={() => onMonthChange(addMonths(month, 1))}
-                        aria-label="Next month"
+                        aria-label={t('nextMonth')}
                     >
                         <CaretRight size={16} />
                     </MyButton>
-                </div>
-            </div>
+                </div>}
+            flush
+        >
 
             {/* Weekday header */}
             <div className="grid grid-cols-7 border-b border-neutral-100">
-                {WEEKDAYS.map((d) => (
+                {weekdayLabels.map((d, idx) => (
                     <div
-                        key={d}
-                        className="px-2 py-2 text-center text-caption font-medium uppercase tracking-wide text-neutral-400"
+                        key={idx}
+                        className="px-2 py-2 text-center text-caption font-medium capitalize text-neutral-600"
                     >
                         {d}
                     </div>
@@ -149,7 +166,12 @@ export const MeetingsCalendar = ({
                                 tabIndex={clickable ? 0 : undefined}
                                 aria-label={
                                     clickable
-                                        ? `View ${items.length} meeting${items.length === 1 ? '' : 's'} on ${format(day, 'd MMMM yyyy')}`
+                                        ? t('dayAriaLabel', {
+                                              count: items.length,
+                                              date: format(day, 'd MMMM yyyy', {
+                                                  locale: dateFnsLocale,
+                                              }),
+                                          })
                                         : undefined
                                 }
                                 onClick={clickable ? () => setSelectedDay(day) : undefined}
@@ -167,7 +189,7 @@ export const MeetingsCalendar = ({
                                     'min-h-24 border-b border-r border-neutral-100 p-1.5 align-top',
                                     !inMonth && 'bg-neutral-50',
                                     clickable &&
-                                        'cursor-pointer transition-colors hover:bg-primary-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300'
+                                        'cursor-pointer transition-colors hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
                                 )}
                             >
                                 <div className="mb-1 flex justify-end">
@@ -175,13 +197,13 @@ export const MeetingsCalendar = ({
                                         className={cn(
                                             'flex h-6 w-6 items-center justify-center rounded-full text-caption',
                                             today
-                                                ? 'bg-primary-500 font-semibold text-white'
+                                                ? 'bg-primary font-semibold text-primary-foreground'
                                                 : inMonth
                                                   ? 'text-neutral-600'
-                                                  : 'text-neutral-300'
+                                                  : 'text-neutral-500'
                                         )}
                                     >
-                                        {format(day, 'd')}
+                                        {format(day, 'd', { locale: dateFnsLocale })}
                                     </span>
                                 </div>
                                 <div className="flex flex-col gap-1">
@@ -189,11 +211,9 @@ export const MeetingsCalendar = ({
                                         const start = parseUtc(b.scheduled_start_utc);
                                         const chip = (
                                             <span className="flex items-center gap-1 truncate">
-                                                {b.meet_link && (
-                                                    <VideoCamera size={11} className="shrink-0" />
-                                                )}
                                                 <span className="truncate">
-                                                    {format(start, 'h:mm a')} · {chipTitle(b)}
+                                                    {format(start, 'h:mm a', { locale: dateFnsLocale })} ·{' '}
+                                                    {chipTitle(b, t)}
                                                 </span>
                                             </span>
                                         );
@@ -204,7 +224,7 @@ export const MeetingsCalendar = ({
                                                 target="_blank"
                                                 rel="noopener noreferrer"
                                                 onClick={(e) => e.stopPropagation()}
-                                                title={`${format(start, 'h:mm a')} — ${chipTitle(b)}`}
+                                                title={`${format(start, 'h:mm a', { locale: dateFnsLocale })} — ${chipTitle(b, t)}`}
                                                 className="truncate rounded bg-primary-50 px-1.5 py-0.5 text-caption text-primary-700 hover:bg-primary-100"
                                             >
                                                 {chip}
@@ -212,16 +232,16 @@ export const MeetingsCalendar = ({
                                         ) : (
                                             <span
                                                 key={b.id}
-                                                title={`${format(start, 'h:mm a')} — ${chipTitle(b)}`}
-                                                className="truncate rounded bg-neutral-100 px-1.5 py-0.5 text-caption text-neutral-600"
+                                                title={`${format(start, 'h:mm a', { locale: dateFnsLocale })} — ${chipTitle(b, t)}`}
+                                                className="truncate rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                                             >
                                                 {chip}
                                             </span>
                                         );
                                     })}
                                     {items.length > MAX_CHIPS && (
-                                        <span className="px-1 text-caption text-neutral-400">
-                                            +{items.length - MAX_CHIPS} more
+                                        <span className="px-1 text-caption text-neutral-500">
+                                            {t('moreCount', { count: items.length - MAX_CHIPS })}
                                         </span>
                                     )}
                                 </div>
@@ -233,34 +253,35 @@ export const MeetingsCalendar = ({
 
             {/* Day details: every meeting of the clicked day, with time, invitee and join link. */}
             <MyDialog
-                heading={selectedDay ? format(selectedDay, 'EEEE, d MMMM yyyy') : ''}
+                heading={
+                    selectedDay
+                        ? format(selectedDay, 'EEEE, d MMMM yyyy', { locale: dateFnsLocale })
+                        : ''
+                }
                 open={!!selectedDay}
                 onOpenChange={(o) => {
                     if (!o) setSelectedDay(null);
                 }}
                 dialogWidth="max-w-lg"
             >
-                <div className="flex flex-col gap-3 p-4">
+                <div className="flex flex-col divide-y divide-neutral-100">
                     {(selectedDay ? (byDay.get(dayKeyOf(selectedDay)) ?? []) : []).map((b) => {
                         const start = parseUtc(b.scheduled_start_utc);
                         const end = parseUtc(b.scheduled_end_utc);
                         return (
                             <div
                                 key={b.id}
-                                className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-3"
+                                className="flex flex-col gap-1.5 py-3 first:pt-0 last:pb-0"
                             >
                                 <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <span className="text-body font-semibold text-neutral-700">
-                                        {chipTitle(b)}
+                                    <span className="text-body font-semibold text-neutral-900">
+                                        {chipTitle(b, t)}
                                     </span>
-                                    <span
-                                        className={cn(
-                                            'rounded-full px-2 py-0.5 text-caption font-medium',
-                                            statusChipClass(b.status)
-                                        )}
-                                    >
-                                        {b.status}
-                                    </span>
+                                    <StatusChip
+                                        text={statusLabel(b.status, t)}
+                                        status={statusToChip(b.status)}
+                                        textSize="text-caption"
+                                    />
                                 </div>
                                 {b.booking_page_title && b.invitee_name && (
                                     <span className="text-caption text-neutral-500">
@@ -269,12 +290,11 @@ export const MeetingsCalendar = ({
                                 )}
                                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-neutral-500">
                                     <span className="flex items-center gap-1">
-                                        <Clock size={14} />
-                                        {format(start, 'h:mm a')} – {format(end, 'h:mm a')}
+                                        {format(start, 'h:mm a', { locale: dateFnsLocale })} –{' '}
+                                        {format(end, 'h:mm a', { locale: dateFnsLocale })}
                                     </span>
                                     {b.invitee_email && (
                                         <span className="flex items-center gap-1">
-                                            <EnvelopeSimple size={14} />
                                             {b.invitee_email}
                                         </span>
                                     )}
@@ -284,9 +304,9 @@ export const MeetingsCalendar = ({
                                         href={b.meet_link}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="flex w-fit items-center gap-1.5 text-caption font-medium text-primary-500 hover:text-primary-600"
+                                        className="w-fit text-body font-medium text-primary-600 hover:underline"
                                     >
-                                        <VideoCamera size={14} /> Join meeting
+                                        {t('joinMeeting')}
                                     </a>
                                 )}
                             </div>
@@ -294,6 +314,6 @@ export const MeetingsCalendar = ({
                     })}
                 </div>
             </MyDialog>
-        </div>
+        </SectionCard>
     );
 };

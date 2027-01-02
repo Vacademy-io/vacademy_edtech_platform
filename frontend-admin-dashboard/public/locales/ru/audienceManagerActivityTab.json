@@ -1,0 +1,53 @@
+{
+    "dailyActivity": {
+        "title": "Ежедневная активность",
+        "summary_one": "{{count}} действие · часовой пояс учреждения",
+        "summary_few": "{{count}} действия · часовой пояс учреждения",
+        "summary_many": "{{count}} действий · часовой пояс учреждения",
+        "summary_other": "{{count}} действия · часовой пояс учреждения",
+        "empty": "Нет активности за этот период.",
+        "barTooltip_one": "{{date}} — {{count}} действие",
+        "barTooltip_few": "{{date}} — {{count}} действия",
+        "barTooltip_many": "{{date}} — {{count}} действий",
+        "barTooltip_other": "{{date}} — {{count}} действия",
+        "average": "Среднее в день",
+        "busiest": "Самый активный день",
+        "idleDays": "Дни без активности",
+        "idleOf_one": "из {{count}} дня",
+        "idleOf_few": "из {{count}} дней",
+        "idleOf_many": "из {{count}} дней",
+        "idleOf_other": "из {{count}} дня",
+        "hoverHint": "Наведите на столбец, чтобы увидеть количество за день.",
+        "dayCount_one": "{{count}} действие",
+        "dayCount_few": "{{count}} действия",
+        "dayCount_many": "{{count}} действий",
+        "dayCount_other": "{{count}} действия"
+    },
+    "counsellorActivity": {
+        "title": "Активность консультантов",
+        "empty": "Нет активности консультантов за этот период.",
+        "unknownCounsellor": "Неизвестный консультант"
+    },
+    "csv": {
+        "headers": {
+            "counsellor": "Консультант",
+            "notes": "Заметки",
+            "calls": "Звонки",
+            "statusChanges": "Смены статуса",
+            "followupsCreated": "Создано напоминаний",
+            "followupsClosed": "Закрыто напоминаний",
+            "total": "Итого"
+        }
+    },
+    "table": {
+        "headers": {
+            "counsellor": "Консультант",
+            "notes": "Заметки",
+            "calls": "Звонки",
+            "statusChanges": "Смены статуса",
+            "followupsCreated": "Создано напоминаний",
+            "followupsClosed": "Закрыто напоминаний",
+            "total": "Итого"
+        }
+    }
+}

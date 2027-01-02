@@ -1,0 +1,15 @@
+{
+    "menu": {
+        "provideReattempt": "Дать повторную попытку",
+        "revaluate": "Пересмотреть оценку",
+        "questionWise": "По вопросам",
+        "entireAssessment": "Весь тест",
+        "releaseResult": "Опубликовать результат"
+    },
+    "actionInfo": {
+        "selectedStudents_one": "{{count}} студент",
+        "selectedStudents_few": "{{count}} студента",
+        "selectedStudents_many": "{{count}} студентов",
+        "selectedStudents_other": "{{count}} студента"
+    }
+}

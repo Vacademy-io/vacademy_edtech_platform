@@ -27,6 +27,12 @@ public class HttpRequestNodeConfigDTO {
         private AuthenticationConfig authentication; // Will be used differently based on requestType
         private JsonNode queryParams;
         private JsonNode body;
+        /**
+         * Optional SpEL. Evaluated after the call, against the context with this node's result
+         * already under its resultKey; when it is true the node fails. For APIs that answer
+         * errors with a 2xx, such as Moodle's web services ({exception, errorcode} in a 200).
+         */
+        private String failWhen;
     }
 
     @Data

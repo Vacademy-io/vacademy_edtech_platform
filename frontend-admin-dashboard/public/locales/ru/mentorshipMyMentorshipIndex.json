@@ -1,0 +1,100 @@
+{
+    "navHeading": "Моё наставничество",
+    "pageTitle": "Моё наставничество",
+    "pageSubtitle": "Ваши подопечные, доступность и ссылка для записи",
+    "retry": "Повторить",
+    "connectGoogleError": "Не удалось начать подключение Google. Повторите попытку.",
+    "chatError": "Не удалось открыть чат. Повторите попытку.",
+    "notMentor": {
+        "title": "Вы не настроены здесь как наставник",
+        "description": "Это рабочее пространство самого наставника — его подопечные, доступность и ссылка для записи. Чтобы управлять наставничеством всех, используйте разделы «Обзор», «Наставники», «Сессии» или «Запросы»."
+    },
+    "profile": {
+        "youFallback": "Вы",
+        "mentorFallback": "Наставник",
+        "menteesAssigned_one": "Назначен {{count}} подопечный",
+        "menteesAssigned_few": "Назначено {{count}} подопечных",
+        "menteesAssigned_many": "Назначено {{count}} подопечных",
+        "menteesAssigned_other": "Назначено {{count}} подопечных",
+        "ratingChip_one": "{{rating}} · {{count}} оценка",
+        "ratingChip_few": "{{rating}} · {{count}} оценки",
+        "ratingChip_many": "{{rating}} · {{count}} оценок",
+        "ratingChip_other": "{{rating}} · {{count}} оценки",
+        "expertise": "Экспертиза: {{tags}}"
+    },
+    "googleCalendar": {
+        "title": "Google Calendar",
+        "connected": "Подключено",
+        "connectedDescription": "При бронировании автоматически создаётся встреча Google Meet, а событие добавляется в ваш календарь.",
+        "disconnectedDescription": "Подключите аккаунт Google, чтобы бронирования получали ссылку Meet и событие в календаре.",
+        "redirecting": "Перенаправление…",
+        "connect": "Подключить Google"
+    },
+    "bookingLink": {
+        "title": "Ваша ссылка для записи на 1:1",
+        "shareDescription": "Поделитесь этой ссылкой, чтобы учащиеся могли записаться к вам на сессию.",
+        "notSetUpDescription": "Бронирование ещё не настроено. Попросите администратора включить вашу страницу записи.",
+        "editAvailability": "Изменить доступность",
+        "editAvailabilityTitle": "Задайте часы на неделю, место встречи и типы сессий",
+        "copyLink": "Копировать ссылку",
+        "copyLinkTitle": "Скопируйте ссылку для записи, чтобы отправить учащимся",
+        "copiedToast": "Ссылка для записи скопирована",
+        "copyFailedToast": "Не удалось скопировать ссылку",
+        "open": "Открыть",
+        "openTitle": "Открыть страницу записи в новой вкладке"
+    },
+    "awaitingReview": {
+        "heading_one": "Нужно отметить {{count}} сессию",
+        "heading_few": "Нужно отметить {{count}} сессии",
+        "heading_many": "Нужно отметить {{count}} сессий",
+        "heading_other": "Нужно отметить {{count}} сессии",
+        "description": "Пока вы не зафиксируете сессию, она нигде не считается проведённой.",
+        "menteeFallback": "Подопечный",
+        "record": "Отметить",
+        "notCounted": "Пока не учтена"
+    },
+    "mentees": {
+        "heading": "Подопечные",
+        "subtitle": "Учащиеся, назначенные вам для наставничества.",
+        "filteredCount": "{{count}} из {{total}}",
+        "searchPlaceholder": "Поиск по имени, эл. почте или телефону",
+        "loadError": "Не удалось загрузить ваших подопечных.",
+        "emptyTitle": "Учащиеся ещё не назначены",
+        "emptyDescription": "Здесь появятся учащиеся, которых вам назначит администратор.",
+        "noSearchMatch": "Нет подопечных по запросу «{{query}}»",
+        "clearSearch": "Очистить поиск"
+    },
+    "table": {
+        "student": "Учащийся",
+        "phone": "Телефон",
+        "assigned": "Назначен",
+        "autoAssigned": "Назначен автоматически",
+        "actions": "Действия",
+        "defaultStudentLabel": "этот учащийся",
+        "openProfileTitle": "Открыть профиль этого учащегося",
+        "scheduleAriaLabel": "Запланировать 1:1: {{name}}",
+        "scheduleTitle": "Забронировать 1:1 — учащемуся ничего делать не нужно",
+        "messageAriaLabel": "Написать: {{name}}",
+        "openAriaLabel": "Открыть: {{name}}",
+        "openRowTitle": "Прогресс обучения, заметки и запланированные звонки"
+    },
+    "header": {
+        "schedule": "Запланировать 1:1"
+    },
+    "kpi": {
+        "mentees": "Мои подопечные",
+        "menteesLeft_one": "Осталось {{count}} место из {{cap}}",
+        "menteesLeft_few": "Осталось {{count}} места из {{cap}}",
+        "menteesLeft_many": "Осталось {{count}} мест из {{cap}}",
+        "menteesLeft_other": "Осталось {{count}} места из {{cap}}",
+        "menteesNoLimit": "Лимит не задан",
+        "rating": "Моя средняя оценка",
+        "ratingDetail_one": "{{count}} сессия с оценкой",
+        "ratingDetail_few": "{{count}} сессии с оценкой",
+        "ratingDetail_many": "{{count}} сессий с оценкой",
+        "ratingDetail_other": "{{count}} сессии с оценкой",
+        "ratingNone": "Оценок пока нет",
+        "toRecord": "Сессии без отметки",
+        "toRecordDetail": "Не считаются проведёнными, пока не отмечены"
+    }
+}

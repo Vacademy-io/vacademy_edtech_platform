@@ -180,5 +180,20 @@
         "BC:BD:BC:52:DF:ED:F9:0E:91:05:3F:88:78:C9:3C:63:21:B8:68:77:DE:8E:93:90:8F:82:D7:EA:30:87:55:10"
       ]
     }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.prepperlearn.app",
+      "sha256_cert_fingerprints": [
+        "D8:20:60:22:F6:50:EE:5A:4F:E4:5F:2C:B8:B2:76:2D:24:5F:CA:43:33:48:EC:75:0E:78:4B:C5:23:D1:8C:8A",
+        "46:DA:74:86:C0:3B:CB:5F:19:56:AA:F8:FD:92:F4:C8:E5:EF:D6:1B:14:7E:6B:34:00:8A:4C:11:E8:6F:A3:EB",
+        "8F:62:AE:2F:0F:2D:91:50:ED:EB:6D:B1:ED:70:21:40:40:18:E5:E3:D5:48:A1:27:19:94:8C:F0:27:AB:4F:6A",
+        "06:EF:34:51:3F:96:E2:82:89:5F:EF:93:A4:F8:8D:AF:13:E2:CE:4A:BC:BB:0B:09:80:77:8F:74:08:36:B9:E3"
+      ]
+    }
   }
 ]

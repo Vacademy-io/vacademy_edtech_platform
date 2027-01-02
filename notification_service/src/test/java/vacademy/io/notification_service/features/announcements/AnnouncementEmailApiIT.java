@@ -77,8 +77,7 @@ class AnnouncementEmailApiIT {
                 "mediums", List.of(Map.of(
                         "mediumType", "EMAIL",
                         "config", Map.of(
-                                "subject", "Vacademy Announcement Email API Test",
-                                "force_to_email", "shreyash@vidyayatan.com"
+                                "subject", "Vacademy Announcement Email API Test"
                         )
                 )),
                 "scheduling", Map.of(
@@ -86,7 +85,7 @@ class AnnouncementEmailApiIT {
                 )
         );
 
-        mockMvc.perform(post("/notification-service/v1/announcements")
+        mockMvc.perform(post("/notification-service/v1/announcements").with(AnnouncementTestAuth.admin("INST_EMAIL_IT"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isOk());

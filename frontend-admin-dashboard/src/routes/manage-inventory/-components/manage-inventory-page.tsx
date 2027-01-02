@@ -1,6 +1,5 @@
 import { useState, useMemo } from 'react';
-import { LayoutGrid, List, Package, RefreshCw, Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { SquaresFour, List, ArrowsClockwise } from '@phosphor-icons/react';
 import { InventoryTableView } from './inventory-table-view';
 import { InventoryCardView } from './inventory-card-view';
 import { InventoryFilters as InventoryFiltersComponent } from './inventory-filters';
@@ -13,6 +12,12 @@ import {
 import { InventoryFilters, ViewMode, PackageSessionInventory } from '../-types/inventory-types';
 import { getTerminology, getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, OtherTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { PageHeader } from '@/components/design-system/page-header';
+import { Segmented } from '@/components/design-system/segmented';
+import { MyButton } from '@/components/design-system/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 
 const PAGE_SIZE = 20;
 
@@ -57,6 +62,7 @@ const ManageInventoryPage = () => {
                 maxSeats: inventory?.maxSeats ?? undefined,
                 availableSlots: inventory?.availableSlots ?? undefined,
                 isUnlimited: inventory?.isUnlimited ?? undefined,
+                heldSlots: inventory?.heldSlots ?? undefined,
                 isLoadingInventory: isLoadingInventory,
             };
         });
@@ -83,60 +89,36 @@ const ManageInventoryPage = () => {
     };
 
     return (
-        <div className="container mx-auto space-y-4 px-3 py-4 sm:px-4 sm:py-6 lg:space-y-6 lg:px-8">
+        <div className="space-y-4 lg:space-y-6">
             {/* Header */}
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                <div className="flex items-center gap-3">
-                    <div className="shrink-0 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 p-2 shadow-lg">
-                        <Package className="size-5 text-white sm:size-6" />
-                    </div>
-                    <div className="min-w-0">
-                        <h1 className="truncate bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-xl font-bold text-transparent dark:from-white dark:to-gray-400 sm:text-2xl lg:text-3xl">
-                            {`Manage ${getTerminology(OtherTerms.Inventory, SystemTerms.Inventory)}`}
-                        </h1>
-                        <p className="text-xs text-muted-foreground sm:text-sm">
-                            {`Manage seats and capacity for your ${getTerminologyPlural(ContentTerms.Package, SystemTerms.Package).toLowerCase()} ${getTerminologyPlural(ContentTerms.Batch, SystemTerms.Batch).toLowerCase()}`}
-                        </p>
-                    </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={handleRefresh}
-                        disabled={isLoadingBatches || isLoadingInventory}
-                        className="gap-2"
-                    >
-                        <RefreshCw
-                            className={`size-4 ${isLoadingBatches || isLoadingInventory ? 'animate-spin' : ''}`}
+            <PageHeader title={`Manage ${getTerminology(OtherTerms.Inventory, SystemTerms.Inventory)}`} description={`Manage seats and capacity for your ${getTerminologyPlural(ContentTerms.Package, SystemTerms.Package).toLowerCase()} ${getTerminologyPlural(ContentTerms.Batch, SystemTerms.Batch).toLowerCase()}`} actions={
+                    <>
+                        <Segmented
+                            label="View"
+                            value={viewMode}
+                            onChange={setViewMode}
+                            options={[
+                                { value: 'table', label: 'Table', icon: List },
+                                { value: 'card', label: 'Cards', icon: SquaresFour },
+                            ]}
                         />
-                        Refresh
-                    </Button>
-
-                    {/* View Toggle */}
-                    <div className="flex items-center rounded-lg border bg-muted/50 p-1">
-                        <Button
-                            variant={viewMode === 'table' ? 'default' : 'ghost'}
-                            size="sm"
-                            onClick={() => setViewMode('table')}
-                            className="gap-2"
+                        <MyButton
+                            buttonType="secondary"
+                            scale="medium"
+                            onClick={handleRefresh}
+                            disable={isLoadingBatches || isLoadingInventory}
                         >
-                            <List className="size-4" />
-                            Table
-                        </Button>
-                        <Button
-                            variant={viewMode === 'card' ? 'default' : 'ghost'}
-                            size="sm"
-                            onClick={() => setViewMode('card')}
-                            className="gap-2"
-                        >
-                            <LayoutGrid className="size-4" />
-                            Cards
-                        </Button>
-                    </div>
-                </div>
-            </div>
+                            <ArrowsClockwise
+                                size={16}
+                                className={cn(
+                                    (isLoadingBatches || isLoadingInventory) && 'animate-spin'
+                                )}
+                            />
+                            Refresh
+                        </MyButton>
+                    </>
+                }
+            />
 
             {/* Stats Cards */}
             <InventoryStatsCards />
@@ -150,24 +132,16 @@ const ManageInventoryPage = () => {
 
             {/* Content */}
             {isLoadingBatches && batches.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-20 text-center">
-                    <Loader2 className="text-primary mb-4 size-12 animate-spin" />
-                    <p className="text-muted-foreground">Loading package sessions...</p>
-                </div>
+                <Skeleton className="h-96 rounded-xl" />
             ) : batches.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-20 text-center">
-                    <div className="mb-4 rounded-full bg-muted p-4">
-                        <Package className="size-12 text-muted-foreground" />
-                    </div>
-                    <h3 className="mb-2 text-lg font-semibold text-foreground">
-                        No Package Sessions Found
-                    </h3>
-                    <p className="max-w-md text-muted-foreground">
-                        {filters.levelId || filters.sessionId || filters.search
-                            ? 'No results match your filters. Try adjusting your search criteria.'
-                            : "You don't have any package sessions configured yet. Create package sessions to manage their inventory."}
-                    </p>
-                </div>
+                <EmptyState
+                    title={`No ${getTerminologyPlural(ContentTerms.Batch, SystemTerms.Batch).toLowerCase()} found`}
+                    description={
+                        filters.levelId || filters.sessionId || filters.search
+                            ? 'Nothing matches these filters.'
+                            : `Add ${getTerminologyPlural(ContentTerms.Batch, SystemTerms.Batch).toLowerCase()} first, then set their seats here.`
+                    }
+                />
             ) : viewMode === 'table' ? (
                 <InventoryTableView
                     items={inventoryItems}

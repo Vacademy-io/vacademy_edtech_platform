@@ -17,7 +17,6 @@ import { toast } from 'sonner';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { GET_INSTITUTE_USERS } from '@/constants/urls';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { MyButton } from '@/components/design-system/button';
@@ -53,6 +52,7 @@ import {
     useUpdateMemberMonthlyTargets,
     useUpdateMemberStatus,
 } from '@/services/counselor-pool';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface CounselorsTabProps {
     pool: CounselorPoolDTO;
@@ -354,15 +354,10 @@ export default function CounselorsTab({ pool }: CounselorsTabProps) {
 
     return (
         <div className="space-y-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Add Counselor</CardTitle>
-                    <CardDescription>
-                        Adding a counselor creates one row per campaign in this pool. They go to
-                        the bottom of the rotation by default.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
+            <SectionCard
+                title="Add Counselor"
+                description="Adding a counselor creates one row per campaign in this pool. They go to the bottom of the rotation by default."
+            >
                     <MultiSelectAddList
                         items={availableUsers.map((u) => ({
                             id: u.id,
@@ -374,14 +369,11 @@ export default function CounselorsTab({ pool }: CounselorsTabProps) {
                         emptyText="All eligible counselors are already in this pool."
                         itemNoun="counselor"
                     />
-                </CardContent>
-            </Card>
+                </SectionCard>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>Counselors in Pool ({counselorsInPool.size})</CardTitle>
-                </CardHeader>
-                <CardContent>
+            <SectionCard
+                title={<>Counselors in Pool ({counselorsInPool.size})</>}
+            >
                     {counselorsInPool.size === 0 ? (
                         <p className="text-sm text-muted-foreground">
                             No counselors yet. Add at least one to enable auto-assignment.
@@ -409,8 +401,8 @@ export default function CounselorsTab({ pool }: CounselorsTabProps) {
                                                 <Badge
                                                     className={
                                                         status === 'ACTIVE'
-                                                            ? 'bg-green-100 text-green-700'
-                                                            : 'bg-amber-100 text-amber-700'
+                                                            ? 'bg-success-100 text-success-700'
+                                                            : 'bg-warning-100 text-warning-700'
                                                     }
                                                 >
                                                     {status}
@@ -423,7 +415,7 @@ export default function CounselorsTab({ pool }: CounselorsTabProps) {
                                                 Targets: {summarizeTargets(rows, campaignName)}
                                             </p>
                                             {status === 'INACTIVE' && backupName && (
-                                                <p className="text-xs text-amber-700">
+                                                <p className="text-xs text-warning-700">
                                                     Backup → {backupName}
                                                 </p>
                                             )}
@@ -431,7 +423,7 @@ export default function CounselorsTab({ pool }: CounselorsTabProps) {
                                         <div className="flex shrink-0 items-center gap-2">
                                             <button
                                                 type="button"
-                                                className="text-xs text-blue-600 hover:underline disabled:opacity-50"
+                                                className="text-xs text-primary-600 hover:underline disabled:opacity-50"
                                                 disabled={(pool.audiences ?? []).length === 0}
                                                 onClick={() => openTargetDialog(counselorUserId)}
                                             >
@@ -441,14 +433,14 @@ export default function CounselorsTab({ pool }: CounselorsTabProps) {
                                             </button>
                                             <button
                                                 type="button"
-                                                className="text-xs text-blue-600 hover:underline"
+                                                className="text-xs text-primary-600 hover:underline"
                                                 onClick={() => openStatusDialog(counselorUserId, status)}
                                             >
                                                 {status === 'ACTIVE' ? 'Mark Inactive' : 'Reactivate'}
                                             </button>
                                             <button
                                                 type="button"
-                                                className="text-xs text-red-600 hover:underline disabled:opacity-50"
+                                                className="text-xs text-danger-600 hover:underline disabled:opacity-50"
                                                 disabled={removing}
                                                 onClick={() => handleRemove(counselorUserId, name)}
                                             >
@@ -460,8 +452,7 @@ export default function CounselorsTab({ pool }: CounselorsTabProps) {
                             })}
                         </ul>
                     )}
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             <Dialog
                 open={!!statusDialog}
@@ -528,7 +519,7 @@ export default function CounselorsTab({ pool }: CounselorsTabProps) {
                                     value={pendingBackupId}
                                     onValueChange={setPendingBackupId}
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger aria-label="Select backup counselor">
                                         <SelectValue placeholder="Select backup counselor" />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -673,7 +664,7 @@ export default function CounselorsTab({ pool }: CounselorsTabProps) {
                             onClick={confirmTargetSave}
                             disable={savingTargets || (pool.audiences ?? []).length === 0}
                         >
-                            {savingTargets ? 'Saving…' : 'Save Targets'}
+                            {savingTargets ? 'Saving…' : 'Save targets'}
                         </MyButton>
                     </DialogFooter>
                 </DialogContent>

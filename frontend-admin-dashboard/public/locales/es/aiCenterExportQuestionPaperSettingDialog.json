@@ -1,0 +1,78 @@
+{
+    "title": "Configuración de exportación",
+    "sections": {
+        "layout": "Configuración de diseño",
+        "display": "Configuración de visualización",
+        "paper": "Configuración del examen",
+        "customFields": "Configuración de campos personalizados",
+        "advanced": "Configuración avanzada"
+    },
+    "layout": {
+        "columnsPerPage": "Columnas por página",
+        "spaceForRoughWork": "Espacio para borrador",
+        "roughWorkPosition": {
+            "none": "Ninguno",
+            "bottom": "Abajo"
+        },
+        "roughWorkSize": {
+            "label": "Tamaño del espacio para borrador",
+            "small": "Pequeño (50mm)",
+            "medium": "Mediano (100mm)",
+            "large": "Grande (150mm)"
+        },
+        "pagePadding": {
+            "label": "Márgenes de página",
+            "low": "Bajo (10mm)",
+            "medium": "Medio (20mm)",
+            "high": "Alto (30mm)"
+        },
+        "fontSize": {
+            "label": "Tamaño de fuente",
+            "small": "Pequeño (10pt)",
+            "medium": "Mediano (12pt)",
+            "large": "Grande (14pt)"
+        },
+        "imageSize": {
+            "label": "Tamaño de imagen",
+            "maintainAspectRatio": "Mantener la proporción de la imagen"
+        }
+    },
+    "display": {
+        "showInstitutionLetterhead": "Mostrar membrete del instituto",
+        "showFirstPageInstructions": "Mostrar instrucciones en la primera página",
+        "showAdaptiveMarkingRules": "Mostrar reglas de calificación adaptativa: toda la evaluación",
+        "showSectionInstructions": "Mostrar instrucciones por sección",
+        "showSectionDuration": "Mostrar duración por sección",
+        "showMarksPerQuestion": "Mostrar puntos por pregunta",
+        "showAdaptiveMarkingRulesSection": "Mostrar reglas de calificación adaptativa: por sección",
+        "showCheckboxesBeforeOptions": "Mostrar casillas antes de las opciones",
+        "showPageNumbers": "Mostrar números de página"
+    },
+    "paper": {
+        "createSets": "Crear juegos de exámenes",
+        "includeQuestionSetCode": "Incluir código del juego de preguntas",
+        "randomizeQuestions": "Aleatorizar preguntas",
+        "randomizeOptions": "Aleatorizar opciones"
+    },
+    "customFields": {
+        "include": "Incluir campos de entrada personalizados",
+        "selectTypePlaceholder": "Seleccionar tipo de campo",
+        "type": {
+            "blank": "En blanco (predeterminado)",
+            "blocks": "Bloques",
+            "input": "Cuadro de texto",
+            "checkbox": "Casilla de verificación"
+        },
+        "newFieldPlaceholder": "Ingresar etiqueta del nuevo campo",
+        "add": "Agregar"
+    },
+    "advanced": {
+        "answerSpacing": "Espacio de respuestas",
+        "customSpacing": "Espaciado personalizado",
+        "customSpacingHint": "Configurar espacio personalizado para las respuestas."
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "save": "Guardar"
+    }
+}

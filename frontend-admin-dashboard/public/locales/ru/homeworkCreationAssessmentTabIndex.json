@@ -1,0 +1,31 @@
+{
+    "heading": {
+        "title": "Сведения о домашнем задании"
+    },
+    "helmet": {
+        "title": "Сведения о домашнем задании",
+        "description": "На этой странице показаны все сведения о домашнем задании."
+    },
+    "actions": {
+        "previewHomework": "Предпросмотр задания",
+        "exportOffline": "Экспорт для офлайн",
+        "noSectionsError": "В это домашнее задание не добавлено ни одного раздела."
+    },
+    "badge": {
+        "visibility": {
+            "PRIVATE": "Приватное",
+            "PUBLIC": "Публичное"
+        },
+        "status": {
+            "COMPLETED": "Завершено"
+        }
+    },
+    "tabs": {
+        "overview": "Обзор",
+        "submissions": "Работы",
+        "basicInfo": "Основные сведения",
+        "questions": "Вопросы",
+        "participants": "Участники",
+        "accessControl": "Управление доступом"
+    }
+}

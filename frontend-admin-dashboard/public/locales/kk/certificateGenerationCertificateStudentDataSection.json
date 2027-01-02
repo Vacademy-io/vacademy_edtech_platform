@@ -1,0 +1,11 @@
+{
+    "certificateGeneration": "Сертификат жасау",
+    "backTo": "{{term}} тізіміне оралу",
+    "studentsSelected_one": "{{count}} {{term}} таңдалды",
+    "studentsSelected_other": "{{count}} {{term}} таңдалды",
+    "certificateSettings": "Сертификат параметрлері",
+    "steps": {
+        "studentData": "Студент деректері және CSV жүктеу",
+        "pdfAnnotation": "PDF аннотациясы"
+    }
+}

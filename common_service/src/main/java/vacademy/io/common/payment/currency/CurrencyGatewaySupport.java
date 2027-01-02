@@ -28,6 +28,8 @@ public final class CurrencyGatewaySupport {
     static {
         // PhonePe only settles INR (India domestic gateway).
         SUPPORTED.put(PaymentGateway.PHONEPE, Set.of("INR"));
+        // Easebuzz is an India-domestic gateway; checkout is in INR.
+        SUPPORTED.put(PaymentGateway.EASEBUZZ, Set.of("INR"));
         // eWay is an Australian/New Zealand acquirer; its documented processing currencies.
         SUPPORTED.put(PaymentGateway.EWAY,
                 Set.of("AUD", "NZD", "USD", "GBP", "EUR", "HKD", "SGD", "CAD", "JPY"));

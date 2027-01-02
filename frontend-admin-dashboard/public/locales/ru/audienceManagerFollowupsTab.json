@@ -1,0 +1,40 @@
+{
+    "buckets": {
+        "dueToday": "Срок сегодня",
+        "overdue1to3": "Просрочено 1–3 дн.",
+        "overdue3to7": "Просрочено 3–7 дн.",
+        "overdue7plus": "Просрочено 7+ дн.",
+        "upcoming": "Предстоящие"
+    },
+    "section": {
+        "agingByCounsellor": "Давность по консультантам",
+        "closureReasons": "Причины закрытия (последние 30 дней)"
+    },
+    "table": {
+        "headers": {
+            "counsellor": "Консультант",
+            "dueToday": "Срок сегодня",
+            "days1to3": "1–3 дн.",
+            "days3to7": "3–7 дн.",
+            "days7plus": "7+ дн.",
+            "upcoming": "Предстоящие",
+            "oldestOverdue": "Самая старая просрочка"
+        },
+        "oldestOverdueValue": "{{count}} дн."
+    },
+    "csv": {
+        "headers": {
+            "counsellor": "Консультант",
+            "dueToday": "Срок сегодня",
+            "overdue1to3": "Просрочено 1-3 дн.",
+            "overdue3to7": "Просрочено 3-7 дн.",
+            "overdue7plus": "Просрочено 7+ дн.",
+            "upcoming": "Предстоящие",
+            "oldestOverdueDays": "Самая старая просрочка (дней)"
+        }
+    },
+    "empty": {
+        "noOpenFollowups": "Сейчас нет открытых повторных контактов.",
+        "noClosures": "За последние 30 дней не закрыто ни одного повторного контакта."
+    }
+}

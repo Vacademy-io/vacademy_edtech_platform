@@ -17,7 +17,7 @@ export function CommunityPage() {
     }, []);
 
     return (
-        <div className="mb-10 flex w-full flex-col">
+        <div className="flex w-full flex-col gap-5">
             {/* TODO : this feature is for later
             <PublishTab /> */}
             <CommunityPageHeader />

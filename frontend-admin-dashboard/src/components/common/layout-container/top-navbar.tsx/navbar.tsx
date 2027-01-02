@@ -1,10 +1,13 @@
-import { getActiveRoleDisplaySettingsKey } from '@/lib/auth/instituteUtils';
+import { sanitizeRichHtml } from '@/lib/sanitize-html';
+import {
+    getActiveRoleDisplaySettingsKey,
+    getRolesForCurrentInstitute,
+} from '@/lib/auth/instituteUtils';
 import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
     BellSimple,
     CaretDown,
-    CaretUp,
     List,
     SquaresFour,
     AndroidLogo,
@@ -14,8 +17,16 @@ import {
     ChalkboardTeacher,
     Student,
     ArrowLeft,
+    Buildings,
+    EnvelopeSimple,
+    Globe,
+    MapTrifold,
+    PencilSimple,
+    Phone,
+    UserCircle,
 } from '@phosphor-icons/react';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
+import { isSameTitle, usePageTitleStore } from '@/stores/layout-container/usePageTitleStore';
 import { useSidebarStore } from '@/routes/assessment/create-assessment/$assessmentId/$examtype/-utils/global-states';
 import {
     DropdownMenu,
@@ -23,11 +34,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import {
-    getTokenFromCookie,
-    getUserRoles,
-    removeCookiesAndLogout,
-} from '@/lib/auth/sessionUtility';
+import { endLoginOnServer, removeCookiesAndLogout } from '@/lib/auth/sessionUtility';
 import { useNavigate } from '@tanstack/react-router';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import useInstituteLogoStore from '../sidebar/institutelogo-global-zustand';
@@ -45,12 +52,19 @@ import { useInstituteQuery } from '@/services/student-list-section/getInstituteD
 import { Separator } from '@/components/ui/separator';
 import EditDashboardProfileComponent from '@/routes/dashboard/-components/EditDashboardProfileComponent';
 import AdminProfile from '@/routes/dashboard/-components/AdminProfile';
-import { Badge } from '@/components/ui/badge';
+import SignInSecuritySection from '@/routes/dashboard/-components/SignInSecuritySection';
+import { SecondStepPauseCard } from '@/routes/dashboard/-components/SecondStepStaffTools';
+import { SupportSignInsCard } from '@/routes/dashboard/-components/SupportSignInsCard';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { handleGetAdminDetails } from '@/services/student-list-section/getAdminDetails';
 import useAdminLogoStore from '../sidebar/admin-logo-zustand';
 import { useFileUpload } from '@/hooks/use-file-upload';
 import { SSOSwitcher } from '../../auth/SSOSwitcher';
-import { TokenKey } from '@/constants/auth/tokens';
+import {
+    InstituteSwitcherDialog,
+    InstituteSwitcherMenuSection,
+    useCanSwitchInstitute,
+} from '../../auth/InstituteSwitcher';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { getUserId, getUserName } from '@/utils/userDetails';
@@ -64,10 +78,13 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { PagedResponse, SystemAlertItem } from '@/services/notifications/system-alerts';
-import { DEFAULT_ADMIN_DISPLAY_SETTINGS } from '@/constants/display-settings/admin-defaults';
-import { DEFAULT_TEACHER_DISPLAY_SETTINGS } from '@/constants/display-settings/teacher-defaults';
+import { useSystemAlertToasts } from '@/components/common/notifications/useSystemAlertToasts';
+import { getDefaultAdminDisplaySettings } from '@/constants/display-settings/admin-defaults';
+import { getDefaultTeacherDisplaySettings } from '@/constants/display-settings/teacher-defaults';
 import { MyButton } from '@/components/design-system/button';
 import { ClearAllAlertsButton } from '@/components/common/notifications/ClearAllAlertsButton';
+import { releasePushDevice } from '@/hooks/usePushNotifications';
+import { PushDeviceRow } from '@/components/common/notifications/PushDeviceRow';
 import { DismissAlertButton } from '@/components/common/notifications/DismissAlertButton';
 import AccountDetailsEdit from '@/routes/dashboard/-components/AccountDetailsEdit';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -87,16 +104,29 @@ import { LanguageDropdown } from '@/components/common/localization/language-drop
 import { useLanguageStore } from '@/stores/localization/useLanguageStore';
 import { getEnabledLocales } from '@/services/language-settings';
 import { dueLabel, useDueFollowupReminders } from '@/components/shared/leads/followup-reminders';
+import { useFollowUpFeatures } from '@/components/shared/leads/follow-up-fields';
 import { Alarm } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
+import { PageAskButton } from '@/components/vacademy-assistant/PageAskButton';
+import { StatusPill } from '@/components/design-system/status-chips';
+import { useAssistDockVisible } from '@/components/assist-dock/visibility';
+import { TopBarSearch } from '../sidebar/top-bar-search';
+
+/** Every icon in the top bar has one size, one grey and one hover. */
+const TOP_ICON =
+    'relative flex size-9 shrink-0 items-center justify-center rounded-md text-neutral-600 outline-none transition-colors hover:bg-neutral-200/60 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-neutral-200/60 data-[state=open]:text-neutral-900';
+/** A small text action beside a heading in a menu. */
+const MENU_LINK = 'text-caption font-medium text-primary-500 hover:underline';
+/** One app in the apps menu. */
+const APP_TILE =
+    'flex flex-col items-center justify-center gap-1 rounded-md px-1 py-2 text-center text-2xs text-neutral-600 transition-colors hover:bg-accent hover:text-neutral-900';
+/** A line of the profile menu that opens a panel. */
+const PROFILE_LINE =
+    'w-full rounded-md px-2 py-1.5 text-start text-body text-neutral-800 outline-none transition-colors hover:bg-accent focus-visible:bg-accent';
+/** The profile and institute panels: white cards on the desk colour. */
+const DETAILS_PANEL = 'pt-safe-6 max-h-screen overflow-y-auto bg-desk p-4 md:p-8';
 
 export function Navbar({ showMobileBackButton }: { showMobileBackButton?: boolean }) {
-    const roleColors: Record<string, string> = {
-        ADMIN: '#F4F9FF',
-        'CONTENT CREATOR': '#F4FFF9',
-        'ASSESSMENT CREATOR': '#FFF4F5',
-        TEACHER: '#FFF4F5',
-        EVALUATOR: '#F5F0FF',
-    };
     const queryClient = useQueryClient();
     const { data: instituteDetails } = useSuspenseQuery(useInstituteQuery());
     const { data: adminDetails } = useSuspenseQuery(handleGetAdminDetails());
@@ -109,38 +139,74 @@ export function Navbar({ showMobileBackButton }: { showMobileBackButton?: boolea
     const { resetChapterSidebarStore } = useContentStore();
     const navigate = useNavigate();
     const [isOpen, setIsOpen] = useState(false);
-    const { navHeading } = useNavHeadingStore();
+    const navHeading = useNavHeadingStore((s) => s.navHeading);
+    const pageTitle = usePageTitleStore((s) => s.pageTitle);
+    const pageTitleInView = usePageTitleStore((s) => s.pageTitleInView);
+    const titleRepeats = usePageTitleStore((s) => s.titleRepeats);
+    const setTitleRepeats = usePageTitleStore((s) => s.setTitleRepeats);
+    const headingRef = useRef<HTMLDivElement>(null);
+    // Words only. A heading that holds a back arrow or a link stays, whatever the page shows.
+    const [headingIsText, setHeadingIsText] = useState(true);
+    // The heading can be any node, so compare what it reads as with the page's own title.
+    useLayoutEffect(() => {
+        setTitleRepeats(isSameTitle(headingRef.current?.textContent, pageTitle));
+        setHeadingIsText(!headingRef.current?.querySelector('a, button'));
+    }, [navHeading, pageTitle, setTitleRepeats]);
     const { sidebarOpen, setSidebarOpen } = useSidebarStore();
     const { instituteLogo, setInstituteLogo } = useInstituteLogoStore();
     const { getPublicUrl } = useFileUpload();
     const { adminLogo, setAdminLogo, resetAdminLogo } = useAdminLogoStore();
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const roles = getUserRoles(accessToken);
+    // Roles in the institute being viewed — not every institute in the token. An ADMIN
+    // elsewhere who is a STUDENT here must get this institute's chrome (and vice versa).
+    const roles = getRolesForCurrentInstitute();
     const userId = getUserId();
     const [showEditAccountDetails, setShowEditAccountDetails] = useState(false);
+    // Institute switcher: offered only with ≥2 admin-eligible institutes in the token.
+    const canSwitchInstitute = useCanSwitchInstitute();
+    const [showInstituteSwitcher, setShowInstituteSwitcher] = useState(false);
     const isMobile = useIsMobile();
     const { setOpenMobile } = useSidebar();
     const { isCompact } = useCompactMode();
+    // The sheet has a second rounded corner where the desk shows again beside the dock.
+    const dockVisible = useAssistDockVisible();
+
+    // Subscribe to language changes so the navbar (a persistent, always-mounted
+    // chrome component) re-renders immediately when the language switcher
+    // changes locale, rather than waiting for some unrelated state update.
+    const { t } = useTranslation('navbar');
 
     // Effective display settings (cached or defaults) for permission gating
     const isAdminRoleForDS = roles.includes('ADMIN');
     const roleKeyForDS = getActiveRoleDisplaySettingsKey();
     const cachedDS = getDisplaySettingsFromCache(roleKeyForDS);
-    const defaultDS = isAdminRoleForDS
-        ? DEFAULT_ADMIN_DISPLAY_SETTINGS
-        : DEFAULT_TEACHER_DISPLAY_SETTINGS;
+    // Only the permission flags and `ui` are read from this fallback, and neither
+    // depends on the sidebar labels the getters resolve through i18n — so the
+    // role is the whole dependency. Memoized because the navbar is always
+    // mounted and building the defaults walks every sidebar entry.
+    const defaultDS = useMemo(
+        () =>
+            isAdminRoleForDS
+                ? getDefaultAdminDisplaySettings()
+                : getDefaultTeacherDisplaySettings(),
+        [isAdminRoleForDS]
+    );
     const effectiveDS = cachedDS || defaultDS;
     const canViewProfile = effectiveDS.permissions.canViewProfileDetails;
     const canEditProfile = effectiveDS.permissions.canEditProfileDetails;
     const canViewInstitute = effectiveDS.permissions.canViewInstituteDetails;
     const canEditInstitute = effectiveDS.permissions.canEditInstituteDetails;
 
-    // Alerts: last 5
+    // Alerts: last 5. Polled while the tab is visible so a job finishing in
+    // the background (a bulk AI check, say) reaches the bell - and a toast -
+    // without a page change.
     const { data: alertsList, isLoading: isAlertsLoading } = useSuspenseQuery<
         PagedResponse<SystemAlertItem>
-    >(getSystemAlertsQuery(userId, 5));
+    >({ ...getSystemAlertsQuery(userId, 5), refetchInterval: 60_000 });
+    useSystemAlertToasts(alertsList?.content);
 
-    // Alerts: full list (infinite)
+    const [showAllDialog, setShowAllDialog] = useState(false);
+    // Alerts: full list (infinite) — only once the "see all" dialog is open. The bell's
+    // unread badge reads the 5-item query above, not this one.
     const infiniteAlerts = useInfiniteQuery<PagedResponse<SystemAlertItem>>({
         queryKey: ['SYSTEM_ALERTS_INFINITE', userId, 20] as const,
         queryFn: ({ pageParam = 0 }) =>
@@ -148,6 +214,7 @@ export function Navbar({ showMobileBackButton }: { showMobileBackButton?: boolea
         getNextPageParam: (lastPage) => (lastPage.last ? undefined : lastPage.number + 1),
         initialPageParam: 0,
         staleTime: 30_000,
+        enabled: showAllDialog,
     });
 
     const showAiCredits = effectiveDS.ui?.showAiCredits !== false;
@@ -158,7 +225,6 @@ export function Navbar({ showMobileBackButton }: { showMobileBackButton?: boolea
     const currentLocale = useLanguageStore((state) => state.locale);
     const showLanguageSwitcher = getEnabledLocales(currentLocale).length > 1;
 
-    const [showAllDialog, setShowAllDialog] = useState(false);
     const unreadCount = useMemo(() => {
         return alertsList?.content?.reduce((acc, item) => acc + (item.isRead ? 0 : 1), 0) || 0;
     }, [alertsList]);
@@ -166,6 +232,7 @@ export function Navbar({ showMobileBackButton }: { showMobileBackButton?: boolea
     // Due/overdue follow-ups (own only) — surfaced above the alerts and
     // counted in the bell badge so a due follow-up is impossible to miss.
     const { due: dueFollowups } = useDueFollowupReminders();
+    const { overdueByDate } = useFollowUpFeatures();
     const bellCount = unreadCount + dueFollowups.length;
 
     const markVisibleAlertsAsRead = async () => {
@@ -231,6 +298,8 @@ export function Navbar({ showMobileBackButton }: { showMobileBackButton?: boolea
         resetSelectedSessionStore();
         resetChapterSidebarStore();
 
+        await releasePushDevice();
+        endLoginOnServer();
         removeCookiesAndLogout(); // Ensure logout completes
         navigate({
             to: '/login',
@@ -339,798 +408,932 @@ export function Navbar({ showMobileBackButton }: { showMobileBackButton?: boolea
     const finalLearnerPortalUrl = ensureProtocol(learnerPortalUrl);
 
     return (
-        <div
+        <header
             className={cn(
-                'sticky top-0 top-safe-native z-50 flex items-center justify-between border-b border-neutral-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/60',
-                isCompact ? 'h-12 px-4 py-2' : 'h-14 px-4 py-2 md:h-[72px] md:px-8 md:py-4'
+                'top-safe-native sticky top-0 z-50 flex flex-col border-b border-neutral-200 bg-background md:border-b-0 md:bg-desk',
+                isCompact ? 'h-12' : 'h-14 md:h-[72px]' // design-lint-ignore: other pages subtract this height
             )}
         >
-            <div className="flex min-w-0 flex-1 items-center gap-2 md:gap-4">
-                {/* Mobile back button */}
-                {isMobile && showMobileBackButton && (
-                    <button
-                        onClick={() => window.history.back()}
-                        className="flex items-center justify-center rounded-md p-2 transition-colors hover:bg-neutral-100"
-                        aria-label="Go back"
-                    >
-                        <ArrowLeft className="size-5 text-neutral-600" weight="bold" />
-                    </button>
-                )}
+            <div className="flex min-h-0 flex-1 items-center justify-between gap-2 px-3 md:gap-4 md:px-4">
+                <div className="flex min-w-0 flex-1 items-center gap-1 md:gap-2">
+                    {/* Mobile back button */}
+                    {isMobile && showMobileBackButton && (
+                        <button
+                            onClick={() => window.history.back()}
+                            className={TOP_ICON}
+                            aria-label={t('aria.goBack')}
+                        >
+                            <ArrowLeft className="size-5" />
+                        </button>
+                    )}
 
-                {/* Mobile hamburger menu */}
-                {isMobile && showMainSidebar && (
-                    <button
-                        onClick={() => setOpenMobile(true)}
-                        className="flex items-center justify-center rounded-md p-2 transition-colors hover:bg-neutral-100"
-                        aria-label="Open menu"
-                    >
-                        <List className="size-5 text-neutral-600" weight="bold" />
-                    </button>
-                )}
+                    {/* Mobile hamburger menu */}
+                    {isMobile && showMainSidebar && (
+                        <button
+                            onClick={() => setOpenMobile(true)}
+                            className={TOP_ICON}
+                            aria-label={t('aria.openMenu')}
+                        >
+                            <List className="size-5" />
+                        </button>
+                    )}
 
-                {/* Institute logo and name when sidebar is hidden (e.g. faculty users or display setting) */}
-                {!showMainSidebar && (
-                    <div className="flex min-w-0 shrink flex-col justify-center gap-0.5">
-                        <div className="flex min-w-0 shrink items-center gap-2">
-                            {instituteLogo ? (
-                                <div
-                                    className={cn(
-                                        'flex shrink-0 items-center justify-center overflow-hidden rounded',
-                                        isCompact ? 'h-9 w-9' : 'h-10 w-10 md:h-12 md:w-12'
-                                    )}
-                                >
-                                    <img
-                                        src={instituteLogo}
-                                        alt="logo"
-                                        className="h-full w-full object-contain"
-                                    />
-                                </div>
-                            ) : null}
-                            {effectiveInstituteName ? (
-                                <span
-                                    className={cn(
-                                        'line-clamp-2 min-w-0 break-words font-semibold text-neutral-800',
-                                        isCompact
-                                            ? 'max-w-[140px] text-sm'
-                                            : 'max-w-[220px] text-sm md:max-w-[260px] md:text-base'
-                                    )}
-                                    title={effectiveInstituteName as string}
-                                >
-                                    {effectiveInstituteName as string}
-                                </span>
-                            ) : null}
-                        </div>
-                        {isPartnershipLinkage && instituteDetails?.institute_name && (
-                            <div
-                                className={cn(
-                                    'flex items-center gap-1.5 text-neutral-500',
-                                    instituteLogo && (isCompact ? 'ml-9' : 'ml-12')
-                                )}
-                            >
-                                <span className="whitespace-nowrap text-[10px] font-medium text-neutral-500 md:text-xs">
-                                    Powered by
-                                </span>
-                                {mainInstituteLogoUrl ? (
-                                    <div className="flex shrink-0 items-center justify-center overflow-hidden rounded">
+                    {/* Institute logo and name when sidebar is hidden (e.g. faculty users or display setting) */}
+                    {!showMainSidebar && (
+                        <div className="flex min-w-0 shrink flex-col justify-center gap-0.5">
+                            <div className="flex min-w-0 shrink items-center gap-2">
+                                {instituteLogo ? (
+                                    <div
+                                        className={cn(
+                                            'flex shrink-0 items-center justify-center overflow-hidden rounded',
+                                            isCompact ? 'h-9 w-9' : 'h-10 w-10 md:h-12 md:w-12'
+                                        )}
+                                    >
                                         <img
-                                            src={mainInstituteLogoUrl}
-                                            alt={instituteDetails.institute_name}
-                                            className="h-5 w-auto max-w-[80px] object-contain"
-                                            aria-hidden
+                                            src={instituteLogo}
+                                            alt={t('profile.logo')}
+                                            className="h-full w-full object-contain"
                                         />
                                     </div>
-                                ) : (
-                                    <span className="max-w-[150px] truncate text-[10px] font-bold text-neutral-700 md:text-xs">
-                                        {instituteDetails.institute_name}
+                                ) : null}
+                                {effectiveInstituteName ? (
+                                    <span
+                                        className={cn(
+                                            'line-clamp-2 min-w-0 max-w-56 break-words text-body font-semibold leading-tight text-neutral-900',
+                                            isCompact && 'max-w-36'
+                                        )}
+                                        title={effectiveInstituteName as string}
+                                    >
+                                        {effectiveInstituteName as string}
                                     </span>
-                                )}
+                                ) : null}
                             </div>
-                        )}
-                    </div>
-                )}
-
-                {/* Desktop sidebar trigger */}
-                {!isMobile && showMainSidebar && (
-                    <SidebarTrigger onClick={() => setSidebarOpen(!sidebarOpen)}>
-                        <SidebarSimple className="text-neutral-600" />
-                    </SidebarTrigger>
-                )}
-
-                {/* Nav heading */}
-                <div
-                    className={cn(
-                        'truncate border-l border-neutral-500 font-semibold text-neutral-600',
-                        isCompact ? 'px-2 text-sm' : 'px-2 text-sm md:px-4 md:text-h3'
-                    )}
-                >
-                    {navHeading}
-                </div>
-            </div>
-
-            <div className="flex shrink-0 items-center gap-2 text-neutral-600 md:gap-6">
-                {/* Language switcher (multi-language institutes only) */}
-                {showLanguageSwitcher && <LanguageDropdown className="relative" />}
-                {/* AI Credits */}
-                {showAiCredits && aiCredits && !isCreditsError && <AiCreditsPanel />}
-                {/* Apps Menu */}
-                {showAppsIcon && (
-                    <DropdownMenu>
-                        <DropdownMenuTrigger className="relative flex items-center justify-center outline-none">
-                            <div className="relative rounded-full p-1.5 text-neutral-700 hover:bg-neutral-200 md:p-2">
-                                <SquaresFour
-                                    className={cn(isCompact ? 'size-4' : 'size-4 md:size-5')}
-                                    weight="bold"
-                                />
-                            </div>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-64 p-2">
-                            {finalInstructorPortalUrl && (
-                                <div className="mb-2">
-                                    <div className="mb-1 px-2 text-xs font-semibold uppercase tracking-wider text-neutral-500">
-                                        Instructor Section
-                                    </div>
-                                    <div className="grid grid-cols-4 gap-2 px-2 py-1">
-                                        <a
-                                            href={finalInstructorPortalUrl}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="flex flex-col items-center justify-center gap-1 rounded-md p-1 hover:bg-neutral-100"
-                                            title="Instructor Portal"
-                                        >
-                                            <ChalkboardTeacher
-                                                className="size-6 text-primary-500"
-                                                weight="fill"
+                            {isPartnershipLinkage && instituteDetails?.institute_name && (
+                                <div
+                                    className={cn(
+                                        'flex items-center gap-1.5 text-neutral-500',
+                                        instituteLogo && (isCompact ? 'ms-9' : 'ms-12')
+                                    )}
+                                >
+                                    <span className="whitespace-nowrap text-2xs text-neutral-500">
+                                        {t('poweredBy')}
+                                    </span>
+                                    {mainInstituteLogoUrl ? (
+                                        <div className="flex shrink-0 items-center justify-center overflow-hidden rounded">
+                                            <img
+                                                src={mainInstituteLogoUrl}
+                                                alt={instituteDetails.institute_name}
+                                                className="h-5 w-auto max-w-20 object-contain"
+                                                aria-hidden
                                             />
-                                            <span className="text-center text-[10px] leading-tight text-neutral-600">
-                                                Portal
-                                            </span>
-                                        </a>
-                                    </div>
+                                        </div>
+                                    ) : (
+                                        <span className="max-w-36 truncate text-2xs font-semibold text-neutral-700">
+                                            {instituteDetails.institute_name}
+                                        </span>
+                                    )}
                                 </div>
                             )}
+                        </div>
+                    )}
 
-                            {(finalLearnerPortalUrl ||
-                                playStoreAppLink ||
-                                appStoreAppLink ||
-                                windowsAppLink ||
-                                macAppLink) && (
-                                <div>
-                                    {finalInstructorPortalUrl && <Separator className="my-1" />}
-                                    <div className="my-1 px-2 text-xs font-semibold uppercase tracking-wider text-neutral-500">
-                                        Learner Section
-                                    </div>
-                                    <div className="grid grid-cols-4 gap-2 px-2 py-1">
-                                        {finalLearnerPortalUrl && (
-                                            <a
-                                                href={finalLearnerPortalUrl}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="flex flex-col items-center justify-center gap-1 rounded-md p-1 hover:bg-neutral-100"
-                                                title="Learner Portal"
-                                            >
-                                                <Student
-                                                    className="size-6 text-primary-500"
-                                                    weight="fill"
-                                                />
-                                                <span className="text-center text-[10px] leading-tight text-neutral-600">
-                                                    Portal
-                                                </span>
-                                            </a>
-                                        )}
-                                        {playStoreAppLink && (
-                                            <a
-                                                href={playStoreAppLink}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="flex flex-col items-center justify-center gap-1 rounded-md p-1 hover:bg-neutral-100"
-                                                title="Google Play Store"
-                                            >
-                                                <AndroidLogo
-                                                    className="size-6 text-green-600"
-                                                    weight="fill"
-                                                />
-                                                <span className="text-[10px] text-neutral-600">
-                                                    Android
-                                                </span>
-                                            </a>
-                                        )}
-                                        {appStoreAppLink && (
-                                            <a
-                                                href={appStoreAppLink}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="flex flex-col items-center justify-center gap-1 rounded-md p-1 hover:bg-neutral-100"
-                                                title="App Store"
-                                            >
-                                                <AppleLogo
-                                                    className="size-6 text-black"
-                                                    weight="fill"
-                                                />
-                                                <span className="text-[10px] text-neutral-600">
-                                                    iOS
-                                                </span>
-                                            </a>
-                                        )}
-                                        {windowsAppLink && (
-                                            <a
-                                                href={windowsAppLink}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="flex flex-col items-center justify-center gap-1 rounded-md p-1 hover:bg-neutral-100"
-                                                title="Windows App"
-                                            >
-                                                <WindowsLogo
-                                                    className="size-6 text-blue-600"
-                                                    weight="fill"
-                                                />
-                                                <span className="text-[10px] text-neutral-600">
-                                                    Win
-                                                </span>
-                                            </a>
-                                        )}
-                                        {macAppLink && (
-                                            <a
-                                                href={macAppLink}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="flex flex-col items-center justify-center gap-1 rounded-md p-1 hover:bg-neutral-100"
-                                                title="Mac App"
-                                            >
-                                                <Desktop
-                                                    className="size-6 text-neutral-600"
-                                                    weight="fill"
-                                                />
-                                                <span className="text-[10px] text-neutral-600">
-                                                    Mac
-                                                </span>
-                                            </a>
-                                        )}
-                                    </div>
-                                </div>
-                            )}
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                )}
+                    {/* Desktop sidebar trigger */}
+                    {!isMobile && showMainSidebar && (
+                        <SidebarTrigger
+                            className={TOP_ICON}
+                            onClick={() => setSidebarOpen(!sidebarOpen)}
+                        >
+                            <SidebarSimple className="size-5 rtl:-scale-x-100" />
+                        </SidebarTrigger>
+                    )}
 
-                {/* Notifications */}
-                <DropdownMenu onOpenChange={handleNotificationsOpenChange}>
-                    <DropdownMenuTrigger className="relative flex items-center justify-center">
-                        <div className="relative rounded-full p-1.5 hover:bg-neutral-200 md:p-2">
-                            <BellSimple
-                                className={cn(
-                                    'text-neutral-700',
-                                    isCompact ? 'size-4' : 'size-4 md:size-5'
+                    {/* The page's title. It waits while the page's own large title (PageHeader) is in
+                    view, and comes in once that has scrolled away. */}
+                    <div
+                        ref={headingRef}
+                        className={cn(
+                            'min-w-0 truncate text-title text-neutral-900 transition-opacity duration-150 motion-reduce:transition-none',
+                            pageTitleInView &&
+                                (titleRepeats || headingIsText) &&
+                                'invisible opacity-0'
+                        )}
+                    >
+                        {navHeading}
+                    </div>
+                </div>
+
+                {/* Search pages, learners, leads, courses… or ask the assistant (⌘K, "/") */}
+                <div className="hidden min-w-0 flex-1 justify-center lg:flex">
+                    <div className="w-full max-w-xl">
+                        <TopBarSearch variant="bar" compact={isCompact} />
+                    </div>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1 text-neutral-600">
+                    {/* The assistant, on every page; with this page's questions where it has some */}
+                    <PageAskButton compact={isCompact} />
+                    {/* Phones and tablets: search button (the bar does not fit beside the sidebar) */}
+                    <div className="lg:hidden">
+                        <TopBarSearch variant="icon" />
+                    </div>
+                    {/* Language switcher (multi-language institutes only) */}
+                    {showLanguageSwitcher && <LanguageDropdown className="relative" />}
+                    {/* AI Credits */}
+                    {showAiCredits && aiCredits && !isCreditsError && <AiCreditsPanel />}
+                    {/* Apps Menu */}
+                    {showAppsIcon && (
+                        <DropdownMenu>
+                            <DropdownMenuTrigger
+                                className={TOP_ICON}
+                                aria-label={t('aria.openApps')}
+                            >
+                                <SquaresFour className="size-5" />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-64 p-2">
+                                {finalInstructorPortalUrl && (
+                                    <div className="mb-2">
+                                        <div className="mb-1 px-2 text-caption font-medium text-neutral-500">
+                                            {t('appsMenu.instructorSection')}
+                                        </div>
+                                        <div className="grid grid-cols-4 gap-2 px-2 py-1">
+                                            <a
+                                                href={finalInstructorPortalUrl}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className={APP_TILE}
+                                                title={t('appsMenu.instructorPortal')}
+                                            >
+                                                <ChalkboardTeacher className="size-6 text-neutral-700" />
+                                                <span>{t('appsMenu.portal')}</span>
+                                            </a>
+                                        </div>
+                                    </div>
                                 )}
-                            />
+
+                                {(finalLearnerPortalUrl ||
+                                    playStoreAppLink ||
+                                    appStoreAppLink ||
+                                    windowsAppLink ||
+                                    macAppLink) && (
+                                    <div>
+                                        {finalInstructorPortalUrl && <Separator className="my-1" />}
+                                        <div className="my-1 px-2 text-caption font-medium text-neutral-500">
+                                            {t('appsMenu.learnerSection')}
+                                        </div>
+                                        <div className="grid grid-cols-4 gap-2 px-2 py-1">
+                                            {finalLearnerPortalUrl && (
+                                                <a
+                                                    href={finalLearnerPortalUrl}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className={APP_TILE}
+                                                    title={t('appsMenu.learnerPortal')}
+                                                >
+                                                    <Student className="size-6 text-neutral-700" />
+                                                    <span>{t('appsMenu.portal')}</span>
+                                                </a>
+                                            )}
+                                            {playStoreAppLink && (
+                                                <a
+                                                    href={playStoreAppLink}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className={APP_TILE}
+                                                    title={t('appsMenu.googlePlayStore')}
+                                                >
+                                                    <AndroidLogo className="size-6 text-neutral-700" />
+                                                    <span>{t('appsMenu.android')}</span>
+                                                </a>
+                                            )}
+                                            {appStoreAppLink && (
+                                                <a
+                                                    href={appStoreAppLink}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className={APP_TILE}
+                                                    title={t('appsMenu.appStore')}
+                                                >
+                                                    <AppleLogo className="size-6 text-neutral-700" />
+                                                    <span>{t('appsMenu.ios')}</span>
+                                                </a>
+                                            )}
+                                            {windowsAppLink && (
+                                                <a
+                                                    href={windowsAppLink}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className={APP_TILE}
+                                                    title={t('appsMenu.windowsApp')}
+                                                >
+                                                    <WindowsLogo className="size-6 text-neutral-700" />
+                                                    <span>{t('appsMenu.windows')}</span>
+                                                </a>
+                                            )}
+                                            {macAppLink && (
+                                                <a
+                                                    href={macAppLink}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className={APP_TILE}
+                                                    title={t('appsMenu.macApp')}
+                                                >
+                                                    <Desktop className="size-6 text-neutral-700" />
+                                                    <span>{t('appsMenu.mac')}</span>
+                                                </a>
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    )}
+
+                    {/* Notifications */}
+                    <DropdownMenu onOpenChange={handleNotificationsOpenChange}>
+                        <DropdownMenuTrigger
+                            className={TOP_ICON}
+                            aria-label={t('aria.openNotifications')}
+                        >
+                            <BellSimple className="size-5" />
                             {!!bellCount && (
-                                <span className="absolute -right-0.5 -top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-medium text-white">
+                                <span className="absolute end-0.5 top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-danger-500 px-1 text-2xs font-semibold leading-none text-white ring-2 ring-background md:ring-desk">
                                     {bellCount}
                                 </span>
                             )}
-                        </div>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent
-                        className={cn(
-                            'p-0',
-                            isMobile ? 'w-[calc(100vw-2rem)] max-w-[320px]' : 'w-80'
-                        )}
-                    >
-                        {/* Due follow-up reminders — pinned above the alerts. */}
-                        {dueFollowups.length > 0 && (
-                            <>
-                                <div className="flex items-center justify-between bg-warning-50 px-3 py-2">
-                                    <span className="flex items-center gap-1.5 text-sm font-medium text-warning-700">
-                                        <Alarm size={15} weight="bold" />
-                                        Follow-ups due ({dueFollowups.length})
-                                    </span>
-                                    <button
-                                        className="text-xs text-primary-500 hover:underline"
-                                        onClick={() =>
-                                            navigate({ to: '/audience-manager/follow-ups' })
-                                        }
-                                    >
-                                        View all
-                                    </button>
-                                </div>
-                                <div className="max-h-40 overflow-y-auto p-2">
-                                    {dueFollowups.slice(0, 4).map((f) => {
-                                        const due = dueLabel(f.schedule_time);
-                                        return (
-                                            <button
-                                                key={f.id}
-                                                className="flex w-full items-center justify-between gap-2 rounded-md p-2 text-left hover:bg-neutral-100"
-                                                onClick={() =>
-                                                    navigate({ to: '/audience-manager/follow-ups' })
-                                                }
-                                            >
-                                                <span className="min-w-0">
-                                                    <span className="block truncate text-xs font-medium text-neutral-800">
-                                                        {f.lead_name ?? 'Lead'}
-                                                    </span>
-                                                    {f.lead_mobile && (
-                                                        <span className="block text-caption text-neutral-500">
-                                                            {f.lead_mobile}
-                                                        </span>
-                                                    )}
-                                                </span>
-                                                <span
-                                                    className={cn(
-                                                        'shrink-0 rounded px-1.5 py-0.5 text-caption font-medium',
-                                                        due.tone === 'overdue'
-                                                            ? 'bg-danger-100 text-danger-700'
-                                                            : 'bg-warning-100 text-warning-700'
-                                                    )}
-                                                >
-                                                    {due.text}
-                                                </span>
-                                            </button>
-                                        );
-                                    })}
-                                    {dueFollowups.length > 4 && (
-                                        <p className="p-1 text-center text-caption text-neutral-500">
-                                            +{dueFollowups.length - 4} more due
-                                        </p>
-                                    )}
-                                </div>
-                                <Separator />
-                            </>
-                        )}
-                        <div className="flex items-center justify-between px-3 py-2">
-                            <span className="text-sm font-medium">System Alerts</span>
-                            <div className="flex items-center gap-2">
-                                <ClearAllAlertsButton
-                                    userId={userId}
-                                    hasAlerts={!!alertsList?.content?.length}
-                                    className="!min-w-0 !px-1"
-                                />
-                                <button
-                                    className="text-xs text-primary-500 hover:underline"
-                                    onClick={() => setShowAllDialog(true)}
-                                >
-                                    See all
-                                </button>
-                            </div>
-                        </div>
-                        <Separator />
-                        <div className="max-h-80 overflow-y-auto p-2">
-                            {isAlertsLoading ? (
-                                <div className="space-y-2">
-                                    {[...Array(5)].map((_, i) => (
-                                        <div key={i} className="space-y-1">
-                                            <Skeleton className="h-3 w-3/4" />
-                                            <Skeleton className="h-3 w-full" />
-                                        </div>
-                                    ))}
-                                </div>
-                            ) : alertsList?.content?.length ? (
-                                alertsList.content.map((item: SystemAlertItem) => {
-                                    const sentAt = item.deliveredAt || item.createdAt;
-                                    const status = (item.status || '').toUpperCase();
-                                    const isDelivered = status === 'DELIVERED';
-                                    const isFailed = status === 'FAILED';
-                                    return (
-                                        <div
-                                            key={item.messageId}
-                                            className="rounded-md p-2 hover:bg-neutral-100"
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-80 p-0 sm:w-96">
+                            {/* Due follow-up reminders — pinned above the alerts. */}
+                            {dueFollowups.length > 0 && (
+                                <>
+                                    <div className="flex items-center justify-between rounded-t-lg bg-warning-50 px-4 py-2.5">
+                                        <span className="flex items-center gap-1.5 text-body font-semibold text-warning-700">
+                                            <Alarm size={16} />
+                                            {t('notifications.followUpsDue', {
+                                                count: dueFollowups.length,
+                                            })}
+                                        </span>
+                                        <button
+                                            className={MENU_LINK}
+                                            onClick={() =>
+                                                navigate({ to: '/audience-manager/follow-ups' })
+                                            }
                                         >
-                                            <div className="flex items-start justify-between gap-2">
-                                                <div className="text-[13px] font-medium text-neutral-800">
-                                                    {item.title}
-                                                </div>
-                                                <div className="flex shrink-0 items-center gap-1">
-                                                    {!!status && (
-                                                        <span
-                                                            className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                                                                isDelivered
-                                                                    ? 'bg-green-100 text-green-700'
-                                                                    : isFailed
-                                                                      ? 'bg-red-100 text-red-700'
-                                                                      : 'bg-neutral-100 text-neutral-700'
-                                                            }`}
-                                                        >
-                                                            {status}
-                                                        </span>
-                                                    )}
-                                                    <DismissAlertButton
-                                                        userId={userId}
-                                                        messageId={item.messageId}
-                                                    />
-                                                </div>
-                                            </div>
-                                            <div className="line-clamp-2 text-[12px] text-neutral-600">
-                                                {item.content?.type === 'html'
-                                                    ? stripHtml(item.content?.content)
-                                                    : item.content?.content}
-                                            </div>
-                                            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-neutral-500">
-                                                <span>
-                                                    Sent by {item.createdByName || 'System'}
-                                                </span>
-                                                <span>•</span>
-                                                <span>{formatAlertTimestamp(sentAt)}</span>
-                                            </div>
-                                        </div>
-                                    );
-                                })
-                            ) : (
-                                <div className="p-3 text-center text-xs text-neutral-500">
-                                    No alerts
-                                </div>
-                            )}
-                        </div>
-                        <Separator />
-                        <div className="flex justify-center p-2">
-                            <button
-                                className="text-xs font-medium text-primary-500 hover:underline"
-                                onClick={() => setShowAllDialog(true)}
-                            >
-                                See all notifications
-                            </button>
-                        </div>
-                    </DropdownMenuContent>
-                </DropdownMenu>
-
-                {/* See all dialog */}
-                <Dialog open={showAllDialog} onOpenChange={setShowAllDialog}>
-                    <DialogContent
-                        className={cn(
-                            'p-0',
-                            isMobile ? 'w-[calc(100vw-2rem)] max-w-lg' : 'max-w-2xl'
-                        )}
-                    >
-                        <div className="flex items-center justify-between gap-2 px-5 py-4">
-                            <DialogTitle className="text-base">System Alerts</DialogTitle>
-                            <ClearAllAlertsButton
-                                userId={userId}
-                                hasAlerts={
-                                    !!infiniteAlerts.data?.pages?.flatMap((p) => p.content).length
-                                }
-                                className="!min-w-0 !px-1"
-                                onCleared={() => setShowAllDialog(false)}
-                            />
-                        </div>
-                        <Separator />
-                        <ScrollArea className="max-h-[70vh]">
-                            <div className="p-4">
-                                {infiniteAlerts.data?.pages?.flatMap((p) => p.content).length ? (
-                                    <div className="space-y-3">
-                                        {infiniteAlerts.data?.pages?.map((page) =>
-                                            page.content.map((item: SystemAlertItem) => {
-                                                const sentAt = item.deliveredAt || item.createdAt;
-                                                const status = (item.status || '').toUpperCase();
-                                                const isDelivered = status === 'DELIVERED';
-                                                const isFailed = status === 'FAILED';
-                                                return (
-                                                    <div
-                                                        key={item.messageId}
-                                                        className="rounded-md border border-neutral-200 bg-white p-4"
-                                                    >
-                                                        <div className="flex items-start justify-between gap-3">
-                                                            <div className="min-w-0">
-                                                                <div className="truncate text-sm font-semibold text-neutral-900">
-                                                                    {item.title}
-                                                                </div>
-                                                                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-neutral-500">
-                                                                    <span>
-                                                                        Sent by{' '}
-                                                                        {item.createdByName ||
-                                                                            'System'}
-                                                                    </span>
-                                                                    <span>•</span>
-                                                                    <span>
-                                                                        {formatAlertTimestamp(
-                                                                            sentAt
-                                                                        )}
-                                                                    </span>
-                                                                </div>
-                                                            </div>
-                                                            <div className="flex shrink-0 items-center gap-1.5">
-                                                                {!!status && (
-                                                                    <span
-                                                                        className={`rounded px-2 py-0.5 text-[11px] font-medium ${
-                                                                            isDelivered
-                                                                                ? 'bg-green-100 text-green-700'
-                                                                                : isFailed
-                                                                                  ? 'bg-red-100 text-red-700'
-                                                                                  : 'bg-neutral-100 text-neutral-700'
-                                                                        }`}
-                                                                    >
-                                                                        {status}
-                                                                    </span>
-                                                                )}
-                                                                <DismissAlertButton
-                                                                    userId={userId}
-                                                                    messageId={item.messageId}
-                                                                />
-                                                            </div>
-                                                        </div>
-                                                        <div className="mt-3 text-[13px] leading-relaxed text-neutral-800">
-                                                            {item.content?.type === 'html' ? (
-                                                                <div
-                                                                    className="prose prose-sm max-w-none"
-                                                                    dangerouslySetInnerHTML={{
-                                                                        __html: item.content
-                                                                            ?.content,
-                                                                    }}
-                                                                />
-                                                            ) : (
-                                                                <span>{item.content?.content}</span>
-                                                            )}
-                                                        </div>
-                                                    </div>
-                                                );
-                                            })
-                                        )}
-                                        {/* Load more */}
-                                        {infiniteAlerts.hasNextPage && (
-                                            <div className="flex justify-center pt-2">
+                                            {t('notifications.viewAll')}
+                                        </button>
+                                    </div>
+                                    <div className="max-h-40 overflow-y-auto p-2">
+                                        {dueFollowups.slice(0, 4).map((f) => {
+                                            const due = dueLabel(f.schedule_time, overdueByDate);
+                                            return (
                                                 <button
-                                                    disabled={infiniteAlerts.isFetchingNextPage}
-                                                    className="rounded border border-neutral-300 px-3 py-1 text-xs text-neutral-700 hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-60"
-                                                    onClick={() => infiniteAlerts.fetchNextPage()}
+                                                    key={f.id}
+                                                    className="flex w-full items-center justify-between gap-2 rounded-md p-2 text-start hover:bg-accent"
+                                                    onClick={() =>
+                                                        navigate({
+                                                            to: '/audience-manager/follow-ups',
+                                                        })
+                                                    }
                                                 >
-                                                    {infiniteAlerts.isFetchingNextPage
-                                                        ? 'Loading...'
-                                                        : 'Load more'}
+                                                    <span className="min-w-0">
+                                                        <span className="block truncate text-body font-medium text-neutral-900">
+                                                            {f.lead_name ?? t('notifications.lead')}
+                                                        </span>
+                                                        {f.lead_mobile && (
+                                                            <span className="block text-caption text-neutral-500">
+                                                                {f.lead_mobile}
+                                                            </span>
+                                                        )}
+                                                    </span>
+                                                    <StatusPill
+                                                        tone={
+                                                            due.tone === 'overdue'
+                                                                ? 'danger'
+                                                                : 'warning'
+                                                        }
+                                                    >
+                                                        {due.text}
+                                                    </StatusPill>
                                                 </button>
-                                            </div>
+                                            );
+                                        })}
+                                        {dueFollowups.length > 4 && (
+                                            <p className="p-1 text-center text-caption text-neutral-500">
+                                                {t('notifications.moreDue', {
+                                                    count: dueFollowups.length - 4,
+                                                })}
+                                            </p>
                                         )}
                                     </div>
-                                ) : infiniteAlerts.isLoading ? (
+                                    <Separator />
+                                </>
+                            )}
+                            <div className="flex items-center justify-between px-4 py-2.5">
+                                <span className="text-body font-semibold text-neutral-900">
+                                    {t('notifications.systemAlerts')}
+                                </span>
+                                <div className="flex items-center gap-2">
+                                    <ClearAllAlertsButton
+                                        userId={userId}
+                                        hasAlerts={!!alertsList?.content?.length}
+                                        className="!min-w-0 !px-1"
+                                    />
+                                    <button
+                                        className={MENU_LINK}
+                                        onClick={() => setShowAllDialog(true)}
+                                    >
+                                        {t('notifications.seeAll')}
+                                    </button>
+                                </div>
+                            </div>
+                            <Separator />
+                            <div className="max-h-80 overflow-y-auto p-2">
+                                {isAlertsLoading ? (
                                     <div className="space-y-2">
-                                        {[...Array(6)].map((_, i) => (
+                                        {[...Array(5)].map((_, i) => (
                                             <div key={i} className="space-y-1">
-                                                <Skeleton className="h-3 w-1/2" />
-                                                <Skeleton className="h-3 w-5/6" />
-                                                <Skeleton className="h-3 w-2/3" />
+                                                <Skeleton className="h-3 w-3/4" />
+                                                <Skeleton className="h-3 w-full" />
                                             </div>
                                         ))}
                                     </div>
+                                ) : alertsList?.content?.length ? (
+                                    alertsList.content.map((item: SystemAlertItem) => {
+                                        const sentAt = item.deliveredAt || item.createdAt;
+                                        const status = (item.status || '').toUpperCase();
+                                        const isDelivered = status === 'DELIVERED';
+                                        const isFailed = status === 'FAILED';
+                                        return (
+                                            <div
+                                                key={item.messageId}
+                                                className="rounded-md p-2 hover:bg-accent"
+                                            >
+                                                <div className="flex items-start justify-between gap-2">
+                                                    <div className="text-body font-medium text-neutral-900">
+                                                        {item.title}
+                                                    </div>
+                                                    <div className="flex shrink-0 items-center gap-1">
+                                                        {!!status && !isDelivered && (
+                                                            <StatusPill
+                                                                tone={
+                                                                    isFailed ? 'danger' : 'neutral'
+                                                                }
+                                                                className="capitalize"
+                                                            >
+                                                                {status.toLowerCase()}
+                                                            </StatusPill>
+                                                        )}
+                                                        <DismissAlertButton
+                                                            userId={userId}
+                                                            messageId={item.messageId}
+                                                        />
+                                                    </div>
+                                                </div>
+                                                <div className="line-clamp-2 text-caption text-neutral-600">
+                                                    {item.content?.type === 'html'
+                                                        ? stripHtml(item.content?.content)
+                                                        : item.content?.content}
+                                                </div>
+                                                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-2xs text-neutral-500">
+                                                    <span>
+                                                        {t('notifications.sentBy', {
+                                                            name:
+                                                                item.createdByName ||
+                                                                t('notifications.system'),
+                                                        })}
+                                                    </span>
+                                                    <span aria-hidden>·</span>
+                                                    <span>{formatAlertTimestamp(sentAt)}</span>
+                                                </div>
+                                            </div>
+                                        );
+                                    })
                                 ) : (
-                                    <div className="py-8 text-center text-xs text-neutral-500">
-                                        No alerts found
+                                    <div className="px-3 py-6 text-center text-body text-neutral-500">
+                                        {t('notifications.noAlerts')}
                                     </div>
                                 )}
                             </div>
-                        </ScrollArea>
-                    </DialogContent>
-                </Dialog>
-
-                {/* Header button is desktop-only — on mobile the same action lives
-                    inside the profile dropdown (see SSOSwitcher variant="dropdown" below)
-                    so the cramped mobile header doesn't have to fit a 5th item. */}
-                {roles.includes('STUDENT') && (
-                    <SSOSwitcher variant="button" className="hidden sm:block" />
-                )}
-
-                {/* User profile dropdown */}
-                <div className="flex items-center gap-1">
-                    <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
-                        <DropdownMenuTrigger
-                            className="flex items-center gap-1 md:gap-2"
-                            aria-label="Open profile menu"
-                        >
-                            {adminLogo !== '' ? (
-                                <img
-                                    src={adminLogo}
-                                    alt="logo"
-                                    className={cn(
-                                        'rounded-full object-cover',
-                                        isCompact ? 'size-8' : 'size-8 md:size-10'
-                                    )}
-                                />
-                            ) : (
-                                // Initials fallback so the dropdown trigger always has a visible
-                                // affordance — without this, mobile users with no profile pic
-                                // saw nothing tappable and couldn't reach Logout / Switch to Learner.
-                                <div
-                                    className={cn(
-                                        'flex shrink-0 items-center justify-center rounded-full bg-primary-500 font-semibold text-neutral-50',
-                                        isCompact ? 'size-8 text-sm' : 'size-8 text-sm md:size-10 md:text-base'
-                                    )}
+                            <PushDeviceRow onlyWhenUseful className="border-t px-4 py-3" />
+                            <Separator />
+                            <div className="flex justify-center p-2">
+                                <button
+                                    className={MENU_LINK}
+                                    onClick={() => setShowAllDialog(true)}
                                 >
-                                    {(adminDetails?.full_name || getUserName() || '?')
-                                        .trim()
-                                        .charAt(0)
-                                        .toUpperCase()}
-                                </div>
-                            )}
-                            <span className="hidden md:inline">
-                                {isOpen ? <CaretDown /> : <CaretUp />}
-                            </span>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent className="flex flex-col items-start">
-                            {canViewProfile && (
-                                <Sheet>
-                                    <SheetTrigger className="w-full p-2 text-left text-sm hover:rounded-sm hover:bg-accent hover:text-accent-foreground">
-                                        View Profile Details
-                                    </SheetTrigger>
-                                    <SheetContent
-                                        className={cn(
-                                            'pt-safe-6 max-h-screen overflow-y-auto !border-l border-gray-200 bg-primary-50 p-4 shadow-none md:p-8 [&>button>svg]:size-6 [&>button>svg]:font-thin [&>button>svg]:text-neutral-600 [&>button]:mt-[19px]',
-                                            isMobile ? '!w-full !min-w-full' : '!min-w-[565px]'
-                                        )}
-                                    >
-                                        <SheetTitle className="text-primary-500">
-                                            Profile Details
-                                        </SheetTitle>
-                                        <div className="flex flex-col gap-8">
-                                            <div className="flex flex-col items-center justify-center gap-4">
-                                                {adminLogo !== '' && (
-                                                    <img
-                                                        src={adminLogo}
-                                                        alt="logo"
-                                                        className="size-32 rounded-full object-cover md:size-48"
-                                                    />
-                                                )}
-                                                <h1 className="text-center">
-                                                    {adminDetails?.full_name}
-                                                </h1>
-                                                <div className="flex flex-wrap items-center justify-center gap-2">
-                                                    <h1 className="whitespace-nowrap">Role Type</h1>
-                                                    {adminDetails.roles?.map((role, idx) => {
-                                                        const bgColor =
-                                                            roleColors[
-                                                                role.role_name.toUpperCase()
-                                                            ] || '#EDEDED';
-                                                        return (
-                                                            <Badge
-                                                                key={idx}
-                                                                className={`whitespace-nowrap rounded-lg border border-neutral-300 py-1.5 font-thin shadow-none`}
-                                                                style={{ backgroundColor: bgColor }}
-                                                            >
-                                                                {role.role_name}
-                                                            </Badge>
-                                                        );
-                                                    })}
-                                                </div>
-                                                {canEditProfile ? (
-                                                    <AdminProfile adminDetails={adminDetails} />
-                                                ) : null}
-                                            </div>
-                                            <Separator />
-                                            <div className="flex flex-col gap-2">
-                                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                                    <h1>Account Information</h1>
+                                    {t('notifications.seeAllNotifications')}
+                                </button>
+                            </div>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+
+                    {/* See all dialog */}
+                    <Dialog open={showAllDialog} onOpenChange={setShowAllDialog}>
+                        <DialogContent className="w-dialog-md max-w-none p-0">
+                            <div className="flex items-center justify-between gap-2 py-4 pe-14 ps-5">
+                                <DialogTitle>{t('notifications.systemAlerts')}</DialogTitle>
+                                <ClearAllAlertsButton
+                                    userId={userId}
+                                    hasAlerts={
+                                        !!infiniteAlerts.data?.pages?.flatMap((p) => p.content)
+                                            .length
+                                    }
+                                    className="!min-w-0 !px-1"
+                                    onCleared={() => setShowAllDialog(false)}
+                                />
+                            </div>
+                            <Separator />
+                            <ScrollArea className="max-h-[70vh]">
+                                <div className="p-4">
+                                    {infiniteAlerts.data?.pages?.flatMap((p) => p.content)
+                                        .length ? (
+                                        <div className="space-y-3">
+                                            {infiniteAlerts.data?.pages?.map((page) =>
+                                                page.content.map((item: SystemAlertItem) => {
+                                                    const sentAt =
+                                                        item.deliveredAt || item.createdAt;
+                                                    const status = (
+                                                        item.status || ''
+                                                    ).toUpperCase();
+                                                    const isDelivered = status === 'DELIVERED';
+                                                    const isFailed = status === 'FAILED';
+                                                    return (
+                                                        <div
+                                                            key={item.messageId}
+                                                            className="rounded-lg border border-neutral-200 bg-card p-4"
+                                                        >
+                                                            <div className="flex items-start justify-between gap-3">
+                                                                <div className="min-w-0">
+                                                                    <div className="truncate text-body font-semibold text-neutral-900">
+                                                                        {item.title}
+                                                                    </div>
+                                                                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-neutral-500">
+                                                                        <span>
+                                                                            {t(
+                                                                                'notifications.sentBy',
+                                                                                {
+                                                                                    name:
+                                                                                        item.createdByName ||
+                                                                                        t(
+                                                                                            'notifications.system'
+                                                                                        ),
+                                                                                }
+                                                                            )}
+                                                                        </span>
+                                                                        <span aria-hidden>·</span>
+                                                                        <span>
+                                                                            {formatAlertTimestamp(
+                                                                                sentAt
+                                                                            )}
+                                                                        </span>
+                                                                    </div>
+                                                                </div>
+                                                                <div className="flex shrink-0 items-center gap-1.5">
+                                                                    {!!status && (
+                                                                        <StatusPill
+                                                                            tone={
+                                                                                isDelivered
+                                                                                    ? 'success'
+                                                                                    : isFailed
+                                                                                      ? 'danger'
+                                                                                      : 'neutral'
+                                                                            }
+                                                                            className="capitalize"
+                                                                        >
+                                                                            {status.toLowerCase()}
+                                                                        </StatusPill>
+                                                                    )}
+                                                                    <DismissAlertButton
+                                                                        userId={userId}
+                                                                        messageId={item.messageId}
+                                                                    />
+                                                                </div>
+                                                            </div>
+                                                            <div className="mt-3 text-body text-neutral-800">
+                                                                {item.content?.type === 'html' ? (
+                                                                    <div
+                                                                        className="prose prose-plain-tables prose-sm max-w-none"
+                                                                        dangerouslySetInnerHTML={{
+                                                                            __html: sanitizeRichHtml(
+                                                                                item.content
+                                                                                    ?.content
+                                                                            ),
+                                                                        }}
+                                                                    />
+                                                                ) : (
+                                                                    <span>
+                                                                        {item.content?.content}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    );
+                                                })
+                                            )}
+                                            {/* Load more */}
+                                            {infiniteAlerts.hasNextPage && (
+                                                <div className="flex justify-center pt-2">
                                                     <MyButton
                                                         buttonType="secondary"
                                                         scale="small"
-                                                        onClick={() => {
-                                                            setShowEditAccountDetails(true);
-                                                        }}
+                                                        disable={infiniteAlerts.isFetchingNextPage}
+                                                        onClick={() =>
+                                                            infiniteAlerts.fetchNextPage()
+                                                        }
                                                     >
-                                                        Edit Details
+                                                        {infiniteAlerts.isFetchingNextPage
+                                                            ? t('notifications.loading')
+                                                            : t('notifications.loadMore')}
                                                     </MyButton>
                                                 </div>
-                                                <p className="text-sm text-neutral-600">
-                                                    <span>Username:&nbsp;</span>
-                                                    <span className="break-all">
-                                                        {getUserName()}
-                                                    </span>
-                                                </p>
-                                            </div>
-                                            <Separator />
-                                            <div className="flex flex-col gap-2">
-                                                <h1>Contact Information</h1>
-                                                <p className="text-sm text-neutral-600">
-                                                    <span>Email:&nbsp;</span>
-                                                    <span className="break-all">
-                                                        {adminDetails?.email}
-                                                    </span>
-                                                </p>
-                                                <p className="text-sm text-neutral-600">
-                                                    <span>Mobile:&nbsp;</span>
-                                                    <span>+{adminDetails?.mobile_number}</span>
-                                                </p>
-                                            </div>
+                                            )}
                                         </div>
-                                    </SheetContent>
-                                </Sheet>
-                            )}
-                            {canViewInstitute && (
-                                <Sheet>
-                                    <SheetTrigger className="w-full p-2 text-sm hover:rounded-sm hover:bg-accent hover:text-accent-foreground">
-                                        View Institute Details
-                                    </SheetTrigger>
-                                    <SheetContent
-                                        className={cn(
-                                            'pt-safe-6 max-h-screen overflow-y-auto !border-l border-gray-200 bg-primary-50 p-4 shadow-none md:p-8 [&>button>svg]:size-6 [&>button>svg]:font-thin [&>button>svg]:text-neutral-600 [&>button]:mt-[19px]',
-                                            isMobile ? '!w-full !min-w-full' : '!min-w-[565px]'
-                                        )}
-                                    >
-                                        <SheetTitle className="text-primary-500">
-                                            Institute Details
-                                        </SheetTitle>
-                                        <div className="flex flex-col gap-8">
-                                            <div className="flex flex-col items-center justify-center gap-4">
-                                                {instituteLogo !== '' && (
-                                                    <img
-                                                        src={instituteLogo}
-                                                        alt="logo"
-                                                        className="size-32 object-contain md:size-48"
-                                                    />
-                                                )}
-                                                <h1 className="text-center">
-                                                    {instituteDetails?.institute_name}
-                                                </h1>
-                                                <div className="flex items-center gap-2">
-                                                    <h1>Institute Type</h1>
-                                                    <p className="rounded-lg border px-2 py-1 text-sm text-neutral-600">
-                                                        {instituteDetails?.type}
-                                                    </p>
+                                    ) : infiniteAlerts.isLoading ? (
+                                        <div className="space-y-2">
+                                            {[...Array(6)].map((_, i) => (
+                                                <div key={i} className="space-y-1">
+                                                    <Skeleton className="h-3 w-1/2" />
+                                                    <Skeleton className="h-3 w-5/6" />
+                                                    <Skeleton className="h-3 w-2/3" />
                                                 </div>
-                                                {canEditInstitute ? (
-                                                    <EditDashboardProfileComponent isEdit={true} />
-                                                ) : null}
-                                            </div>
-                                            <Separator />
-                                            <div className="flex flex-col gap-2">
-                                                <h1>Contact Information</h1>
-                                                <p className="text-sm text-neutral-600">
-                                                    <span>Institute Email:&nbsp;</span>
-                                                    <span className="break-all">
-                                                        {instituteDetails?.email}
-                                                    </span>
-                                                </p>
-                                                <p className="text-sm text-neutral-600">
-                                                    <span>Institute Mobile:&nbsp;</span>
-                                                    <span>+{instituteDetails?.phone}</span>
-                                                </p>
-                                                <p className="text-sm text-neutral-600">
-                                                    <span>Institute Website:&nbsp;</span>
-                                                    <span className="break-all">
-                                                        {instituteDetails?.website_url}
-                                                    </span>
-                                                </p>
-                                            </div>
-                                            <Separator />
-                                            <div className="flex flex-col gap-2">
-                                                <h1>Location Details</h1>
-                                                <p className="text-sm text-neutral-600">
-                                                    <span>Address:&nbsp;</span>
-                                                    <span>{instituteDetails?.address}</span>
-                                                </p>
-                                                <p className="text-sm text-neutral-600">
-                                                    <span>City/Village:&nbsp;</span>
-                                                    <span>{instituteDetails?.city}</span>
-                                                </p>
-                                                <p className="text-sm text-neutral-600">
-                                                    <span>State:&nbsp;</span>
-                                                    <span>{instituteDetails?.state}</span>
-                                                </p>
-                                                <p className="text-sm text-neutral-600">
-                                                    <span>Country:&nbsp;</span>
-                                                    <span>{instituteDetails?.country}</span>
-                                                </p>
-                                                <p className="text-sm text-neutral-600">
-                                                    <span>Pincode:&nbsp;</span>
-                                                    <span>{instituteDetails?.pin_code}</span>
-                                                </p>
-                                            </div>
+                                            ))}
                                         </div>
-                                    </SheetContent>
-                                </Sheet>
-                            )}
-                            {roles.includes('STUDENT') && (
-                                <DropdownMenuItem className="w-full cursor-pointer">
-                                    <SSOSwitcher variant="dropdown" />
-                                </DropdownMenuItem>
-                            )}
-                            <DropdownMenuItem
-                                onClick={handleLogout}
-                                className="w-full cursor-pointer"
+                                    ) : (
+                                        <div className="py-10 text-center text-body text-neutral-500">
+                                            {t('notifications.noAlertsFound')}
+                                        </div>
+                                    )}
+                                </div>
+                            </ScrollArea>
+                        </DialogContent>
+                    </Dialog>
+
+                    {/* Header button is desktop-only — on mobile the same action lives
+                    inside the profile dropdown (see SSOSwitcher variant="dropdown" below)
+                    so the cramped mobile header doesn't have to fit a 5th item. */}
+                    {roles.includes('STUDENT') && (
+                        <SSOSwitcher variant="button" className="hidden sm:block" />
+                    )}
+
+                    {/* User profile dropdown */}
+                    <div className="flex items-center gap-1">
+                        <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
+                            <DropdownMenuTrigger
+                                className="ms-1 flex h-9 items-center gap-1.5 rounded-full p-0.5 outline-none transition-colors hover:bg-neutral-200/60 focus-visible:ring-2 focus-visible:ring-ring md:pe-2"
+                                aria-label={t('aria.openProfileMenu')}
                             >
-                                Logout
-                            </DropdownMenuItem>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
+                                {adminLogo !== '' ? (
+                                    <img
+                                        src={adminLogo}
+                                        alt={t('profile.logo')}
+                                        className="size-8 rounded-full object-cover"
+                                    />
+                                ) : (
+                                    // Initials fallback so the dropdown trigger always has a visible
+                                    // affordance — without this, mobile users with no profile pic
+                                    // saw nothing tappable and couldn't reach Logout / Switch to Learner.
+                                    <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-solid text-body font-semibold text-primary-foreground">
+                                        {(adminDetails?.full_name || getUserName() || '?')
+                                            .trim()
+                                            .charAt(0)
+                                            .toUpperCase()}
+                                    </div>
+                                )}
+                                <CaretDown
+                                    aria-hidden
+                                    className={cn(
+                                        'hidden size-3 transition-transform md:block',
+                                        isOpen && 'rotate-180'
+                                    )}
+                                />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent
+                                align="end"
+                                className="flex min-w-56 flex-col items-start"
+                            >
+                                <InstituteSwitcherMenuSection
+                                    instituteName={instituteDetails?.institute_name}
+                                    logoFileId={instituteDetails?.institute_logo_file_id}
+                                    canSwitch={canSwitchInstitute}
+                                    onSwitchClick={() => {
+                                        setIsOpen(false);
+                                        // Open after the menu has closed so its focus return
+                                        // doesn't fight the dialog's focus trap.
+                                        setTimeout(() => setShowInstituteSwitcher(true), 0);
+                                    }}
+                                />
+                                {canViewProfile && (
+                                    <Sheet>
+                                        <SheetTrigger className={PROFILE_LINE}>
+                                            {t('profile.viewProfileDetails')}
+                                        </SheetTrigger>
+                                        <SheetContent
+                                            className={cn(
+                                                DETAILS_PANEL,
+                                                isMobile
+                                                    ? '!w-full !min-w-full'
+                                                    : 'w-full sm:max-w-xl'
+                                            )}
+                                        >
+                                            <SheetTitle>{t('profile.profileDetails')}</SheetTitle>
+                                            <div className="mt-6 flex flex-col gap-4">
+                                                <div className="flex flex-col items-center gap-4 rounded-xl border border-neutral-200 bg-card p-6 text-center">
+                                                    <Avatar className="size-24">
+                                                        {adminLogo !== '' && (
+                                                            <AvatarImage
+                                                                src={adminLogo}
+                                                                alt={t('profile.logo')}
+                                                                className="object-cover"
+                                                            />
+                                                        )}
+                                                        <AvatarFallback className="bg-primary-solid text-h2 text-primary-foreground">
+                                                            {getInitials(adminDetails?.full_name)}
+                                                        </AvatarFallback>
+                                                    </Avatar>
+                                                    <div className="flex flex-col items-center gap-2">
+                                                        <h2 className="break-words text-h3 text-neutral-900">
+                                                            {adminDetails?.full_name}
+                                                        </h2>
+                                                        {adminDetails.roles?.length ? (
+                                                            <div
+                                                                className="flex flex-wrap items-center justify-center gap-2"
+                                                                aria-label={t('profile.roleType')}
+                                                            >
+                                                                {adminDetails.roles.map(
+                                                                    (role, idx) => (
+                                                                        <StatusPill
+                                                                            key={idx}
+                                                                            tone="brand"
+                                                                        >
+                                                                            {role.role_name}
+                                                                        </StatusPill>
+                                                                    )
+                                                                )}
+                                                            </div>
+                                                        ) : null}
+                                                    </div>
+                                                    {canEditProfile ? (
+                                                        <AdminProfile adminDetails={adminDetails} />
+                                                    ) : null}
+                                                </div>
+                                                <section className="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-card p-4">
+                                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                                        <h3 className="flex items-center gap-2 text-title text-neutral-900">
+                                                            {t('profile.accountInformation')}
+                                                        </h3>
+                                                        <MyButton
+                                                            buttonType="secondary"
+                                                            scale="small"
+                                                            onClick={() => {
+                                                                setShowEditAccountDetails(true);
+                                                            }}
+                                                        >
+                                                            <PencilSimple className="size-3.5" />
+                                                            {t('profile.editDetails')}
+                                                        </MyButton>
+                                                    </div>
+                                                    <ProfileDetailRow
+                                                        icon={<UserCircle className="size-5" />}
+                                                        label={t('profile.usernameLabel')}
+                                                        value={getUserName()}
+                                                        emptyText={t('profile.notProvided')}
+                                                    />
+                                                </section>
+                                                <section className="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-card p-4">
+                                                    <h3 className="flex items-center gap-2 text-title text-neutral-900">
+                                                        {t('profile.contactInformation')}
+                                                    </h3>
+                                                    <ProfileDetailRow
+                                                        icon={<EnvelopeSimple className="size-5" />}
+                                                        label={t('profile.emailLabel')}
+                                                        value={adminDetails?.email}
+                                                        emptyText={t('profile.notProvided')}
+                                                    />
+                                                    <ProfileDetailRow
+                                                        icon={<Phone className="size-5" />}
+                                                        label={t('profile.mobileLabel')}
+                                                        value={
+                                                            adminDetails?.mobile_number
+                                                                ? `+${adminDetails.mobile_number}`
+                                                                : ''
+                                                        }
+                                                        emptyText={t('profile.notProvided')}
+                                                    />
+                                                </section>
+                                                <SignInSecuritySection />
+                                            </div>
+                                        </SheetContent>
+                                    </Sheet>
+                                )}
+                                {canViewInstitute && (
+                                    <Sheet>
+                                        <SheetTrigger className={PROFILE_LINE}>
+                                            {t('institute.viewInstituteDetails')}
+                                        </SheetTrigger>
+                                        <SheetContent
+                                            className={cn(
+                                                DETAILS_PANEL,
+                                                isMobile
+                                                    ? '!w-full !min-w-full'
+                                                    : 'w-full sm:max-w-xl'
+                                            )}
+                                        >
+                                            <SheetTitle>
+                                                {t('institute.instituteDetails')}
+                                            </SheetTitle>
+                                            <div className="mt-6 flex flex-col gap-4">
+                                                <div className="flex flex-col items-center gap-4 rounded-xl border border-neutral-200 bg-card p-6 text-center">
+                                                    <div className="flex size-28 items-center justify-center overflow-hidden rounded-xl border border-neutral-200 bg-card p-2 md:size-32">
+                                                        {instituteLogo !== '' ? (
+                                                            <img
+                                                                src={instituteLogo}
+                                                                alt={t('profile.logo')}
+                                                                className="size-full object-contain"
+                                                            />
+                                                        ) : (
+                                                            <Buildings className="size-12 text-neutral-300" />
+                                                        )}
+                                                    </div>
+                                                    <div className="flex flex-col items-center gap-2">
+                                                        <h2 className="break-words text-h3 text-neutral-900">
+                                                            {instituteDetails?.institute_name}
+                                                        </h2>
+                                                        {instituteDetails?.type ? (
+                                                            <StatusPill tone="brand">
+                                                                {instituteDetails.type}
+                                                            </StatusPill>
+                                                        ) : null}
+                                                    </div>
+                                                    {canEditInstitute ? (
+                                                        <EditDashboardProfileComponent
+                                                            isEdit={true}
+                                                        />
+                                                    ) : null}
+                                                </div>
+                                                <section className="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-card p-4">
+                                                    <h3 className="flex items-center gap-2 text-title text-neutral-900">
+                                                        {t('institute.contactInformation')}
+                                                    </h3>
+                                                    <ProfileDetailRow
+                                                        icon={<EnvelopeSimple className="size-5" />}
+                                                        label={t('institute.emailLabel')}
+                                                        value={instituteDetails?.email}
+                                                        emptyText={t('profile.notProvided')}
+                                                    />
+                                                    <ProfileDetailRow
+                                                        icon={<Phone className="size-5" />}
+                                                        label={t('institute.mobileLabel')}
+                                                        value={
+                                                            instituteDetails?.phone
+                                                                ? `+${instituteDetails.phone}`
+                                                                : ''
+                                                        }
+                                                        emptyText={t('profile.notProvided')}
+                                                    />
+                                                    <ProfileDetailRow
+                                                        icon={<Globe className="size-5" />}
+                                                        label={t('institute.websiteLabel')}
+                                                        value={instituteDetails?.website_url}
+                                                        emptyText={t('profile.notProvided')}
+                                                    />
+                                                </section>
+                                                <section className="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-card p-4">
+                                                    <h3 className="flex items-center gap-2 text-title text-neutral-900">
+                                                        {t('institute.locationDetails')}
+                                                    </h3>
+                                                    <ProfileDetailRow
+                                                        icon={<MapTrifold className="size-5" />}
+                                                        label={t('institute.addressLabel')}
+                                                        value={instituteDetails?.address}
+                                                        emptyText={t('profile.notProvided')}
+                                                    />
+                                                    <div className="grid grid-cols-2 gap-4 border-t border-neutral-100 pt-4">
+                                                        <InstituteDetailCell
+                                                            label={t('institute.cityLabel')}
+                                                            value={instituteDetails?.city}
+                                                            emptyText={t('profile.notProvided')}
+                                                        />
+                                                        <InstituteDetailCell
+                                                            label={t('institute.stateLabel')}
+                                                            value={instituteDetails?.state}
+                                                            emptyText={t('profile.notProvided')}
+                                                        />
+                                                        <InstituteDetailCell
+                                                            label={t('institute.countryLabel')}
+                                                            value={instituteDetails?.country}
+                                                            emptyText={t('profile.notProvided')}
+                                                        />
+                                                        <InstituteDetailCell
+                                                            label={t('institute.pincodeLabel')}
+                                                            value={instituteDetails?.pin_code}
+                                                            emptyText={t('profile.notProvided')}
+                                                        />
+                                                    </div>
+                                                </section>
+                                                <SecondStepPauseCard
+                                                    instituteId={instituteDetails?.id}
+                                                />
+                                                <SupportSignInsCard
+                                                    instituteId={instituteDetails?.id}
+                                                />
+                                            </div>
+                                        </SheetContent>
+                                    </Sheet>
+                                )}
+                                {roles.includes('STUDENT') && (
+                                    <DropdownMenuItem className="w-full cursor-pointer">
+                                        <SSOSwitcher variant="dropdown" />
+                                    </DropdownMenuItem>
+                                )}
+                                <DropdownMenuItem
+                                    onClick={handleLogout}
+                                    className="w-full cursor-pointer"
+                                >
+                                    {t('logout')}
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </div>
                 </div>
+                {showEditAccountDetails && (
+                    <AccountDetailsEdit
+                        open={showEditAccountDetails}
+                        setOpen={setShowEditAccountDetails}
+                    />
+                )}
+                {canSwitchInstitute && (
+                    <InstituteSwitcherDialog
+                        open={showInstituteSwitcher}
+                        onOpenChange={setShowInstituteSwitcher}
+                    />
+                )}
             </div>
-            {showEditAccountDetails && (
-                <AccountDetailsEdit
-                    open={showEditAccountDetails}
-                    setOpen={setShowEditAccountDetails}
+            {/* The rounded top edge of the page's white sheet. It is part of the top bar so the
+                corner stays still while the page scrolls under it. */}
+            <div aria-hidden className={cn('hidden shrink-0 md:block', isCompact ? 'h-2' : 'h-3')}>
+                <div
+                    className={cn(
+                        'h-full rounded-ss-2xl border-s border-t border-neutral-200 bg-background',
+                        dockVisible && 'rounded-se-2xl border-e'
+                    )}
                 />
+            </div>
+        </header>
+    );
+}
+
+function getInitials(name?: string | null) {
+    const parts = (name ?? '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return '?';
+    return parts
+        .slice(0, 2)
+        .map((part) => part.charAt(0).toUpperCase())
+        .join('');
+}
+
+function ProfileDetailRow({
+    icon,
+    label,
+    value,
+    emptyText,
+}: {
+    icon: React.ReactNode;
+    label: string;
+    value?: string | null;
+    emptyText: string;
+}) {
+    return (
+        <div className="flex items-start gap-3">
+            <span className="mt-0.5 shrink-0 text-neutral-500">{icon}</span>
+            <div className="flex min-w-0 flex-col">
+                <span className="text-caption text-neutral-500">{label}</span>
+                {value ? (
+                    <span className="break-all text-body font-medium text-neutral-900">
+                        {value}
+                    </span>
+                ) : (
+                    <span className="text-body text-neutral-500">{emptyText}</span>
+                )}
+            </div>
+        </div>
+    );
+}
+
+function InstituteDetailCell({
+    label,
+    value,
+    emptyText,
+}: {
+    label: string;
+    value?: string | null;
+    emptyText: string;
+}) {
+    return (
+        <div className="flex min-w-0 flex-col">
+            <span className="text-caption text-neutral-500">{label}</span>
+            {value ? (
+                <span className="break-words text-body font-medium text-neutral-900">{value}</span>
+            ) : (
+                <span className="text-body text-neutral-500">{emptyText}</span>
             )}
         </div>
     );

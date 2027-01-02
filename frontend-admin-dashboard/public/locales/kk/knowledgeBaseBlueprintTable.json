@@ -1,0 +1,36 @@
+{
+    "typeLabel": {
+        "MCQS": "Көп таңдау",
+        "MCQM": "Көп таңдау (бірнеше жауап)",
+        "TRUE_FALSE": "Рас / жалған",
+        "ONE_WORD": "Бір сөз",
+        "LONG_ANSWER": "Толық жауап",
+        "NUMERIC": "Сандық",
+        "PASSAGE": "Мәтін / түсіну",
+        "ASSERTION_REASON": "Тұжырым–себеп"
+    },
+    "difficultyLabel": {
+        "EASY": "Жеңіл",
+        "MEDIUM": "Орташа",
+        "HARD": "Қиын"
+    },
+    "columns": {
+        "section": "Бөлім",
+        "whatItTests": "Нені тексереді",
+        "type": "Түрі",
+        "questions": "Сұрақтар",
+        "marksEach": "Әрқайсысына балл",
+        "difficulty": "Қиындығы",
+        "total": "Барлығы"
+    },
+    "aria": {
+        "oneFewer": "{{topic}} ішінде бір сұрақ аз",
+        "oneMore": "{{topic}} ішінде бір сұрақ көп",
+        "marksPer": "{{topic}} ішіндегі сұрақ үшін балл",
+        "remove": "{{topic}} жою"
+    },
+    "footer": {
+        "total": "Барлығы"
+    },
+    "pageRange": "{{range}}-б."
+}

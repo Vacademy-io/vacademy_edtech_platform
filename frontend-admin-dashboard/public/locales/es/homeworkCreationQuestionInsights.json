@@ -1,0 +1,31 @@
+{
+    "question": {
+        "label": "Pregunta ({{number}}.) ",
+        "correctAnswer": "Respuesta correcta:",
+        "explanation": "Explicación:",
+        "topCorrectResponses": "Las 3 respuestas correctas más rápidas",
+        "responseTime_one": "{{count}} s",
+        "responseTime_many": "{{count}} s",
+        "responseTime_other": "{{count}} s"
+    },
+    "stats": {
+        "totalAttempts_one": "Total de intentos: {{count}} estudiante",
+        "totalAttempts_many": "Total de intentos: {{count}} estudiantes",
+        "totalAttempts_other": "Total de intentos: {{count}} estudiantes",
+        "correctRespondents": "Respuestas correctas: ",
+        "partiallyCorrectRespondents": "Respuestas parcialmente correctas: ",
+        "wrongRespondents": "Respuestas incorrectas: ",
+        "skipped": "Omitidas: ",
+        "notAvailable": "N/D",
+        "viewList": "Ver lista"
+    },
+    "dialog": {
+        "correctRespondents": "Participantes con respuesta correcta",
+        "partiallyCorrectRespondents": "Participantes con respuesta parcialmente correcta",
+        "wrongRespondents": "Participantes con respuesta incorrecta",
+        "skippedRespondents": "Participantes que omitieron"
+    },
+    "toasts": {
+        "exportPdfSuccess": "Datos de información de preguntas de estudiantes exportados a PDF correctamente"
+    }
+}

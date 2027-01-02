@@ -1,0 +1,39 @@
+{
+    "title": "Leads por referidos",
+    "subtitle": "Leads obtenidos mediante campañas de referidos",
+    "referralUsers": "Usuarios referidos",
+    "referralRate": "Tasa de referidos",
+    "selectCampaign": "Seleccionar campaña:",
+    "selectCampaignPlaceholder": "Seleccione una campaña de referidos",
+    "campaignUsers_one": "{{name}} ({{count}} usuario)",
+    "campaignUsers_many": "{{name}} ({{count}} de usuarios)",
+    "campaignUsers_other": "{{name}} ({{count}} usuarios)",
+    "exportCsv": "Exportar CSV",
+    "noCampaigns": "No se encontraron campañas de referidos",
+    "loadingLeads": "Cargando leads...",
+    "noLeads": "No se encontraron leads para la campaña y el rango de fechas seleccionados",
+    "table": {
+        "index": "#",
+        "user": "Usuario",
+        "contact": "Contacto",
+        "source": "Origen",
+        "submitted": "Enviado",
+        "anonymous": "Anónimo",
+        "idLabel": "ID: {{id}}..."
+    },
+    "csv": {
+        "name": "Nombre",
+        "email": "Correo electrónico",
+        "phone": "Teléfono",
+        "source": "Origen",
+        "submittedAt": "Enviado el",
+        "notAvailable": "N/D"
+    },
+    "pagination": {
+        "showing_one": "Mostrando {{from}} - {{to}} de {{count}} lead",
+        "showing_many": "Mostrando {{from}} - {{to}} de {{count}} de leads",
+        "showing_other": "Mostrando {{from}} - {{to}} de {{count}} leads",
+        "previous": "Anterior",
+        "next": "Siguiente"
+    }
+}

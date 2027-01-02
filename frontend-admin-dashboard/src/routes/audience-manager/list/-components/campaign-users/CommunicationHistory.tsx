@@ -1,8 +1,25 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Button } from '@/components/ui/button';
-import { Pagination, PaginationContent, PaginationItem } from '@/components/ui/pagination';
-import { ChevronLeft, ChevronRight, MessageSquare, Mail, Bell, AlertCircle } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { PaperPlaneTilt } from '@phosphor-icons/react';
+import { MyButton } from '@/components/design-system/button';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { MyPagination } from '@/components/design-system/pagination';
+import { SectionCard } from '@/components/design-system/section-card';
+import { StatStripSkeleton } from '@/components/design-system/stat-strip';
+import { StatusPill, type StatusTone } from '@/components/design-system/status-chips';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import { StatStrip } from '@/components/shared/crm-enhance';
+import { codeToWords, formatDateTime, formatNumber, formatPercent } from '@/lib/formatters';
 import {
     getAudienceCommunications,
     type AudienceCommunicationItem,
@@ -10,150 +27,172 @@ import {
 
 interface CommunicationHistoryProps {
     campaignId: string;
+    /** Opens the page's Send Message dialog (same dialog as the toolbar button). */
+    onSendMessage?: () => void;
 }
 
-const CHANNEL_ICONS: Record<string, React.ReactNode> = {
-    WHATSAPP: <MessageSquare className="size-4 text-green-600" />,
-    EMAIL: <Mail className="size-4 text-blue-600" />,
-    PUSH: <Bell className="size-4 text-orange-500" />,
-    SYSTEM_ALERT: <AlertCircle className="size-4 text-purple-600" />,
+const STATUS_TONE: Record<string, StatusTone> = {
+    COMPLETED: 'success',
+    PROCESSING: 'info',
+    PARTIAL: 'warning',
+    FAILED: 'danger',
+    PENDING: 'neutral',
 };
 
-const STATUS_COLORS: Record<string, string> = {
-    COMPLETED: 'bg-green-100 text-green-800',
-    PROCESSING: 'bg-blue-100 text-blue-800',
-    PARTIAL: 'bg-yellow-100 text-yellow-800',
-    FAILED: 'bg-red-100 text-red-800',
-    PENDING: 'bg-gray-100 text-gray-800',
-};
-
-function formatDate(dateStr: string): string {
-    try {
-        return new Date(dateStr).toLocaleDateString('en-IN', {
-            day: 'numeric',
-            month: 'short',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-        });
-    } catch {
-        return dateStr;
-    }
+function buildChannelLabels(t: TFunction): Record<string, string> {
+    return {
+        WHATSAPP: t('channels.whatsapp'),
+        EMAIL: t('channels.email'),
+        PUSH: t('channels.push'),
+        SYSTEM_ALERT: t('channels.systemAlert'),
+    };
 }
 
-export function CommunicationHistory({ campaignId }: CommunicationHistoryProps) {
+function buildStatusLabels(t: TFunction): Record<string, string> {
+    return {
+        COMPLETED: t('statuses.completed'),
+        PROCESSING: t('statuses.processing'),
+        PARTIAL: t('statuses.partial'),
+        FAILED: t('statuses.failed'),
+        PENDING: t('statuses.pending'),
+    };
+}
+
+/** What was sent to this list's leads: totals of the latest sends, then one row per send. */
+export function CommunicationHistory({ campaignId, onSendMessage }: CommunicationHistoryProps) {
+    const { t } = useTranslation('audienceManagerCommunicationHistory');
     const [page, setPage] = useState(0);
     const pageSize = 10;
 
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError, isFetching, refetch } = useQuery({
         queryKey: ['audienceCommunications', campaignId, page],
         queryFn: () => getAudienceCommunications(campaignId, page, pageSize),
         enabled: !!campaignId,
     });
 
+    const channelLabels = buildChannelLabels(t);
+    const statusLabels = buildStatusLabels(t);
+
+    const sendButton = onSendMessage ? (
+        <MyButton buttonType="secondary" scale="medium" onClick={onSendMessage}>
+            <PaperPlaneTilt size={16} />
+            {t('sendMessage')}
+        </MyButton>
+    ) : undefined;
+
     if (isLoading) {
         return (
-            <div className="flex items-center justify-center py-8 text-sm text-muted-foreground">
-                Loading communication history...
+            <div className="flex flex-col gap-4" aria-label={t('loading')}>
+                <StatStripSkeleton />
+                <Skeleton className="h-64 rounded-xl" />
             </div>
         );
+    }
+    if (isError) {
+        return <ErrorState onRetry={() => void refetch()} retrying={isFetching} />;
+    }
+    if (!data || data.content.length === 0) {
+        return <EmptyState title={t('emptyState')} action={sendButton} />;
     }
 
-    if (!data || data.content.length === 0) {
-        return (
-            <div className="flex flex-col items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
-                <MessageSquare className="size-8 opacity-30" />
-                <p>No messages sent to this audience yet.</p>
-            </div>
-        );
-    }
+    // Totals of the sends on this page (the endpoint returns no overall sums).
+    const items = data.content;
+    const recipients = items.reduce((s, i) => s + (i.recipient_count || 0), 0);
+    const accepted = items.reduce((s, i) => s + (i.successful || 0), 0);
+    const failed = items.reduce((s, i) => s + (i.failed || 0), 0);
+    const pageNote = t('summary.latest', { count: items.length });
 
     return (
-        <div className="flex flex-col gap-3">
-            <h3 className="text-sm font-medium text-muted-foreground">
-                Communication History
-            </h3>
-            <div className="rounded-md border">
-                <table className="w-full text-sm">
-                    <thead className="bg-muted/50">
-                        <tr>
-                            <th className="px-3 py-2 text-left font-medium">Channel</th>
-                            <th className="px-3 py-2 text-left font-medium">Template / Subject</th>
-                            <th className="px-3 py-2 text-left font-medium">Recipients</th>
-                            <th className="px-3 py-2 text-left font-medium">Result</th>
-                            <th className="px-3 py-2 text-left font-medium">Status</th>
-                            <th className="px-3 py-2 text-left font-medium">Sent At</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {data.content.map((item: AudienceCommunicationItem) => (
-                            <tr key={item.id} className="border-t">
-                                <td className="px-3 py-2">
-                                    <div className="flex items-center gap-1.5">
-                                        {CHANNEL_ICONS[item.channel] || null}
-                                        <span className="text-xs">{item.channel}</span>
-                                    </div>
-                                </td>
-                                <td className="max-w-[200px] truncate px-3 py-2">
-                                    {item.template_name || item.subject || '—'}
-                                </td>
-                                <td className="px-3 py-2">{item.recipient_count}</td>
-                                <td className="px-3 py-2">
-                                    <span className="text-green-600">{item.successful}</span>
-                                    {item.failed > 0 && (
-                                        <>
-                                            {' / '}
-                                            <span className="text-red-600">{item.failed} failed</span>
-                                        </>
-                                    )}
-                                </td>
-                                <td className="px-3 py-2">
-                                    <span
-                                        className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_COLORS[item.status] || STATUS_COLORS.PENDING}`}
-                                    >
-                                        {item.status}
-                                    </span>
-                                </td>
-                                <td className="px-3 py-2 text-xs text-muted-foreground">
-                                    {formatDate(item.created_at)}
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-
-            {data.totalPages > 1 && (
-                <Pagination>
-                    <PaginationContent>
-                        <PaginationItem>
-                            <Button
-                                variant="outline"
-                                size="icon"
-                                onClick={() => setPage(Math.max(0, page - 1))}
-                                disabled={page === 0}
-                            >
-                                <ChevronLeft className="size-4" />
-                            </Button>
-                        </PaginationItem>
-                        <PaginationItem>
-                            <span className="px-3 text-sm">
-                                Page {page + 1} of {data.totalPages}
-                            </span>
-                        </PaginationItem>
-                        <PaginationItem>
-                            <Button
-                                variant="outline"
-                                size="icon"
-                                onClick={() => setPage(Math.min(data.totalPages - 1, page + 1))}
-                                disabled={page >= data.totalPages - 1}
-                            >
-                                <ChevronRight className="size-4" />
-                            </Button>
-                        </PaginationItem>
-                    </PaginationContent>
-                </Pagination>
-            )}
+        <div className="flex flex-col gap-4">
+            <StatStrip
+                items={[
+                    {
+                        key: 'sent',
+                        label: t('summary.sent'),
+                        value: data.totalElements,
+                        detail: t('summary.sentDetail'),
+                    },
+                    {
+                        key: 'recipients',
+                        label: t('summary.recipients'),
+                        value: recipients,
+                        detail: pageNote,
+                    },
+                    {
+                        key: 'accepted',
+                        label: t('summary.accepted'),
+                        value: recipients
+                            ? formatPercent(accepted / recipients, { maximumFractionDigits: 0 })
+                            : formatNumber(accepted),
+                        detail: t('summary.acceptedDetail', {
+                            accepted: formatNumber(accepted),
+                            total: formatNumber(recipients),
+                        }),
+                    },
+                    {
+                        key: 'failed',
+                        tint: 'danger',
+                        label: t('summary.failed'),
+                        value: failed,
+                        detail: pageNote,
+                    },
+                ]}
+            />
+            <SectionCard
+                flush
+                title={t('heading')}
+                description={t('subtitle')}
+                actions={sendButton}
+            >
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead className="ps-5">{t('table.sentAt')}</TableHead>
+                            <TableHead>{t('table.channel')}</TableHead>
+                            <TableHead>{t('table.templateSubject')}</TableHead>
+                            <TableHead className="text-end">{t('table.recipients')}</TableHead>
+                            <TableHead>{t('table.result')}</TableHead>
+                            <TableHead className="pe-5">{t('table.status')}</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {items.map((item: AudienceCommunicationItem) => {
+                            const name = item.template_name || item.subject;
+                            return (
+                                <TableRow key={item.id}>
+                                    <TableCell className="whitespace-nowrap ps-5 text-neutral-600">
+                                        {formatDateTime(item.created_at) || item.created_at}
+                                    </TableCell>
+                                    <TableCell>
+                                        {channelLabels[item.channel] || codeToWords(item.channel)}
+                                    </TableCell>
+                                    <TableCell className="max-w-56 truncate" title={name}>
+                                        {name || t('noValuePlaceholder')}
+                                    </TableCell>
+                                    <TableCell className="text-end tabular-nums">
+                                        {formatNumber(item.recipient_count)}
+                                    </TableCell>
+                                    <TableCell className="whitespace-nowrap tabular-nums">
+                                        {formatNumber(item.successful)}
+                                        {item.failed > 0 && (
+                                            <span className="text-danger-700">
+                                                {' · '}
+                                                {t('failedCount', { count: item.failed })}
+                                            </span>
+                                        )}
+                                    </TableCell>
+                                    <TableCell className="pe-5">
+                                        <StatusPill tone={STATUS_TONE[item.status] ?? 'neutral'}>
+                                            {statusLabels[item.status] || codeToWords(item.status)}
+                                        </StatusPill>
+                                    </TableCell>
+                                </TableRow>
+                            );
+                        })}
+                    </TableBody>
+                </Table>
+            </SectionCard>
+            <MyPagination currentPage={page} totalPages={data.totalPages} onPageChange={setPage} />
         </div>
     );
 }

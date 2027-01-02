@@ -1,0 +1,35 @@
+{
+    "header": {
+        "title": "Самые активные пользователи",
+        "subtitle": "Лучшие по активности и вовлечённости"
+    },
+    "error": {
+        "message": "Не удалось загрузить активных пользователей"
+    },
+    "empty": {
+        "message": "Нет данных об активности пользователей"
+    },
+    "status": {
+        "online": "Онлайн",
+        "recent": "Недавно",
+        "offline": "Офлайн",
+        "unknown": "Неизвестно"
+    },
+    "device": {
+        "desktop": "Компьютер",
+        "mobile": "Телефон",
+        "tablet": "Планшет"
+    },
+    "stats": {
+        "sessions_one": "{{count}} сеанс",
+        "sessions_few": "{{count}} сеанса",
+        "sessions_many": "{{count}} сеансов",
+        "sessions_other": "{{count}} сеанса",
+        "calls_one": "{{count}} звонок",
+        "calls_few": "{{count}} звонка",
+        "calls_many": "{{count}} звонков",
+        "calls_other": "{{count}} звонка",
+        "totalTime": "Общее время",
+        "last": "Последний: {{date}}"
+    }
+}

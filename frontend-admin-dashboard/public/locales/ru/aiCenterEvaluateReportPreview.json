@@ -1,0 +1,32 @@
+{
+    "dialog": {
+        "defaultReportTitle": "Отчёт об оценке"
+    },
+    "header": {
+        "defaultTitle": "Оценка лекции",
+        "export": "Экспорт"
+    },
+    "info": {
+        "lectureTitle": "Название лекции:",
+        "duration": "Продолжительность:",
+        "evaluationDate": "Дата оценки:",
+        "notAvailable": "Н/Д"
+    },
+    "score": {
+        "totalScore": "Общий балл",
+        "criterionScore": "(Балл: {{score}})"
+    },
+    "performance": {
+        "needsImprovement": "Требует улучшения",
+        "average": "Средне",
+        "good": "Хорошо",
+        "excellent": "Отлично"
+    },
+    "criteria": {
+        "heading": "Критерии оценки",
+        "scopeOfImprovement": "Что можно улучшить:"
+    },
+    "summary": {
+        "heading": "Итоги"
+    }
+}

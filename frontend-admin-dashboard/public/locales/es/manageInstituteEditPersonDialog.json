@@ -1,0 +1,19 @@
+{
+    "title": "Editar a {{name}}",
+    "subtitle": "Elija un responsable o cambie la etiqueta del puesto.",
+    "reportsTo": "Reporta a",
+    "noManager": "Sin responsable — parte superior del equipo",
+    "reportsToHint": "Sus reportes directos (y esta persona) se ocultan de esta lista para evitar bucles.",
+    "positionLabel": "Etiqueta del puesto",
+    "optional": "(opcional)",
+    "positionLabelPlaceholder": "p. ej. Jefe de Ventas, Líder de Orientación",
+    "toast": {
+        "updated": "Actualizado",
+        "saveFailed": "No se pudo guardar"
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "saving": "Guardando…",
+        "saveChanges": "Guardar cambios"
+    }
+}

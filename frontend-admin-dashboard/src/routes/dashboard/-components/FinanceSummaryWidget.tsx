@@ -1,127 +1,84 @@
-import type { ReactNode } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { useQuery } from '@tanstack/react-query';
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
-import {
-    CurrencyDollar,
-    WarningCircle,
-    ClipboardText,
-    ArrowRight,
-    type Icon,
-} from '@phosphor-icons/react';
-import { fetchPendingAdjustments, getPendingAdjustmentsQueryKey } from '@/services/manage-finances';
+import { useTranslation } from 'react-i18next';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { formatInstituteMoney, resolveInstituteCurrency } from '@/utils/institute-currency';
+import { isAdjustmentPendingApproval, toFeeTotals } from '../-services/dashboard-sources';
+import { useInstituteFeeCollection, usePendingAdjustments } from '../-hooks/useDashboardSources';
+import SourceErrorNotice from './SourceErrorNotice';
+import { CardLink } from '@/components/design-system/card-link';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
 
-interface Tile {
-    label: string;
-    Icon: Icon;
-    iconBg: string;
-    iconColor: string;
-    valueNode: ReactNode;
-}
+/** Shown in place of a value whose source failed — never a misleading 0. */
+const FAILED_VALUE = '—';
 
-export default function FinanceSummaryWidget() {
+export default function FinanceSummaryWidget({ instituteId }: { instituteId: string }) {
+    const { t } = useTranslation('dashboardFinanceSummaryWidget');
     const navigate = useNavigate();
-    const { data, isLoading, isError } = useQuery({
-        queryKey: getPendingAdjustmentsQueryKey(),
-        queryFn: fetchPendingAdjustments,
-        staleTime: 60_000,
-        retry: false,
-    });
+    // Outstanding/overdue are institute-wide totals from the Collection Dashboard endpoint;
+    // approvals are the adjustment-approval queue. Both queries are shared with the KPI band
+    // and Pending Actions, so this widget adds no requests of its own.
+    const feeQuery = useInstituteFeeCollection(instituteId);
+    const adjustmentsQuery = usePendingAdjustments(instituteId);
     const instituteDetails = useInstituteDetailsStore((state) => state.instituteDetails);
     const currency = resolveInstituteCurrency(instituteDetails);
 
-    if (isError) return null;
+    const fees = feeQuery.data ? toFeeTotals(feeQuery.data) : null;
+    const pendingApprovals = (adjustmentsQuery.data || []).filter(
+        isAdjustmentPendingApproval
+    ).length;
+    const feeLoading = feeQuery.isPending && feeQuery.fetchStatus !== 'idle';
+    const approvalsLoading = adjustmentsQuery.isPending && adjustmentsQuery.fetchStatus !== 'idle';
 
-    const rows = data || [];
-    const overdue = rows.filter((r) => r.is_overdue || r.status === 'OVERDUE');
-    const outstanding = overdue.reduce((sum, r) => sum + (r.amount_due || 0), 0);
-    const pendingApprovals = rows.filter((r) => r.adjustment_status === 'PENDING_APPROVAL').length;
-
-    const tiles: Tile[] = [
-        {
-            label: 'Outstanding',
-            Icon: CurrencyDollar,
-            iconBg: 'bg-emerald-50',
-            iconColor: 'text-emerald-600',
-            valueNode: isLoading ? (
-                <Skeleton className="h-5 w-16" />
-            ) : (
-                formatInstituteMoney(outstanding, currency, { compact: true })
-            ),
-        },
-        {
-            label: 'Overdue',
-            Icon: WarningCircle,
-            iconBg: 'bg-red-50',
-            iconColor: 'text-red-600',
-            valueNode: isLoading ? <Skeleton className="h-5 w-8" /> : overdue.length,
-        },
-        {
-            label: 'Approvals',
-            Icon: ClipboardText,
-            iconBg: 'bg-amber-50',
-            iconColor: 'text-amber-600',
-            valueNode: isLoading ? <Skeleton className="h-5 w-8" /> : pendingApprovals,
-        },
-    ];
+    const retryFailed = () => {
+        if (feeQuery.isError) void feeQuery.refetch();
+        if (adjustmentsQuery.isError) void adjustmentsQuery.refetch();
+    };
 
     const go = () => navigate({ to: '/financial-management/collection-dashboard' });
 
+    const amount = (value: number | undefined) =>
+        feeQuery.isError || value === undefined
+            ? FAILED_VALUE
+            : formatInstituteMoney(value, currency, { compact: true });
+
     return (
-        <Card className="flex flex-col self-start bg-white shadow-sm">
-            <CardHeader className="p-4 pb-2">
-                <div className="flex items-center justify-between gap-2">
-                    <div className="flex min-w-0 items-center gap-2">
-                        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
-                            <CurrencyDollar size={14} weight="duotone" />
-                        </span>
-                        <div className="min-w-0">
-                            <CardTitle className="text-sm font-semibold">
-                                Finance snapshot
-                            </CardTitle>
-                            <CardDescription className="line-clamp-1 text-[11px] text-neutral-500 sm:text-xs">
-                                Money flow at a glance
-                            </CardDescription>
-                        </div>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={go}
-                        className="flex shrink-0 items-center gap-1 text-[11px] font-medium text-primary-600 hover:text-primary-700"
-                    >
-                        Open
-                        <ArrowRight size={12} weight="bold" />
-                    </button>
-                </div>
-            </CardHeader>
-            <div className="grid grid-cols-3 gap-2 px-4 pb-4">
-                {tiles.map((t) => {
-                    const TileIcon = t.Icon;
-                    return (
-                        <button
-                            key={t.label}
-                            type="button"
-                            onClick={go}
-                            className="group flex flex-col items-center justify-center gap-1.5 rounded-md border border-neutral-200 p-3 text-center transition-colors hover:border-primary-200 hover:bg-primary-50/40"
-                        >
-                            <span
-                                className={`flex size-8 items-center justify-center rounded-full ${t.iconBg} ${t.iconColor}`}
-                            >
-                                <TileIcon size={14} weight="bold" />
-                            </span>
-                            <span className="text-[10px] font-medium uppercase tracking-wide text-neutral-500">
-                                {t.label}
-                            </span>
-                            <span className="text-base font-semibold tabular-nums text-neutral-900">
-                                {t.valueNode}
-                            </span>
-                        </button>
-                    );
-                })}
-            </div>
-        </Card>
+        <SectionCard
+            title={t('header.title')}
+            description={t('header.description')}
+            actions={
+                <CardLink href="/financial-management/collection-dashboard">
+                    {t('header.openButton')}
+                </CardLink>
+            }
+            flush
+            className="self-start"
+        >
+            <StatStrip columns={3} compact>
+                <Stat
+                    label={t('tiles.outstanding')}
+                    value={amount(fees?.outstanding)}
+                    loading={feeLoading}
+                    onClick={go}
+                />
+                <Stat
+                    label={t('tiles.overdue')}
+                    value={amount(fees?.overdue)}
+                    tone={fees && fees.overdue > 0 ? 'danger' : 'neutral'}
+                    loading={feeLoading}
+                    onClick={go}
+                />
+                <Stat
+                    label={t('tiles.approvals')}
+                    value={adjustmentsQuery.isError ? FAILED_VALUE : pendingApprovals}
+                    tone={pendingApprovals > 0 ? 'warning' : 'neutral'}
+                    loading={approvalsLoading}
+                    onClick={go}
+                />
+            </StatStrip>
+            {(feeQuery.isError || adjustmentsQuery.isError) && (
+                <SourceErrorNotice className="px-4 py-3 md:px-5" onRetry={retryFailed} />
+            )}
+        </SectionCard>
     );
 }

@@ -1,0 +1,191 @@
+{
+    "status": {
+        "paid": "Pagada",
+        "partialPaid": "Pagada parcialmente",
+        "overdue": "Vencida",
+        "waived": "Condonada",
+        "cancelled": "Cancelada",
+        "stopped": "Detenida"
+    },
+    "row": {
+        "updateSuccessToast": "Cuota actualizada",
+        "updateErrorToast": "Error al actualizar",
+        "discountOptionNone": "ninguno",
+        "discountOptionPercentage": "%",
+        "discountOptionFlat": "₹",
+        "reasonPlaceholder": "Motivo",
+        "save": "Guardar",
+        "split": "Dividir",
+        "splitTitle": "Mover parte del importe pendiente a una nueva cuota con su propia fecha"
+    },
+    "cpoDiscount": {
+        "heading": "Descuento",
+        "typeLabel": "Tipo",
+        "discountOptionNone": "ninguno",
+        "discountOptionPercentage": "% del total",
+        "discountOptionFlat": "₹ fijos de descuento",
+        "valueLabel": "Valor",
+        "reasonLabel": "Motivo",
+        "reasonPlaceholder": "p. ej. descuento por hermanos",
+        "removeSuccessToast": "Descuento del CPO eliminado",
+        "applySuccessToast": "Descuento del CPO aplicado",
+        "applyErrorToast": "No se pudo aplicar el descuento del CPO",
+        "applying": "Aplicando…",
+        "apply": "Aplicar",
+        "remove": "Quitar",
+        "currentSummary": "Ahora: {{amount}} de descuento · {{how}}",
+        "howLabel": "Descontar de",
+        "previewError": "No se pudo calcular este descuento",
+        "customOff": "Descuento de la cuota {{n}}",
+        "paidRow": "pagada",
+        "paidRowKeeps": "−{{amount}} conservado",
+        "totalOff": "Descuento total: {{amount}}",
+        "capped": "(has introducido {{requested}}; solo se puede descontar lo que aún no está pagado)"
+    },
+    "offlinePayment": {
+        "amountRequiredError": "Introduce un importe positivo",
+        "recordedSuccessToast": "Pago sin conexión de {{amount}} registrado",
+        "recordErrorToast": "Error al registrar el pago",
+        "addPaymentButton": "+ Añadir pago",
+        "heading": "Añadir pago",
+        "amountLabel": "Importe (₹)",
+        "nextDue": "Próxima cuota {{amount}}",
+        "allDues": "Todas las deudas {{amount}}",
+        "dateLabel": "Fecha",
+        "referenceLabel": "Referencia",
+        "referencePlaceholder": "n.º de cheque, ref. UPI…",
+        "generateInvoiceLabel": "Generar factura",
+        "saving": "Guardando…",
+        "saveAndAllocate": "Guardar y asignar (FIFO)",
+        "cancel": "Cancelar"
+    },
+    "card": {
+        "installmentCount_one": "{{count}} cuota",
+        "installmentCount_many": "{{count}} de cuotas",
+        "installmentCount_other": "{{count}} cuotas",
+        "net": "Neto {{amount}}",
+        "paid": "Pagado {{amount}}",
+        "outstanding": "Pendiente {{amount}}",
+        "loadingInstallments": "Cargando cuotas…",
+        "loadInstallmentsError": "No se pudieron cargar las cuotas.",
+        "tableHeaders": {
+            "index": "#",
+            "startDate": "Fecha de inicio",
+            "dueDate": "Fecha de vencimiento",
+            "default": "Predeterminado",
+            "amount": "Importe",
+            "discount": "Descuento",
+            "paid": "Pagado",
+            "status": "Estado"
+        },
+        "inPackage": "Forma parte del paquete de admisión: registra los pagos en el paquete de arriba.",
+        "packageManaged": "Forma parte de un paquete de admisión: paga, reprograma o divide sus cuotas en el paquete de arriba, para que todos los cursos sigan un mismo calendario."
+    },
+    "loadingPlans": "Cargando planes CPO…",
+    "loadPlansError": "No se pudieron cargar los planes CPO.",
+    "split": {
+        "heading": "Nueva cuota a partir de los {{unpaid}} pendientes",
+        "hint": "El total del plan no cambia; solo cambia cuándo vence esta parte.",
+        "amountLabel": "Importe a mover",
+        "startDateLabel": "Fecha de inicio",
+        "dueDateLabel": "Fecha de vencimiento",
+        "save": "Crear cuota",
+        "saving": "Guardando…",
+        "cancel": "Cancelar",
+        "amountError": "Introduce un importe mayor que 0 y hasta {{unpaid}}",
+        "dueDateError": "Elige una fecha de vencimiento para la nueva cuota",
+        "successToast": "Nueva cuota de {{amount}} con vencimiento {{date}} añadida",
+        "errorToast": "No se pudo dividir esta cuota"
+    },
+    "item": {
+        "due": "Vence {{date}}",
+        "paid": "Pagado {{amount}}",
+        "left": "Quedan {{amount}}",
+        "overpaid": "Pagado de más {{amount}}",
+        "planDiscount": "Descuento del plan −{{amount}}",
+        "ownDiscount": "Descuento −{{amount}}",
+        "was": "Antes de descuentos {{amount}}",
+        "recordPayment": "Registrar pago",
+        "edit": "Editar"
+    },
+    "pay": {
+        "heading": "Registrar pago · cuota {{n}}",
+        "coversEarlier_one": "Los pagos saldan primero las deudas más antiguas, por lo que esto también cubre 1 cuota anterior.",
+        "coversEarlier_many": "Los pagos saldan primero las deudas más antiguas, por lo que esto también cubre {{count}} de cuotas anteriores.",
+        "coversEarlier_other": "Los pagos saldan primero las deudas más antiguas, por lo que esto también cubre {{count}} cuotas anteriores.",
+        "submit": "Registrar {{amount}}",
+        "anyAmountNote": "Cualquier importe; salda primero las deudas más antiguas."
+    },
+    "edit": {
+        "startDate": "Fecha de inicio",
+        "dueDate": "Fecha de vencimiento",
+        "amount": "Importe",
+        "amountHint": "Déjalo en blanco para usar el importe del plan ({{amount}}).",
+        "discount": "Descuento de esta cuota",
+        "reason": "Motivo"
+    },
+    "allocation": {
+        "UNPAID_PROPORTIONAL": {
+            "label": "Cuotas pendientes, en proporción",
+            "short": "repartido entre las cuotas pendientes",
+            "hint": "Cada cuota pendiente recibe una parte proporcional a lo que aún se debe de ella. Las cuotas pagadas no se tocan."
+        },
+        "UNPAID_EQUAL": {
+            "label": "Cuotas pendientes, por igual",
+            "short": "igual en las cuotas pendientes",
+            "hint": "Se descuenta el mismo importe de cada cuota pendiente."
+        },
+        "LAST_FIRST": {
+            "label": "Desde la última cuota",
+            "short": "desde la última cuota",
+            "hint": "Se descuenta primero de la última cuota, luego de la anterior, hasta agotarlo."
+        },
+        "NEXT_FIRST": {
+            "label": "Desde la próxima cuota",
+            "short": "desde la próxima cuota",
+            "hint": "Se descuenta primero de la próxima cuota a vencer, luego de la siguiente."
+        },
+        "CUSTOM": {
+            "label": "Importe personalizado por cuota",
+            "short": "importes personalizados",
+            "hint": "Escribe cuánto se descuenta de cada cuota pendiente. El descuento es su total."
+        },
+        "ALL_PROPORTIONAL": {
+            "label": "Todas las cuotas, incluidas las pagadas",
+            "short": "repartido entre todas las cuotas",
+            "hint": "La forma original: todas las cuotas, pagadas o no, reciben una parte. Una cuota pagada puede quedar pagada de más."
+        }
+    },
+    "stopDues": {
+        "action": "Detener deudas",
+        "heading": "Detener deudas",
+        "hint": "Para un alumno que abandonó o dejó de pagar. Lo que detengas deja de ser exigible, de estar vencido y de recordarse. El dinero ya pagado y sus recibos se conservan. Puedes reabrirlo mientras el alumno siga inscrito.",
+        "onlyThis": "Solo esta cuota ({{amount}} pendientes)",
+        "thisAndLater_one": "Esta y la {{count}} cuota posterior ({{amount}})",
+        "thisAndLater_many": "Esta y las {{count}} de cuotas posteriores ({{amount}})",
+        "thisAndLater_other": "Esta y las {{count}} cuotas posteriores ({{amount}})",
+        "reason": "Motivo",
+        "reasonPlaceholder": "p. ej. Abandonó tras la primera cuota",
+        "removeCourse": "Eliminar también al alumno de este curso",
+        "removePackage_one": "Eliminar también al alumno del {{count}} curso del paquete",
+        "removePackage_many": "Eliminar también al alumno de los {{count}} de cursos del paquete",
+        "removePackage_other": "Eliminar también al alumno de los {{count}} cursos del paquete",
+        "removeWarning": "El acceso termina ahora y las deudas detenidas ya no se podrán reabrir.",
+        "cancel": "Cancelar",
+        "saving": "Guardando…",
+        "submit": "Detener {{amount}}",
+        "success": "Deudas de {{amount}} detenidas",
+        "successRemoved_one": "Deudas de {{amount}} detenidas; eliminado de {{count}} curso",
+        "successRemoved_many": "Deudas de {{amount}} detenidas; eliminado de {{count}} de cursos",
+        "successRemoved_other": "Deudas de {{amount}} detenidas; eliminado de {{count}} cursos",
+        "removalError": "Deudas detenidas, pero no se pudo eliminar al alumno: {{errors}}",
+        "error": "No se pudieron detener las deudas",
+        "reasonError": "Indica por qué se detienen las deudas",
+        "reopen": "Reabrir",
+        "reopened_one": "{{count}} cuota reabierta",
+        "reopened_many": "{{count}} de cuotas reabiertas",
+        "reopened_other": "{{count}} cuotas reabiertas",
+        "reopenError": "No se pudo reabrir",
+        "stoppedFact": "Detenido {{amount}} · {{reason}}"
+    }
+}

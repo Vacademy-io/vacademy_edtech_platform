@@ -1,0 +1,25 @@
+{
+    "title": "Variables de la plantilla",
+    "helper": "Elija con qué se completa cada espacio del mensaje para cada lead.",
+    "preview": "Vista previa del mensaje",
+    "pickerLabel": "Valor de la variable {{key}}",
+    "placeholder": "Elegir un valor",
+    "groups": {
+        "lead": "Datos del lead",
+        "form": "Campos del formulario"
+    },
+    "lead": {
+        "leadName": "Nombre del lead",
+        "email": "Correo electrónico del lead",
+        "phone": "Número de teléfono del lead",
+        "listName": "Nombre de la lista de leads",
+        "submittedOn": "Enviado el",
+        "instituteName": "Nombre de la institución"
+    },
+    "loadingFields": "Cargando campos del formulario…",
+    "noFormFields": "Este formulario no tiene campos personalizados",
+    "customText": "Texto personalizado…",
+    "customTextPlaceholder": "El mismo texto para todos los leads",
+    "incomplete": "Elija un valor para cada variable: WhatsApp rechaza el mensaje mientras alguna esté vacía.",
+    "allMapped": "Todas las variables tienen un valor."
+}

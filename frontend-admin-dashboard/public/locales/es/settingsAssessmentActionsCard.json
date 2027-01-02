@@ -1,0 +1,24 @@
+{
+    "header": {
+        "title": "Acciones de evaluación",
+        "description": "Controle si este rol puede crear, editar y eliminar evaluaciones, y administrar carpetas de evaluaciones. Todas están activadas de forma predeterminada; al desactivar una, esa acción se oculta en todos los lugares donde aparece."
+    },
+    "rows": {
+        "showCreateAssessment": {
+            "label": "Mostrar el botón \"Crear evaluación\"",
+            "hint": "El encabezado de la lista de evaluaciones, el selector de tipo de evaluación, los accesos directos \"Crear …\" de la barra lateral y la opción \"Crear nueva evaluación\" dentro de una diapositiva."
+        },
+        "showEditAssessment": {
+            "label": "Mostrar el botón \"Editar evaluación\"",
+            "hint": "El botón del lápiz en los detalles de la evaluación que vuelve a abrir el asistente de creación para una evaluación existente."
+        },
+        "showDeleteAssessment": {
+            "label": "Mostrar la opción \"Eliminar evaluación\"",
+            "hint": "La entrada Eliminar en el menú \"…\" de cada tarjeta de evaluación, en las listas de Evaluaciones, Centro de evaluación y Tareas."
+        },
+        "showManageFolders": {
+            "label": "Administrar carpetas de evaluaciones",
+            "hint": "Nueva carpeta, edición y eliminación de carpetas, arrastrar pruebas a carpetas y \"Mover a carpeta\". Si está desactivado, este rol aún puede abrir carpetas y ver sus pruebas."
+        }
+    }
+}

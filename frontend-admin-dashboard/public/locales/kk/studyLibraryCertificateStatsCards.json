@@ -1,0 +1,22 @@
+{
+    "totalEnrolled": {
+        "title": "Барлық тіркелген",
+        "subtitle": "Осы топтағы білім алушылар"
+    },
+    "certificatesGenerated": {
+        "title": "Жасалған сертификаттар",
+        "subtitle": "Осы уақытқа дейін берілген"
+    },
+    "certificatesPending": {
+        "title": "Күтудегі сертификаттар",
+        "subtitle": "Әлі берілмеген"
+    },
+    "awaitingGeneration": {
+        "title": "Жасалуын күтуде",
+        "subtitle": "{{threshold}}% асқан, сертификат жоқ"
+    },
+    "closeToThreshold": {
+        "title": "Шекке жақын",
+        "subtitle": "{{nearFloor}}–{{thresholdMinusOne}}% аяқталған"
+    }
+}

@@ -1,0 +1,16 @@
+{
+    "columnsLayout": "Макет в колонки",
+    "columnsCount_one": "{{count}} колонка",
+    "columnsCount_few": "{{count}} колонки",
+    "columnsCount_many": "{{count}} колонок",
+    "columnsCount_other": "{{count}} колонок",
+    "gapTight": "Узкий",
+    "gapNormal": "Обычный",
+    "gapWide": "Широкий",
+    "gapExtraWide": "Очень широкий",
+    "preview": "Предпросмотр",
+    "edit": "Редактировать",
+    "columnLabel": "Колонка {{number}}",
+    "columnPlaceholder": "Колонка {{number}} — текст и/или изображение…",
+    "emptyColumn": "Пустая колонка"
+}

@@ -1,6 +1,7 @@
 package vacademy.io.assessment_service.features.announcement.controller;
 
 
+import vacademy.io.assessment_service.core.security.InstituteStaffRoute;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -17,6 +18,7 @@ public class AddAnnouncementController {
 
 
     @PostMapping("/add")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId", attempts = "#addAccessAssessmentDetailsDTO?.userAttemptId")
     public ResponseEntity<String> addAnnouncement(@RequestAttribute("user") CustomUserDetails user,
                                                   @RequestBody AddAnnouncementDTO addAccessAssessmentDetailsDTO,
                                                   @RequestParam(name = "assessmentId", required = false) String assessmentId,

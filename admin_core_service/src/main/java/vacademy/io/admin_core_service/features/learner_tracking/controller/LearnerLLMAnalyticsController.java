@@ -2,6 +2,7 @@ package vacademy.io.admin_core_service.features.learner_tracking.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -16,8 +17,11 @@ import vacademy.io.admin_core_service.features.learner_tracking.repository.Learn
 import vacademy.io.admin_core_service.features.slide.entity.Slide;
 import vacademy.io.admin_core_service.features.slide.repository.SlideRepository;
 import vacademy.io.admin_core_service.features.learner_tracking.service.ActivityLogProcessorService;
+import vacademy.io.admin_core_service.features.learner_tracking.service.AssessmentAnalysisState;
+import vacademy.io.admin_core_service.features.learner_tracking.service.AttemptAnalysisMatch;
 import vacademy.io.admin_core_service.features.learner_tracking.service.LLMActivityAnalyticsService;
 import vacademy.io.common.auth.model.CustomUserDetails;
+import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -39,6 +43,24 @@ public class LearnerLLMAnalyticsController {
         private final ActivityLogRepository activityLogRepository;
         private final LLMActivityAnalyticsService llmActivityAnalyticsService;
         private final SlideRepository slideRepository;
+        private final vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
+        private final vacademy.io.admin_core_service.core.security.SignedIntakeGuard signedIntakeGuard;
+
+        /**
+         * The learner's own reports, or staff of an institute the learner is enrolled in. The
+         * staff part is staged (security.institute-guards.enforce): with it off, a caller
+         * that is neither is logged as INSTITUTE_GUARD_WOULD_REFUSE and served as before.
+         */
+        private void requireSelfOrStaffOfLearner(String route, CustomUserDetails caller, String userId) {
+                if (caller == null) {
+                        throw new vacademy.io.common.exceptions.VacademyException(
+                                        org.springframework.http.HttpStatus.UNAUTHORIZED, "Sign-in required");
+                }
+                if (userId != null && userId.equals(caller.getUserId())) {
+                        return;
+                }
+                staffRouteGuard.stagedStaffOfAnyLearner(route, caller, List.of(userId == null ? "" : userId));
+        }
 
         // ==================== CLIENT/FRONTEND APIs ====================
 
@@ -50,6 +72,7 @@ public class LearnerLLMAnalyticsController {
                         @RequestParam(value = "sourceId", required = false) String sourceId,
                         @RequestAttribute("user") CustomUserDetails userDetails) {
 
+                requireSelfOrStaffOfLearner("llmAnalytics.processedLogs", userDetails, userId);
                 log.info("[LLM-Analytics-API] Fetching processed logs for user: {}, slideId: {}, sourceId: {}",
                                 userId, slideId, sourceId);
 
@@ -207,6 +230,7 @@ public class LearnerLLMAnalyticsController {
                         @RequestParam("sourceId") String sourceId,
                         @RequestAttribute("user") CustomUserDetails userDetails) {
 
+                requireSelfOrStaffOfLearner("llmAnalytics.processOnDemand", userDetails, userId);
                 log.info("[LLM-Analytics-API] On-demand processing requested for user: {}, sourceId: {}",
                                 userId, sourceId);
 
@@ -262,11 +286,13 @@ public class LearnerLLMAnalyticsController {
                 }
         }
 
-        // ==================== BACKEND/TESTING APIs ====================
+        // ==================== OPERATIONS APIs (platform super admin only) ====================
 
         @PostMapping("/process-all")
         @Operation(summary = "Manually trigger processing of all raw activity logs")
-        public ResponseEntity<Map<String, String>> processAllRawLogs() {
+        public ResponseEntity<Map<String, String>> processAllRawLogs(
+                        @RequestAttribute(value = "user", required = false) CustomUserDetails userDetails) {
+                SuperAdminAuthUtil.requireSuperAdmin(userDetails);
                 log.info("[LLM-Analytics-API] Manual processing triggered");
 
                 try {
@@ -284,7 +310,9 @@ public class LearnerLLMAnalyticsController {
 
         @PostMapping("/reprocess/{activityLogId}")
         @Operation(summary = "Manually reprocess a specific activity log by ID")
-        public ResponseEntity<Map<String, String>> reprocessActivityLog(@PathVariable String activityLogId) {
+        public ResponseEntity<Map<String, String>> reprocessActivityLog(@PathVariable String activityLogId,
+                        @RequestAttribute(value = "user", required = false) CustomUserDetails userDetails) {
+                SuperAdminAuthUtil.requireSuperAdmin(userDetails);
                 log.info("[LLM-Analytics-API] Manual reprocess triggered for activity log ID: {}", activityLogId);
 
                 try {
@@ -311,13 +339,17 @@ public class LearnerLLMAnalyticsController {
 
         @GetMapping("/scheduler/status")
         @Operation(summary = "Check scheduler status and get last run info")
-        public ResponseEntity<Map<String, Object>> getSchedulerStatus() {
+        public ResponseEntity<Map<String, Object>> getSchedulerStatus(
+                        @RequestAttribute(value = "user", required = false) CustomUserDetails userDetails) {
+                SuperAdminAuthUtil.requireSuperAdmin(userDetails);
                 return ResponseEntity.ok(activityLogProcessorService.getSchedulerStatus());
         }
 
         @PostMapping("/scheduler/trigger")
         @Operation(summary = "Manually trigger the scheduler job (for testing)")
-        public ResponseEntity<Map<String, String>> triggerScheduler() {
+        public ResponseEntity<Map<String, String>> triggerScheduler(
+                        @RequestAttribute(value = "user", required = false) CustomUserDetails userDetails) {
+                SuperAdminAuthUtil.requireSuperAdmin(userDetails);
                 log.info("[LLM-Analytics-API] Manually triggering scheduler job");
                 try {
                         activityLogProcessorService.processRawActivityLogs();
@@ -338,13 +370,17 @@ public class LearnerLLMAnalyticsController {
         @Operation(summary = "Internal: Get processed logs (HMAC auth, no JWT)")
         public ResponseEntity<?> getProcessedLogsInternal(
                         @RequestParam("userId") String userId,
-                        @RequestParam(value = "sourceId", required = false) String sourceId) {
+                        @RequestParam(value = "sourceId", required = false) String sourceId,
+                        // Optional: leave out analyses written for another attempt (a re-attempt's
+                        // report must not show the earlier attempt's analysis while its own is queued).
+                        @RequestParam(value = "attemptId", required = false) String attemptId) {
                 try {
                         if (sourceId == null || sourceId.isEmpty()) {
                                 return ResponseEntity.badRequest().body(Map.of("status", "error", "message", "sourceId required"));
                         }
                         List<ActivityLog> activityLogs = activityLogRepository.findByUserIdAndSourceIdAndStatusProcessed(userId, sourceId);
                         List<ProcessedActivityLogItem> items = activityLogs.stream()
+                                        .filter(al -> AttemptAnalysisMatch.matches(al.getRawJson(), attemptId))
                                         .map(al -> ProcessedActivityLogItem.builder()
                                                         .id(al.getId())
                                                         .userId(al.getUserId())
@@ -364,6 +400,143 @@ public class LearnerLLMAnalyticsController {
         }
 
         /**
+         * Where a learner's AI analysis of one assessment stands, for the analysis queued at
+         * or after {@code since} (epoch millis): READY, PENDING, GAVE_UP or NONE.
+         *
+         * <p>assessment_service uses it to send a practice test's result email once the
+         * analysis is made, so the report carries the AI part. Read-only: it never makes the
+         * analysis and never spends credits.
+         */
+        @GetMapping("/internal/analysis-status")
+        @Operation(summary = "Internal: state of a learner's AI analysis of one source (HMAC auth, no JWT)")
+        public ResponseEntity<Map<String, Object>> getAnalysisStatusInternal(
+                        @RequestParam("userId") String userId,
+                        @RequestParam("sourceId") String sourceId,
+                        @RequestParam("since") long sinceMillis) {
+                if (userId == null || userId.isBlank() || sourceId == null || sourceId.isBlank()) {
+                        return ResponseEntity.badRequest().body(Map.of(
+                                        "status", "error",
+                                        "message", "userId and sourceId are required"));
+                }
+                List<Object[]> rows = activityLogRepository.findNewestLiveAssessmentLogSince(
+                                userId, sourceId, new java.sql.Timestamp(sinceMillis));
+                String status = null;
+                int attempts = 0;
+                if (!rows.isEmpty()) {
+                        Object[] row = rows.get(0);
+                        status = row[0] == null ? null : row[0].toString();
+                        attempts = row[1] instanceof Number n ? n.intValue() : 0;
+                }
+                Map<String, Object> body = new LinkedHashMap<>();
+                body.put("state", AssessmentAnalysisState.of(status, attempts).name());
+                body.put("status", status);
+                return ResponseEntity.ok(body);
+        }
+
+        /**
+         * Every learner's processed analysis for one assessment, in one call.
+         *
+         * <p>Exists so assessment_service can build a CLASS-level AI report by
+         * aggregating analyses that already exist, instead of spending a fresh
+         * LLM call (and the institute's credits) per assessment. One row per
+         * learner — their latest.
+         *
+         * <p>Deliberately returns only {@code user_id} + {@code processed_json}:
+         * the caller aggregates and never needs the rest, and the payload for a
+         * 600-learner assessment is large enough already.
+         */
+        @GetMapping("/internal/processed-logs/by-source")
+        @Operation(summary = "Internal: every learner's processed analysis for one source (HMAC auth, no JWT)")
+        public ResponseEntity<Map<String, Object>> getProcessedLogsBySource(
+                        @RequestParam("sourceId") String sourceId) {
+                if (sourceId == null || sourceId.isBlank()) {
+                        return ResponseEntity.badRequest().body(Map.of(
+                                        "status", "error",
+                                        "message", "sourceId is required"));
+                }
+                try {
+                        List<ActivityLog> logs = activityLogRepository.findProcessedBySourceId(sourceId);
+                        List<Map<String, Object>> items = logs.stream()
+                                        .map(a -> {
+                                                Map<String, Object> row = new LinkedHashMap<>();
+                                                row.put("user_id", a.getUserId());
+                                                row.put("processed_json", a.getProcessedJson());
+                                                return row;
+                                        })
+                                        .collect(Collectors.toList());
+                        Map<String, Object> body = new LinkedHashMap<>();
+                        body.put("source_id", sourceId);
+                        body.put("count", items.size());
+                        body.put("analyses", items);
+                        return ResponseEntity.ok(body);
+                } catch (Exception e) {
+                        log.error("[LLM-Analytics-Internal] Failed to read analyses for source {}", sourceId, e);
+                        return ResponseEntity.internalServerError().body(Map.of(
+                                        "status", "error",
+                                        "message", e.getMessage()));
+                }
+        }
+
+        /**
+         * Internal (HMAC, no JWT) sibling of {@link #processOnDemand}.
+         *
+         * <p>Exists for the admin-side "Download AI Report" action in
+         * assessment_service: the teacher's copy of the report has to be generatable
+         * on the spot rather than waiting for the hourly scheduler, and
+         * assessment_service talks to admin_core over HMAC, so it cannot reach the
+         * JWT-bound {@code /process-on-demand} above.
+         *
+         * <p>Unlike the client endpoint, this one reports the row's <b>real</b> status
+         * instead of hiding a non-processed row behind an empty list. The caller needs
+         * to tell an admin "this institute is out of AI credits"
+         * ({@code skipped_no_credits}) apart from "the model call failed"
+         * ({@code failed}) and "this learner never submitted" ({@code not_found}).
+         */
+        @PostMapping("/internal/process-on-demand")
+        @Operation(summary = "Internal: generate the AI report for one user + source on demand (HMAC auth, no JWT)")
+        public ResponseEntity<Map<String, Object>> processOnDemandInternal(
+                        @RequestParam("userId") String userId,
+                        @RequestParam("sourceId") String sourceId) {
+
+                if (userId == null || userId.isBlank() || sourceId == null || sourceId.isBlank()) {
+                        return ResponseEntity.badRequest().body(Map.of(
+                                        "status", "error",
+                                        "message", "userId and sourceId are required"));
+                }
+
+                log.info("[LLM-Analytics-Internal] On-demand processing requested for user: {}, sourceId: {}",
+                                userId, sourceId);
+
+                try {
+                        ActivityLog activityLog = activityLogProcessorService.processOnDemand(userId, sourceId, true);
+
+                        if (activityLog == null) {
+                                Map<String, Object> body = new LinkedHashMap<>();
+                                body.put("status", "not_found");
+                                body.put("processed_json", null);
+                                return ResponseEntity.ok(body);
+                        }
+
+                        Map<String, Object> body = new LinkedHashMap<>();
+                        body.put("status", activityLog.getStatus());
+                        body.put("activity_log_id", activityLog.getId());
+                        body.put("processed_json",
+                                        "processed".equalsIgnoreCase(activityLog.getStatus())
+                                                        ? activityLog.getProcessedJson()
+                                                        : null);
+                        return ResponseEntity.ok(body);
+
+                } catch (Exception e) {
+                        log.error("[LLM-Analytics-Internal] On-demand processing failed for user: {}, sourceId: {}",
+                                        userId, sourceId, e);
+                        Map<String, Object> body = new LinkedHashMap<>();
+                        body.put("status", "error");
+                        body.put("message", e.getMessage());
+                        return ResponseEntity.internalServerError().body(body);
+                }
+        }
+
+        /**
          * Receive assessment submission data from assessment_service
          * This is called when a student submits an assessment
          * 
@@ -373,7 +546,13 @@ public class LearnerLLMAnalyticsController {
          */
         @PostMapping("/assessment")
         @Operation(summary = "Internal API: Save assessment data from assessment_service", description = "HMAC authenticated endpoint for microservice communication")
-        public ResponseEntity<Map<String, Object>> saveAssessmentData(@RequestBody Map<String, Object> assessmentData) {
+        public ResponseEntity<Map<String, Object>> saveAssessmentData(@RequestBody Map<String, Object> assessmentData,
+                        HttpServletRequest request) {
+                if (!signedIntakeGuard.allows(request)) {
+                        return ResponseEntity.status(401).body(Map.of(
+                                        "success", false,
+                                        "message", "Service credentials required"));
+                }
                 try {
                         llmActivityAnalyticsService.saveAssessmentRawDataFromExternal(assessmentData);
 

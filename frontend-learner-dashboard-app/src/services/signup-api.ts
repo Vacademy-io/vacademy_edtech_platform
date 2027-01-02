@@ -29,6 +29,8 @@ export interface RegisterUserRequest {
     password: string;
     roles: string[];
     root_user: boolean;
+    /** Digits with country code, as verified by the WhatsApp code. */
+    mobile_number?: string;
   };
   institute_id: string;
   subject_id?: string; // OAuth subject ID (e.g., Google sub)
@@ -38,6 +40,8 @@ export interface RegisterUserRequest {
 export interface RegisterUserResponse {
   accessToken: string;
   refreshToken: string;
+  /** Register only: the account already existed and must sign in itself; no tokens were issued. */
+  account_exists?: boolean;
   user: {
     id: string;
     username: string;

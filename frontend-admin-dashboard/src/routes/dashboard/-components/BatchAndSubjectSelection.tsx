@@ -3,8 +3,8 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useFormContext } from 'react-hook-form';
 import type * as z from 'zod';
-import { Loader, Search, X } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useTranslation } from 'react-i18next';
+import { CircleNotch } from '@phosphor-icons/react';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
     FormControl,
@@ -22,6 +22,8 @@ import { MultiSelect } from '@/components/design-system/multi-select';
 import type { inviteUsersSchema } from './InviteUsersComponent';
 import { getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { SectionCard } from '@/components/design-system/section-card';
+import { SearchField } from '@/components/design-system/search-field';
 
 const PAGE_SIZE = 10;
 
@@ -36,6 +38,7 @@ interface BatchSubjectFormProps {
 }
 
 export default function BatchSubjectForm({ initialBatchId, courseId }: BatchSubjectFormProps) {
+    const { t } = useTranslation('dashboardBatchAndSubjectSelection');
     const form = useFormContext<z.infer<typeof inviteUsersSchema>>();
 
     const [batchSearch, setBatchSearch] = useState('');
@@ -229,47 +232,37 @@ export default function BatchSubjectForm({ initialBatchId, courseId }: BatchSubj
     }, [selectedBatches, subjectSelections, form]);
 
     if (isLoading) {
-        return <Loader className="size-6 animate-spin text-primary-500" />;
+        return <CircleNotch className="size-6 animate-spin text-primary-500" />;
     }
 
     return (
-        <Card className="w-full">
-            <CardHeader className="px-2 py-4">
-                <CardTitle>
-                    Select Batch and {getTerminologyPlural(ContentTerms.Subject, SystemTerms.Subject)}
-                </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4 p-2">
+        <SectionCard
+            title={t('header.title', {
+                subjectPlural: getTerminologyPlural(
+                    ContentTerms.Subject,
+                    SystemTerms.Subject
+                ),
+            })}
+            className="w-full"
+            bodyClassName="space-y-4"
+        >
                 {/* Batch search */}
-                <div className="relative">
-                    <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-neutral-400" />
-                    <input
-                        type="text"
-                        placeholder="Search batches..."
-                        value={batchSearch}
-                        onChange={(e) => setBatchSearch(e.target.value)}
-                        className="w-full rounded-md border border-neutral-200 py-2 pl-8 pr-8 text-sm outline-none transition-colors focus:border-primary-400"
-                    />
-                    {batchSearch && (
-                        <button
-                            type="button"
-                            onClick={() => setBatchSearch('')}
-                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600"
-                        >
-                            <X className="size-3.5" />
-                        </button>
-                    )}
-                </div>
+                <SearchField
+                    fill
+                    placeholder={t('search.placeholder')}
+                    value={batchSearch}
+                    onChange={(e) => setBatchSearch(e.target.value)}
+                    onClear={() => setBatchSearch('')}
+                />
 
                 <div className="space-y-4">
                     {sortedBatches.map((batch) => (
                         <div key={batch.id} className="space-y-2">
                             <div className="flex items-center space-x-2">
-                                <Checkbox
+                                <Checkbox aria-label={batch.name}
                                     id={`batch-${batch.id}`}
                                     checked={selectedBatches.includes(batch.id)}
                                     onCheckedChange={() => toggleBatchSelection(batch.id)}
-                                    className="size-5 border-2 data-[state=checked]:border-primary-500 data-[state=checked]:bg-primary-500"
                                 />
                                 <label
                                     htmlFor={`batch-${batch.id}`}
@@ -282,7 +275,7 @@ export default function BatchSubjectForm({ initialBatchId, courseId }: BatchSubj
                             {selectedBatches.includes(batch.id) && (
                                 <div className="ml-7">
                                     {loadingSubjects[batch.id] ? (
-                                        <Loader className="size-4 animate-spin text-primary-500" />
+                                        <CircleNotch className="size-4 animate-spin text-primary-500" />
                                     ) : (
                                         <FormField
                                             control={form.control}
@@ -291,7 +284,7 @@ export default function BatchSubjectForm({ initialBatchId, courseId }: BatchSubj
                                             render={() => (
                                                 <FormItem>
                                                     <FormLabel className="text-primary-500">
-                                                        Select Subjects
+                                                        {t('subjects.selectLabel')}
                                                     </FormLabel>
                                                     <FormControl>
                                                         <MultiSelect
@@ -300,16 +293,16 @@ export default function BatchSubjectForm({ initialBatchId, courseId }: BatchSubj
                                                             onChange={(selected) =>
                                                                 handleSubjectChange(batch.id, selected)
                                                             }
-                                                            placeholder="Select subjects"
+                                                            placeholder={t('subjects.selectPlaceholder')}
                                                             className="mt-1"
                                                         />
                                                     </FormControl>
                                                     <FormDescription className="mt-1">
-                                                        You can select multiple subjects for this batch
+                                                        {t('subjects.description')}
                                                     </FormDescription>
                                                     {subjectSelections[batch.id]?.length === 0 && (
                                                         <FormMessage>
-                                                            At least one subject is required
+                                                            {t('subjects.requiredError')}
                                                         </FormMessage>
                                                     )}
                                                 </FormItem>
@@ -326,17 +319,16 @@ export default function BatchSubjectForm({ initialBatchId, courseId }: BatchSubj
                 {hasNextPage && (
                     <div ref={loadMoreRef} className="flex justify-center py-2">
                         {isFetchingNextPage && (
-                            <Loader className="size-5 animate-spin text-primary-500" />
+                            <CircleNotch className="size-5 animate-spin text-primary-500" />
                         )}
                     </div>
                 )}
 
                 {sortedBatches.length === 0 && !isLoading && (
                     <div className="py-4 text-center text-muted-foreground">
-                        {debouncedSearch ? 'No matching batches' : 'No batches available'}
+                        {debouncedSearch ? t('emptyState.noMatchingBatches') : t('emptyState.noBatchesAvailable')}
                     </div>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }

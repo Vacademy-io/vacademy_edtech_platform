@@ -1,0 +1,22 @@
+{
+    "status": {
+        "success": "Успешно",
+        "failed": "Ошибка",
+        "created": "Создано",
+        "unknownError": "Неизвестная ошибка"
+    },
+    "errors": {
+        "missingColumns": "Отсутствуют обязательные столбцы: {{columns}}. Используйте строку заголовков из скачанного шаблона.",
+        "titleRequired": "Укажите название",
+        "startDateRequired": "Поле start_date обязательно",
+        "invalidStartDate": "Неверный start_date (формат YYYY-MM-DD)",
+        "startTimeRequired": "Поле start_time обязательно",
+        "invalidStartTime": "Неверный start_time (24-часовой формат HH:mm)",
+        "durationRequired": "Длительность должна быть больше нуля",
+        "unknownPlatform": "Неизвестная или отключённая платформа «{{platform}}». Допустимые: {{allowed}}",
+        "linkRequired": "Для платформы «{{platform}}» нужна ссылка",
+        "invalidLink": "Неверный URL ссылки",
+        "unknownBatchId": "Неизвестный ID группы: {{id}}",
+        "failedToReadCsv": "Не удалось прочитать CSV"
+    }
+}

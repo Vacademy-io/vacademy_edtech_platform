@@ -1,0 +1,9 @@
+{
+    "trigger": {
+        "title": "Créer avec l'IA",
+        "subtitle": "À partir d'un thème, d'un fichier, d'un enregistrement, d'une photo ou d'un sujet existant"
+    },
+    "dialog": {
+        "title": "Créer des questions avec l'IA"
+    }
+}

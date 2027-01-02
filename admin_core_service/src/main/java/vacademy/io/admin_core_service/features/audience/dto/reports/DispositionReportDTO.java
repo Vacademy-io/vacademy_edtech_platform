@@ -14,9 +14,10 @@ import java.util.Map;
  * GET /v1/reports/dispositions — who is moving leads to which statuses, plus per-counsellor
  * call outcome counts, all bounded to the window (institute TZ).
  *
- * statuses      — the institute's ACTIVE status catalog in display_order, so the FE renders a
- *                 stable column set (rows' changes maps may also contain keys of now-inactive
- *                 statuses; the FE simply won't have a column for them).
+ * statuses      — the institute's ACTIVE status catalog in tree order (stage, then its
+ *                 sub-statuses), each with parent_id / group_key so the FE can group columns
+ *                 under their stage. Inactive statuses are included (active = false) only when
+ *                 a rows / current_status_rows map carries their key, so every count has a column.
  * rows          — lead_status_history in-window grouped by actor × to-status. NULL
  *                 changed_by_user_id (workflow/auto transitions) is aggregated into a synthetic
  *                 user_id "SYSTEM" row named "System/Workflow" (only visible when the caller is
@@ -54,6 +55,9 @@ public class DispositionReportDTO {
         private String statusKey;
         private String label;
         private String color;
+        private String parentId;  // null for a stage or standalone status
+        private String groupKey;  // own status_key for a stage, the parent key for a sub-status
+        private boolean active;   // false only for retired statuses that still carry counts
     }
 
     @Data

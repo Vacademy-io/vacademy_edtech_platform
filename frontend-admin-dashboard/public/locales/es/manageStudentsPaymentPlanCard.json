@@ -1,0 +1,20 @@
+{
+    "header": {
+        "title": "Plan de pago",
+        "showInInvite": "Mostrar planes de pago en la invitación",
+        "changePlans": "Cambiar planes de pago"
+    },
+    "badge": {
+        "default": "Predeterminado"
+    },
+    "donation": {
+        "suggestedAmounts": "Importes sugeridos: {{amount}}",
+        "minimumAmount": "Importe mínimo: {{amount}}",
+        "currency": "Moneda: {{currency}}"
+    },
+    "freePlan": {
+        "days_one": "Gratis por {{count}} día",
+        "days_many": "Gratis por {{count}} días",
+        "days_other": "Gratis por {{count}} días"
+    }
+}

@@ -1,0 +1,80 @@
+{
+    "heading": "वेबसाइट और फ़ॉर्म प्रदर्शन",
+    "subtitle_one": "इनवाइट लिंक, प्रोडक्ट पेज और फ़ॉर्म · पिछला {{count}} दिन",
+    "subtitle_other": "इनवाइट लिंक, प्रोडक्ट पेज और फ़ॉर्म · पिछले {{count}} दिन",
+    "rangeGroup": "समय सीमा",
+    "range_one": "{{count}} दिन",
+    "range_other": "{{count}} दिन",
+    "kpi": {
+        "visitors": "विज़िटर",
+        "views": "{{formatted}} पेज व्यू",
+        "leads": "लीड",
+        "formStarts": "{{formatted}} ने फ़ॉर्म शुरू किया",
+        "enrolments": "नामांकन",
+        "paidFree": "{{paid}} सशुल्क · {{free}} निःशुल्क",
+        "revenue": "राजस्व",
+        "moreCurrencies_one": "+{{count}} और मुद्रा",
+        "moreCurrencies_other": "+{{count}} और मुद्राएँ",
+        "conversion": "कन्वर्ज़न",
+        "conversionSub": "नामांकित विज़िटर"
+    },
+    "trend": {
+        "title": "दैनिक गतिविधि",
+        "visitors": "विज़िटर",
+        "leads": "लीड",
+        "enrolments": "नामांकन"
+    },
+    "funnel": {
+        "title": "फ़नल",
+        "visitors": "विज़िटर",
+        "formStarts": "फ़ॉर्म शुरू किया",
+        "leads": "लीड",
+        "checkouts": "भुगतान तक पहुँचे",
+        "enrolments": "नामांकित"
+    },
+    "links": {
+        "title": "शीर्ष लिंक और फ़ॉर्म",
+        "name": "लिंक",
+        "visitors": "विज़िटर",
+        "leads": "लीड",
+        "enrolments": "नामांकित",
+        "conversion": "कन्वर्ज़न",
+        "empty": "अभी कोई डेटा नहीं"
+    },
+    "mix": {
+        "title": "पेज के अनुसार विज़िटर"
+    },
+    "sources": {
+        "title": "विज़िटर कहाँ से आए",
+        "direct": "सीधे"
+    },
+    "pageTypes": {
+        "invite": "इनवाइट लिंक",
+        "product_page": "प्रोडक्ट पेज",
+        "audience_form": "फ़ॉर्म",
+        "invoice_payment": "इनवॉइस भुगतान",
+        "payment_result": "भुगतान पुष्टि"
+    },
+    "empty": {
+        "title": "अभी कोई विज़िट नहीं",
+        "body": "आपके इनवाइट लिंक, प्रोडक्ट पेज और फ़ॉर्म की विज़िट यहाँ दिखेंगी।"
+    },
+    "filter": {
+        "group": "पेज का प्रकार",
+        "pick": "लिंक या फ़ॉर्म चुनें",
+        "search": "नाम या कोड से खोजें…",
+        "none": "इस अवधि में कोई गतिविधि नहीं",
+        "types": {
+            "all": "सभी पेज",
+            "invite": "इनवाइट लिंक",
+            "audience_form": "फ़ॉर्म",
+            "product_page": "प्रोडक्ट पेज"
+        },
+        "allOf": {
+            "all": "सभी लिंक और फ़ॉर्म",
+            "invite": "सभी इनवाइट लिंक",
+            "audience_form": "सभी फ़ॉर्म",
+            "product_page": "सभी प्रोडक्ट पेज"
+        }
+    }
+}

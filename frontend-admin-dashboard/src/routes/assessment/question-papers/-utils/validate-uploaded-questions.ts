@@ -129,7 +129,7 @@ export const validateUploadedQuestions = (
                             'error',
                             'MCQ_NO_OPTION_SELECTED',
                             'No correct option is marked.',
-                            'The answer letter in the "Ans:" line of the document either wasn\'t recognised or didn\'t match any option. Select the correct option(s) manually, or fix the "Ans:" line to use a single letter like (A), (B), (C), or (D).'
+                            'The answer letter in the "Ans:" line of the document either wasn\'t recognised or didn\'t match any option. Select the correct option(s) manually, or fix the "Ans:" line to use the option letter like (A), or letters like A, C when more than one option is correct.'
                         );
                     } else if (qType === 'MCQS' && selectedCount > 1) {
                         push(

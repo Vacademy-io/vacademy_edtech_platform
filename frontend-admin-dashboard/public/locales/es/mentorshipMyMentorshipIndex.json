@@ -1,0 +1,95 @@
+{
+    "navHeading": "Mi mentoría",
+    "pageTitle": "Mi mentoría",
+    "pageSubtitle": "Tus mentorizados, tu disponibilidad y tu enlace de reservas",
+    "retry": "Reintentar",
+    "connectGoogleError": "No se pudo iniciar la conexión con Google. Inténtalo de nuevo.",
+    "chatError": "No se pudo abrir el chat. Inténtalo de nuevo.",
+    "notMentor": {
+        "title": "No estás configurado como mentor aquí",
+        "description": "Esta página es el espacio de trabajo de un mentor: sus mentorizados, su disponibilidad y su enlace de reservas. Para gestionar la mentoría de todos, usa Resumen, Mentores, Sesiones o Solicitudes."
+    },
+    "profile": {
+        "youFallback": "Tú",
+        "mentorFallback": "Mentor",
+        "menteesAssigned_one": "{{count}} mentorizado asignado",
+        "menteesAssigned_many": "{{count}} mentorizados asignados",
+        "menteesAssigned_other": "{{count}} mentorizados asignados",
+        "ratingChip_one": "{{rating}} · {{count}} valoración",
+        "ratingChip_many": "{{rating}} · {{count}} valoraciones",
+        "ratingChip_other": "{{rating}} · {{count}} valoraciones",
+        "expertise": "Especialidad: {{tags}}"
+    },
+    "googleCalendar": {
+        "title": "Google Calendar",
+        "connected": "Conectado",
+        "connectedDescription": "Las reservas crean automáticamente un Google Meet y añaden el evento a tu calendario.",
+        "disconnectedDescription": "Conecta tu cuenta de Google para que las reservas tengan un enlace de Meet y un evento en el calendario.",
+        "redirecting": "Redirigiendo…",
+        "connect": "Conectar Google"
+    },
+    "bookingLink": {
+        "title": "Tu enlace de reservas 1:1",
+        "shareDescription": "Comparte este enlace para que los estudiantes puedan reservar una sesión contigo.",
+        "notSetUpDescription": "Las reservas aún no están configuradas. Pide a tu administrador que active tu página de reservas.",
+        "editAvailability": "Editar disponibilidad",
+        "editAvailabilityTitle": "Define tu horario semanal, el lugar de la reunión y los tipos de sesión",
+        "copyLink": "Copiar enlace",
+        "copyLinkTitle": "Copia tu enlace de reservas para compartirlo con los estudiantes",
+        "copiedToast": "Enlace de reservas copiado",
+        "copyFailedToast": "No se pudo copiar el enlace",
+        "open": "Abrir",
+        "openTitle": "Abrir tu página de reservas en una pestaña nueva"
+    },
+    "awaitingReview": {
+        "heading_one": "{{count}} sesión por registrar",
+        "heading_many": "{{count}} sesiones por registrar",
+        "heading_other": "{{count}} sesiones por registrar",
+        "description": "Hasta que la registres, una sesión no cuenta como impartida en ningún lugar.",
+        "menteeFallback": "Mentorizado",
+        "record": "Registrar",
+        "notCounted": "Aún no contabilizada"
+    },
+    "mentees": {
+        "heading": "Mentorizados",
+        "subtitle": "Estudiantes que se te han asignado para mentoría.",
+        "filteredCount": "{{count}} de {{total}}",
+        "searchPlaceholder": "Buscar por nombre, correo o teléfono",
+        "loadError": "No se pudieron cargar tus mentorizados.",
+        "emptyTitle": "Aún no hay estudiantes asignados",
+        "emptyDescription": "Tu administrador te asignará estudiantes aquí.",
+        "noSearchMatch": "Ningún mentorizado coincide con “{{query}}”",
+        "clearSearch": "Borrar búsqueda"
+    },
+    "table": {
+        "student": "Estudiante",
+        "phone": "Teléfono",
+        "assigned": "Asignado",
+        "autoAssigned": "Asignado automáticamente",
+        "actions": "Acciones",
+        "defaultStudentLabel": "este estudiante",
+        "openProfileTitle": "Abrir el perfil de este estudiante",
+        "scheduleAriaLabel": "Programar una sesión individual con {{name}}",
+        "scheduleTitle": "Reservar una sesión individual; el estudiante no tiene que hacer nada",
+        "messageAriaLabel": "Enviar mensaje a {{name}}",
+        "openAriaLabel": "Abrir a {{name}}",
+        "openRowTitle": "Progreso de aprendizaje, notas y llamadas programadas"
+    },
+    "header": {
+        "schedule": "Programar sesión 1:1"
+    },
+    "kpi": {
+        "mentees": "Mis mentorizados",
+        "menteesLeft_one": "Queda {{count}} plaza de {{cap}}",
+        "menteesLeft_many": "Quedan {{count}} plazas de {{cap}}",
+        "menteesLeft_other": "Quedan {{count}} plazas de {{cap}}",
+        "menteesNoLimit": "Sin límite definido",
+        "rating": "Mi valoración media",
+        "ratingDetail_one": "{{count}} sesión valorada",
+        "ratingDetail_many": "{{count}} sesiones valoradas",
+        "ratingDetail_other": "{{count}} sesiones valoradas",
+        "ratingNone": "Aún no hay valoraciones",
+        "toRecord": "Sesiones por registrar",
+        "toRecordDetail": "No se contabilizan como impartidas hasta que se registren"
+    }
+}

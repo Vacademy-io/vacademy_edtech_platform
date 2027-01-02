@@ -1,0 +1,33 @@
+{
+    "views": {
+        "learners": "Білім алушылар",
+        "questionAnalysis": "Сұрақтарды талдау"
+    },
+    "loadErrorTitle": "Бұл тесттің нәтижелерін жүктеу мүмкін болмады",
+    "loadErrorSubtitle": "Сұраныс орындалмады. Байланысты тексеріп, қайталап көріңіз.",
+    "retry": "Қайталау",
+    "untitledQuiz": "Атаусыз тест",
+    "notMappedToChapter": "Тарауға байланыстырылмаған",
+    "timeLimitSuffix_one": "{{count}} мин шектеу",
+    "timeLimitSuffix_other": "{{count}} мин шектеу",
+    "reAttemptsSuffix_one": "{{count}} қайта талпынысқа рұқсат",
+    "reAttemptsSuffix_other": "{{count}} қайта талпынысқа рұқсат",
+    "refreshAriaLabel": "Осы тест нәтижелерін жаңарту",
+    "stats": {
+        "attempted": "Тапсырғандар",
+        "attemptsInTotal_one": "барлығы {{count}} талпыныс",
+        "attemptsInTotal_other": "барлығы {{count}} талпыныс",
+        "averageScore": "Орташа балл",
+        "medianOutOfMarks": "Медиана {{median}} · {{total}} балдан",
+        "passed": "Өткендер",
+        "scoreRange": "Балл ауқымы",
+        "passMark": "Өту балы {{percent}}%",
+        "noPassMark": "Бұл тестте өту балы жоқ",
+        "averageTime": "Орташа уақыт",
+        "perLearnerLatestAttempt": "Әр білім алушы бойынша, соңғы талпыныс"
+    },
+    "ungradedNotice_one": "{{count}} жауапты қолмен бағалау қажет (еркін мәтінді немесе қолмен бағаланатын сұрақтар). Ол қате деп саналмай, жоғарыдағы ұпайлардан шығарылған, сондықтан мұндағы пайыздар тек автоматты бағаланғанды қамтиды.",
+    "ungradedNotice_other": "{{count}} жауапты қолмен бағалау қажет (еркін мәтінді немесе қолмен бағаланатын сұрақтар). Олар қате деп саналмай, жоғарыдағы ұпайлардан шығарылған, сондықтан мұндағы пайыздар тек автоматты бағаланғанды қамтиды.",
+    "resultViewsAriaLabel": "Тест нәтижелерінің көріністері",
+    "allQuizzes": "Барлық тесттер"
+}

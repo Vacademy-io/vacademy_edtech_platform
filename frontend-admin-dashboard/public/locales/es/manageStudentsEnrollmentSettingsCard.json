@@ -1,0 +1,26 @@
+{
+    "title": "Configuración de inscripción",
+    "requireApproval": {
+        "label": "Requerir aprobación",
+        "description": "Actívalo si quieres revisar y aprobar las solicitudes de inscripción"
+    },
+    "warning": "Los estudiantes verán tu mensaje mientras su solicitud de inscripción esté pendiente de aprobación.",
+    "messageTemplate": {
+        "label": "Plantilla de mensaje",
+        "placeholder": "Selecciona una plantilla de mensaje",
+        "options": {
+            "standard": "Mensaje de aprobación estándar",
+            "review": "Proceso de revisión personalizado",
+            "custom": "Mensaje personalizado"
+        }
+    },
+    "approvalMessage": {
+        "label": "Mensaje de aprobación",
+        "placeholder": "Escribe tu mensaje personalizado...",
+        "templates": {
+            "standard": "Gracias por tu interés en nuestro curso. Nuestro equipo está revisando tu solicitud de inscripción. Te avisaremos cuando sea aprobada.",
+            "review": "Hemos recibido tu solicitud de inscripción. Nuestro equipo revisará tu solicitud en un plazo de 2 días hábiles. Recibirás un correo electrónico con la decisión."
+        }
+    },
+    "markdownHint": "Puedes usar formato markdown en tu mensaje."
+}

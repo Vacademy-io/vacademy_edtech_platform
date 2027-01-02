@@ -1,0 +1,67 @@
+{
+    "title": "Задолженности по оплате",
+    "subtitle": "Неоплаченные платежи: просроченные и со сроком сегодня.",
+    "tab": {
+        "overdue": "Просрочено ({{count}})",
+        "due_today": "Срок сегодня ({{count}})"
+    },
+    "search": "Поиск по имени, email, телефону или номеру счёта",
+    "refresh": "Обновить",
+    "retry": "Повторить",
+    "loadFailed": "Не удалось загрузить задолженности.",
+    "noMatch": "Ничего не найдено.",
+    "empty": {
+        "overdue": "Просроченных платежей нет",
+        "due_today": "На сегодня платежей нет"
+    },
+    "summary": {
+        "overdue_one": "{{count}} просроченный платёж · {{total}}",
+        "overdue_few": "{{count}} просроченных платежа · {{total}}",
+        "overdue_many": "{{count}} просроченных платежей · {{total}}",
+        "overdue_other": "{{count}} просроченного платежа · {{total}}",
+        "due_today_one": "{{count}} платёж на сегодня · {{total}}",
+        "due_today_few": "{{count}} платежа на сегодня · {{total}}",
+        "due_today_many": "{{count}} платежей на сегодня · {{total}}",
+        "due_today_other": "{{count}} платежа на сегодня · {{total}}"
+    },
+    "membership": "Подписка",
+    "days_one": "{{count}} день",
+    "days_few": "{{count}} дня",
+    "days_many": "{{count}} дней",
+    "days_other": "{{count}} дня",
+    "heldUntil": "Приостановлены до {{date}}",
+    "heldUntilEnded": "Приостановлены до отмены",
+    "col": {
+        "student": "Ученик",
+        "invoice": "№ счёта",
+        "amount": "Сумма",
+        "dueDate": "Срок оплаты",
+        "daysOverdue": "Дней просрочки",
+        "reminders": "Напоминания"
+    },
+    "csv": {
+        "student": "Ученик",
+        "email": "Email",
+        "mobile": "Телефон",
+        "invoiceNumber": "Номер счёта",
+        "description": "Описание",
+        "amount": "Сумма",
+        "currency": "Валюта",
+        "dueDate": "Срок оплаты",
+        "daysOverdue": "Дней просрочки",
+        "heldUntil": "Напоминания приостановлены до",
+        "heldUntilEnded": "До отмены"
+    },
+    "export": {
+        "button": "Экспорт CSV",
+        "none": "Нечего экспортировать.",
+        "done_one": "Экспортирован {{count}} платёж.",
+        "done_few": "Экспортировано {{count}} платежа.",
+        "done_many": "Экспортировано {{count}} платежей.",
+        "done_other": "Экспортировано {{count}} платежа."
+    },
+    "noAccess": {
+        "title": "Задолженности не включены для вашей роли",
+        "text": "Попросите администратора включить для вашей роли «Оплату обучения»."
+    }
+}

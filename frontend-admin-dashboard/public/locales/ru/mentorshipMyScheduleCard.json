@@ -1,0 +1,14 @@
+{
+    "heading": "Предстоящие сессии",
+    "loading": "Загрузка…",
+    "learnerFallback": "Учащийся",
+    "todayBadge": "Сегодня",
+    "joinButton": "Войти",
+    "linkPendingTitle": "Ссылка на встречу ещё создаётся. Если она не появится, попросите администратора проверить подключение Google.",
+    "linkPendingLabel": "Ссылка готовится",
+    "rescheduleAriaLabel": "Перенести сессию: {{name}}",
+    "rescheduleTitle": "Перенести сессию в другой слот",
+    "cancelAriaLabel": "Отменить сессию: {{name}}",
+    "cancelTitle": "Отменить эту сессию",
+    "thisLearnerFallback": "этот учащийся"
+}

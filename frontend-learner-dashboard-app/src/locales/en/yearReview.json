@@ -1,0 +1,143 @@
+{
+  "bar": {
+    "close": "Hide this bar"
+  },
+  "card": {
+    "title": "{{name}}, your {{year}} is ready",
+    "titleNoName": "Your {{year}} is ready",
+    "text": "A short look back at your year with {{school}}.",
+    "open": "See my {{year}}"
+  },
+  "nav": {
+    "back": "Back",
+    "next": "Next",
+    "done": "Done",
+    "close": "Close",
+    "position": "{{current}} of {{total}}"
+  },
+  "unavailable": {
+    "title": "There is nothing to show here",
+    "text": "Your year in review is not open right now.",
+    "home": "Go to home"
+  },
+  "failed": {
+    "title": "Your story did not load",
+    "text": "Check your internet connection and try again.",
+    "retry": "Try again"
+  },
+  "opening": {
+    "title": "{{name}}, this was your {{year}}",
+    "titleNoName": "This was your {{year}}",
+    "text": "A look back at your year with {{school}}."
+  },
+  "days": {
+    "title_one": "day you showed up to learn",
+    "title_other": "days you showed up to learn",
+    "title_dance_one": "day you came to dance",
+    "title_dance_other": "days you came to dance",
+    "title_app_one": "day you studied in the app",
+    "title_app_other": "days you studied in the app",
+    "first": "Your first was on {{date}}.",
+    "recordsFrom": "Counting from {{month}}, when our attendance records begin."
+  },
+  "dots": {
+    "title": "Every dot is a day you studied",
+    "title_dance": "Every dot is a day you danced",
+    "title_app": "Every dot is a day you studied in the app",
+    "label": "Active days by month: {{months}}"
+  },
+  "counts": {
+    "title": "What you got done",
+    "classes_one": "live class",
+    "classes_other": "live classes",
+    "classes_dance_one": "class attended",
+    "classes_dance_other": "classes attended",
+    "lessons_one": "lesson opened",
+    "lessons_other": "lessons opened",
+    "tests_one": "test taken",
+    "tests_other": "tests taken"
+  },
+  "years": {
+    "title_one": "year with {{school}}",
+    "title_other": "years with {{school}}",
+    "joined": "You joined in {{date}}.",
+    "classes_one": "In {{year}} you came to {{count}} class with {{teacher}}.",
+    "classes_other": "In {{year}} you came to {{count}} classes with {{teacher}}.",
+    "classesFrom_one": "From {{month}} on, you came to {{count}} class with {{teacher}}.",
+    "classesFrom_other": "From {{month}} on, you came to {{count}} classes with {{teacher}}."
+  },
+  "month": {
+    "title": "{{month}} was your best month",
+    "titleTwo": "{{first}} and {{second}} were your best months",
+    "text_one": "You studied on {{count}} day.",
+    "text_other": "You studied on {{count}} days.",
+    "text_dance_one": "You danced on {{count}} day.",
+    "text_dance_other": "You danced on {{count}} days.",
+    "text_app_one": "You studied in the app on {{count}} day.",
+    "text_app_other": "You studied in the app on {{count}} days.",
+    "textTwo_one": "You studied on {{count}} day in each.",
+    "textTwo_other": "You studied on {{count}} days in each.",
+    "textTwo_dance_one": "You danced on {{count}} day in each.",
+    "textTwo_dance_other": "You danced on {{count}} days in each.",
+    "textTwo_app_one": "You studied in the app on {{count}} day in each.",
+    "textTwo_app_other": "You studied in the app on {{count}} days in each."
+  },
+  "weeks": {
+    "title": "weeks in a row",
+    "text": "That was your longest run.",
+    "day": "{{weekday}} was your favourite day.",
+    "dayAndHour": "{{weekday}} was your favourite day, and you studied most around {{time}}."
+  },
+  "weekday": {
+    "title": "{{weekday}} was your favourite day",
+    "text": "You studied most around {{time}}."
+  },
+  "hour": {
+    "morning": "{{hour}} in the morning",
+    "afternoon": "{{hour}} in the afternoon",
+    "evening": "{{hour}} in the evening",
+    "night": "{{hour}} at night"
+  },
+  "short": {
+    "title": "{{name}}, you took the first step",
+    "titleNoName": "You took the first step",
+    "test": "On {{date}}, you took a test.",
+    "testNamed": "On {{date}}, you took a test: {{name}}.",
+    "class": "On {{date}}, you came to a live class.",
+    "class_dance": "On {{date}}, you came to class.",
+    "classNamed": "On {{date}}, you came to {{name}}.",
+    "lesson": "On {{date}}, you opened a lesson.",
+    "lessonNamed": "On {{date}}, you opened {{name}}.",
+    "effortTitle": "You sat down and did it",
+    "effortTitle_dance": "You got up and danced",
+    "effortText": "That is how every good year starts."
+  },
+  "closing": {
+    "title": "Here's to {{year}}",
+    "text": "Thank you for learning with us in {{year}}.",
+    "signature": "Team {{school}}"
+  },
+  "picture": {
+    "save": "Save my picture",
+    "saving": "Saving…",
+    "failed": "The picture could not be made. Try again.",
+    "title": "{{name}}'s {{year}}",
+    "titleNoName": "My {{year}}",
+    "days_one": "{{count}} day of learning with {{school}}",
+    "days_other": "{{count}} days of learning with {{school}}",
+    "days_dance_one": "{{count}} day of dance with {{school}}",
+    "days_dance_other": "{{count}} days of dance with {{school}}",
+    "days_app_one": "{{count}} day of study in the app with {{school}}",
+    "days_app_other": "{{count}} days of study in the app with {{school}}",
+    "daysSince_one": "{{count}} day of learning with {{school}} since {{month}}",
+    "daysSince_other": "{{count}} days of learning with {{school}} since {{month}}",
+    "daysSince_dance_one": "{{count}} day of dance with {{school}} since {{month}}",
+    "daysSince_dance_other": "{{count}} days of dance with {{school}} since {{month}}",
+    "daysSince_app_one": "{{count}} day of study in the app with {{school}} since {{month}}",
+    "daysSince_app_other": "{{count}} days of study in the app with {{school}} since {{month}}",
+    "fewDays": "Learning with {{school}}",
+    "fewDays_dance": "Dancing with {{school}}",
+    "short": "I started with {{school}}",
+    "short_test": "I took a test with {{school}}"
+  }
+}

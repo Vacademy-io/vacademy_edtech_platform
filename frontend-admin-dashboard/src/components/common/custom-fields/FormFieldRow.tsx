@@ -12,7 +12,6 @@ import {
     File as FileIcon,
     Hash,
     Link as LinkIcon,
-    LockSimple,
     Phone,
     PencilSimple,
     RadioButton,
@@ -27,19 +26,19 @@ const TYPE_META: Record<
     string,
     { label: string; Icon: Icon; tint: string }
 > = {
-    textfield: { label: 'Short Text', Icon: TextT, tint: 'bg-info-50 text-info-600' },
-    text: { label: 'Short Text', Icon: TextT, tint: 'bg-info-50 text-info-600' },
-    textarea: { label: 'Paragraph', Icon: TextAlignLeft, tint: 'bg-info-50 text-info-600' },
-    number: { label: 'Number', Icon: Hash, tint: 'bg-info-50 text-info-600' },
-    email: { label: 'Email', Icon: Envelope, tint: 'bg-success-50 text-success-600' },
-    phone: { label: 'Phone Number', Icon: Phone, tint: 'bg-success-50 text-success-600' },
-    url: { label: 'URL', Icon: LinkIcon, tint: 'bg-info-50 text-info-600' },
-    date: { label: 'Date', Icon: CalendarBlank, tint: 'bg-primary-50 text-primary-600' },
-    dropdown: { label: 'Dropdown', Icon: DotsNine, tint: 'bg-warning-50 text-warning-600' },
-    radio: { label: 'Radio', Icon: RadioButton, tint: 'bg-warning-50 text-warning-600' },
-    multi_select: { label: 'Multi-Select', Icon: CheckSquare, tint: 'bg-warning-50 text-warning-600' },
-    checkbox: { label: 'Checkbox', Icon: CheckSquare, tint: 'bg-warning-50 text-warning-600' },
-    file: { label: 'File Upload', Icon: FileIcon, tint: 'bg-neutral-100 text-neutral-600' },
+    textfield: { label: 'Short Text', Icon: TextT, tint: 'bg-info-50 text-info-700' },
+    text: { label: 'Short Text', Icon: TextT, tint: 'bg-info-50 text-info-700' },
+    textarea: { label: 'Paragraph', Icon: TextAlignLeft, tint: 'bg-info-50 text-info-700' },
+    number: { label: 'Number', Icon: Hash, tint: 'bg-info-50 text-info-700' },
+    email: { label: 'Email', Icon: Envelope, tint: 'bg-success-50 text-success-700' },
+    phone: { label: 'Phone Number', Icon: Phone, tint: 'bg-success-50 text-success-700' },
+    url: { label: 'URL', Icon: LinkIcon, tint: 'bg-info-50 text-info-700' },
+    date: { label: 'Date', Icon: CalendarBlank, tint: 'bg-primary-50 text-primary-700' },
+    dropdown: { label: 'Dropdown', Icon: DotsNine, tint: 'bg-warning-50 text-warning-700' },
+    radio: { label: 'Radio', Icon: RadioButton, tint: 'bg-warning-50 text-warning-700' },
+    multi_select: { label: 'Multi-Select', Icon: CheckSquare, tint: 'bg-warning-50 text-warning-700' },
+    checkbox: { label: 'Checkbox', Icon: CheckSquare, tint: 'bg-warning-50 text-warning-700' },
+    file: { label: 'File Upload', Icon: FileIcon, tint: 'bg-neutral-100 text-neutral-700' },
 };
 
 /** Field names that read better with a specific icon than their bare type. */
@@ -54,7 +53,7 @@ const resolveTypeMeta = (type: string, name: string) => {
     const base = TYPE_META[(type ?? '').toLowerCase()] ?? {
         label: type || 'Short Text',
         Icon: TextT,
-        tint: 'bg-neutral-100 text-neutral-600',
+        tint: 'bg-neutral-100 text-neutral-700',
     };
     const override = NAME_ICON_OVERRIDES.find((o) => o.match.test(name));
     return override ? { ...base, Icon: override.Icon } : base;
@@ -66,8 +65,16 @@ interface FormFieldRowProps {
     name: string;
     type: string;
     isRequired: boolean;
-    /** Built-in field: no rename, duplicate, or delete — only Required stays live. */
-    locked?: boolean;
+    /**
+     * Reason the Required switch cannot be turned OFF right now (e.g. the form verifies this
+     * contact channel with an OTP). Set only for a genuine dependency — being a built-in field is
+     * NOT one: an institute that does not collect phone numbers has to be able to make Phone
+     * Number optional.
+     *
+     * It only ever locks a field that is already required. Locking an optional one would be a
+     * dead end: the admin could not switch it on, and could not save either.
+     */
+    requiredLockReason?: string;
     isEditing?: boolean;
     onToggleRequired: () => void;
     onEdit: () => void;
@@ -83,7 +90,7 @@ export const FormFieldRow = ({
     name,
     type,
     isRequired,
-    locked = false,
+    requiredLockReason,
     isEditing = false,
     onToggleRequired,
     onEdit,
@@ -93,6 +100,8 @@ export const FormFieldRow = ({
     children,
 }: FormFieldRowProps) => {
     const { label, Icon, tint } = resolveTypeMeta(type, name);
+    // A stated dependency keeps a required field required; it never blocks turning one ON.
+    const lockedOn = !!requiredLockReason && isRequired;
 
     return (
         <div className="flex flex-col gap-2">
@@ -102,11 +111,9 @@ export const FormFieldRow = ({
                     isEditing ? 'border-primary-300' : 'border-neutral-200'
                 )}
             >
-                <span className="shrink-0 text-neutral-400">{dragHandle}</span>
+                <span className="shrink-0 text-neutral-500">{dragHandle}</span>
 
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-info-50 text-caption font-semibold text-info-600">
-                    {position}
-                </span>
+                <span className="w-5 shrink-0 text-body font-medium text-neutral-500 tabular-nums">{position}</span>
 
                 <span
                     className={cn(
@@ -119,58 +126,50 @@ export const FormFieldRow = ({
 
                 <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-body font-semibold text-neutral-800">
-                        {name || <span className="text-neutral-400">Untitled field</span>}
+                        {name || <span className="text-neutral-500">Untitled field</span>}
                     </span>
                     <span className="truncate text-caption text-neutral-500">{label}</span>
                 </span>
 
-                {/* Built-in fields are structurally mandatory — their Required
-                    state is not the admin's to change. */}
-                <span className="flex w-24 shrink-0 justify-center">
+                {/* Required stays the admin's call on EVERY field, built-ins
+                    included: a form that does not collect phone numbers has to
+                    be able to make Phone Number optional. Only a real
+                    dependency (an OTP verified on that channel) locks it, and
+                    then the reason is spelled out on hover. */}
+                <span
+                    className="flex w-24 shrink-0 justify-center"
+                    title={requiredLockReason || undefined}
+                >
                     <Switch
-                        checked={locked ? true : isRequired}
-                        disabled={locked}
-                        onCheckedChange={locked ? undefined : onToggleRequired}
+                        checked={isRequired}
+                        disabled={lockedOn}
+                        onCheckedChange={lockedOn ? undefined : onToggleRequired}
+                        aria-label={`${name || 'Field'} is required`}
                     />
                 </span>
 
-                {/* Built-in fields keep the buttons for column alignment but are
-                    disabled — they must not be renamed, duplicated, or removed. */}
-                <span
-                    className="flex w-32 shrink-0 items-center justify-center gap-2"
-                    title={locked ? 'Built-in field — cannot be edited or removed' : undefined}
-                >
+                {/* Nothing is locked here any more. Full Name / Email / Phone Number used to
+                    be un-renamable and un-removable built-ins; institutes that word them
+                    differently, or do not collect one of them, need them to be ordinary fields. */}
+                <span className="flex w-32 shrink-0 items-center justify-center gap-2">
                     <MyButton
                         type="button"
                         scale="medium"
                         buttonType="secondary"
                         layoutVariant="icon"
-                        disable={locked}
-                        aria-label={
-                            locked
-                                ? 'Built-in field cannot be edited'
-                                : isEditing
-                                  ? 'Close editor'
-                                  : 'Edit field'
-                        }
-                        onClick={locked ? undefined : onEdit}
+                        aria-label={isEditing ? 'Close editor' : 'Edit field'}
+                        onClick={onEdit}
                     >
-                        {locked ? (
-                            <LockSimple className="!size-4" />
-                        ) : (
-                            <PencilSimple className="!size-4" />
-                        )}
+                        <PencilSimple className="!size-4" />
                     </MyButton>
                     <MyButton
                         type="button"
                         scale="medium"
                         buttonType="secondary"
                         layoutVariant="icon"
-                        disable={locked || !onDuplicate}
-                        aria-label={
-                            locked ? 'Built-in field cannot be duplicated' : 'Duplicate field'
-                        }
-                        onClick={locked ? undefined : onDuplicate}
+                        disable={!onDuplicate}
+                        aria-label="Duplicate field"
+                        onClick={onDuplicate}
                     >
                         <CopySimple className="!size-4" />
                     </MyButton>
@@ -179,17 +178,14 @@ export const FormFieldRow = ({
                         scale="medium"
                         buttonType="secondary"
                         layoutVariant="icon"
-                        disable={locked}
-                        aria-label={locked ? 'Built-in field cannot be deleted' : 'Delete field'}
-                        onClick={locked ? undefined : onDelete}
+                        aria-label="Delete field"
+                        onClick={onDelete}
                     >
-                        <TrashSimple
-                            className={cn('!size-4', locked ? '' : 'text-danger-500')}
-                        />
+                        <TrashSimple className="!size-4 text-danger-500" />
                     </MyButton>
                 </span>
             </div>
-            {isEditing && !locked && children}
+            {isEditing && children}
         </div>
     );
 };

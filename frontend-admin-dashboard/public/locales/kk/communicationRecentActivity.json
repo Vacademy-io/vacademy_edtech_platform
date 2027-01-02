@@ -1,0 +1,17 @@
+{
+    "title": "Оқушылардың соңғы белсенділігі",
+    "subtitle": "Аудиторияңыздан келген соңғы WhatsApp хабарламалары мен эл. пошта жауаптары",
+    "emptyState": "Оқушылардан кіріс белсенділігі әлі жоқ.",
+    "loadingMore": "Жүктелуде…",
+    "loadMore": "Көбірек жүктеу",
+    "noMoreActivity": "Басқа белсенділік жоқ",
+    "time": {
+        "now": "қазір",
+        "minutes_one": "{{count}} мин",
+        "minutes_other": "{{count}} мин",
+        "hours_one": "{{count}} сағ",
+        "hours_other": "{{count}} сағ",
+        "days_one": "{{count}} к",
+        "days_other": "{{count}} к"
+    }
+}

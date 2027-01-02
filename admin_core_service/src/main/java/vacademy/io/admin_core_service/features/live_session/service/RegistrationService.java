@@ -3,11 +3,13 @@ package vacademy.io.admin_core_service.features.live_session.service;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import vacademy.io.admin_core_service.features.live_session.dto.GuestRegistrationRequestDTO;
+import vacademy.io.admin_core_service.features.live_session.event.LiveSessionGuestSeatConfirmedEvent;
 import vacademy.io.admin_core_service.features.live_session.dto.LiveSessionAudiencePushConfigDTO;
 import vacademy.io.admin_core_service.features.common.entity.CustomFields;
 import vacademy.io.admin_core_service.features.common.repository.CustomFieldRepository;
@@ -50,7 +52,33 @@ public class RegistrationService {
     WorkflowTriggerService workflowTriggerService;
     @Autowired
     ObjectMapper objectMapper;
+    @Autowired
+    ApplicationEventPublisher eventPublisher;
 
+
+    /**
+     * Shortest digit count that can be a real phone number rather than a dial code. The E.164
+     * country code alone is 1-3 digits, and the shortest national subscriber numbers in use are
+     * 4 digits, so anything under 7 digits cannot identify a person.
+     */
+    private static final int MIN_IDENTITY_PHONE_DIGITS = 7;
+
+    /**
+     * The mobile number to register this guest BY, or null when the form did not really collect
+     * one.
+     *
+     * <p>A registration form is free to make its phone field optional, and the widget the learner
+     * forms use keeps the selected country's dial code in the box — so "left blank" reaches us as
+     * {@code "+91"}. Treated as an identity, that dial code is shared by every learner who skipped
+     * the field: the second one to register would be matched onto the first one's row and
+     * overwrite their answers. A value too short to be a phone number is therefore no phone number
+     * at all. The shortest number ever stored in this table is 10 digits, so nothing real is
+     * excluded.
+     */
+    private String identityPhone(String rawMobileNumber) {
+        String digits = SessionGuestRegistration.normalizeMobileNumber(rawMobileNumber);
+        return (digits != null && digits.length() >= MIN_IDENTITY_PHONE_DIGITS) ? digits : null;
+    }
 
     /**
      * Idempotent guest registration keyed by either identity: email (classic) or
@@ -61,9 +89,17 @@ public class RegistrationService {
      * from another registration) so future lookups by either identity succeed.
      */
     public String registerGuest(String email, String mobileNumber, String sessionId) {
+        return registerGuestTracked(email, mobileNumber, sessionId).id();
+    }
+
+    /** A registration id, and whether this call created the registration (vs. found an existing one). */
+    private record GuestRegistrationResult(String id, boolean created) {
+    }
+
+    private GuestRegistrationResult registerGuestTracked(String email, String mobileNumber, String sessionId) {
         String normalizedEmail = (email == null || email.trim().isEmpty())
                 ? null : email.trim().toLowerCase();
-        String normalizedPhone = SessionGuestRegistration.normalizeMobileNumber(mobileNumber);
+        String normalizedPhone = identityPhone(mobileNumber);
         if (normalizedEmail == null && normalizedPhone == null) {
             throw new VacademyException("Either an email or a mobile number is required to register");
         }
@@ -91,7 +127,7 @@ public class RegistrationService {
             if (changed) {
                 sessionGuestRegistration.save(registration);
             }
-            return registration.getId();
+            return new GuestRegistrationResult(registration.getId(), false);
         }
 
         SessionGuestRegistration registration = SessionGuestRegistration.builder()
@@ -102,13 +138,15 @@ public class RegistrationService {
                 .registeredAt(LocalDateTime.now())
                 .build();
         sessionGuestRegistration.save(registration);
-        return registration.getId();
+        return new GuestRegistrationResult(registration.getId(), true);
     }
 
 
     @Transactional
     public String saveGuestUserDetails(GuestRegistrationRequestDTO requestDto) {
-        String guestUserId = registerGuest(requestDto.getEmail(), requestDto.getMobileNumber(), requestDto.getSessionId());
+        GuestRegistrationResult result =
+                registerGuestTracked(requestDto.getEmail(), requestDto.getMobileNumber(), requestDto.getSessionId());
+        String guestUserId = result.id();
 
         Map<String, CustomFieldValues> existingByFieldId = customFieldValuesRepository
                 .findBySourceTypeAndSourceId("EXTERNAL_PARTICIPANT", guestUserId).stream()
@@ -137,6 +175,15 @@ public class RegistrationService {
 
         scheduleFormSubmissionWorkflow(requestDto, guestUserId);
         scheduleLiveClassLeadCapture(requestDto);
+        if (result.created()) {
+            // Confirmation (with the personal join link) goes out after commit, and only if the
+            // class has it switched on. A paid class confirms on payment instead (InvoiceService).
+            try {
+                eventPublisher.publishEvent(new LiveSessionGuestSeatConfirmedEvent(guestUserId));
+            } catch (Exception e) {
+                log.warn("Could not schedule registration confirmation for {}: {}", guestUserId, e.getMessage());
+            }
+        }
         return guestUserId;
     }
 
@@ -185,7 +232,8 @@ public class RegistrationService {
 
             liveSessionWorkflowAsyncHelper.createLiveClassLeadAsync(
                     instituteId, identity.fullName, identity.email, identity.mobileNumber,
-                    identity.extraById, session.getId(), resolveConfiguredAudienceIds(session));
+                    identity.extraById, session.getId(), session.getTitle(),
+                    resolveConfiguredAudienceIds(session));
         } catch (Exception e) {
             log.warn("Failed to capture live-class lead for sessionId={}: {}",
                     requestDto.getSessionId(), e.getMessage(), e);
@@ -389,7 +437,10 @@ public class RegistrationService {
                     if (fullName == null) fullName = value.trim();
                 }
                 case PHONE -> {
-                    if (mobileNumber == null) mobileNumber = value.trim();
+                    // An optional phone field the learner skipped still arrives as the widget's
+                    // dial code ("+91"). Notifications and CRM leads must not treat that as a
+                    // number they can reach anyone on.
+                    if (mobileNumber == null && identityPhone(value) != null) mobileNumber = value.trim();
                 }
                 case EMAIL -> {
                     if (email == null || email.isBlank()) email = value.trim();

@@ -1,0 +1,48 @@
+{
+    "sessionLabelDefault": "По умолчанию",
+    "selectedRow": {
+        "loadingInvite": "Загрузка приглашения…",
+        "selectingInvite": "Выбор приглашения…",
+        "invitesCount_one": "{{count}} приглашение",
+        "invitesCount_few": "{{count}} приглашения",
+        "invitesCount_many": "{{count}} приглашений",
+        "invitesCount_other": "{{count}} приглашения",
+        "free": "Бесплатно",
+        "preselected": "Выбрано заранее",
+        "noMatchingPaymentOption": "Для этого приглашения и сессии не найден подходящий вариант оплаты.",
+        "noActiveInvite": "Для этой сессии нет активного приглашения. Сначала создайте приглашение.",
+        "moveDown": "Переместить вниз",
+        "moveUp": "Переместить вверх"
+    },
+    "tabs": {
+        "courses": "Курсы",
+        "suggestions": "Рекомендации"
+    },
+    "selectedCourses": {
+        "heading": "Выбранные курсы",
+        "addMore": "Добавить ещё",
+        "combinedTotal": "Общая сумма:",
+        "newestFirst": "Сначала новые",
+        "oldestFirst": "Сначала старые",
+        "newestFirstHint": "Поместить самый недавно загруженный курс наверх",
+        "oldestFirstHint": "Поместить самый давно загруженный курс наверх",
+        "sortFailed": "Не удалось отсортировать курсы. Повторите попытку."
+    },
+    "browser": {
+        "searchPlaceholder": "Поиск курсов или групп…",
+        "selectAll": "+ Выбрать все ({{count}})",
+        "refresh": "Обновить",
+        "loadingSessions": "Загрузка сессий…",
+        "noSessionsMatch": "Нет сессий по запросу «{{query}}»",
+        "noActiveSessions": "Активные сессии не найдены.",
+        "otherGroup": "Прочее",
+        "added": "Добавлено",
+        "add": "Добавить",
+        "loadingMore": "Загрузка…",
+        "loadMore_one": "Загрузить ещё (осталось {{count}})",
+        "loadMore_few": "Загрузить ещё (осталось {{count}})",
+        "loadMore_many": "Загрузить ещё (осталось {{count}})",
+        "loadMore_other": "Загрузить ещё (осталось {{count}})",
+        "footerHint": "Загружено сессий: {{loaded}} из {{total}} · выбрано: {{selected}}"
+    }
+}

@@ -1,0 +1,5 @@
+{
+    "defaultObjectives": "<h2>Оқу мақсаттары</h2><p>Осы сессияның соңында білім алушылар {{sessionTitle}} бойынша белгіленген оқу мақсаттарына жетеді.</p>",
+    "defaultTopic": "<h2>{{slideTitle}}</h2><p>Бұл тақырып {{sessionTitle}} бойынша маңызды ұғымдарды қамтиды.</p>",
+    "defaultAssignment": "{{sessionTitle}} бойынша тапсырманы орындаңыз."
+}

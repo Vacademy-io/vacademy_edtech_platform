@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { MyButton } from '@/components/design-system/button';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { GET_INSITITUTE_SETTINGS } from '@/constants/urls';
 import { getInstituteId } from '@/constants/helper';
+import { SectionCard } from '@/components/design-system/section-card';
 
 // Per-role setting, saved via the generic setting endpoints. Stored as
 // { version, roles: { ROLE: boolean } }. The legacy institute-wide shape
@@ -61,6 +62,7 @@ export default function SlideContentProtectionCard({
     roleKey,
     roleLabel,
 }: SlideContentProtectionCardProps) {
+    const { t } = useTranslation('settingsSlideContentProtectionCard');
     const queryClient = useQueryClient();
     const [enabled, setEnabled] = useState(false);
     const [dirty, setDirty] = useState(false);
@@ -86,39 +88,34 @@ export default function SlideContentProtectionCard({
             return saveData({ version: 1, roles });
         },
         onSuccess: () => {
-            toast.success('Slide content protection saved');
+            toast.success(t('toasts.saveSuccess'));
             setDirty(false);
             queryClient.invalidateQueries({ queryKey: ['slide-content-protection'] });
         },
         onError: () => {
-            toast.error('Failed to save slide content protection');
+            toast.error(t('toasts.saveFailed'));
         },
     });
 
     if (isLoading) return null;
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Copy &amp; Screen Protection</CardTitle>
-                <CardDescription>
-                    Disable right-click and the common developer / view-source shortcuts (F12,
-                    Ctrl/Cmd+Shift+I/J/C, Ctrl+U) on slides for {roleLabel} in the learner app. This
-                    is a best-effort deterrent — it does not fully prevent inspection (developer
-                    tools can still be opened from the browser menu). Append{' '}
-                    <code className="rounded bg-neutral-100 px-1 text-xs">?access=dev</code> to the
-                    URL to bypass it while testing.
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
+        <SectionCard
+            title={t('card.title')}
+            description={<>{t('card.description.part1')} {roleLabel}{' '}
+                {t('card.description.part2')}{' '}
+                <code className="rounded bg-neutral-100 px-1 text-xs">?access=dev</code>{' '}
+                {t('card.description.part3')}</>}
+            bodyClassName="space-y-4"
+        >
                 <div className="flex items-center justify-between gap-3">
                     <Label
                         htmlFor={`slide-content-protection-${roleKey}`}
                         className="cursor-pointer text-sm font-medium text-neutral-800"
                     >
-                        Disable right-click &amp; inspect shortcuts on slides
+                        {t('toggle.label')}
                     </Label>
-                    <Switch
+                    <Switch aria-label={t('toggle.label')}
                         id={`slide-content-protection-${roleKey}`}
                         checked={enabled}
                         onCheckedChange={(v) => {
@@ -133,10 +130,9 @@ export default function SlideContentProtectionCard({
                         onClick={() => save()}
                         disable={saving || !dirty}
                     >
-                        {saving ? 'Saving…' : 'Save'}
+                        {saving ? t('button.saving') : t('button.save')}
                     </MyButton>
                 </div>
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }

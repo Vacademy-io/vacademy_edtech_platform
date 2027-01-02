@@ -1,0 +1,22 @@
+{
+    "sessionSelector": {
+        "allOption": "Барлық {{term}}"
+    },
+    "filterOptions": {
+        "sessionExpiryDays_one": "{{count}} күн",
+        "sessionExpiryDays_other": "{{count}} күн",
+        "paymentStatus": {
+            "paid": "Төленген",
+            "failed": "Сәтсіз",
+            "pending": "Күтілуде"
+        },
+        "approvalStatus": {
+            "pending": "Мақұлдауды күтуде",
+            "invited": "Шақырылған"
+        },
+        "learnerType": {
+            "abandonedCart": "Тастап кеткен себет",
+            "paymentFailed": "Төлем өтпеді"
+        }
+    }
+}

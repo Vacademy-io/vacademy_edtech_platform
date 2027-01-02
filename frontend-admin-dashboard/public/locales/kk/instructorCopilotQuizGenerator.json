@@ -1,0 +1,11 @@
+{
+    "defaultTitle": "Викторина",
+    "assessmentPaperSuffix": "{{title}} (бағалау қағазы)",
+    "totalQuestions_one": "Барлық сұрақ: {{count}}",
+    "totalQuestions_other": "Барлық сұрақ: {{count}}",
+    "difficultySuffix": " | Қиындығы: {{difficulty}}",
+    "assessmentInstructions": "Нұсқаулық: Барлық сұрақтарға жауап беріңіз. Жауаптарыңызды анық жазыңыз.",
+    "questionNumber": "{{number}}-сұрақ",
+    "answerLabel": "Жауап:",
+    "explanationLabel": "Түсіндірме:"
+}

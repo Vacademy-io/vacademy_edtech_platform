@@ -1,15 +1,8 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { LayoutContainer } from '@/components/common/layout-container/layout-container';
-import { RegistrationListPage } from './-components/RegistrationListPage';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
+/** The older admissions page that lived here was removed (2026-12-16); old links land on Applications. */
 export const Route = createFileRoute('/admissions/application/')({
-    component: RegistrationListRoute,
+    beforeLoad: () => {
+        throw redirect({ to: '/admissions/applications' });
+    },
 });
-
-function RegistrationListRoute() {
-    return (
-        <LayoutContainer>
-            <RegistrationListPage />
-        </LayoutContainer>
-    );
-}

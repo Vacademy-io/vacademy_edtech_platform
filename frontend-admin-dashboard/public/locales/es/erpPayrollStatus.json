@@ -1,0 +1,16 @@
+{
+    "runStatus": {
+        "draft": "Borrador",
+        "processing": "Procesando",
+        "processed": "Procesada",
+        "approved": "Aprobada",
+        "paid": "Pagada",
+        "cancelled": "Cancelada"
+    },
+    "runType": {
+        "regular": "Regular",
+        "offCycle": "Fuera de ciclo",
+        "fnf": "Liquidación final",
+        "bonus": "Bono"
+    }
+}

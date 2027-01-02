@@ -1,0 +1,29 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--vx-primary:{{VX_PRIMARY}}}
+html,body{margin:0}
+.vx-rich img{max-width:100%;height:auto;display:block;border-radius:14px;margin:14px 0}
+.vx-rich video,.vx-rich iframe,.vx-rich table{max-width:100%}
+/* The form and countdown the real student page mounts here. Drawn from the fields the admin configured. */
+.vxm-form{display:flex;flex-direction:column;gap:12px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:left;color:#111827}
+.vxm-field label{display:block;font-size:13px;font-weight:600;margin-bottom:5px}
+.vxm-field label i{color:#dc2626;font-style:normal}
+.vxm-field input,.vxm-field select,.vxm-field textarea{width:100%;border:1px solid #d1d5db;border-radius:8px;padding:10px 12px;font:inherit;font-size:14px;background:#fff;color:#111827}
+.vxm-field textarea{min-height:64px;resize:none}
+.vxm-check{display:flex;align-items:center;gap:8px;font-size:14px}
+.vxm-btn{background:var(--vx-primary);color:#fff;border:0;border-radius:10px;padding:13px;font:inherit;font-size:15px;font-weight:700;margin-top:4px}
+.vxm-note{font-size:12px;color:#6b7280;text-align:center}
+.vxm-count{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#111827}
+.vxm-count div{background:var(--vx-primary);color:#fff;border-radius:12px;padding:12px 4px;text-align:center}
+.vxm-count b{display:block;font-size:24px;line-height:1}
+.vxm-count small{font-size:10px;letter-spacing:.1em;text-transform:uppercase;opacity:.85}
+.vxm-notice{font-family:system-ui,sans-serif;max-width:520px;margin:15vh auto;padding:24px;text-align:center;color:#374151;line-height:1.6}
+{{DESIGN_CSS}}
+</style>
+</head>
+<body>{{BODY}}</body>
+</html>

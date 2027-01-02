@@ -1,25 +1,23 @@
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useTranslation } from 'react-i18next';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
-    GraduationCap,
     Download,
     CaretLeft,
     CaretRight,
     Envelope,
     Calendar,
-    User,
     MegaphoneSimple,
 } from '@phosphor-icons/react';
-import {
-    ResponsiveContainer,
-    AreaChart,
-    Area,
-    XAxis,
-    YAxis,
-    CartesianGrid,
-    Tooltip,
-} from 'recharts';
 import type { CompletionCohortResponse, CompletedUser } from '@/types/challenge-analytics';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { Initials } from '@/components/design-system/initials';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { formatDate, formatDayRange } from '@/lib/formatters';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { TrendChart } from '@/components/design-system/charts/trend-chart';
+import { ChartHeading } from './day-charts';
 
 interface CompletionCohortProps {
     data: CompletionCohortResponse | undefined;
@@ -29,6 +27,7 @@ interface CompletionCohortProps {
 }
 
 export function CompletionCohort({ data, isLoading, page, onPageChange }: CompletionCohortProps) {
+    const { t } = useTranslation('challengeAnalyticsCompletionCohort');
     if (isLoading) {
         return (
             <Card className="shadow-sm">
@@ -48,21 +47,15 @@ export function CompletionCohort({ data, isLoading, page, onPageChange }: Comple
 
     if (!data || !data.completed_users || data.completed_users.length === 0) {
         return (
-            <Card className="shadow-sm">
-                <CardHeader className="flex flex-row items-center gap-2">
-                    <GraduationCap className="size-5 text-green-500" weight="fill" />
-                    <CardTitle className="text-base font-semibold">
-                        Completion & Alumnus Cohorts
-                    </CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <div className="flex h-[200px] flex-col items-center justify-center text-gray-500">
-                        <GraduationCap className="mb-2 size-12 text-gray-300" />
-                        <p>No completion data available</p>
-                        <p className="text-xs">Select completion templates to view cohort data</p>
-                    </div>
-                </CardContent>
-            </Card>
+            <SectionCard
+                title={t('title')}
+            >
+                    <EmptyState
+                        title={t('emptyState.message')}
+                        description={t('emptyState.hint')}
+                        className="h-[200px]"
+                    />
+                </SectionCard>
         );
     }
 
@@ -83,22 +76,25 @@ export function CompletionCohort({ data, isLoading, page, onPageChange }: Comple
         .map(([date, users]) => ({
             date,
             completions: users.length,
-            formattedDate: new Date(date).toLocaleDateString('en-US', {
-                month: 'short',
-                day: 'numeric',
-            }),
+            formattedDate: formatDate(date, { year: undefined }),
         }))
         .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
     // Export functionality
     const exportToCSV = () => {
-        const headers = ['Name', 'Email', 'Phone', 'Completion Date', 'Center'];
+        const headers = [
+            t('csv.name'),
+            t('csv.email'),
+            t('csv.phone'),
+            t('csv.completionDate'),
+            t('csv.center'),
+        ];
         const rows = completed_users.map((user) => [
-            user.user_details?.user?.full_name || 'N/A',
-            user.user_details?.user?.email || 'N/A',
+            user.user_details?.user?.full_name || t('notAvailable'),
+            user.user_details?.user?.email || t('notAvailable'),
             user.phone_number,
             user.completion_date,
-            user.user_details?.custom_fields?.['center name'] || 'N/A',
+            user.user_details?.custom_fields?.['center name'] || t('notAvailable'),
         ]);
 
         const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
@@ -111,139 +107,61 @@ export function CompletionCohort({ data, isLoading, page, onPageChange }: Comple
     };
 
     return (
-        <Card className="shadow-sm">
-            <CardHeader className="pb-2">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-center gap-2">
-                        <div className="rounded-lg bg-green-100 p-2">
-                            <GraduationCap className="size-5 text-green-600" weight="fill" />
-                        </div>
-                        <div>
-                            <CardTitle className="text-base font-semibold">
-                                Completion & Alumnus Cohorts
-                            </CardTitle>
-                            <p className="text-xs text-gray-500">
-                                Users who completed the challenge program
-                            </p>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <Button variant="outline" size="sm" className="gap-2">
-                            <MegaphoneSimple className="size-4" />
-                            Create Campaign
-                        </Button>
-                        <Button variant="outline" size="sm" onClick={exportToCSV} className="gap-2">
-                            <Download className="size-4" />
-                            Export
-                        </Button>
-                    </div>
-                </div>
-            </CardHeader>
-            <CardContent>
-                {/* Summary Cards */}
-                <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">
-                    <div className="rounded-lg bg-gradient-to-br from-green-50 to-emerald-50 p-4">
-                        <span className="text-xs font-medium text-gray-500">Total Completed</span>
-                        <p className="mt-1 text-2xl font-bold text-green-700">
-                            {completion_summary.total_completed_users}
-                        </p>
-                    </div>
-                    <div className="rounded-lg bg-gradient-to-br from-blue-50 to-indigo-50 p-4">
-                        <span className="text-xs font-medium text-gray-500">Templates Tracked</span>
-                        <p className="mt-1 text-2xl font-bold text-blue-700">
-                            {completion_summary.completion_template_identifiers.length}
-                        </p>
-                    </div>
-                    <div className="rounded-lg bg-gradient-to-br from-purple-50 to-violet-50 p-4">
-                        <span className="text-xs font-medium text-gray-500">Current Page</span>
-                        <p className="mt-1 text-2xl font-bold text-purple-700">
-                            {pagination.current_page} / {pagination.total_pages}
-                        </p>
-                    </div>
-                    <div className="rounded-lg bg-gradient-to-br from-amber-50 to-orange-50 p-4">
-                        <span className="text-xs font-medium text-gray-500">Date Range</span>
-                        <p className="mt-1 text-sm font-medium text-amber-700">
-                            {completion_summary.date_range.start_date.split(' ')[0]} —{' '}
-                            {completion_summary.date_range.end_date.split(' ')[0]}
-                        </p>
-                    </div>
-                </div>
+        <SectionCard
+            title={t('title')}
+            description={t('subtitle')}
+            actions={<div className="flex items-center gap-2">
+                    <Button variant="outline" size="sm" className="gap-2">
+                        <MegaphoneSimple className="size-4" />
+                        {t('createCampaign')}
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={exportToCSV} className="gap-2">
+                        <Download className="size-4" />
+                        {t('export')}
+                    </Button>
+                </div>}
+        >
+                <StatStrip columns={3} compact className="mb-6">
+                    <Stat
+                        label={t('summary.totalCompleted')}
+                        value={completion_summary.total_completed_users}
+                    />
+                    <Stat
+                        label={t('summary.templatesTracked')}
+                        value={completion_summary.completion_template_identifiers.length}
+                    />
+                    <Stat
+                        label={t('summary.dateRange')}
+                        value={formatDayRange(
+                            completion_summary.date_range.start_date.split(' ')[0],
+                            completion_summary.date_range.end_date.split(' ')[0]
+                        )}
+                    />
+                </StatStrip>
 
-                {/* Completion Timeline Chart */}
                 {timelineData.length > 1 && (
                     <div className="mb-6">
-                        <h4 className="mb-3 text-sm font-medium text-gray-700">
-                            Completion Timeline
-                        </h4>
-                        <div className="h-[200px]">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <AreaChart
-                                    data={timelineData}
-                                    margin={{ top: 10, right: 10, left: -10, bottom: 0 }}
-                                >
-                                    <defs>
-                                        <linearGradient
-                                            id="colorCompletions"
-                                            x1="0"
-                                            y1="0"
-                                            x2="0"
-                                            y2="1"
-                                        >
-                                            <stop
-                                                offset="5%"
-                                                stopColor="#10B981"
-                                                stopOpacity={0.3}
-                                            />
-                                            <stop
-                                                offset="95%"
-                                                stopColor="#10B981"
-                                                stopOpacity={0}
-                                            />
-                                        </linearGradient>
-                                    </defs>
-                                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                                    <XAxis dataKey="formattedDate" tick={{ fontSize: 11 }} />
-                                    <YAxis tick={{ fontSize: 11 }} />
-                                    <Tooltip
-                                        content={({ active, payload }) => {
-                                            if (active && payload && payload.length) {
-                                                return (
-                                                    <div className="rounded-lg border bg-white px-3 py-2 shadow-lg">
-                                                        <p className="font-medium">
-                                                            {payload[0]?.payload?.date}
-                                                        </p>
-                                                        <p className="font-semibold text-green-600">
-                                                            {payload[0]?.value} completions
-                                                        </p>
-                                                    </div>
-                                                );
-                                            }
-                                            return null;
-                                        }}
-                                    />
-                                    <Area
-                                        type="monotone"
-                                        dataKey="completions"
-                                        stroke="#10B981"
-                                        strokeWidth={2}
-                                        fillOpacity={1}
-                                        fill="url(#colorCompletions)"
-                                    />
-                                </AreaChart>
-                            </ResponsiveContainer>
-                        </div>
+                        <ChartHeading>{t('timeline.title')}</ChartHeading>
+                        <TrendChart
+                            data={timelineData as ReadonlyArray<Record<'completions', number>>}
+                            x="formattedDate"
+                            series={[{ key: 'completions', label: t('table.completed') }]}
+                            label={t('timeline.title')}
+                        />
                     </div>
                 )}
 
                 {/* Templates Used */}
                 <div className="mb-4">
-                    <h4 className="mb-2 text-sm font-medium text-gray-700">Completion Templates</h4>
+                    <h4 className="mb-2 text-body font-semibold text-neutral-900">
+                        {t('completionTemplates')}
+                    </h4>
                     <div className="flex flex-wrap gap-2">
                         {completion_summary.completion_template_identifiers.map(
                             (template, index) => (
                                 <span
                                     key={index}
-                                    className="inline-flex items-center rounded-full bg-green-100 px-3 py-1 text-xs font-medium text-green-700"
+                                    className="inline-flex items-center rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                                 >
                                     {template}
                                 </span>
@@ -253,62 +171,53 @@ export function CompletionCohort({ data, isLoading, page, onPageChange }: Comple
                 </div>
 
                 {/* Completed Users Table */}
-                <div className="overflow-hidden rounded-lg border">
-                    <table className="w-full text-sm">
-                        <thead className="bg-gray-50">
-                            <tr>
-                                <th className="px-4 py-3 text-left font-medium text-gray-700">
-                                    User
-                                </th>
-                                <th className="px-4 py-3 text-left font-medium text-gray-700">
-                                    Contact
-                                </th>
-                                <th className="px-4 py-3 text-left font-medium text-gray-700">
-                                    Center
-                                </th>
-                                <th className="px-4 py-3 text-left font-medium text-gray-700">
-                                    Completed
-                                </th>
-                                <th className="px-4 py-3 text-center font-medium text-gray-700">
-                                    Actions
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
+                <Table flush>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>
+                                    {t('table.user')}
+                                </TableHead>
+                                <TableHead>
+                                    {t('table.contact')}
+                                </TableHead>
+                                <TableHead>
+                                    {t('table.center')}
+                                </TableHead>
+                                <TableHead>
+                                    {t('table.completed')}
+                                </TableHead>
+                                <TableHead className="text-center">
+                                    {t('table.actions')}
+                                </TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {completed_users.map((user, index) => (
-                                <tr
+                                <TableRow
                                     key={`${user.phone_number}-${index}`}
-                                    className="border-t hover:bg-gray-50"
                                 >
-                                    <td className="px-4 py-3">
+                                    <TableCell>
                                         <div className="flex items-center gap-3">
-                                            <div className="flex size-8 items-center justify-center rounded-full bg-green-100">
-                                                <User
-                                                    className="size-4 text-green-600"
-                                                    weight="fill"
-                                                />
-                                            </div>
+                                            <Initials name={user.user_details?.user?.full_name} />
                                             <div>
                                                 <p className="font-medium text-gray-800">
                                                     {user.user_details?.user?.full_name ||
-                                                        'Anonymous'}
+                                                        t('anonymous')}
                                                 </p>
                                                 {user.user_details?.custom_fields?.[
                                                     'parent name'
                                                 ] && (
                                                     <p className="text-xs text-gray-500">
-                                                        Parent:{' '}
-                                                        {
-                                                            user.user_details.custom_fields[
-                                                                'parent name'
-                                                            ]
-                                                        }
+                                                        {t('parentLabel', {
+                                                            name: user.user_details
+                                                                .custom_fields['parent name'],
+                                                        })}
                                                     </p>
                                                 )}
                                             </div>
                                         </div>
-                                    </td>
-                                    <td className="px-4 py-3">
+                                    </TableCell>
+                                    <TableCell>
                                         <div className="space-y-1">
                                             {user.user_details?.user?.email && (
                                                 <div className="flex items-center gap-1 text-xs text-gray-600">
@@ -324,48 +233,47 @@ export function CompletionCohort({ data, isLoading, page, onPageChange }: Comple
                                                 </span>
                                             </div>
                                         </div>
-                                    </td>
-                                    <td className="px-4 py-3">
-                                        <span className="inline-flex rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700">
+                                    </TableCell>
+                                    <TableCell>
+                                        <span className="inline-flex rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                             {user.user_details?.custom_fields?.['center name'] ||
-                                                'Unknown'}
+                                                t('unknown')}
                                         </span>
-                                    </td>
-                                    <td className="px-4 py-3">
+                                    </TableCell>
+                                    <TableCell>
                                         <div className="flex items-center gap-1 text-sm text-gray-600">
                                             <Calendar className="size-4" />
                                             <span>
                                                 {user.completion_date
-                                                    ? new Date(
-                                                          user.completion_date
-                                                      ).toLocaleDateString('en-US', {
-                                                          month: 'short',
-                                                          day: 'numeric',
-                                                          year: 'numeric',
-                                                      })
-                                                    : 'N/A'}
+                                                    ? formatDate(user.completion_date)
+                                                    : t('notAvailable')}
                                             </span>
                                         </div>
-                                    </td>
-                                    <td className="px-4 py-3 text-center">
+                                    </TableCell>
+                                    <TableCell className="text-center">
                                         <Button variant="ghost" size="sm" className="gap-1 text-xs">
                                             <MegaphoneSimple className="size-3" />
-                                            Send
+                                            {t('send')}
                                         </Button>
-                                    </td>
-                                </tr>
+                                    </TableCell>
+                                </TableRow>
                             ))}
-                        </tbody>
-                    </table>
-                </div>
+                        </TableBody>
+                    </Table>
 
                 {/* Pagination */}
                 {pagination.total_pages > 1 && (
                     <div className="mt-4 flex items-center justify-between">
                         <span className="text-sm text-gray-500">
-                            Showing {completed_users.length} of {pagination.total_users} users
+                            {t('pagination.showing', {
+                                shown: completed_users.length,
+                                count: pagination.total_users,
+                            })}
                         </span>
-                        <div className="flex gap-2">
+                        <div className="flex items-center gap-2">
+                            <span className="me-1 text-caption tabular-nums text-neutral-600">
+                                {pagination.current_page} / {pagination.total_pages}
+                            </span>
                             <Button
                                 variant="outline"
                                 size="sm"
@@ -373,7 +281,7 @@ export function CompletionCohort({ data, isLoading, page, onPageChange }: Comple
                                 disabled={page <= 1}
                             >
                                 <CaretLeft className="size-4" />
-                                Previous
+                                {t('pagination.previous')}
                             </Button>
                             <Button
                                 variant="outline"
@@ -381,13 +289,12 @@ export function CompletionCohort({ data, isLoading, page, onPageChange }: Comple
                                 onClick={() => onPageChange(page + 1)}
                                 disabled={page >= pagination.total_pages}
                             >
-                                Next
+                                {t('pagination.next')}
                                 <CaretRight className="size-4" />
                             </Button>
                         </div>
                     </div>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }

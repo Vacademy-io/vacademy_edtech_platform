@@ -1,0 +1,15 @@
+{
+    "trigger": {
+        "questionWise": "Re-mark with answer key (by question)"
+    },
+    "table": {
+        "questionNumber": "Q.No.",
+        "question": "Question"
+    },
+    "toasts": {
+        "revaluateSuccess": "The selected questions are marked again for all students. They will get an email."
+    },
+    "actions": {
+        "revaluate": "Revaluate"
+    }
+}

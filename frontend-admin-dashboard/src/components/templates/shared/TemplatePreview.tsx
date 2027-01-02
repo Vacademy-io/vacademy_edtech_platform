@@ -1,7 +1,8 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { FileText, MessageCircle, Eye, Smartphone, Tablet, Monitor } from 'lucide-react';
+import { FileText, ChatCircle, DeviceMobile, DeviceTablet, Monitor } from '@phosphor-icons/react';
 import { MessageTemplate } from '@/types/message-template-types';
 
 interface TemplatePreviewProps {
@@ -48,7 +49,7 @@ export const TemplatePreview: React.FC<TemplatePreviewProps> = ({
 
   const getIcon = () => {
     return template.type === 'WHATSAPP' ? (
-      <MessageCircle className="size-5" />
+      <ChatCircle className="size-5" />
     ) : (
       <FileText className="size-5" />
     );
@@ -89,8 +90,7 @@ export const TemplatePreview: React.FC<TemplatePreviewProps> = ({
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="w-[95vw] max-w-6xl min-w-[320px] h-[90vh] p-0 flex flex-col sm:w-[90vw] md:w-[85vw] lg:w-[80vw] xl:w-[75vw] 2xl:max-w-6xl">
         <DialogHeader className="shrink-0 px-4 py-4 sm:px-6 border-b border-gray-200">
-          <DialogTitle className="flex items-center gap-2 text-lg sm:text-xl">
-            <Eye className="size-4 sm:size-5" />
+          <DialogTitle>
             {getTemplateTypeLabel()} Preview
           </DialogTitle>
           <div className="mt-3 flex flex-wrap items-center gap-1 sm:gap-2 md:gap-3">
@@ -104,7 +104,7 @@ export const TemplatePreview: React.FC<TemplatePreviewProps> = ({
                   : 'border-transparent hover:border-gray-300 hover:bg-gray-50'
               }`}
             >
-              <Smartphone className="size-3 sm:size-4" />
+              <DeviceMobile className="size-3 sm:size-4" />
               <span className="hidden xs:inline">Mobile</span>
               <span className="xs:hidden">M</span>
             </Button>
@@ -118,7 +118,7 @@ export const TemplatePreview: React.FC<TemplatePreviewProps> = ({
                   : 'border-transparent hover:border-gray-300 hover:bg-gray-50'
               }`}
             >
-              <Tablet className="size-3 sm:size-4" />
+              <DeviceTablet className="size-3 sm:size-4" />
               <span className="hidden xs:inline">Tablet</span>
               <span className="xs:hidden">T</span>
             </Button>
@@ -182,8 +182,8 @@ export const TemplatePreview: React.FC<TemplatePreviewProps> = ({
                     </div>
                   ) : (
                     <div
-                      className="prose prose-xs sm:prose-sm max-w-none"
-                      dangerouslySetInnerHTML={{ __html: template.content }}
+                      className="prose prose-plain-tables prose-xs sm:prose-sm max-w-none"
+                      dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(template.content) }}
                     />
                   )
                 ) : (
@@ -212,7 +212,7 @@ export const TemplatePreview: React.FC<TemplatePreviewProps> = ({
                 <Button
                   onClick={handleUseTemplate}
                   disabled={isSending}
-                  className="bg-primary-500 hover:bg-primary-600 text-white text-xs sm:text-sm px-3 sm:px-4 py-2"
+                  className="bg-primary-500 hover:bg-primary-solid-hover text-primary-foreground text-xs sm:text-sm px-3 sm:px-4 py-2"
                 >
                   {isSending ? 'Sending...' : 'Use Template'}
                 </Button>

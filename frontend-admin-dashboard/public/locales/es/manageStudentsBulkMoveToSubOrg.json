@@ -1,0 +1,39 @@
+{
+    "heading": "Mover a {{term}}",
+    "intro_one": "Elige {{term}} al que mover al estudiante seleccionado.",
+    "intro_many": "Elige {{term}} al que mover a los {{count}} estudiantes seleccionados.",
+    "intro_other": "Elige {{term}} al que mover a los {{count}} estudiantes seleccionados.",
+    "fields": {
+        "subOrg": "{{term}}",
+        "subOrgPlaceholder": "Selecciona {{term}}",
+        "search": "Buscar…",
+        "noMatch": "Sin coincidencias"
+    },
+    "empty": "Este instituto aún no tiene {{term}}.",
+    "errors": {
+        "loadSubOrgs": "No se pudo cargar la lista de {{term}}. Cierra esto e inténtalo de nuevo.",
+        "requestFailed": "La solicitud falló. Inténtalo de nuevo."
+    },
+    "notes": {
+        "alreadyThere_one": "1 estudiante seleccionado ya está en {{name}}; no cambia nada para él.",
+        "alreadyThere_many": "{{count}} estudiantes seleccionados ya están en {{name}}; no cambia nada para ellos.",
+        "alreadyThere_other": "{{count}} estudiantes seleccionados ya están en {{name}}; no cambia nada para ellos.",
+        "fromOther_one": "1 estudiante seleccionado está en otro {{term}}. Solo se mueve si no se unió a través de él; de lo contrario, el resultado muestra el motivo.",
+        "fromOther_many": "{{count}} estudiantes seleccionados están en otro {{term}}. Los que se unieron a través de él no se mueven; el resultado muestra el motivo.",
+        "fromOther_other": "{{count}} estudiantes seleccionados están en otro {{term}}. Los que se unieron a través de él no se mueven; el resultado muestra el motivo.",
+        "keeps": "Cada estudiante conserva el mismo lote, progreso, fechas de acceso y pagos. Cuentan para los cupos de este {{term}} y aparecen para su administrador. Los administradores de {{term}} nunca se mueven."
+    },
+    "running": "Moviendo… {{done}} de {{total}}",
+    "buttons": {
+        "cancel": "Cancelar",
+        "move_one": "Mover 1 estudiante",
+        "move_many": "Mover {{count}} estudiantes",
+        "move_other": "Mover {{count}} estudiantes",
+        "done": "Listo"
+    },
+    "toasts": {
+        "done_one": "1 estudiante ahora está en {{name}}",
+        "done_many": "{{count}} estudiantes ahora están en {{name}}",
+        "done_other": "{{count}} estudiantes ahora están en {{name}}"
+    }
+}

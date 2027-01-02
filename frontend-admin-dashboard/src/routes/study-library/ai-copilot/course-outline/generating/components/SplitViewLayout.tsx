@@ -1,16 +1,17 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import {
     ArrowLeft,
-    Settings,
-    Loader2,
+    Gear,
+    CircleNotch,
     CheckCircle,
     FileText,
-    Sparkles,
     List,
-    PanelLeft,
-} from 'lucide-react';
+    SidebarSimple,
+} from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { MyButton } from '@/components/design-system/button';
 import { ContentHierarchyPanel } from './ContentHierarchyPanel';
 import { ContentEditorPanel } from './ContentEditorPanel';
@@ -52,6 +53,7 @@ export const SplitViewLayout: React.FC<SplitViewLayoutProps> = ({
     onCreateCourse,
     onGenerateContent,
 }) => {
+    const { t } = useTranslation('studyLibrarySplitViewLayout');
     const [selectedSlideId, setSelectedSlideId] = useState<string | null>(null);
     const [expandedChapters, setExpandedChapters] = useState<Set<string>>(new Set());
     const [showMetadataDialog, setShowMetadataDialog] = useState(false);
@@ -123,7 +125,7 @@ export const SplitViewLayout: React.FC<SplitViewLayoutProps> = ({
     const progressPercent = totalSlides > 0 ? Math.round((completedSlides / totalSlides) * 100) : 0;
 
     return (
-        <div className="min-h-screen bg-gradient-to-b from-indigo-50 via-white to-purple-50">
+        <div className="min-h-screen bg-background">
             <div className="mx-auto flex h-screen max-w-[1600px] flex-col p-3 sm:p-4 lg:px-8">
                 {/* Header */}
                 <motion.div
@@ -135,10 +137,10 @@ export const SplitViewLayout: React.FC<SplitViewLayoutProps> = ({
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                         <button
                             onClick={onBack}
-                            className="flex items-center gap-2 self-start text-sm font-medium text-neutral-600 transition-colors hover:text-indigo-600"
+                            className="flex items-center gap-2 self-start text-sm font-medium text-neutral-600 transition-colors hover:text-primary-700"
                         >
                             <ArrowLeft className="size-4" />
-                            Back
+                            {t('back')}
                         </button>
 
                         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
@@ -148,17 +150,17 @@ export const SplitViewLayout: React.FC<SplitViewLayoutProps> = ({
                                 scale="small"
                                 onClick={() => setShowMetadataDialog(true)}
                             >
-                                <Settings className="mr-1 size-4" />
-                                <span className="hidden sm:inline">Course Details</span>
-                                <span className="sm:hidden">Details</span>
+                                <Gear className="size-4" />
+                                <span className="hidden sm:inline">{t('courseDetails')}</span>
+                                <span className="sm:hidden">{t('details')}</span>
                             </MyButton>
 
                             {/* Action Buttons */}
                             {isGeneratingContent ? (
                                 <div className="flex items-center gap-2 sm:gap-3">
-                                    <div className="flex items-center gap-2 text-sm text-indigo-600">
-                                        <Loader2 className="size-4 animate-spin" />
-                                        <span>{progressPercent}%</span>
+                                    <div className="flex items-center gap-2 text-sm text-primary-600">
+                                        <CircleNotch className="size-4 animate-spin" />
+                                        <span>{t('percent', { value: progressPercent })}</span>
                                     </div>
                                 </div>
                             ) : isContentGenerated ? (
@@ -168,17 +170,19 @@ export const SplitViewLayout: React.FC<SplitViewLayoutProps> = ({
                                     disabled={isCreatingCourse}
                                 >
                                     {isCreatingCourse ? (
-                                        <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                                        <CircleNotch className="h-4 w-4 animate-spin" />
                                     ) : (
-                                        <CheckCircle className="h-4 w-4 mr-1" />
+                                        <CheckCircle className="h-4 w-4" />
                                     )}
-                                    {isAdmin ? 'Create Course' : 'Create Draft Course'}
+                                    {isAdmin ? t('createCourse') : t('createDraftCourse')}
                                 </MyButton>
                             ) : (
                                 <MyButton buttonType="primary" onClick={onGenerateContent}>
-                                    <Sparkles className="mr-1 size-4" />
-                                    <span className="hidden sm:inline">Generate Page Content</span>
-                                    <span className="sm:hidden">Generate</span>
+                                    <AiMark className="size-4" />
+                                    <span className="hidden sm:inline">
+                                        {t('generatePageContent')}
+                                    </span>
+                                    <span className="sm:hidden">{t('generate')}</span>
                                 </MyButton>
                             )}
                         </div>
@@ -188,14 +192,17 @@ export const SplitViewLayout: React.FC<SplitViewLayoutProps> = ({
                     {isGeneratingContent && (
                         <div className="mt-3">
                             <div className="mb-1 flex items-center justify-between text-xs text-neutral-600">
-                                <span>Generating content...</span>
+                                <span>{t('generatingContent')}</span>
                                 <span>
-                                    {completedSlides} of {totalSlides} pages
+                                    {t('pagesProgress', {
+                                        completed: completedSlides,
+                                        total: totalSlides,
+                                    })}
                                 </span>
                             </div>
                             <div className="h-2 overflow-hidden rounded-full bg-neutral-200">
                                 <motion.div
-                                    className="h-full rounded-full bg-indigo-500"
+                                    className="h-full rounded-full bg-primary-500"
                                     initial={{ width: 0 }}
                                     animate={{ width: `${progressPercent}%` }}
                                     transition={{ duration: 0.3 }}
@@ -206,30 +213,30 @@ export const SplitViewLayout: React.FC<SplitViewLayoutProps> = ({
                 </motion.div>
 
                 {/* Mobile Panel Switcher - only visible on mobile */}
-                <div className="mb-3 flex rounded-lg border border-neutral-200 bg-white p-1 shadow-sm md:hidden">
+                <div className="mb-3 flex md:hidden gap-0.5 rounded-lg bg-neutral-100 p-1">
                     <button
                         onClick={() => setMobileActivePanel('hierarchy')}
                         className={cn(
                             'flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors',
                             mobileActivePanel === 'hierarchy'
-                                ? 'bg-indigo-600 text-white shadow-sm'
-                                : 'text-neutral-600 hover:bg-neutral-100'
+                                ? 'bg-card text-neutral-900 shadow-button'
+                                : 'text-neutral-600 hover:text-neutral-900'
                         )}
                     >
                         <List className="size-4" />
-                        Chapters
+                        {t('chapters')}
                     </button>
                     <button
                         onClick={() => setMobileActivePanel('editor')}
                         className={cn(
                             'flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors',
                             mobileActivePanel === 'editor'
-                                ? 'bg-indigo-600 text-white shadow-sm'
-                                : 'text-neutral-600 hover:bg-neutral-100'
+                                ? 'bg-card text-neutral-900 shadow-button'
+                                : 'text-neutral-600 hover:text-neutral-900'
                         )}
                     >
-                        <PanelLeft className="size-4" />
-                        Content
+                        <SidebarSimple className="size-4" />
+                        {t('content')}
                     </button>
                 </div>
 

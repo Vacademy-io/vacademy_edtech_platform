@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { generateApiKey, listApiKeys } from '@/routes/video-api-studio/-services/api-keys';
+import { generateApiKey, keyHint, listApiKeys } from '@/routes/video-api-studio/-services/api-keys';
 
 const STORAGE_PREFIX = 'vimotion_api_key_';
 const KEY_NAME = 'Vimotion default';
@@ -16,12 +16,26 @@ function writeCachedKey(instituteId: string, key: string) {
 }
 
 /**
+ * Whether the service still takes a key: it lists the ones that work. When it can't say, the key
+ * counts as good, so a hiccup doesn't leave a trail of new keys.
+ */
+async function stillWorks(instituteId: string, key: string): Promise<boolean> {
+    try {
+        const listed = await listApiKeys(instituteId);
+        return listed.some((k) => k.key === keyHint(key));
+    } catch {
+        return true;
+    }
+}
+
+/**
  * Auto-provisions an external API key for the current institute and caches the
  * full key in localStorage. Used to authenticate calls to /external/video/v1/*
  * (e.g. history) without forcing the user to set anything up manually.
  *
  * Resolution order:
- *   1. localStorage cached full key (set on previous generate)
+ *   1. localStorage cached full key (set on previous generate), while the
+ *      service still lists it
  *   2. If institute has any active key but none cached locally, we generate
  *      a fresh "Vimotion default" key (the secret only ships once at generate
  *      time, so we can't recover existing key values).
@@ -44,19 +58,23 @@ export function useVimotionApiKey(instituteId: string | undefined) {
         queryFn: async (): Promise<string> => {
             if (!instituteId) throw new Error('Missing institute id');
 
-            const cached = readCachedKey(instituteId);
-            if (cached) return cached;
-
-            // Generate a fresh "Vimotion default" key. We don't try to detect
-            // existing keys via list() and reuse them — the API never returns
-            // the full secret after generation, so there's no way to recover
-            // an old key value. Generating a new one is cheap and keeps the
-            // logic simple.
-            const generated = await generateApiKey(instituteId, KEY_NAME);
-            writeCachedKey(instituteId, generated.key);
-            return generated.key;
+            return resolveVimotionApiKey(instituteId);
         },
     });
+}
+
+export async function resolveVimotionApiKey(instituteId: string): Promise<string> {
+    const cached = readCachedKey(instituteId);
+    if (cached && (await stillWorks(instituteId, cached))) return cached;
+
+    // Generate a fresh "Vimotion default" key. We don't try to detect
+    // existing keys via list() and reuse them — the API never returns
+    // the full secret after generation, so there's no way to recover
+    // an old key value. Generating a new one is cheap and keeps the
+    // logic simple.
+    const generated = await generateApiKey(instituteId, KEY_NAME);
+    writeCachedKey(instituteId, generated.key);
+    return generated.key;
 }
 
 // Exported for tests / future code that may want to invalidate the cache.

@@ -1,0 +1,27 @@
+{
+    "header": {
+        "navTitle": "Call Log",
+        "title": "Call Log",
+        "subtitle": "Every call your team and your AI agents made or received.",
+        "callingSettings": "Calling settings",
+        "refresh": "Refresh"
+    },
+    "filters": {
+        "presetLabel": "{{days}}d",
+        "from": "From",
+        "to": "To",
+        "apply": "Apply",
+        "reset": "Reset",
+        "noInstitute": "Pick an institute to view the call log.",
+        "presetHours": "{{hours}}h",
+        "customHoursPlaceholder": "Last N hrs",
+        "customHoursLabel": "Last N hours"
+    },
+    "counsellorPicker": {
+        "ariaLabel": "Filter by counsellor",
+        "allCounsellors": "All counsellors"
+    },
+    "callIntelligence": {
+        "heading": "Call Intelligence"
+    }
+}

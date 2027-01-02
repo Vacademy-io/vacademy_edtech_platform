@@ -1,4 +1,5 @@
-import { ArrowUpRight, Phone, Plus, Robot, UserPlus } from '@phosphor-icons/react';
+import { ArrowUpRight, Phone, Plus, UserPlus } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { cn } from '@/lib/utils';
 import type { LeadCardVM } from './lead-view-model';
 import type { LeadActionHandlers } from './lead-actions';
@@ -88,7 +89,7 @@ export function LeadRowActions({
                             : 'cursor-not-allowed opacity-50'
                     )}
                 >
-                    <Robot className="size-4" />
+                    <AiMark className="size-4" />
                 </button>
             )}
             {canOps && actions.onAddNote && (

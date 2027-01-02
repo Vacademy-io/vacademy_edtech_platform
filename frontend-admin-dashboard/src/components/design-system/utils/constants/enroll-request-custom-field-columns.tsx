@@ -3,6 +3,8 @@ import { StudentTable } from '@/types/student-table-types';
 import { getFieldsForLocation, FieldForLocation } from '@/lib/custom-fields/utils';
 import { useClickHandlers } from './table-column-data';
 import { convertToUpperCase } from '@/utils/customFields';
+import { PrivateMediaLink } from '@/components/common/private-media/PrivateMedia';
+import { formatDate } from '@/lib/formatters';
 
 /**
  * Component to render custom field cell value for enroll request
@@ -14,7 +16,7 @@ const formatCustomFieldValue = (value: string, fieldType?: string): string => {
             return value === 'true' ? 'Yes' : 'No';
         case 'date':
             try {
-                return new Date(value).toLocaleDateString();
+                return formatDate(value);
             } catch {
                 return value;
             }
@@ -39,7 +41,7 @@ const EnrollRequestCustomFieldCell = ({
 
     if (fieldType === 'file' && rawValue && rawValue !== '-') {
         return (
-            <a
+            <PrivateMediaLink
                 href={String(rawValue)}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -47,7 +49,7 @@ const EnrollRequestCustomFieldCell = ({
                 onClick={(e) => e.stopPropagation()}
             >
                 View File
-            </a>
+            </PrivateMediaLink>
         );
     }
 

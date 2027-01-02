@@ -1,0 +1,34 @@
+{
+    "header": {
+        "title": "Bienvenido: configuremos su institución",
+        "subtitle": "Complete estos pasos y su panel se llenará automáticamente."
+    },
+    "progress": "{{completed}} / {{total}}",
+    "items": {
+        "profile": {
+            "label": "Complete el perfil de su institución",
+            "description": "Agregue marca, contacto y detalles básicos.",
+            "cta": "Editar perfil"
+        },
+        "level": {
+            "label": "Cree su primer nivel",
+            "description": "Configure los niveles que imparte su institución.",
+            "cta": "Agregar nivel"
+        },
+        "course": {
+            "label": "Cree su primer curso",
+            "description": "Agregue un curso para poder inscribir estudiantes.",
+            "cta": "Agregar curso"
+        },
+        "batch": {
+            "label": "Cree su primer grupo",
+            "description": "Reúna a los estudiantes en un grupo con una sesión.",
+            "cta": "Agregar grupo"
+        },
+        "learner": {
+            "label": "Invite a su primer estudiante",
+            "description": "Envíe una invitación o inscriba a un estudiante manualmente.",
+            "cta": "Agregar estudiante"
+        }
+    }
+}

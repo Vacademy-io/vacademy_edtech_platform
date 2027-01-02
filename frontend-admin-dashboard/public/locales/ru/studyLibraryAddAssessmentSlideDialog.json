@@ -1,0 +1,40 @@
+{
+    "tooltips": {
+        "draftAssessmentTooltip": "Черновики тестирований нельзя пройти до публикации"
+    },
+    "labels": {
+        "ends": "Завершается {{date}}",
+        "durationMinutes_one": "{{count}} мин",
+        "durationMinutes_few": "{{count}} мин",
+        "durationMinutes_many": "{{count}} мин",
+        "durationMinutes_other": "{{count}} мин"
+    },
+    "fallbackAssessmentName": "Тестирование {{number}}",
+    "assessmentSlideTitle": "Тестирование: {{name}}",
+    "assessmentFallbackBaseName": "Тестирование",
+    "errors": {
+        "linkFailed": "Не удалось привязать тестирование"
+    },
+    "toasts": {
+        "linkedAsSlide": "Тестирование привязано как слайд"
+    },
+    "search": {
+        "placeholder": "Поиск тестирований по названию..."
+    },
+    "states": {
+        "loading": "Загрузка тестирований...",
+        "loadFailed": "Не удалось загрузить тестирования. Повторите попытку.",
+        "noSearchMatches": "По вашему запросу тестирований не найдено.",
+        "noAssessmentsAvailable": "В этом институте нет доступных тестирований."
+    },
+    "pagination": {
+        "pageOf": "Страница {{page}} из {{totalPages}}",
+        "prev": "Назад",
+        "next": "Далее"
+    },
+    "actions": {
+        "cancel": "Отмена",
+        "linking": "Привязка...",
+        "linkAsSlide": "Привязать как слайд"
+    }
+}

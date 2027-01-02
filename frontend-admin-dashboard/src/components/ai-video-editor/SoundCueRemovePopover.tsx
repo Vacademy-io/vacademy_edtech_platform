@@ -80,7 +80,7 @@ export function SoundCueRemovePopover({
             ref={containerRef}
             role="menu"
             aria-label="Sound effect actions"
-            className="fixed z-[1000] flex flex-col gap-2 rounded-lg border border-gray-200 bg-white p-2.5 shadow-xl"
+            className="fixed z-[1000] flex flex-col gap-2 rounded-lg border border-gray-200 bg-white p-2.5 shadow-lg"
             style={{
                 left,
                 bottom: window.innerHeight - anchorViewportTop + POPOVER_GAP_ABOVE_ANCHOR,

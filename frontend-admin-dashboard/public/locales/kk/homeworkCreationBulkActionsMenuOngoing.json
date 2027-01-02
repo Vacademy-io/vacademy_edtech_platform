@@ -1,0 +1,10 @@
+{
+    "menu": {
+        "increaseAssessmentTime": "Бағалау уақытын ұзарту",
+        "closeSubmission": "Тапсыруды жабу"
+    },
+    "actionInfo": {
+        "selectedStudents_one": "{{count}} оқушы",
+        "selectedStudents_other": "{{count}} оқушы"
+    }
+}

@@ -10,6 +10,7 @@ import { PACKAGE_AUTOCOMPLETE_URL } from '@/constants/urls';
 import { BatchForSession } from '@/types/payment-logs';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { actionName } from '@/lib/action-names';
 
 interface PackageSelectorProps {
     instituteId: string;
@@ -81,11 +82,17 @@ const PackageSelector: React.FC<PackageSelectorProps> = ({
             initialPackageSessionIds.forEach(id => {
                 const batch = instituteDetails.batches_for_sessions.find(b => b.id === id);
                 if (batch) {
+                    // Level and session too, so the chip reads "Package · Level · Session" and
+                    // two batches of one course don't look the same.
                     initialPkgs.push({
                         id: batch.package_dto.id,
                         package_name: batch.package_dto.package_name,
                         package_id: batch.package_dto.id,
-                        package_session_id: batch.id
+                        package_session_id: batch.id,
+                        level_id: batch.level?.id,
+                        level_name: batch.level?.level_name,
+                        session_id: batch.session?.id,
+                        session_name: batch.session?.session_name,
                     });
                 }
             });
@@ -441,7 +448,7 @@ const PackageSelector: React.FC<PackageSelectorProps> = ({
                         return (
                             <span
                                 key={psId}
-                                className="inline-flex items-center gap-1.5 rounded-full border border-primary-200 bg-primary-50 px-2.5 py-1 text-xs text-primary-700"
+                                className="inline-flex items-center gap-1.5 rounded-full bg-primary-50 px-2 py-0.5 text-caption font-medium text-primary-700"
                             >
                                 <span className="font-medium">{segments || psId}</span>
                                 <button
@@ -460,7 +467,7 @@ const PackageSelector: React.FC<PackageSelectorProps> = ({
             <div className="flex flex-wrap items-end gap-4">
                 {/* 1. Package Autocomplete (First entry point) */}
                 <div className="relative flex items-center gap-2">
-                    <Label className="text-xs font-medium text-gray-700 uppercase tracking-wider whitespace-nowrap">
+                    <Label className="text-caption font-medium text-neutral-600 whitespace-nowrap">
                         1. Search {getTerminology(ContentTerms.Package, SystemTerms.Package)}
                     </Label>
                     <div className="relative group">
@@ -484,7 +491,7 @@ const PackageSelector: React.FC<PackageSelectorProps> = ({
                         <MagnifyingGlass className="absolute left-3 top-1/2 size-4 -translate-y-1/2 transition-colors text-gray-400" />
 
                         {searchTerm && (
-                            <button
+                            <button title={actionName('clear')}
                                 type="button"
                                 onClick={handleClearSearch}
                                 className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-all"
@@ -502,7 +509,7 @@ const PackageSelector: React.FC<PackageSelectorProps> = ({
 
                     {/* Autocomplete Results Dropdown */}
                     {showResults && (isSearching || (Array.isArray(searchResults) && searchResults.length > 0)) && (
-                        <div className="absolute z-50 left-0 top-full w-full rounded-b-md border border-t-0 border-gray-200 bg-white shadow-xl overflow-hidden max-h-[400px] overflow-y-auto animate-in fade-in slide-in-from-top-1 duration-150">
+                        <div className="absolute z-50 start-0 top-full w-full rounded-b-md border border-t-0 border-gray-200 bg-white shadow-lg overflow-hidden max-h-[400px] overflow-y-auto animate-in fade-in slide-in-from-top-1 duration-150">
                             {isSearching && searchResults.length === 0 ? (
                                 <div className="p-4 text-center text-sm text-gray-500 flex items-center justify-center gap-2">
                                     <div className="size-3 animate-spin rounded-full border-2 border-primary-500 border-t-transparent" />
@@ -519,8 +526,8 @@ const PackageSelector: React.FC<PackageSelectorProps> = ({
                                         className={cn(
                                             "flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors",
                                             selectedIndex === index
-                                                ? "bg-gray-100 text-gray-900 font-medium"
-                                                : "bg-white text-gray-700"
+                                                ? "bg-neutral-100 text-neutral-900"
+                                                : "bg-white text-neutral-700"
                                         )}
                                     >
                                         <MagnifyingGlass className={cn(
@@ -530,18 +537,9 @@ const PackageSelector: React.FC<PackageSelectorProps> = ({
                                         <div className="flex flex-1 flex-col truncate">
                                             <span className="text-sm font-medium">{pkg.package_name}</span>
                                             {(pkg.level_name || pkg.session_name) && (
-                                                <div className="flex items-center gap-2 mt-0.5">
-                                                    {pkg.level_name && (
-                                                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 uppercase font-semibold border border-transparent">
-                                                            {pkg.level_name}
-                                                        </span>
-                                                    )}
-                                                    {pkg.session_name && (
-                                                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-600 uppercase font-semibold border border-blue-100">
-                                                            {pkg.session_name}
-                                                        </span>
-                                                    )}
-                                                </div>
+                                                <span className="truncate text-caption text-neutral-600">
+                                                    {[pkg.level_name, pkg.session_name].filter(Boolean).join(' · ')}
+                                                </span>
                                             )}
                                         </div>
                                         {selectedIndex === index && <CaretRight size={14} className="text-gray-400" />}
@@ -552,10 +550,7 @@ const PackageSelector: React.FC<PackageSelectorProps> = ({
                     )}
 
                     {showResults && searchTerm && searchResults.length === 0 && !isSearching && (
-                        <div className="absolute z-50 left-0 top-full w-full rounded-b-md border border-t-0 border-gray-200 bg-white p-6 shadow-xl text-center animate-in fade-in slide-in-from-top-1 duration-200">
-                            <div className="mx-auto size-10 rounded-full bg-gray-50 flex items-center justify-center mb-3">
-                                <MagnifyingGlass className="size-5 text-gray-300" />
-                            </div>
+                        <div className="absolute z-50 start-0 top-full w-full rounded-b-md border border-t-0 border-gray-200 bg-white p-6 shadow-lg text-center animate-in fade-in slide-in-from-top-1 duration-200">
                             <p className="text-sm font-medium text-gray-900">No result found for "{searchTerm}"</p>
                         </div>
                     )}
@@ -563,7 +558,7 @@ const PackageSelector: React.FC<PackageSelectorProps> = ({
 
                 {/* 2. Level Selector */}
                 <div className="flex items-center gap-2">
-                    <Label className="text-xs font-medium text-gray-700 uppercase tracking-wider whitespace-nowrap">
+                    <Label className="text-caption font-medium text-neutral-600 whitespace-nowrap">
                         2. Select {getTerminology(ContentTerms.Level, SystemTerms.Level)}
                     </Label>
                     <SelectChips
@@ -578,7 +573,7 @@ const PackageSelector: React.FC<PackageSelectorProps> = ({
 
                 {/* 3. Session Selector */}
                 <div className="flex items-center gap-2">
-                    <Label className="text-xs font-medium text-gray-700 uppercase tracking-wider whitespace-nowrap">
+                    <Label className="text-caption font-medium text-neutral-600 whitespace-nowrap">
                         3. Select {getTerminology(ContentTerms.Session, SystemTerms.Session)}
                     </Label>
                     <SelectChips
@@ -595,11 +590,9 @@ const PackageSelector: React.FC<PackageSelectorProps> = ({
 
             {/* Hint message if not fully selected */}
             {(!packageId) && selectedPackages.length === 0 && (
-                <div className="flex items-start gap-2.5 p-3 rounded-lg bg-blue-50/50 border border-blue-100/50">
-                    <div className="mt-0.5 size-4 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
-                        <Info className="size-2.5 text-blue-600 fill-blue-600" />
-                    </div>
-                    <p className="text-xs text-blue-700 leading-relaxed font-normal">
+                <div className="flex items-start gap-2.5 p-3 rounded-lg bg-neutral-50 border border-neutral-200">
+                    <Info className="mt-0.5 size-4 shrink-0 text-neutral-500" aria-hidden />
+                    <p className="text-xs text-neutral-700 leading-relaxed font-normal">
                         Start by searching for a <span className="font-bold">{getTerminology(ContentTerms.Package, SystemTerms.Package)}</span> to filter by {getTerminology(ContentTerms.Level, SystemTerms.Level).toLowerCase()} and {getTerminology(ContentTerms.Session, SystemTerms.Session).toLowerCase()}.
                     </p>
                 </div>

@@ -1,0 +1,14 @@
+{
+    "title": "Bandeja de correo",
+    "refresh": "Actualizar",
+    "inboxFor": "Bandeja de",
+    "noSendersConfigured": "No hay remitentes configurados",
+    "allSenders": "Todos los remitentes ({{count}})",
+    "direction": {
+        "all": "Todos",
+        "sent": "Enviados",
+        "received": "Recibidos"
+    },
+    "searchPlaceholder": "Buscar correo por dirección o asunto",
+    "clearSearch": "Borrar búsqueda"
+}

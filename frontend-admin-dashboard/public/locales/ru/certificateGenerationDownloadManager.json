@@ -1,0 +1,24 @@
+{
+    "errors": {
+        "downloadFailed": "Не удалось скачать сертификат для {{name}}",
+        "noCertificatesAvailable": "Нет сертификатов для скачивания"
+    },
+    "summary": {
+        "title": "Сводка по созданию сертификатов",
+        "generatedOn": "Создано: {{timestamp}}",
+        "totalStudents": "Всего студентов: {{count}}",
+        "successful": "Успешно: {{count}}",
+        "errorsLabel": "Ошибки: {{count}}",
+        "successfulCertificatesHeading": "Успешные сертификаты:",
+        "errorsHeading": "Ошибки:"
+    },
+    "fileSize": {
+        "zeroBytes": "0 байт",
+        "units": {
+            "bytes": "байт",
+            "kb": "КБ",
+            "mb": "МБ",
+            "gb": "ГБ"
+        }
+    }
+}

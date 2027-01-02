@@ -1,0 +1,55 @@
+{
+    "artifactType": {
+        "questionPaper": "Вопросник",
+        "course": "Курс",
+        "presentation": "Презентация",
+        "quiz": "Тест",
+        "assessment": "Задание",
+        "notes": "Конспекты",
+        "summary": "Краткое содержание",
+        "lessonPlan": "План урока",
+        "worksheet": "Рабочий лист"
+    },
+    "status": {
+        "draft": "Черновик",
+        "generating": "Создаётся",
+        "notSavedYet": "Ещё не сохранено",
+        "saved": "Сохранено",
+        "failed": "Ошибка"
+    },
+    "time": {
+        "justNow": "только что",
+        "minutesAgo_one": "{{count}} мин назад",
+        "minutesAgo_few": "{{count}} мин назад",
+        "minutesAgo_many": "{{count}} мин назад",
+        "minutesAgo_other": "{{count}} мин назад",
+        "hoursAgo_one": "{{count}} ч назад",
+        "hoursAgo_few": "{{count}} ч назад",
+        "hoursAgo_many": "{{count}} ч назад",
+        "hoursAgo_other": "{{count}} ч назад"
+    },
+    "progress": {
+        "questions_one": "{{delivered}} из {{planned}} вопроса",
+        "questions_few": "{{delivered}} из {{planned}} вопросов",
+        "questions_many": "{{delivered}} из {{planned}} вопросов",
+        "questions_other": "{{delivered}} из {{planned}} вопроса",
+        "credits_one": "{{count}} кредит",
+        "credits_few": "{{count}} кредита",
+        "credits_many": "{{count}} кредитов",
+        "credits_other": "{{count}} кредита"
+    },
+    "emptyState": {
+        "title": "Из этой базы знаний пока ничего не создано.",
+        "description": "Созданные вами вопросники и курсы будут перечислены здесь, чтобы к ним можно было вернуться."
+    },
+    "actions": {
+        "tryAgain": "Повторить",
+        "open": "Открыть",
+        "inQuestionBank": "В банке вопросов",
+        "remove": "Удалить"
+    },
+    "toast": {
+        "removed": "Удалено из истории",
+        "removeFailed": "Не удалось удалить эту запись"
+    }
+}

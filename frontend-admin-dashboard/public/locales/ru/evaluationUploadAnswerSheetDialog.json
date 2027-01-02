@@ -1,0 +1,13 @@
+{
+    "uploadStudentAnswerSheetHeading": "Загрузить бланк ответов ученика",
+    "cancel": "Отмена",
+    "uploadingEllipsis": "Загрузка...",
+    "uploadAndView": "Загрузить и просмотреть",
+    "uploadOnBehalfHint": "Если ученик не смог загрузить свой ответ, загрузите бланк ответов, который он вам передал (например, по почте или в WhatsApp), чтобы оценить его от имени ученика.",
+    "change": "Изменить",
+    "clickToUploadOrDrag": "Нажмите для загрузки или перетащите файл",
+    "pdfOnly": "Только PDF",
+    "uploadFailedTryAgain": "Не удалось загрузить файл, попробуйте ещё раз",
+    "answerSheetUploaded": "Бланк ответов загружен для ученика",
+    "couldNotUploadAnswerSheet": "Не удалось загрузить бланк ответов"
+}

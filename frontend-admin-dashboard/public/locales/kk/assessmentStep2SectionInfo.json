@@ -1,0 +1,104 @@
+{
+    "header": {
+        "deleteSection": "Бөлімді жою",
+        "mcqSingle": "MCQ бір жауап",
+        "mcqMulti": "MCQ көп жауап",
+        "total": "Барлығы"
+    },
+    "uploadSection": {
+        "title": "Сұрақ қағазын жүктеу",
+        "subtitle": "Бұл бөлімді сұрақтармен қалай толтыратыныңызды таңдаңыз.",
+        "manualCard": {
+            "title": "Қолмен жасау",
+            "subtitle": "Сұрақтарды бір-бірлеп жазу"
+        },
+        "manualDialog": {
+            "title": "Сұрақ қағазын қолмен жасау"
+        },
+        "csvCard": {
+            "title": "CSV / Excel жүктеу",
+            "subtitle": "Сұрақтарды кестеден импорттау"
+        },
+        "csvDialog": {
+            "title": "CSV / Excel сұрақтарын тексеру"
+        },
+        "savedCard": {
+            "title": "Сақталған қағазды таңдау",
+            "subtitle": "Бар қағазды қайта пайдалану"
+        },
+        "savedDialog": {
+            "title": "Тізімнен сақталған сұрақ қағазын таңдау",
+            "description": "Осы бөлімге қосу үшін бұрын сақталған сұрақ қағазын таңдаңыз"
+        }
+    },
+    "criteria": {
+        "title": "Бағалау критерийлері",
+        "subtitle": "AI әр сұраққа бағалау рубрикаларын жазсын.",
+        "generateAll": "Барлық критерийлерді жасау",
+        "stopProgress": "Тоқтату ({{current}}/{{total}})"
+    },
+    "dialogs": {
+        "confirmBulkGenerate_one": "Осы бөлімдегі {{count}} сұрақ үшін AI критерийлерін жасау керек пе?",
+        "confirmBulkGenerate_other": "Осы бөлімдегі барлық {{count}} сұрақ үшін AI критерийлерін жасау керек пе?",
+        "cancel": "Бас тарту"
+    },
+    "toasts": {
+        "noQuestionsInSection": "Бұл бөлімде сұрақтар жоқ",
+        "generationCancelled": "Жасауды пайдаланушы тоқтатты",
+        "questionAlreadyHasCriteria": "{{number}}-сұрақта критерийлер бұрыннан бар",
+        "questionZeroMarksSkip": "{{number}}-сұрақтың баллы 0, өткізілді",
+        "failedGenerateCriteriaForQuestion": "{{number}}-сұрақ үшін критерийлерді жасау мүмкін болмады: {{error}}",
+        "generatedCriteriaSuccess_one": "{{count}} сұрақ үшін критерийлер жасалды!",
+        "generatedCriteriaSuccess_other": "{{count}} сұрақ үшін критерийлер жасалды!",
+        "failedGenerateCriteriaCount_one": "{{count}} сұрақ үшін критерийлерді жасау мүмкін болмады",
+        "failedGenerateCriteriaCount_other": "{{count}} сұрақ үшін критерийлерді жасау мүмкін болмады",
+        "questionUpdated": "Сұрақ жаңартылды",
+        "questionUpdateFailed": "Сұрақты жаңарту мүмкін болмады",
+        "questionInvalid": "Сақтамас бұрын сұрақты және оның нұсқаларын толтырыңыз."
+    },
+    "sectionDescription": {
+        "title": "Бөлім сипаттамасы",
+        "placeholder": "Осы бөлімді сипаттаңыз"
+    },
+    "duration": {
+        "questionDuration": "Сұрақ ұзақтығы",
+        "sectionDuration": "Бөлім ұзақтығы",
+        "hrs": "сағ",
+        "minutes": "минут"
+    },
+    "markingScheme": {
+        "marksPerQuestion": {
+            "title": "Сұраққа балл",
+            "subtitle": "Дұрыс жауаптарға берілетін әдепкі балл"
+        },
+        "negativeMarking": "Теріс балл",
+        "partialMarking": "Ішінара балл"
+    },
+    "randomization": {
+        "problemRandomization": "Есептерді араластыру"
+    },
+    "table": {
+        "surveyQuestionsTitle": "Сауалнама сұрақтары",
+        "adaptiveMarkingRulesTitle": "Бейімделгіш балл қою ережелері",
+        "questionCount_one": "{{count}} сұрақ",
+        "questionCount_other": "{{count}} сұрақ",
+        "headers": {
+            "qno": "С №",
+            "question": "Сұрақ",
+            "surveyQuestion": "Сауалнама сұрағы",
+            "questionType": "Сұрақ түрі",
+            "marks": "Балл",
+            "penalty": "Айыппұл",
+            "time": "Уақыт",
+            "criteria": "Критерийлер"
+        },
+        "editQuestion": "Сұрақты өңдеу",
+        "editQuestionMissing": "Бұл сұрақты жүктеу мүмкін болмады.",
+        "saveQuestion": "Сұрақты сақтау",
+        "savingQuestion": "Сақталуда…",
+        "correctOption": "Дұрыс нұсқа"
+    },
+    "totalMarks": {
+        "label": "Жалпы балл"
+    }
+}

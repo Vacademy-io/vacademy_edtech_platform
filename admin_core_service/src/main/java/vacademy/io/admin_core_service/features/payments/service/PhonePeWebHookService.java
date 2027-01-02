@@ -34,6 +34,9 @@ public class PhonePeWebHookService {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @Autowired
+    private PaymentWebhookVerifier webhookVerifier;
+
     public ResponseEntity<String> processWebHook(String payload, String authHeader, String instituteIdParam) {
         log.info("Received PhonePe webhook callback.");
         String webhookId = null;
@@ -58,9 +61,9 @@ public class PhonePeWebHookService {
     }
 
     /**
-     * Manually re-runs a previously persisted PhonePe webhook by id. Auth check
-     * for PhonePe is currently a no-op so reprocess simply re-runs the parsing
-     * and event-handling pipeline.
+     * Manually re-runs a previously persisted PhonePe webhook by id. The stored
+     * row has no Authorization header to check; the status read-back
+     * (PaymentWebhookVerifier) runs as on live delivery.
      */
     public ResponseEntity<String> reprocessWebhook(String webhookId) {
         log.info("Manual reprocess requested for PhonePe webhookId={}", webhookId);
@@ -127,60 +130,133 @@ public class PhonePeWebHookService {
             return ResponseEntity.status(400).body("Missing instituteId");
         }
 
-        // Step 4: Verify the SHA256(username:password) signature PhonePe sends in
-        // the Authorization header — but only when webhook credentials have been
-        // configured for this institute (opt-in). If none are set we skip, so
-        // existing setups without credentials keep working unchanged.
-        if (verifySignature && !isSignatureAcceptable(authHeader, instituteId)) {
-            webHookService.updateWebHookStatus(webhookId, WebHookStatus.FAILED, "Signature verification failed");
-            return ResponseEntity.status(401).body("Invalid webhook signature");
+        // Step 4: Check the SHA256(username:password) value PhonePe sends in the
+        // Authorization header, when webhook credentials are configured for this
+        // institute (opt-in). A delivery that fails the check is not refused: its claim
+        // is applied only if PhonePe's status API confirms it (the enforced path), so a
+        // forged webhook changes nothing and a real payment with a header problem is
+        // still confirmed.
+        SignatureCheck signature = verifySignature ? checkSignature(authHeader, instituteId)
+                : SignatureCheck.NOT_CHECKED;
+        boolean unsigned = signature == SignatureCheck.MISMATCH || signature == SignatureCheck.MISSING
+                || signature == SignatureCheck.ERROR;
+        if (signature != SignatureCheck.NOT_CHECKED) {
+            if (unsigned) {
+                log.warn("WEBHOOK_SIGNATURE vendor=PHONEPE orderId={} result={} action=gateway_check",
+                        merchantOrderId, signature.name().toLowerCase());
+            } else {
+                log.info("WEBHOOK_SIGNATURE vendor=PHONEPE orderId={} result={}", merchantOrderId,
+                        signature.name().toLowerCase());
+            }
         }
 
         log.info("Processing PhonePe webhook for instituteId: {}, orderId: {} (webhookId={})", instituteId,
                 merchantOrderId, webhookId);
 
         // Step 5: Handle events
-        handleEvent(webhookDTO, instituteId);
+        EventResult handled = handleEvent(webhookId, payload, webhookDTO, instituteId, unsigned);
+        if (handled.notApplied() != null) {
+            return handled.notApplied();
+        }
 
         // Step 6: Mark as processed
         webHookService.updateWebHook(webhookId, payload, merchantOrderId, event);
         webHookService.updateWebHookStatus(webhookId, WebHookStatus.PROCESSED, null);
 
+        if (handled.checkAfterApply() != null) {
+            try {
+                webhookVerifier.checkPhonePeAfterApply(webhookId, merchantOrderId, handled.checkAfterApply(),
+                        instituteId);
+            } catch (Exception e) {
+                log.warn("WEBHOOK_VERIFY vendor=PHONEPE orderId={} check not started: {}", merchantOrderId,
+                        e.getMessage());
+            }
+        }
+
         return ResponseEntity.ok("SUCCESS");
     }
 
-    private void handleEvent(PhonePeWebHookDTO webhookDTO, String instituteId) {
+    /**
+     * What {@link #handleEvent} did: {@code notApplied} is the response to send when enforced
+     * verification kept the event from being applied (else null); {@code checkAfterApply} is
+     * the claimed status to read back from PhonePe after processing, in log mode (else null).
+     */
+    private record EventResult(ResponseEntity<String> notApplied, PaymentStatusEnum checkAfterApply) {
+        static final EventResult DONE = new EventResult(null, null);
+    }
+
+    /**
+     * Applies a completed/failed event to the order's payment logs. In log mode this is the
+     * previous handling, unchanged, and the read-back is left for after processing; in enforce
+     * mode, and for a delivery whose Authorization header failed the check, the event is
+     * applied only when PhonePe's status API confirms it.
+     */
+    private EventResult handleEvent(String webhookId, String payload, PhonePeWebHookDTO webhookDTO,
+            String instituteId, boolean unsigned) {
         String event = webhookDTO.getEvent();
         String merchantOrderId = webhookDTO.getPayload().getMerchantOrderId();
         String state = webhookDTO.getPayload().getState();
 
         log.info("Handling PhonePe event: {} for order: {} with state: {}", event, merchantOrderId, state);
 
+        PaymentStatusEnum claimed = null;
         if ("checkout.order.completed".equals(event) || "pg.order.completed".equals(event)
                 || "COMPLETED".equalsIgnoreCase(state)) {
             log.info("Payment completed for order: {}", merchantOrderId);
-            paymentLogService.updatePaymentLogsByOrderId(merchantOrderId, PaymentStatusEnum.PAID.name(), instituteId);
+            claimed = PaymentStatusEnum.PAID;
         } else if ("checkout.order.failed".equals(event) || "pg.order.failed".equals(event)
                 || "FAILED".equalsIgnoreCase(state)) {
             log.warn("Payment failed for order: {}", merchantOrderId);
-            paymentLogService.updatePaymentLogsByOrderId(merchantOrderId, PaymentStatusEnum.FAILED.name(), instituteId);
+            claimed = PaymentStatusEnum.FAILED;
         } else if ("pg.refund.completed".equals(event)) {
             log.info("Refund completed for order: {}", merchantOrderId);
             // Implement refund status update if needed
         }
+        if (claimed == null) {
+            return EventResult.DONE;
+        }
+
+        PaymentWebhookVerifier.Mode mode = webhookVerifier.phonePeMode();
+        if (mode != PaymentWebhookVerifier.Mode.ENFORCE && !unsigned) {
+            paymentLogService.updatePaymentLogsByOrderId(merchantOrderId, claimed.name(), instituteId);
+            return new EventResult(null, claimed);
+        }
+
+        PaymentWebhookVerifier.Outcome outcome;
+        try {
+            outcome = webhookVerifier.verifyPhonePe(merchantOrderId, claimed);
+            webhookVerifier.report(PaymentGateway.PHONEPE.name(), mode, webhookId, merchantOrderId, claimed,
+                    outcome, instituteId);
+        } catch (Exception e) {
+            log.warn("WEBHOOK_VERIFY vendor=PHONEPE orderId={} check failed: {}", merchantOrderId, e.getMessage());
+            outcome = new PaymentWebhookVerifier.Outcome(PaymentWebhookVerifier.Result.FETCH_ERROR, null, null);
+        }
+        if (!outcome.ok()) {
+            webHookService.updateWebHook(webhookId, payload, merchantOrderId, event);
+            webHookService.updateWebHookStatus(webhookId, WebHookStatus.FAILED,
+                    "Not applied, gateway check: " + outcome.result().code());
+            if (outcome.retryable()) {
+                return new EventResult(ResponseEntity.status(503).body("Payment could not be confirmed yet"), null);
+            }
+            return new EventResult(ResponseEntity.ok("IGNORED"), null);
+        }
+        paymentLogService.updatePaymentLogsForWebhook(merchantOrderId, PaymentGateway.PHONEPE.name(),
+                claimed.name(), outcome.instituteId());
+        return EventResult.DONE;
     }
 
+    /** Result of the Authorization header check. */
+    enum SignatureCheck { MATCH, MISMATCH, MISSING, NO_SECRET, ERROR, NOT_CHECKED }
+
     /**
-     * Validates the PhonePe webhook Authorization header, which is
+     * Checks the PhonePe webhook Authorization header, which is
      * {@code SHA256(username:password)} (hex) of the credentials configured on
      * both the PhonePe dashboard and our gateway mapping.
      *
-     * <p>Opt-in: if no webhook credentials are configured for the institute we
-     * return {@code true} (skip), preserving behaviour for setups that haven't
-     * set them yet. When credentials ARE configured, a missing or mismatched
-     * header is rejected.
+     * <p>Opt-in: NO_SECRET when no webhook credentials are configured for the
+     * institute (the webhook is handled as before).
      */
-    private boolean isSignatureAcceptable(String authHeader, String instituteId) {
+    private SignatureCheck checkSignature(String authHeader, String instituteId) {
         try {
             Map<String, Object> gatewayData = institutePaymentGatewayMappingService
                     .findInstitutePaymentGatewaySpecifData(PaymentGateway.PHONEPE.name(), instituteId);
@@ -190,13 +266,13 @@ public class PhonePeWebHookService {
             if (!StringUtils.hasText(username) || !StringUtils.hasText(password)) {
                 log.warn("No PhonePe webhook credentials configured for institute {} — skipping signature verification",
                         instituteId);
-                return true;
+                return SignatureCheck.NO_SECRET;
             }
 
             if (!StringUtils.hasText(authHeader)) {
                 log.error("PhonePe webhook missing Authorization header but credentials are configured for institute {}",
                         instituteId);
-                return false;
+                return SignatureCheck.MISSING;
             }
 
             String input = username + ":" + password;
@@ -204,16 +280,19 @@ public class PhonePeWebHookService {
             byte[] encodedhash = digest.digest(input.getBytes(StandardCharsets.UTF_8));
             String expectedAuth = bytesToHex(encodedhash);
 
-            // Per docs: Authorization: SHA256(username:password), hex-encoded.
-            boolean matches = authHeader.trim().equalsIgnoreCase(expectedAuth);
+            // Per docs: Authorization: SHA256(username:password), hex-encoded. Compared
+            // in constant time, case-insensitively as before (expectedAuth is lower case).
+            boolean matches = MessageDigest.isEqual(
+                    expectedAuth.getBytes(StandardCharsets.UTF_8),
+                    authHeader.trim().toLowerCase(java.util.Locale.ROOT).getBytes(StandardCharsets.UTF_8));
             if (!matches) {
                 log.error("PhonePe webhook signature mismatch for institute {}", instituteId);
             }
-            return matches;
+            return matches ? SignatureCheck.MATCH : SignatureCheck.MISMATCH;
 
         } catch (Exception e) {
             log.error("Error verifying PhonePe webhook signature for institute {}", instituteId, e);
-            return false;
+            return SignatureCheck.ERROR;
         }
     }
 

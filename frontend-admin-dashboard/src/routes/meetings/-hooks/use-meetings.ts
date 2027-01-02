@@ -3,11 +3,15 @@ import {
     createBookingPage,
     createMeetingBooking,
     deleteBookingPage,
+    disconnectMyGoogle,
     fetchBookingPages,
     fetchBookingsByLead,
     fetchMeetingsScope,
     fetchMyCalendar,
     fetchTeamCalendar,
+    getMyGoogle,
+    type MeetingOutcomeRequest,
+    recordMeetingOutcome,
     updateBookingPage,
 } from '../-services/meetings-services';
 import {
@@ -23,6 +27,7 @@ export const MEETINGS_KEYS = {
     scope: 'meetings-scope',
     bookingPages: 'meetings-booking-pages',
     byLead: 'meetings-by-lead',
+    myGoogle: 'meetings-my-google',
 } as const;
 
 export const useMyCalendar = (
@@ -147,5 +152,35 @@ export const useCreateMeetingBooking = () => {
             queryClient.invalidateQueries({ queryKey: [MEETINGS_KEYS.teamCalendar] });
             queryClient.invalidateQueries({ queryKey: [MEETINGS_KEYS.byLead] });
         },
+    });
+};
+
+/** Record a demo's result; the lead's meetings, calendars and follow-ups refresh. */
+export const useRecordMeetingOutcome = (instituteId: string | undefined) => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (args: { bookingId: string; data: MeetingOutcomeRequest }) =>
+            recordMeetingOutcome(instituteId ?? '', args.bookingId, args.data),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: [MEETINGS_KEYS.myCalendar] });
+            queryClient.invalidateQueries({ queryKey: [MEETINGS_KEYS.teamCalendar] });
+            queryClient.invalidateQueries({ queryKey: [MEETINGS_KEYS.byLead] });
+        },
+    });
+};
+
+export const useMyGoogle = (instituteId: string | undefined) =>
+    useQuery({
+        queryKey: [MEETINGS_KEYS.myGoogle, instituteId],
+        queryFn: () => getMyGoogle(instituteId as string),
+        enabled: !!instituteId,
+        staleTime: 30 * 1000,
+    });
+
+export const useDisconnectMyGoogle = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (instituteId: string) => disconnectMyGoogle(instituteId),
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: [MEETINGS_KEYS.myGoogle] }),
     });
 };

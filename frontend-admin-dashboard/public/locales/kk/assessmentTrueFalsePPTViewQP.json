@@ -1,0 +1,9 @@
+{
+    "optionMarker": {
+        "fallback": "({{label}}.)"
+    },
+    "dropdownMenu": {
+        "duplicateSlide": "Слайдты көшіру",
+        "deleteSlide": "Слайдты жою"
+    }
+}

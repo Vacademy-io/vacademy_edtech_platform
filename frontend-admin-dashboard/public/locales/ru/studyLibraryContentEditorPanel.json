@@ -1,0 +1,42 @@
+{
+    "emptyState": {
+        "selectPage": "Выберите страницу, чтобы увидеть её содержимое"
+    },
+    "status": {
+        "pending": "Ожидает",
+        "generating": "Создаётся..."
+    },
+    "prompt": {
+        "heading": "Запрос для генерации ИИ",
+        "noPromptAvailable": "Для этого слайда нет запроса.",
+        "contentWillGenerate": "Контент будет создан после нажатия «Создать содержимое страницы»"
+    },
+    "generating": {
+        "heading": "Создание контента",
+        "subtext": "ИИ создаёт контент для этой страницы...",
+        "promptPreview": "Запрос: {{prompt}}..."
+    },
+    "code": {
+        "defaultComment": "// Начните писать код здесь"
+    },
+    "video": {
+        "scriptLabel": "Сценарий",
+        "descriptionLabel": "Описание",
+        "generationStatusLabel": "Статус создания видео:",
+        "scriptWillAppear": "Сценарий появится после завершения генерации.",
+        "noContentAvailable": "Контент отсутствует"
+    },
+    "quiz": {
+        "questionOf": "Вопрос {{current}} из {{total}}",
+        "explanationLabel": "Пояснение:",
+        "defaultQuestion": "Какое основное понятие рассматривается в этом разделе?",
+        "defaultOptionA": "Вариант A",
+        "defaultOptionB": "Вариант B",
+        "defaultOptionC": "Вариант C",
+        "defaultOptionD": "Вариант D",
+        "defaultExplanation": "Это пояснение к правильному ответу."
+    },
+    "assignment": {
+        "noContent": "Нет содержимого задания"
+    }
+}

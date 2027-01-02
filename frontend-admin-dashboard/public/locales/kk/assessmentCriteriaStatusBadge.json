@@ -1,0 +1,10 @@
+{
+    "labels": {
+        "aiGenerated": "AI жасаған",
+        "manual": "Қолмен",
+        "template": "Үлгі",
+        "notAdded": "Қосылмаған",
+        "aiCheck": "Қосылған (AI тексеруі)"
+    },
+    "previewTooltip": "Критерийлерді алдын ала қарау"
+}

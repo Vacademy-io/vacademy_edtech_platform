@@ -1,0 +1,121 @@
+{
+    "title": "Intakes",
+    "subtitle": "An intake is a session you are taking new people for. Add the dates, the {{courses}} on offer and the seats, then connect the lead lists that collect for it.",
+    "intake": "Intake",
+    "loading": "Loading…",
+    "loadError": "Could not load the intakes.",
+    "retry": "Try again",
+    "save": "Save",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "copyNext": "Copy to next year",
+    "archive": "Archive",
+    "restore": "Restore",
+    "showArchived": "Show archived",
+    "hideArchived": "Hide archived",
+    "undecided": "Not decided",
+    "everyone": "Everyone",
+    "peopleInterested": "People interested",
+    "leadLists": "Lead lists:",
+    "noLeadLists": "None yet. Connect one so its leads are counted here.",
+    "connectList": "Connect a lead list",
+    "state": {
+        "open": "Open",
+        "upcoming": "Opens later",
+        "closed": "Closed",
+        "archived": "Archived"
+    },
+    "dates": {
+        "both": "{{from}} to {{to}}",
+        "from": "From {{from}}",
+        "until": "Until {{to}}",
+        "always": "No dates set"
+    },
+    "empty": {
+        "title": "No intakes yet",
+        "hint": "Create one for the session you are filling next, for example 2027-28. You will then see how many people are interested in each of your {{courses}}."
+    },
+    "form": {
+        "new": "New intake",
+        "edit": "Edit intake",
+        "name": "Name",
+        "namePlaceholder": "2027-28 admissions",
+        "opens": "Opens on",
+        "closes": "Closes on",
+        "datesWrong": "The closing date is before the opening date.",
+        "noSession": "No {{session}} yet",
+        "everywhere": "The whole institute",
+        "programmes": "{{courses}} on offer",
+        "seats": "Seats",
+        "seatsFor": "Seats for {{name}}",
+        "saved": "Intake saved",
+        "saveError": "Could not save the intake. Please try again."
+    },
+    "choice": {
+        "interestedIn": "{{courses}} they are interested in",
+        "pick": "Choose {{courses}}",
+        "remove": "Remove {{name}}",
+        "undecidedHint": "Leave empty if they have not decided. Pick more than one in order of preference.",
+        "noIntake": "No intake",
+        "notSure": "Not sure yet",
+        "toAskHint": "You can save without it. The lead will be marked \"To ask\" so someone can fill it in later."
+    },
+    "interest": {
+        "title": "Interested in",
+        "column": "Interested in",
+        "none": "Nothing chosen yet.",
+        "add": "Add",
+        "change": "Change",
+        "saved": "Saved",
+        "saveError": "Could not save. Please try again.",
+        "toAsk": "To ask",
+        "moveWarningOne": "This lead has no session or course yet.",
+        "moveWarningMany": "Leads with no session or course yet: {{count}}."
+    },
+    "filter": {
+        "any": "Any intake",
+        "none": "No session or course yet"
+    },
+    "list": {
+        "title": "Intake for this lead list",
+        "leadList": "Lead list",
+        "pickList": "Choose a lead list",
+        "noIntake": "No intake",
+        "collectsFor": "Collects for {{name}}",
+        "choose": "Choose an intake",
+        "ask": {
+            "title": "Ask on the form",
+            "hint": "The form shows the {{courses}} and people pick what they want."
+        },
+        "same": {
+            "title": "Same for every lead",
+            "hint": "Nothing is asked. Use this for a list about particular {{courses}}, such as an ad."
+        },
+        "offered": "{{courses}} shown on the form",
+        "given": "{{courses}} for every lead",
+        "all": "All {{courses}} of the intake",
+        "howMany": "How many {{courses}} can they pick?",
+        "existing": "Also add this to leads already in the list that have no intake",
+        "saved": "Lead list saved",
+        "saveError": "Could not save the lead list. Please try again."
+    },
+    "applications": {
+        "flow": "How people apply",
+        "off": "Not taking applications",
+        "flowHint": "The steps applicants go through: forms, papers, fees, exams, interviews, the offer and enrolment. Set up under Steps.",
+        "max": "Most {{courses}} in one application",
+        "online": "Applicants fill it in themselves",
+        "onlineHint": "They get a login by email when their application starts.",
+        "open": "See applications"
+    },
+    "rollOver": {
+        "text": "{{name}} closed on {{date}} and nothing follows it. Copy it to next year to keep taking enquiries and applications."
+    },
+    "import": {
+        "title": "Which session are these leads for?",
+        "hint": "Optional. It applies to every row in the file.",
+        "columnsFound": "Taken row by row from the file: {{columns}}. A row whose value is empty or not offered is imported without a session.",
+        "columnsHint": "To set it row by row, add a column named Course, and a column named Session if the file covers more than one.",
+        "toAsk": "{{n}} rows have no session or course. They are still imported and marked \"To ask\"."
+    }
+}

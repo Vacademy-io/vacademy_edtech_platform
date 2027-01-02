@@ -1,0 +1,17 @@
+{
+    "pageHeading": "Челлендж аналитикасының тақтасы",
+    "pageTitle": "Челлендж аналитикасының тақтасы | Vacademy",
+    "metaDescription": "Челлендж бағдарламалары бойынша ата-аналардың белсенділігін пайдалы мәліметтермен қадағалаңыз",
+    "loadingTemplates": "Аналитика үлгілері жүктелуде...",
+    "centerFilterLabel": "Орталық",
+    "tabs": {
+        "overview": "Шолу",
+        "centers": "Орталықтар",
+        "participation": "Қатысу",
+        "churn": "Кету",
+        "referrals": "Ұсыныстар",
+        "leaderboard": "Рейтинг",
+        "completions": "Аяқтағандар",
+        "templates": "Үлгілер"
+    }
+}

@@ -2,11 +2,12 @@ import { MyButton } from '@/components/design-system/button';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { Dispatch, SetStateAction, useEffect, useMemo, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { handleGetListIndividualTopics } from '../-services/ai-center-service';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import AIQuestionsPreview from './AIQuestionsPreview';
 import { AITaskIndividualListInterface } from '@/types/ai/generate-assessment/generate-complete-assessment';
-import { getTaskTypeFromFeature } from '../-helpers/GetImagesForAITools';
 import AIChatWithPDFPreview from './AIChatWithPDFPreview';
 import AIPlanLecturePreview from './AIPlanLecturePreview';
 import AIEvaluatePreview from './AIEvaluatePreview';
@@ -19,44 +20,60 @@ import {
     FileImage,
     FilePdf,
     FileText,
-    MagnifyingGlass,
-    Sparkle,
     X,
 } from '@phosphor-icons/react';
 import {
+    type AiTool,
     FileFamily,
+    TASK_TYPE_BY_TOOL,
+    buildSourceLabel,
     classifyFile,
-    friendlyHeading,
     relativeTime,
-    sourceLabel,
     statusLabel,
-    statusStyles,
+    statusTone,
     taskDisplayName,
+    taskListTitle,
 } from '../-utils/format';
 import type { QuestionsFromTextData } from '../ai-tools/vsmart-prompt/-components/GenerateQuestionsFromText';
 import { UseFormReturn } from 'react-hook-form';
 import { SectionFormType } from '@/types/assessments/assessment-steps';
 import { useAIQuestionDialogStore } from '@/routes/assessment/create-assessment/$assessmentId/$examtype/-utils/zustand-global-states/ai-add-questions-dialog-zustand';
+import { StatusPill } from '@/components/design-system/status-chips';
+import { SearchField } from '@/components/design-system/search-field';
+import { Segmented } from '@/components/design-system/segmented';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 const FamilyIcon = ({ family }: { family: FileFamily }) => {
     const cls = 'text-primary-500';
-    if (family === 'pdf') return <FilePdf size={20} weight="fill" className={cls} />;
-    if (family === 'audio') return <FileAudio size={20} weight="fill" className={cls} />;
-    if (family === 'image') return <FileImage size={20} weight="fill" className={cls} />;
-    return <FileText size={20} weight="fill" className={cls} />;
+    if (family === 'pdf') return <FilePdf size={20} className={cls} />;
+    if (family === 'audio') return <FileAudio size={20} className={cls} />;
+    if (family === 'image') return <FileImage size={20} className={cls} />;
+    return <FileText size={20} className={cls} />;
 };
 
 type StatusFilter = 'all' | 'COMPLETED' | 'PROGRESS' | 'FAILED';
 
-const STATUS_FILTERS: Array<{ value: StatusFilter; label: string }> = [
-    { value: 'all', label: 'All' },
-    { value: 'COMPLETED', label: 'Ready' },
-    { value: 'PROGRESS', label: 'In progress' },
-    { value: 'FAILED', label: 'Failed' },
+// value is the internal filter identifier used for logic/equality; label is the
+// only user-facing part, so it's built from `t` rather than hardcoded.
+const buildStatusFilters = (t: TFunction): Array<{ value: StatusFilter; label: string }> => [
+    { value: 'all', label: t('statusFilters.all') },
+    { value: 'COMPLETED', label: t('statusFilters.ready') },
+    { value: 'PROGRESS', label: t('statusFilters.inProgress') },
+    { value: 'FAILED', label: t('statusFilters.failed') },
 ];
 
+// These identifiers double as record keys (see bucketForDate/groupedTasks below),
+// so they stay as fixed English strings for logic; DATE_BUCKET_LABEL_KEYS maps
+// each one to the translation key used only when rendering the bucket heading.
 const DATE_BUCKETS = ['Today', 'Yesterday', 'Earlier this week', 'Older'] as const;
 type DateBucket = (typeof DATE_BUCKETS)[number];
+
+const DATE_BUCKET_LABEL_KEYS: Record<DateBucket, string> = {
+    Today: 'dateBuckets.today',
+    Yesterday: 'dateBuckets.yesterday',
+    'Earlier this week': 'dateBuckets.earlierThisWeek',
+    Older: 'dateBuckets.older',
+};
 
 const bucketForDate = (iso: string): DateBucket => {
     const today = new Date();
@@ -93,7 +110,7 @@ async function handleDownload(url: string, file_name: string) {
 
 type TaskCardProps = {
     task: AITaskIndividualListInterface;
-    heading: string;
+    tool: AiTool;
     openedTaskId: string | null;
     setOpenedTaskId: Dispatch<SetStateAction<string | null>>;
     pollGenerateAssessment?: (prompt?: string, taskId?: string) => void;
@@ -106,11 +123,12 @@ type TaskCardProps = {
     pollGenerateQuestionsFromAudio?: (data: QuestionsFromTextData, taskId: string) => void;
     sectionsForm?: UseFormReturn<SectionFormType>;
     currentSectionIndex?: number;
+    allowSectionSplit?: boolean;
 };
 
 const TaskCard = ({
     task,
-    heading,
+    tool,
     openedTaskId,
     setOpenedTaskId,
     pollGenerateAssessment,
@@ -119,9 +137,13 @@ const TaskCard = ({
     pollGenerateQuestionsFromAudio,
     sectionsForm,
     currentSectionIndex,
+    allowSectionSplit,
 }: TaskCardProps) => {
+    const { t } = useTranslation('aiCenterAITasksList');
+    const { t: tFormat } = useTranslation('aiCenterFormat');
     const family = classifyFile(task.file_detail?.file_type);
-    const display = taskDisplayName(task);
+    const sourceLabel = buildSourceLabel(tFormat);
+    const display = taskDisplayName(task, tFormat);
 
     // Each card derives its own open state from the parent's openedTaskId so only
     // the clicked card's preview auto-fetches — without this, every visible card's
@@ -133,53 +155,49 @@ const TaskCard = ({
     };
 
     return (
-        <div className="group flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4 transition-all hover:border-primary-200 hover:shadow-sm">
+        <div className="group flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4 transition-colors hover:border-primary-200">
             <div className="flex items-start gap-3">
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-50">
+                <span className="mt-0.5 flex shrink-0 text-neutral-500">
                     <FamilyIcon family={family} />
-                </div>
+                </span>
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="break-words text-sm font-medium text-gray-900">
                         {display}
                     </span>
                     <span className="text-xs text-neutral-500">
-                        {sourceLabel[family]} · {relativeTime(task.updated_at)}
+                        {sourceLabel[family]} · {relativeTime(task.updated_at, tFormat)}
                     </span>
                 </div>
-                <span
-                    className={`inline-flex shrink-0 items-center rounded-md px-2 py-0.5 text-caption font-medium ring-1 ring-inset ${statusStyles(
-                        task.status
-                    )}`}
-                >
-                    {statusLabel(task.status)}
-                </span>
+                <StatusPill tone={statusTone(task.status)} className="shrink-0">
+                    {statusLabel(task.status, tFormat)}
+                </StatusPill>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 pl-13">
-                {task.status !== 'PROGRESS' && heading === 'Vsmart Feedback' && (
+            <div className="flex flex-wrap items-center gap-2 sm:ps-12">
+                {task.status !== 'PROGRESS' && tool === 'feedback' && (
                     <AIEvaluatePreview
                         task={task}
                         openEvaluatePreview={isOpen}
                         setOpenEvaluatePreview={setIsOpen}
                     />
                 )}
-                {task.status !== 'PROGRESS' && heading === 'Vsmart Lecturer' && (
+                {task.status !== 'PROGRESS' && tool === 'lecture' && (
                     <AIPlanLecturePreview
                         task={task}
                         openPlanLecturePreview={isOpen}
                         setOpenPlanLecturePreview={setIsOpen}
                     />
                 )}
-                {task.status !== 'PROGRESS' && heading === 'Vsmart Chat' && (
+                {task.status !== 'PROGRESS' && tool === 'chat' && (
                     <AIChatWithPDFPreview
                         task={task}
                         openAIPreview={isOpen}
                         setOpenAIPreview={setIsOpen}
                     />
                 )}
-                {heading !== 'Vsmart Lecturer' &&
-                    heading !== 'Vsmart Chat' &&
-                    heading !== 'Vsmart Feedback' &&
+                {tool !== 'lecture' &&
+                    tool !== 'chat' &&
+                    tool !== 'feedback' &&
                     (task.status === 'COMPLETED' || task.status === 'FAILED') && (
                         <AIQuestionsPreview
                             task={task}
@@ -189,11 +207,11 @@ const TaskCard = ({
                             }
                             pollGenerateQuestionsFromText={pollGenerateQuestionsFromText}
                             pollGenerateQuestionsFromAudio={pollGenerateQuestionsFromAudio}
-                            heading={heading}
                             openQuestionsPreview={isOpen}
                             setOpenQuestionsPreview={setIsOpen}
                             sectionsForm={sectionsForm}
                             currentSectionIndex={currentSectionIndex}
+                            allowSectionSplit={allowSectionSplit}
                         />
                     )}
                 {task.file_detail && (
@@ -212,7 +230,7 @@ const TaskCard = ({
                         className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-neutral-600 transition-colors hover:bg-neutral-100"
                     >
                         <DownloadSimple size={14} />
-                        Download
+                        {t('taskCard.download')}
                     </button>
                 )}
             </div>
@@ -221,7 +239,7 @@ const TaskCard = ({
 };
 
 const AITasksList = ({
-    heading,
+    tool,
     enableDialog = false,
     setEnableDialog,
     pollGenerateAssessment,
@@ -230,8 +248,9 @@ const AITasksList = ({
     pollGenerateQuestionsFromAudio,
     sectionsForm,
     currentSectionIndex,
+    allowSectionSplit,
 }: {
-    heading: string;
+    tool: AiTool;
     enableDialog?: boolean;
     setEnableDialog?: React.Dispatch<React.SetStateAction<boolean>>;
     pollGenerateAssessment?: (prompt?: string, taskId?: string) => void;
@@ -244,8 +263,13 @@ const AITasksList = ({
     pollGenerateQuestionsFromAudio?: (data: QuestionsFromTextData, taskId: string) => void;
     sectionsForm?: UseFormReturn<SectionFormType>;
     currentSectionIndex?: number;
+    allowSectionSplit?: boolean;
 }) => {
+    const { t } = useTranslation('aiCenterAITasksList');
+    const { t: tFormat } = useTranslation('aiCenterFormat');
     const { isAIQuestionDialog9, setIsAIQuestionDialog9 } = useAIQuestionDialogStore();
+
+    const STATUS_FILTERS = useMemo(() => buildStatusFilters(t), [t]);
 
     const [openedTaskId, setOpenedTaskId] = useState<string | null>(null);
     const [allTasks, setAllTasks] = useState<AITaskIndividualListInterface[]>([]);
@@ -282,20 +306,20 @@ const AITasksList = ({
                     clearInterval(interval);
                     return;
                 }
-                mutate({ taskType: getTaskTypeFromFeature(heading) });
+                mutate({ taskType: TASK_TYPE_BY_TOOL[tool] });
                 count++;
             }, 20000);
 
             return () => clearInterval(interval);
         }
         return () => {};
-    }, [mutate, heading, isAIQuestionDialog9, openedTaskId]);
+    }, [mutate, tool, isAIQuestionDialog9, openedTaskId]);
 
     useEffect(() => {
         const fetchTasks = async () => {
             setIsLoading(true);
             try {
-                const taskType = getTaskTypeFromFeature(heading);
+                const taskType = TASK_TYPE_BY_TOOL[tool];
                 const data = await handleGetListIndividualTopics(taskType);
                 setAllTasks(data);
             } catch (error) {
@@ -307,7 +331,7 @@ const AITasksList = ({
         };
 
         fetchTasks();
-    }, [heading]);
+    }, [tool]);
 
     useEffect(() => {
         setIsAIQuestionDialog9(enableDialog);
@@ -318,26 +342,25 @@ const AITasksList = ({
         setEnableDialog?.(false);
     };
 
-    const friendly = friendlyHeading(heading);
     const isLoadingState =
         getAITasksIndividualListMutation.status === 'pending' || isLoading;
 
     const filteredTasks = useMemo(() => {
         let result = allTasks;
         if (statusFilter !== 'all') {
-            result = result.filter((t) => t.status === statusFilter);
+            result = result.filter((task) => task.status === statusFilter);
         }
         const q = searchQuery.trim().toLowerCase();
         if (q) {
-            result = result.filter((t) => {
-                const display = taskDisplayName(t).toLowerCase();
-                const name = (t.task_name || '').toLowerCase();
-                const file = (t.file_detail?.file_name || '').toLowerCase();
+            result = result.filter((task) => {
+                const display = taskDisplayName(task, tFormat).toLowerCase();
+                const name = (task.task_name || '').toLowerCase();
+                const file = (task.file_detail?.file_name || '').toLowerCase();
                 return display.includes(q) || name.includes(q) || file.includes(q);
             });
         }
         return result;
-    }, [allTasks, statusFilter, searchQuery]);
+    }, [allTasks, statusFilter, searchQuery, tFormat]);
 
     const sortedFiltered = useMemo(
         () =>
@@ -407,9 +430,9 @@ const AITasksList = ({
                         type="button"
                         scale="small"
                         buttonType="secondary"
-                        className="border-none font-normal !text-blue-600 shadow-none hover:bg-transparent focus:bg-transparent focus:outline-none focus:ring-0 active:bg-transparent"
+                        className="border-none font-normal shadow-none hover:bg-transparent focus:bg-transparent focus:outline-none focus:ring-0 active:bg-transparent"
                     >
-                        View all
+                        {t('dialog.viewAll')}
                     </MyButton>
                 </DialogTrigger>
             )}
@@ -420,12 +443,12 @@ const AITasksList = ({
                 <div className="sticky top-0 z-10 flex flex-col gap-4 border-b border-neutral-200 bg-white p-5">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex flex-col gap-0.5">
-                            <h2 className="text-lg font-semibold text-gray-900">{friendly}</h2>
+                            <h2 className="text-title text-neutral-900">{taskListTitle(tool, tFormat)}</h2>
                             {!isLoadingState && (
                                 <p className="text-xs text-neutral-500">
                                     {allTasks.length === 0
-                                        ? 'Nothing here yet'
-                                        : `${allTasks.length} ${allTasks.length === 1 ? 'item' : 'items'}`}
+                                        ? t('emptyState.nothingHereYet')
+                                        : t('dialog.itemCount', { count: allTasks.length })}
                                 </p>
                             )}
                         </div>
@@ -433,10 +456,10 @@ const AITasksList = ({
                             <button
                                 type="button"
                                 onClick={() =>
-                                    handleRefreshList(getTaskTypeFromFeature(heading))
+                                    handleRefreshList(TASK_TYPE_BY_TOOL[tool])
                                 }
                                 className="rounded-lg border border-neutral-200 p-2 text-neutral-500 transition-colors hover:bg-neutral-50 hover:text-neutral-700"
-                                aria-label="Refresh"
+                                aria-label={t('dialog.refresh')}
                             >
                                 <ArrowCounterClockwise size={16} />
                             </button>
@@ -444,7 +467,7 @@ const AITasksList = ({
                                 type="button"
                                 onClick={handleCloseListDialog}
                                 className="rounded-lg border border-neutral-200 p-2 text-neutral-500 transition-colors hover:bg-neutral-50 hover:text-neutral-700"
-                                aria-label="Close"
+                                aria-label={t('dialog.close')}
                             >
                                 <X size={16} />
                             </button>
@@ -453,57 +476,24 @@ const AITasksList = ({
 
                     {hasAnyTasks && (
                         <>
-                            <div className="relative">
-                                <MagnifyingGlass
-                                    size={14}
-                                    className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
-                                />
-                                <input
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                    placeholder="Search by name or filename…"
-                                    className="w-full rounded-lg border border-neutral-200 bg-white py-2 pl-9 pr-9 text-sm placeholder:text-neutral-400 focus:border-primary-300 focus:outline-none focus:ring-2 focus:ring-primary-100"
-                                />
-                                {searchQuery && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setSearchQuery('')}
-                                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600"
-                                        aria-label="Clear search"
-                                    >
-                                        <X size={12} />
-                                    </button>
-                                )}
-                            </div>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                                {STATUS_FILTERS.map((f) => {
-                                    const active = statusFilter === f.value;
-                                    const count = statusCounts[f.value];
-                                    return (
-                                        <button
-                                            key={f.value}
-                                            type="button"
-                                            onClick={() => setStatusFilter(f.value)}
-                                            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-medium transition-colors ${
-                                                active
-                                                    ? 'border-primary-300 bg-primary-50 text-primary-600'
-                                                    : 'border-neutral-200 bg-white text-neutral-600 hover:border-primary-200'
-                                            }`}
-                                        >
-                                            {f.label}
-                                            <span
-                                                className={`inline-flex min-w-5 items-center justify-center rounded px-1 text-caption ${
-                                                    active
-                                                        ? 'bg-primary-100 text-primary-700'
-                                                        : 'bg-neutral-100 text-neutral-500'
-                                                }`}
-                                            >
-                                                {count}
-                                            </span>
-                                        </button>
-                                    );
-                                })}
-                            </div>
+                            <SearchField
+                                fill
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                placeholder={t('dialog.searchPlaceholder')}
+                                onClear={() => setSearchQuery('')}
+                                clearLabel={t('dialog.clearSearch')}
+                            />
+                            <Segmented
+                                value={statusFilter}
+                                onChange={setStatusFilter}
+                                label={t('dialog.statusLabel')}
+                                options={STATUS_FILTERS.map((f) => ({
+                                    value: f.value,
+                                    label: f.label,
+                                    count: statusCounts[f.value],
+                                }))}
+                            />
                         </>
                     )}
                 </div>
@@ -511,33 +501,32 @@ const AITasksList = ({
                 {isLoadingState ? (
                     <DashboardLoader />
                 ) : !hasAnyTasks ? (
-                    <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-                        <Sparkle size={28} weight="fill" className="text-primary-300" />
-                        <p className="text-sm font-medium text-gray-900">Nothing here yet</p>
-                        <p className="max-w-xs text-xs text-neutral-500">
-                            Anything you draft with this tool will show up here.
-                        </p>
-                    </div>
+                    <EmptyState
+                        className="flex-1"
+                        title={t('emptyState.nothingHereYet')}
+                        description={t('emptyState.nothingHereYetDescription')}
+                    />
                 ) : !hasAnyResult ? (
-                    <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-                        <MagnifyingGlass size={24} className="text-neutral-300" />
-                        <p className="text-sm font-medium text-gray-900">No matches</p>
-                        <p className="max-w-xs text-xs text-neutral-500">
-                            Try a different search term or filter.
-                        </p>
-                        {(searchQuery || statusFilter !== 'all') && (
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setSearchQuery('');
+                    <EmptyState
+                        className="flex-1"
+                        title={t('emptyState.noMatches')}
+                        description={t('emptyState.noMatchesDescription')}
+                        action={
+                            (searchQuery || statusFilter !== 'all') && (
+                                <MyButton
+                                    type="button"
+                                    buttonType="secondary"
+                                    scale="medium"
+                                    onClick={() => {
+                                        setSearchQuery('');
                                     setStatusFilter('all');
-                                }}
-                                className="mt-1 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-50"
-                            >
-                                Clear filters
-                            </button>
-                        )}
-                    </div>
+                                    }}
+                                >
+                                    {t('emptyState.clearFilters')}
+                                </MyButton>
+                            )
+                        }
+                    />
                 ) : (
                     <div className="flex flex-col gap-6 overflow-y-auto bg-neutral-50 p-5">
                         {DATE_BUCKETS.map((bucket) => {
@@ -546,10 +535,10 @@ const AITasksList = ({
                             return (
                                 <section key={bucket} className="flex flex-col gap-3">
                                     <div className="flex items-baseline gap-2">
-                                        <h3 className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
-                                            {bucket}
+                                        <h3 className="text-caption font-medium text-neutral-500">
+                                            {t(DATE_BUCKET_LABEL_KEYS[bucket])}
                                         </h3>
-                                        <span className="text-caption text-neutral-400">
+                                        <span className="text-caption text-neutral-500">
                                             {tasks.length}
                                         </span>
                                     </div>
@@ -558,7 +547,7 @@ const AITasksList = ({
                                             <TaskCard
                                                 key={task.id}
                                                 task={task}
-                                                heading={heading}
+                                                tool={tool}
                                                 openedTaskId={openedTaskId}
                                                 setOpenedTaskId={setOpenedTaskId}
                                                 pollGenerateAssessment={
@@ -575,6 +564,7 @@ const AITasksList = ({
                                                 }
                                                 sectionsForm={sectionsForm}
                                                 currentSectionIndex={currentSectionIndex}
+                                                allowSectionSplit={allowSectionSplit}
                                             />
                                         ))}
                                     </div>
@@ -586,7 +576,11 @@ const AITasksList = ({
                 {hasAnyResult && totalPages > 1 && (
                     <div className="sticky bottom-0 z-10 flex items-center justify-between gap-3 border-t border-neutral-200 bg-white px-5 py-3">
                         <span className="text-xs text-neutral-500">
-                            Showing {rangeStart}–{rangeEnd} of {sortedFiltered.length}
+                            {t('pagination.showingRange', {
+                                start: rangeStart,
+                                end: rangeEnd,
+                                total: sortedFiltered.length,
+                            })}
                         </span>
                         <div className="flex items-center gap-1">
                             <button
@@ -596,10 +590,10 @@ const AITasksList = ({
                                 className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 <CaretLeft size={12} weight="bold" />
-                                Prev
+                                {t('pagination.prev')}
                             </button>
                             <span className="px-2 text-xs text-neutral-600">
-                                Page {safePage} of {totalPages}
+                                {t('pagination.pageOf', { current: safePage, total: totalPages })}
                             </span>
                             <button
                                 type="button"
@@ -607,7 +601,7 @@ const AITasksList = ({
                                 disabled={safePage === totalPages}
                                 className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
                             >
-                                Next
+                                {t('pagination.next')}
                                 <CaretRight size={12} weight="bold" />
                             </button>
                         </div>

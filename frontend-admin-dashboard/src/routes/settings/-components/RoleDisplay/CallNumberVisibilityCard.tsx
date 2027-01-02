@@ -19,7 +19,8 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { CircleNotch, Check } from '@phosphor-icons/react';
 import { toast } from 'sonner';
@@ -28,27 +29,28 @@ import {
     UNCONFIGURED_MODE,
     type CallNumberVisibilityMode,
 } from '@/hooks/use-call-number-visibility';
+import { SectionCard } from '@/components/design-system/section-card';
 
 // Long enough to batch a quick double-toggle into one write, short enough to
 // still feel immediate. Same window the AudienceAccessCard uses.
 const AUTOSAVE_DEBOUNCE_MS = 500;
 
-const MODE_OPTIONS: Array<{
+const buildModeOptions = (
+    t: TFunction
+): Array<{
     value: CallNumberVisibilityMode;
     title: string;
     description: string;
-}> = [
+}> => [
     {
         value: 'FULL',
-        title: 'Show full numbers',
-        description:
-            'The Call Log table, the CSV/Excel export and the per-call details show the complete phone number, so it can be read off the row and copied.',
+        title: t('modes.full.title'),
+        description: t('modes.full.description'),
     },
     {
         value: 'MASKED',
-        title: 'Mask all but the last 4 digits',
-        description:
-            'Numbers render as *******1234 on the Call Log and in its export. Rows stay identifiable but the digits cannot be read or copied from this page. The default.',
+        title: t('modes.masked.title'),
+        description: t('modes.masked.description'),
     },
 ];
 
@@ -63,6 +65,7 @@ export const CallNumberVisibilityCard = ({
     roleName,
     roleLabel,
 }: CallNumberVisibilityCardProps) => {
+    const { t } = useTranslation('settingsCallNumberVisibilityCard');
     const normalizedRole = roleName.toUpperCase();
     const { config, isLoading, saving, save } = useCallNumberVisibility();
 
@@ -72,6 +75,8 @@ export const CallNumberVisibilityCard = ({
     const [configured, setConfigured] = useState(false);
     const [dirty, setDirty] = useState(false);
     const [showJustSaved, setShowJustSaved] = useState(false);
+
+    const modeOptions = buildModeOptions(t);
 
     useEffect(() => {
         const existing = config.roles?.[normalizedRole];
@@ -107,7 +112,7 @@ export const CallNumberVisibilityCard = ({
                 window.setTimeout(() => setShowJustSaved(false), 1500);
             } catch (err) {
                 console.error('Failed to save call number visibility', err);
-                toast.error('Failed to save phone-number visibility');
+                toast.error(t('toasts.saveFailed'));
             }
         }, AUTOSAVE_DEBOUNCE_MS);
         return () => window.clearTimeout(timer);
@@ -117,74 +122,66 @@ export const CallNumberVisibilityCard = ({
     }, [dirty, mode, normalizedRole]);
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="text-base">
-                    Call Log phone numbers — {roleLabel ?? normalizedRole}
-                </CardTitle>
-                <CardDescription>
-                    Controls whether a user with the{' '}
-                    <span className="font-medium">{normalizedRole}</span> role sees full phone
-                    numbers on Leads → Call Log and in the call export. This is a display choice for
-                    that page — the lead panel, Recent Leads and the other lead views keep showing
-                    the lead&apos;s own details either way.
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-5">
-                <RadioGroup
-                    value={mode}
-                    onValueChange={handleModeChange}
-                    className="flex flex-col gap-3"
-                    aria-label="Call Log phone number visibility"
-                >
-                    {MODE_OPTIONS.map((opt) => (
-                        <label
-                            key={opt.value}
-                            htmlFor={`call-numbers-${normalizedRole}-${opt.value}`}
-                            className="flex cursor-pointer items-start gap-3 rounded-md border border-neutral-200 p-3 hover:border-primary-200"
-                        >
-                            <RadioGroupItem
-                                id={`call-numbers-${normalizedRole}-${opt.value}`}
-                                value={opt.value}
-                                className="mt-0.5"
-                            />
-                            <div className="flex flex-col gap-1">
-                                <span className="text-sm font-medium text-neutral-900">
-                                    {opt.title}
-                                </span>
-                                <span className="text-xs text-neutral-600">{opt.description}</span>
-                            </div>
-                        </label>
-                    ))}
-                </RadioGroup>
+        <SectionCard
+            title={t('card.title', { role: roleLabel ?? normalizedRole })}
+            description={
+                <>
+                    {t('card.description.part1')}{' '}
+                    <span className="font-medium">{normalizedRole}</span>{' '}
+                    {t('card.description.part2')}
+                </>
+            }
+            bodyClassName="flex flex-col gap-5"
+        >
+            <RadioGroup
+                value={mode}
+                onValueChange={handleModeChange}
+                className="flex flex-col gap-3"
+                aria-label={t('radioGroup.ariaLabel')}
+            >
+                {modeOptions.map((opt) => (
+                    <label
+                        key={opt.value}
+                        htmlFor={`call-numbers-${normalizedRole}-${opt.value}`}
+                        className="flex cursor-pointer items-start gap-3 rounded-md border border-neutral-200 p-3 hover:border-primary-200"
+                    >
+                        <RadioGroupItem
+                            id={`call-numbers-${normalizedRole}-${opt.value}`}
+                            value={opt.value}
+                            className="mt-0.5"
+                        />
+                        <div className="flex flex-col gap-1">
+                            <span className="text-sm font-medium text-neutral-900">
+                                {opt.title}
+                            </span>
+                            <span className="text-xs text-neutral-600">{opt.description}</span>
+                        </div>
+                    </label>
+                ))}
+            </RadioGroup>
 
-                {!configured && !isLoading && (
-                    <p className="text-xs text-neutral-500">
-                        Not configured — every role, admins included, is on masked numbers until
-                        someone chooses otherwise here. Pick &ldquo;Show full numbers&rdquo; to turn
-                        masking off for this role.
-                    </p>
-                )}
+            {!configured && !isLoading && (
+                <p className="text-xs text-neutral-500">{t('unconfigured.message')}</p>
+            )}
 
-                <div className="flex h-5 items-center justify-end gap-1.5 text-xs text-neutral-500">
-                    {isLoading ? (
-                        <span>Loading current setting…</span>
-                    ) : saving ? (
-                        <>
-                            <CircleNotch className="size-3.5 animate-spin" />
-                            <span>Saving…</span>
-                        </>
-                    ) : showJustSaved ? (
-                        <>
-                            <Check className="size-3.5 text-success-600" />
-                            <span className="text-success-700">Saved</span>
-                        </>
-                    ) : dirty ? (
-                        <span>Unsaved changes…</span>
-                    ) : null}
-                </div>
-            </CardContent>
-        </Card>
+            <div className="flex h-5 items-center justify-end gap-1.5 text-xs text-neutral-500">
+                {isLoading ? (
+                    <span>{t('status.loading')}</span>
+                ) : saving ? (
+                    <>
+                        <CircleNotch className="size-3.5 animate-spin" />
+                        <span>{t('status.saving')}</span>
+                    </>
+                ) : showJustSaved ? (
+                    <>
+                        <Check className="size-3.5 text-success-600" />
+                        <span className="text-success-700">{t('status.saved')}</span>
+                    </>
+                ) : dirty ? (
+                    <span>{t('status.unsavedChanges')}</span>
+                ) : null}
+            </div>
+        </SectionCard>
     );
 };
 

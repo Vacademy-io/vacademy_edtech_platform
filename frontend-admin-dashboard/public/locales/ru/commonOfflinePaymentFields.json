@@ -1,0 +1,35 @@
+{
+    "loading": "Загрузка способов оплаты…",
+    "modeLabel": "Как была произведена оплата?",
+    "subModeLabel": "Через",
+    "referenceLabel": "Номер операции",
+    "referencePlaceholder": "напр., номер UPI, UTR, номер чека",
+    "dateLabel": "Дата платежа",
+    "notesLabel": "Примечания",
+    "extra": {
+        "cheque_date": "Дата чека",
+        "bank_name": "Банк",
+        "payer_name": "Плательщик"
+    },
+    "proof": {
+        "attach": "Прикрепить подтверждение",
+        "replace": "Заменить подтверждение",
+        "uploading": "Загрузка…",
+        "attached": "Подтверждение прикреплено",
+        "remove": "Удалить"
+    },
+    "errors": {
+        "modeRequired": "Выберите способ оплаты.",
+        "referenceRequired": "Введите номер операции для этого способа оплаты.",
+        "proofRequired": "Прикрепите подтверждение оплаты для этого способа.",
+        "subModeRequired": "Выберите вариант для этого способа оплаты.",
+        "fieldRequired": "Заполните все поля, отмеченные *.",
+        "numberingRequired": "Выберите: {{label}}."
+    },
+    "modePlaceholder": "Выберите способ оплаты",
+    "subModePlaceholder": "Выберите",
+    "selectPlaceholder": "Выберите",
+    "notSpecified": "Не указано",
+    "numberingLabel": "Серия квитанций",
+    "numberingHint": "Определяет серию номеров квитанций. Запрашивается один раз для курса; последующие взносы используют ту же серию."
+}

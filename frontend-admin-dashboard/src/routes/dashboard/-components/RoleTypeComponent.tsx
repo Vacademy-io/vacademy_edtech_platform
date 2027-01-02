@@ -1,9 +1,9 @@
 import { MyButton } from '@/components/design-system/button';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { Plus } from '@phosphor-icons/react';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger, TabCount } from '@/components/ui/tabs';
 import { useEffect, useState } from 'react';
-import { Badge } from '@/components/ui/badge';
+import { useTranslation } from 'react-i18next';
 import { ScheduleTestFilters } from '@/routes/assessment/assessment-list/-components/ScheduleTestFilters';
 import { MyFilterOption } from '@/types/assessments/my-filter';
 import { RoleType, RoleTypeUserStatus } from '@/constants/dummy-data';
@@ -41,6 +41,7 @@ interface RoleTypeProps {
 }
 
 const RoleTypeComponent = ({ setRoleTypeCount }: RoleTypeProps) => {
+    const { t } = useTranslation('dashboardRoleTypeComponent');
     const setHandleRefetchUsersData = useRefetchUsersStore(
         (state) => state.setHandleRefetchUsersData
     );
@@ -298,77 +299,49 @@ const RoleTypeComponent = ({ setRoleTypeCount }: RoleTypeProps) => {
                     className="text-sm"
                 >
                     <Plus size={32} />
-                    Manage Users
+                    {t('dialog.triggerButton')}
                 </MyButton>
             </DialogTrigger>
-            <DialogContent className="no-scrollbar !m-0 flex h-[90vh] !w-full !max-w-[90vw] flex-col !gap-4 overflow-y-auto !p-0">
-                <h1 className="sticky left-0 top-0 bg-primary-50 p-4 font-semibold text-primary-500">
-                    Manage Role Types Users
-                </h1>
+            <DialogContent className={`no-scrollbar !m-0 flex h-[90vh] !w-full !max-w-7xl flex-col !gap-4 overflow-y-auto !p-0` /* design-lint-ignore: full-height management dialog, no fixed-height token matches this near-viewport-height layout */}>
+                <h2 className="sticky start-0 top-0 border-b p-4 text-title text-neutral-900">
+                    {t('dialog.title')}
+                </h2>
                 <Tabs
                     value={selectedTab}
                     onValueChange={handleTabChange}
-                    className="flex h-[90vh] flex-col overflow-auto px-4"
+                    className={`flex h-[90vh] flex-col overflow-auto px-4` /* design-lint-ignore: matches the DialogContent's viewport-height layout above, no fixed-height token exists */}
                 >
                     <div className="sticky top-0 z-10 flex items-start justify-between gap-8 bg-white pb-4">
                         <div className="sticky top-0 flex flex-wrap items-center gap-4">
-                            <TabsList className="inline-flex h-auto justify-start gap-4 rounded-none border-b !bg-transparent p-0">
+                            <TabsList variant="line">
                                 <TabsTrigger
                                     value="instituteUsers"
-                                    className={`flex gap-1.5 rounded-none px-12 py-2 !shadow-none ${
-                                        selectedTab === 'instituteUsers'
-                                            ? 'rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                            : 'border-none bg-transparent'
-                                    }`}
                                 >
                                     <span
-                                        className={`${
-                                            selectedTab === 'instituteUsers'
-                                                ? 'text-primary-500'
-                                                : ''
-                                        }`}
                                     >
-                                        Institute Users
+                                        {t('tabs.instituteUsers')}
                                     </span>
-                                    <Badge
-                                        className="rounded-[10px] bg-primary-500 p-0 px-2 text-[9px] text-white"
-                                        variant="outline"
-                                    >
-                                        {dashboardUsers['instituteUsers'].length}
-                                    </Badge>
+                                    <TabCount>{dashboardUsers['instituteUsers'].length}</TabCount>
                                 </TabsTrigger>
                                 <TabsTrigger
                                     value="invites"
-                                    className={`flex gap-1.5 rounded-none px-12 py-2 !shadow-none ${
-                                        selectedTab === 'invites'
-                                            ? 'rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                            : 'border-none bg-transparent'
-                                    }`}
                                 >
                                     <span
-                                        className={`${
-                                            selectedTab === 'invites' ? 'text-primary-500' : ''
-                                        }`}
                                     >
-                                        Invites
+                                        {t('tabs.invites')}
                                     </span>
-                                    <Badge
-                                        className="rounded-[10px] bg-primary-500 p-0 px-2 text-[9px] text-white"
-                                        variant="outline"
-                                    >
-                                        {dashboardUsers['invites'].length}
-                                    </Badge>
+                                    <TabCount>{dashboardUsers['invites'].length}</TabCount>
                                 </TabsTrigger>
                             </TabsList>
                             <ScheduleTestFilters
-                                label="Role Type"
+                                label={t('filters.roleTypeLabel')}
                                 data={roleTypeWithCustomNames}
                                 selectedItems={selectedFilter['roles'] || []}
                                 onSelectionChange={(items) => handleFilterChange('roles', items)}
                             />
                             {selectedTab === 'instituteUsers' && (
                                 <ScheduleTestFilters
-                                    label="Status"
+                                    label={t('filters.statusLabel')}
                                     data={RoleTypeUserStatus}
                                     selectedItems={selectedFilter['status'] || []}
                                     onSelectionChange={(items) =>

@@ -31,7 +31,7 @@ export const CreateCatalogueDialog = ({
                 catalogue_json: JSON.stringify(defaultTemplate),
             }),
         onSuccess: () => {
-            toast({ title: 'Success', description: 'Page created successfully' });
+            toast({ title: 'Success', description: 'Page created' });
             onOpenChange(false);
             setTagName('');
             onSuccess();

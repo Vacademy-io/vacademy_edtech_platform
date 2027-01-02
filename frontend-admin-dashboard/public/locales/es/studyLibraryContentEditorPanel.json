@@ -1,0 +1,42 @@
+{
+    "emptyState": {
+        "selectPage": "Selecciona una página para ver su contenido"
+    },
+    "status": {
+        "pending": "Pendiente",
+        "generating": "Generando..."
+    },
+    "prompt": {
+        "heading": "Prompt de generación con IA",
+        "noPromptAvailable": "No hay prompt disponible para esta diapositiva.",
+        "contentWillGenerate": "El contenido se generará al hacer clic en \"Generar contenido de la página\""
+    },
+    "generating": {
+        "heading": "Generando contenido",
+        "subtext": "La IA está creando contenido para esta página...",
+        "promptPreview": "Prompt: {{prompt}}..."
+    },
+    "code": {
+        "defaultComment": "// Empieza a escribir tu código aquí"
+    },
+    "video": {
+        "scriptLabel": "Guion",
+        "descriptionLabel": "Descripción",
+        "generationStatusLabel": "Estado de generación del video:",
+        "scriptWillAppear": "El guion aparecerá cuando termine la generación.",
+        "noContentAvailable": "No hay contenido disponible"
+    },
+    "quiz": {
+        "questionOf": "Pregunta {{current}} de {{total}}",
+        "explanationLabel": "Explicación:",
+        "defaultQuestion": "¿Cuál es el concepto principal que cubre esta sección?",
+        "defaultOptionA": "Opción A",
+        "defaultOptionB": "Opción B",
+        "defaultOptionC": "Opción C",
+        "defaultOptionD": "Opción D",
+        "defaultExplanation": "Esta es la explicación de la respuesta correcta."
+    },
+    "assignment": {
+        "noContent": "Sin contenido de tarea"
+    }
+}

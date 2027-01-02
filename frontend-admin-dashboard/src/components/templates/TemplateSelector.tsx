@@ -1,14 +1,17 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Eye, Plus, FileText, MessageCircle, Search as MagnifyingGlass } from 'lucide-react';
+import { Eye, Plus, FileText, ChatCircle } from '@phosphor-icons/react';
 import { MessageTemplate } from '@/types/message-template-types';
 import { templateCacheService } from '@/services/template-cache-service';
 import { toast } from 'sonner';
+import { SavedEmailTemplatePreview } from '@/components/messaging/EmailTemplatePreview';
+import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
 import { TemplateEditor } from './shared/TemplateEditor';
 import { TemplateSearchableSelect, toTemplateOptions } from './TemplateSearchableSelect';
+import { SearchField } from '@/components/design-system/search-field';
+import { actionName } from '@/lib/action-names';
 
 interface TemplateSelectorProps {
     templateType: 'EMAIL' | 'WHATSAPP';
@@ -26,6 +29,9 @@ interface TemplateSelectorProps {
      * portalled nodes).
      */
     portal?: boolean;
+    /** WhatsApp: the chosen number's channel id ('' = the default). With onSenderChange it is a choice. */
+    senderValue?: string;
+    onSenderChange?: (channelId: string) => void;
 }
 
 export const TemplateSelector: React.FC<TemplateSelectorProps> = ({
@@ -39,6 +45,8 @@ export const TemplateSelector: React.FC<TemplateSelectorProps> = ({
     className = '',
     variant = 'dialog',
     portal = true,
+    senderValue,
+    onSenderChange,
 }) => {
     const [templates, setTemplates] = useState<MessageTemplate[]>([]);
     const [isLoading, setIsLoading] = useState(false);
@@ -134,7 +142,7 @@ export const TemplateSelector: React.FC<TemplateSelectorProps> = ({
             // Close editor
             setShowEditor(false);
 
-            toast.success(`${templateType} template created successfully`);
+            toast.success(`${templateType} template created`);
         } catch (error) {
             console.error('Error creating template:', error);
             toast.error(`Failed to create ${templateType.toLowerCase()} template`);
@@ -147,7 +155,7 @@ export const TemplateSelector: React.FC<TemplateSelectorProps> = ({
         return templateType === 'EMAIL' ? (
             <FileText className="size-4" />
         ) : (
-            <MessageCircle className="size-4" />
+            <ChatCircle className="size-4" />
         );
     };
 
@@ -159,6 +167,9 @@ export const TemplateSelector: React.FC<TemplateSelectorProps> = ({
         return (
             <div className={`space-y-2 ${className}`}>
                 <Label className="text-sm font-medium">{getTemplateTypeLabel()} Template</Label>
+                {templateType === 'WHATSAPP' && (
+                    <WhatsAppSenderLine value={senderValue} onChange={onSenderChange} />
+                )}
 
                 <div className="flex items-center gap-2">
                     <TemplateSearchableSelect
@@ -176,6 +187,7 @@ export const TemplateSelector: React.FC<TemplateSelectorProps> = ({
 
                     {selectedTemplate && onTemplatePreview && (
                         <Button
+                            title={actionName('view')}
                             variant="outline"
                             size="sm"
                             onClick={() => handlePreview(selectedTemplate)}
@@ -194,11 +206,20 @@ export const TemplateSelector: React.FC<TemplateSelectorProps> = ({
                             disabled={disabled}
                             className="h-10 px-3"
                         >
-                            <Plus className="mr-1 size-4" />
+                            <Plus className="size-4" />
                             Create
                         </Button>
                     )}
                 </div>
+
+                {templateType === 'EMAIL' && selectedTemplate && (
+                    <SavedEmailTemplatePreview id={selectedTemplate.id} collapsed />
+                )}
+                {templateType === 'WHATSAPP' && selectedTemplate?.content && (
+                    <p className="whitespace-pre-wrap rounded-md bg-neutral-50 px-3 py-2 text-caption text-neutral-700">
+                        {selectedTemplate.content}
+                    </p>
+                )}
 
                 {/* Template Editor Dialog */}
                 {showEditor && (
@@ -238,6 +259,7 @@ export const TemplateSelector: React.FC<TemplateSelectorProps> = ({
                     <div className="flex items-center gap-1">
                         {onTemplatePreview && (
                             <Button
+                                title={actionName('view')}
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => handlePreview(selectedTemplate)}
@@ -277,7 +299,7 @@ export const TemplateSelector: React.FC<TemplateSelectorProps> = ({
                             disabled={disabled}
                             className="px-3"
                         >
-                            <Plus className="mr-1 size-4" />
+                            <Plus className="size-4" />
                             Create
                         </Button>
                     )}
@@ -289,7 +311,7 @@ export const TemplateSelector: React.FC<TemplateSelectorProps> = ({
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
                     <div className="max-h-[80vh] w-full max-w-2xl rounded-lg bg-white shadow-lg">
                         <div className="flex items-center justify-between border-b p-4">
-                            <h3 className="text-lg font-semibold">
+                            <h3 className="text-title text-neutral-900">
                                 Select {getTemplateTypeLabel()} Template
                             </h3>
                             <Button
@@ -306,16 +328,13 @@ export const TemplateSelector: React.FC<TemplateSelectorProps> = ({
                             find one is the slow path. */}
                         {!isLoading && templates.length > 0 && (
                             <div className="border-b px-4 py-3">
-                                <div className="relative">
-                                    <MagnifyingGlass className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-gray-400" />
-                                    <Input
-                                        autoFocus
-                                        value={dialogSearch}
-                                        onChange={(e) => setDialogSearch(e.target.value)}
-                                        placeholder="Search by name, subject or content…"
-                                        className="pl-9"
-                                    />
-                                </div>
+                                <SearchField
+                                    fill
+                                    autoFocus
+                                    value={dialogSearch}
+                                    onChange={(e) => setDialogSearch(e.target.value)}
+                                    placeholder="Search by name, subject or content…"
+                                />
                             </div>
                         )}
 
@@ -352,7 +371,7 @@ export const TemplateSelector: React.FC<TemplateSelectorProps> = ({
                                         <div
                                             key={template.id}
                                             onClick={() => handleTemplateSelect(template)}
-                                            className="cursor-pointer rounded-lg border border-gray-200 p-3 transition-colors hover:border-blue-300 hover:bg-blue-50"
+                                            className="cursor-pointer rounded-lg border border-gray-200 p-3 transition-colors hover:border-primary-300 hover:bg-primary-50"
                                         >
                                             <div className="flex items-start justify-between">
                                                 <div className="flex-1">
@@ -379,6 +398,7 @@ export const TemplateSelector: React.FC<TemplateSelectorProps> = ({
                                                 </div>
                                                 {onTemplatePreview && (
                                                     <Button
+                                                        title={actionName('view')}
                                                         variant="ghost"
                                                         size="sm"
                                                         onClick={(e) => {

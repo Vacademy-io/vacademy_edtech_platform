@@ -9,10 +9,12 @@ from __future__ import annotations
 import os
 import re
 from pathlib import Path
-from urllib.request import Request, urlopen
+from urllib.request import Request
 
 import boto3
 from botocore.exceptions import ClientError
+
+from net_guard import open_public
 
 
 def _extract_s3_key(url: str, bucket: str) -> str | None:
@@ -66,7 +68,7 @@ class S3Helper:
                     except Exception:
                         continue
             req = Request(url, headers={"User-Agent": "VacademyIndexer/1.0"})
-            with urlopen(req, timeout=300) as resp:
+            with open_public(req, timeout=300) as resp:
                 local_path.write_bytes(resp.read())
         except Exception as e:
             raise RuntimeError(f"Failed to download {url}: {e}")

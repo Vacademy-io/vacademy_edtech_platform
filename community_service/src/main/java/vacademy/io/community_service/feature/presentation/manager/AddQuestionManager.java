@@ -35,6 +35,10 @@ public class AddQuestionManager {
 
     public Question makeQuestionAndOptionFromImportQuestion(QuestionDTO questionRequest, Boolean isPublic, Question existingQuestion) throws JsonProcessingException {        // Todo: check Question Validation
 
+        // NUMERICAL is the learner app's name for NUMERIC; store one name.
+        if ("NUMERICAL".equalsIgnoreCase(questionRequest.getQuestionType())) {
+            questionRequest.setQuestionType(QuestionTypes.NUMERIC.name());
+        }
         Question question = initializeQuestion(questionRequest, existingQuestion);
         List<String> correctOptionIds = new ArrayList<>();
 

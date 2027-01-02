@@ -24,6 +24,9 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: No new hard-coded model ids
+        run: python scripts/check_model_literals.py
+
       - name: Install dependencies
         working-directory: ai_service
         run: |
@@ -33,6 +36,7 @@ jobs:
       - name: Import smoke test
         env:
           PYTHONPATH: ${{ github.workspace }}
+          SECURITY_JWT_ALLOW_EPHEMERAL_KEY: "true"
         working-directory: ai_service
         run: |
           python - << 'PY'

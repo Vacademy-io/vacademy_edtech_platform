@@ -1,0 +1,42 @@
+{
+    "alerts": {
+        "fillRequired": "Жоба атауы мен мазмұн URL мекенжайын толтырыңыз",
+        "deploySuccess": "Жазу кітапшасы сәтті орналастырылды!"
+    },
+    "header": {
+        "configuration": "Jupyter Notebook конфигурациясы"
+    },
+    "tabs": {
+        "preview": "Алдын ала қарау",
+        "settings": "Параметрлер"
+    },
+    "form": {
+        "projectName": {
+            "label": "Жоба атауы",
+            "placeholder": "pythoncourse"
+        },
+        "contentUrl": {
+            "label": "Мазмұн URL мекенжайы (жазу кітапшасы бар Github репозиторийіне сілтеме)",
+            "placeholder": "https://github.com/amirtds/jupyter-notebooks"
+        },
+        "contentBranch": {
+            "label": "Мазмұн тармағы"
+        },
+        "notebookLocation": {
+            "label": "Жазу кітапшасының орны"
+        }
+    },
+    "deploy": {
+        "button": "Жазу кітапшасын орналастыру",
+        "deploying": "Жазу кітапшасы орналастырылуда..."
+    },
+    "status": {
+        "readyToDeploy": "Орналастыруға дайын:",
+        "summary": "{{contentUrl}} ішінен {{projectName}} ({{contentBranch}} тармағы, {{notebookLocation}} орны)"
+    },
+    "preview": {
+        "iframeTitle": "Jupyter Notebook алдын ала қарау",
+        "notConfigured": "Жазу кітапшасы бапталмаған",
+        "switchToSettingsHint": "Jupyter жазу кітапшасын баптау үшін «Параметрлер» қойындысына өтіңіз"
+    }
+}

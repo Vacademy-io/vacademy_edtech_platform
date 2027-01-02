@@ -1,0 +1,134 @@
+{
+    "title": "Mensajes a las familias",
+    "subtitle": "Elija qué se envía solo y cambie el texto",
+    "loadFailed": "No se pudieron cargar los mensajes.",
+    "retry": "Intentar de nuevo",
+    "saved": "Mensajes guardados",
+    "saveFailed": "No se pudieron guardar los mensajes.",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "discard": "Descartar",
+    "unsaved": "Tiene cambios sin guardar.",
+    "unsavedFirst": "Lea los mensajes, desactive los que no quiera y guarde. Antes de eso no se envía nada.",
+    "startAgain": "Usar mensajes ya preparados",
+    "add": "Añadir un mensaje",
+    "edit": "Editar",
+    "remove": "Quitar mensaje",
+    "whatsapp": "WhatsApp",
+    "email": "Correo",
+    "sentCount": "Enviados: {{count}}",
+    "failedCount": "No enviados: {{count}}",
+    "rules": "Los mensajes salen entre las 9:00 y las 20:00. El recordatorio se detiene al completar el paso, cada familia recibe como máximo un recordatorio al día y quien se dio de baja no recibe ninguno.",
+    "notLive": "Este proceso aún no está activo, así que no se envía nada.",
+    "noWhatsapp": "WhatsApp no está conectado. Hasta entonces, los mensajes salen solo por correo.",
+    "otherProvider": "Su proveedor de WhatsApp no acepta textos nuevos desde aquí, así que estos mensajes salen por correo.",
+    "choose": {
+        "text": "Empiece con mensajes ya preparados. Puede leerlos y cambiarlos antes de que se envíe nada.",
+        "replace": "Esto sustituye sus mensajes por otros ya preparados. Las familias que recibieron los anteriores pueden recibir también los nuevos.",
+        "language": "Idioma en que leen las familias",
+        "nothingSent": "No se envía nada hasta que guarde.",
+        "school": {
+            "title": "Colegio: dirigido a los padres",
+            "text": "3 invitaciones a solicitar, cada 5 días, y luego mensajes para cada paso."
+        },
+        "college": {
+            "title": "Universidad o academia: dirigido al estudiante",
+            "text": "4 invitaciones a solicitar, cada 4 días, y luego mensajes para cada paso."
+        }
+    },
+    "language": {
+        "en": "English",
+        "hi": "हिन्दी"
+    },
+    "invite": {
+        "title": "Invitar a solicitar",
+        "text": "Cada pocos días, quienes consultaron reciben un mensaje con su propio enlace para solicitar. Se detiene cuando solicitan.",
+        "intakes": "Para consultas sobre: {{intakes}}",
+        "noIntake": "Ninguna convocatoria usa este proceso todavía, así que no hay a quién invitar. Elija primero este proceso en la convocatoria.",
+        "noLastDay": "{{intakes}} no tiene fecha de cierre, así que el mensaje dirá que está por anunciarse. Añada una o cambie el mensaje.",
+        "after": "El primero, días tras la consulta",
+        "every": "Luego cada … días",
+        "badPace": "Use de 0 a 90 días para el primero y de 1 a 90 días entre ellos.",
+        "stopStages": "No enviar a contactos en estas etapas",
+        "chooseStages": "Elegir etapas",
+        "stopHint": "Los contactos perdidos y convertidos nunca los reciben. Un asesor también puede detenerlos para una familia.",
+        "thenStaff": "Tras el último, pedir al asesor que los llame",
+        "everybody": "Enviar también a quienes ya consultaron. Consultas abiertas ahora: {{count}}"
+    },
+    "steps": {
+        "title": "Después de empezar",
+        "text": "Lo que se envía en cada paso de este proceso. Cada interruptor es independiente."
+    },
+    "when": {
+        "invite": "Día {{count}} tras la consulta",
+        "inviteOff": "Desactivado",
+        "step": "Cuando se abre: {{step}}",
+        "stepLater": "{{step}}: sin hacer tras {{count}} días",
+        "OFFER": "Cuando se ofrece una plaza",
+        "OFFER_EXPIRING": "{{count}} días antes de que venza la oferta",
+        "ADMITTED": "Cuando la admisión está completa"
+    },
+    "moment": {
+        "INVITE": "Invitación a solicitar",
+        "OFFER": "Plaza ofrecida",
+        "OFFER_EXPIRING": "La oferta vence pronto",
+        "ADMITTED": "Admisión completa"
+    },
+    "approval": {
+        "approved": "aprobado",
+        "waiting": "pendiente de aprobación",
+        "rejected": "no aprobado",
+        "older": "Mientras tanto se envía por WhatsApp el texto anterior.",
+        "emailMeanwhile": "Sale por correo hasta que WhatsApp lo apruebe.",
+        "nothingMeanwhile": "No se envía hasta que WhatsApp lo apruebe."
+    },
+    "test": {
+        "open": "Probar",
+        "whatsapp": "Enviar a mi WhatsApp",
+        "email": "Enviar a mi correo",
+        "sent": "Prueba enviada a {{to}}",
+        "failed": "No se pudo enviar la prueba."
+    },
+    "editor": {
+        "cancel": "Cancelar",
+        "done": "Listo",
+        "daysAfter": "Días después de abrirse el paso",
+        "daysBefore": "Días antes de que venza la oferta",
+        "daysHint": "Con 0 se envía enseguida. Uno posterior solo sale si el paso sigue sin hacerse.",
+        "bothHint": "Primero se intenta por WhatsApp; si no es posible, por correo.",
+        "subject": "Asunto",
+        "body": "Mensaje",
+        "insert": "Pulse para insertar lo que se rellena para cada familia:",
+        "preview": "Lo que ve la familia",
+        "emailSubject": "Asunto del correo:",
+        "approvalHint": "WhatsApp debe aprobar los textos nuevos o cambiados. Lo pedimos al guardar."
+    },
+    "blank": {
+        "name": "Nombre",
+        "course": "Curso",
+        "intake": "Convocatoria",
+        "institute": "Nombre del centro",
+        "last_date": "Fecha límite",
+        "step": "Paso",
+        "link": "Enlace"
+    },
+    "sample": {
+        "name": "Asha",
+        "course": "B.Com",
+        "intake": "Admisiones 2027",
+        "institute": "su centro",
+        "last_date": "30 de junio de 2027",
+        "step": "Documentos",
+        "link": "https://learner.example.com/apply/…"
+    },
+    "problem": {
+        "subject": "Escriba un asunto.",
+        "body": "Escriba el mensaje.",
+        "subjectLong": "El asunto es demasiado largo (máximo 150 letras).",
+        "bodyLong": "El mensaje es demasiado largo (máximo 900 letras).",
+        "unknown": "Una de las partes entre llaves dobles no se puede rellenar. Use los botones bajo el mensaje.",
+        "link": "Añada el enlace para que la familia pueda solicitar.",
+        "whatsapp": "WhatsApp exige palabras propias al principio, al final y entre dos partes rellenadas.",
+        "channel": "Elija WhatsApp, correo o ambos."
+    }
+}

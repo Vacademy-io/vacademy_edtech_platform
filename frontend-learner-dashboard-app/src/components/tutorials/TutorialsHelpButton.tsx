@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
   CheckCircle,
@@ -50,6 +51,7 @@ function rememberViewedTour(key: string) {
  * starts the intro-style walkthrough.
  */
 export const TutorialsHelpButton = ({ className }: { className?: string }) => {
+  const { t } = useTranslation('miscComponents');
   const [tutorialSettings, setTutorialSettings] =
     useState<StudentTutorialSettings | null>(null);
   const [open, setOpen] = useState(false);
@@ -99,7 +101,7 @@ export const TutorialsHelpButton = ({ className }: { className?: string }) => {
       await downloadTutorialGuidePdf(enabledTourKeys);
     } catch (error) {
       console.error('Error downloading tutorial guide PDF:', error);
-      toast.error('Could not download the guide. Please try again.');
+      toast.error(t('tutorialsHelpButton.toast.downloadFailed'));
     } finally {
       setDownloadingGuide(false);
     }
@@ -124,7 +126,7 @@ export const TutorialsHelpButton = ({ className }: { className?: string }) => {
       <SheetTrigger asChild>
         <button
           type="button"
-          aria-label="Help and tutorials"
+          aria-label={t('tutorialsHelpButton.ariaLabel')}
           data-tour="help-button"
           className={cn(
             // Mirrors the NotificationsBell ghost icon button
@@ -132,7 +134,8 @@ export const TutorialsHelpButton = ({ className }: { className?: string }) => {
             'text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-neutral-700',
             'hover:text-primary-700 dark:hover:text-primary-300 transition-colors duration-200',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
-            '[.ui-play_&]:rounded-full [.ui-play_&]:bg-primary/10 [.ui-play_&]:border [.ui-play_&]:border-border',
+            '[.ui-play_&]:rounded-full [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:text-play-ink/70',
+            '[.ui-play_&]:hover:bg-play-brand-soft [.ui-play_&]:hover:text-play-brand-ink',
             className
           )}
         >
@@ -144,9 +147,9 @@ export const TutorialsHelpButton = ({ className }: { className?: string }) => {
         className="max-h-screen-85 overflow-y-auto rounded-t-2xl pb-safe"
       >
         <SheetHeader className="text-start">
-          <SheetTitle>Tutorials</SheetTitle>
+          <SheetTitle>{t('tutorialsHelpButton.title')}</SheetTitle>
           <SheetDescription>
-            Quick guided walkthroughs of the app. Pick one to start.
+            {t('tutorialsHelpButton.description')}
           </SheetDescription>
         </SheetHeader>
         <ul className="mt-4 flex flex-col gap-2">
@@ -175,7 +178,7 @@ export const TutorialsHelpButton = ({ className }: { className?: string }) => {
                           size={16}
                           weight="fill"
                           className="shrink-0 text-success-500"
-                          aria-label="Viewed"
+                          aria-label={t('tutorialsHelpButton.viewedAriaLabel')}
                         />
                       )}
                     </span>
@@ -210,11 +213,11 @@ export const TutorialsHelpButton = ({ className }: { className?: string }) => {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-body font-semibold text-neutral-700">
                     {downloadingGuide
-                      ? 'Preparing your guide...'
-                      : 'Complete how-to guide (PDF)'}
+                      ? t('tutorialsHelpButton.pdfGuide.preparing')
+                      : t('tutorialsHelpButton.pdfGuide.label')}
                   </span>
                   <span className="block truncate text-caption text-neutral-500">
-                    Download a step-by-step handbook for all of the above.
+                    {t('tutorialsHelpButton.pdfGuide.description')}
                   </span>
                 </span>
               </button>

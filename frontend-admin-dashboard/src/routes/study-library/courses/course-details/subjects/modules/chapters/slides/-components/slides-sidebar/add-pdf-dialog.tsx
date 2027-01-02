@@ -3,14 +3,14 @@ import { DialogFooter } from '@/components/ui/dialog';
 import { Progress } from '@/components/ui/progress';
 import { useFileUpload } from '@/hooks/use-file-upload';
 import { useState, useRef, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useForm } from 'react-hook-form';
 import { FileUploadComponent } from '@/components/design-system/file-upload';
 import { Form } from '@/components/ui/form';
 import { useSlides } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-hooks/use-slides';
 import { useRouter } from '@tanstack/react-router';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { useContentStore } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-stores/chapter-sidebar-store';
 import * as pdfjs from 'pdfjs-dist';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
@@ -33,9 +33,8 @@ export const AddPdfDialog = ({
 }: {
     openState?: ((open: boolean) => void) | undefined;
 }) => {
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const data = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = data && Object.keys(data.authorities)[0];
+    const { t } = useTranslation('studyLibraryAddPdfDialog');
+    const INSTITUTE_ID = getCurrentInstituteId();
     const [file, setFile] = useState<File | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [uploadProgress, setUploadProgress] = useState(0);
@@ -85,13 +84,13 @@ export const AddPdfDialog = ({
             }, 500);
         } catch (error) {
             console.error('Error reordering slides:', error);
-            toast.error('Slide created but reordering failed');
+            toast.error(t('reorderFailed'));
         }
     };
 
     const handleFileSubmit = async (selectedFile: File) => {
         if (!selectedFile.type.includes('pdf')) {
-            setError('Please upload only PDF files');
+            setError(t('invalidFileType'));
             return;
         }
 
@@ -106,17 +105,17 @@ export const AddPdfDialog = ({
             const arrayBuffer = await selectedFile.arrayBuffer();
             const pdf = await pdfjs.getDocument({ data: arrayBuffer }).promise;
             setPdfPageCount(pdf.numPages);
-            toast.success(`PDF selected: ${pdf.numPages} page(s) detected.`);
+            toast.success(t('pdfSelectedWithPages', { count: pdf.numPages }));
         } catch (err) {
             console.error('Error reading PDF:', err);
             setPdfPageCount(null);
-            toast.success('PDF selected successfully');
+            toast.success(t('pdfSelected'));
         }
     };
 
     const handleUpload = async () => {
         if (!file) {
-            toast.error('Please select a file first');
+            toast.error(t('selectFileFirst'));
             return;
         }
 
@@ -170,7 +169,7 @@ export const AddPdfDialog = ({
                 if (response) {
                     await reorderSlidesAfterNewSlide(response);
                     openState?.(false);
-                    toast.success('PDF uploaded successfully!');
+                    toast.success(t('pdfUploaded'));
                 }
             }
 
@@ -180,9 +179,7 @@ export const AddPdfDialog = ({
         } catch (err) {
             const apiMessage = (err as { response?: { data?: { message?: string } } })?.response
                 ?.data?.message;
-            const errorMessage =
-                apiMessage ||
-                (err instanceof Error ? err.message : 'Upload failed. Please try again.');
+            const errorMessage = apiMessage || (err instanceof Error ? err.message : t('uploadFailed'));
             setError(errorMessage);
             toast.error(errorMessage);
         } finally {
@@ -211,13 +208,11 @@ export const AddPdfDialog = ({
                         isUploading={isUploading}
                         error={error}
                         disableClick={false}
-                        className={`
-              flex flex-col items-center rounded-xl border-2 border-dashed px-6 py-8
-              transition-all duration-300 ease-in-out
-              ${
+                        className={`flex flex-col items-center rounded-lg border border-dashed px-6 py-8
+ transition-colors ease-in-out ${
                   file
                       ? 'border-green-300 bg-green-50/50'
-                      : 'border-primary-300 bg-primary-50/30 hover:border-primary-400 hover:bg-primary-50/50'
+                      : 'border-primary-300 bg-primary-50 hover:border-primary-400 hover:bg-primary-50/50'
               }
               focus:outline-none focus:ring-2 focus:ring-primary-500/20
             `}
@@ -225,9 +220,7 @@ export const AddPdfDialog = ({
                         <div className="pointer-events-none flex flex-col items-center gap-4">
                             {file ? (
                                 <div className="flex items-center gap-3 duration-500 animate-in fade-in slide-in-from-bottom-2">
-                                    <div className="rounded-full bg-green-100 p-3">
-                                        <CheckCircle className="size-6 text-green-600" />
-                                    </div>
+                                    <CheckCircle className="size-6 shrink-0 text-success-600" aria-hidden />
                                     <div>
                                         <p className="text-wrap font-medium text-green-700">
                                             {file.name}
@@ -237,10 +230,7 @@ export const AddPdfDialog = ({
                                             {pdfPageCount && (
                                                 <>
                                                     <span>•</span>
-                                                    <span>
-                                                        {pdfPageCount} page
-                                                        {pdfPageCount > 1 ? 's' : ''}
-                                                    </span>
+                                                    <span>{t('pageCount', { count: pdfPageCount })}</span>
                                                 </>
                                             )}
                                         </div>
@@ -248,16 +238,14 @@ export const AddPdfDialog = ({
                                 </div>
                             ) : (
                                 <div className="space-y-3 text-center">
-                                    <div className="mx-auto w-fit animate-pulse rounded-full bg-primary-100 p-4">
-                                        <FilePdf className="text-primary-600 size-8" />
+                                    <div className="mx-auto w-fit animate-pulse rounded-full bg-neutral-100 p-4 text-neutral-600">
+                                        <FilePdf className="size-8" />
                                     </div>
                                     <div>
                                         <p className="mb-1 font-medium text-neutral-700">
-                                            Drop your PDF here, or click to browse
+                                            {t('dropzoneHint')}
                                         </p>
-                                        <p className="text-sm text-neutral-500">
-                                            Supports PDF files up to 10MB
-                                        </p>
+                                        <p className="text-sm text-neutral-500">{t('dropzoneFormats')}</p>
                                     </div>
                                 </div>
                             )}
@@ -278,10 +266,10 @@ export const AddPdfDialog = ({
                     <div className="space-y-3 duration-300 animate-in fade-in slide-in-from-bottom-2">
                         <Progress
                             value={uploadProgress}
-                            className="[&>div]:to-primary-600 h-2 bg-neutral-200 [&>div]:bg-gradient-to-r [&>div]:from-primary-500"
+                            className="[&>div]:bg-primary-500 h-2 bg-neutral-200"
                         />
                         <div className="flex items-center justify-between text-sm">
-                            <span className="text-neutral-600">Uploading PDF...</span>
+                            <span className="text-neutral-600">{t('uploadingPdf')}</span>
                             <span className="text-primary-600 font-medium">{uploadProgress}%</span>
                         </div>
                     </div>
@@ -308,17 +296,17 @@ export const AddPdfDialog = ({
     ${
         !file || isUploading
             ? 'cursor-not-allowed opacity-50'
-            : 'shadow-lg hover:scale-105 hover:shadow-xl active:scale-95'
+            : 'shadow-lg hover:shadow-md'
     }
   `}
                     >
                         {isUploading ? (
                             <div className="flex items-center justify-center gap-2">
                                 <div className="size-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                                Uploading...
+                                {t('uploadingEllipsis')}
                             </div>
                         ) : (
-                            'Upload PDF'
+                            t('uploadPdf')
                         )}
                     </MyButton>
                 </DialogFooter>

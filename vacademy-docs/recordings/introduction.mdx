@@ -1,0 +1,127 @@
+---
+title: "Recordings API"
+description: "List and play your live class recordings in your own app or website."
+---
+
+The Recordings API gives your server the recordings of your institute's live classes, whichever platform the class was held on: Vacademy Meet, Zoom, Google Meet or Zoho.
+
+```
+https://api.vacademy.ai/live-classes/v1
+```
+
+## Get a key
+
+1. In the dashboard, open **Settings → Integrations → Recordings API**.
+2. Choose **Create key**, name it, and copy it. It is shown once.
+3. Send it with every request as `X-API-Key` (or `Authorization: Bearer`).
+
+<Warning>
+Keep the key on your server. It opens every recording of your institute, so never put it in a web page or a mobile app. Your server decides which of your users may watch a recording, then passes them the link.
+</Warning>
+
+## List recordings
+
+```bash
+curl "https://api.vacademy.ai/live-classes/v1/recordings?from=2026-12-01&to=2026-12-31" \
+  -H "X-API-Key: $VACADEMY_KEY"
+```
+
+Returns the class dates that have recordings, newest first. It has no links: get those when someone is about to watch.
+
+| Parameter | Meaning |
+|---|---|
+| `from`, `to` | Class dates, `YYYY-MM-DD`, both included |
+| `session_id` | One class series |
+| `batch_id` | Classes scheduled for this batch |
+| `provider` | `vacademy_meet`, `zoom`, `google_meet` or `zoho` |
+| `page`, `page_size` | From 0; 1 to 200 classes a page, 50 by default |
+
+```json
+{
+  "page": 0,
+  "page_size": 50,
+  "total_classes": 1,
+  "has_more": false,
+  "classes": [
+    {
+      "class_id": "8d1f…",
+      "session_id": "41c0…",
+      "title": "Physics: Waves",
+      "subject": "Physics",
+      "provider": "vacademy_meet",
+      "date": "2026-12-20",
+      "starts_at": "2026-12-20T18:00:00+05:30",
+      "ends_at": "2026-12-20T19:00:00+05:30",
+      "timezone": "Asia/Kolkata",
+      "batches": [{ "batch_id": "77ab…", "name": "Class 10 Physics 2026" }],
+      "recordings": [
+        {
+          "recording_id": "rec_8d1f…_5b0c91d2a7e4f360",
+          "part": "content",
+          "status": "available",
+          "duration_seconds": 3540,
+          "recorded_at": "2026-12-20T12:31:00Z",
+          "stored_on": "vacademy",
+          "available_until": null
+        }
+      ]
+    }
+  ]
+}
+```
+
+A `class_id` is one date of a class. A `session_id` is the whole series. `provider` is `other` for a class held anywhere else.
+
+## Get a link
+
+| Request | Returns |
+|---|---|
+| `GET /recordings/{recording_id}` | One recording with a fresh `link`, and its `class` |
+| `GET /classes/{class_id}/recordings` | One class date with every recording and a fresh `link` for each |
+
+```json
+"link": { "type": "file", "url": "https://…", "expires_at": "2026-12-22T09:00:00Z" }
+```
+
+| `link.type` | What to do with `url` |
+|---|---|
+| `file` | A video file. Play it in your own player or download it. Stops working at `expires_at`, within a day. |
+| `youtube` | A YouTube video. Embed it or open it. |
+| `page` | The platform's own page. Open it in a new tab. `passcode` is set when Zoom asks for one. |
+
+Ask for a new link each time someone watches. Store the `recording_id`, not the `url`.
+
+## Recording fields
+
+| Field | Values |
+|---|---|
+| `part` | `content` (shared screen and slides), `webcams` (cameras), `combined`, `audio` (sound only, Zoom), or `full` (one video of the class) |
+| `status` | `available`; `expired` (the platform deleted its copy); `unavailable` (nothing to play). `link` is null for the last two. |
+| `stored_on` | `vacademy`, `youtube`, `provider` (Zoom, Google Drive or Zoho) or `none` |
+| `available_until` | When the platform will delete its copy, if it will |
+
+## By platform
+
+- **Vacademy Meet**: video files, usually two per class (`content` and `webcams`). They appear after the class once processing ends. Some older classes are on YouTube.
+- **Zoom**: Zoom's page with a passcode, until the recording is copied to Vacademy storage. Then a file, with the same `recording_id`.
+- **Google Meet**: a Google Drive page that opens only for people who have access to that Drive file. Save the recording to Vacademy from the class's page in the dashboard to turn it into a file.
+- **Zoho**: Zoho's own page.
+
+AI classes are not included: they are replayed inside Vacademy and have no video file.
+
+## New recordings
+
+There are no webhooks for recordings. Ask for the last few days (`from`) every hour or so and add the `recording_id`s you have not seen.
+
+## Errors and limits
+
+Each key may make 120 requests a minute. Errors have the shape described in [Errors](/platform/errors).
+
+| HTTP | Code | Meaning |
+|---|---|---|
+| 400 | `invalid_request` | `details.param` names the parameter |
+| 401 | `missing_api_key`, `invalid_api_key` | No key, or it is unknown, revoked or expired |
+| 403 | `product_not_enabled`, `insufficient_scope` | The key is for another Vacademy API |
+| 404 | `not_found` | No such class or recording in your institute |
+| 429 | `rate_limited` | Wait the seconds in `Retry-After` |
+| 503 | `link_unavailable`, `auth_unavailable` | Try again after `Retry-After` seconds |

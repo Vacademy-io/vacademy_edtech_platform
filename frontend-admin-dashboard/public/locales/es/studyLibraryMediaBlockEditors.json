@@ -1,0 +1,20 @@
+{
+    "uploading": "Subiendo…",
+    "noImage": "Sin imagen",
+    "uploadImage": "Subir imagen",
+    "imageUploadFailed": "Error al subir la imagen",
+    "altTextPlaceholder": "Texto alternativo (opcional)",
+    "noVideo": "Sin video",
+    "uploadVideo": "Subir video",
+    "videoUploadFailed": "Error al subir el video",
+    "noFile": "Sin archivo",
+    "uploadFile": "Subir archivo",
+    "fileUploadFailed": "Error al subir el archivo",
+    "downloadFile": "Descargar archivo",
+    "noEmbed": "Sin contenido incrustado",
+    "embedUrlPlaceholder": "Pega una URL de YouTube / Vimeo / Loom / cualquier otra",
+    "embed": "Incrustar",
+    "embeddedContentTitle": "Contenido incrustado",
+    "calloutPlaceholder": "Escribe un destacado…",
+    "themeAriaLabel": "Tema {{theme}}"
+}

@@ -1,0 +1,15 @@
+{
+    "manageYourSessions": "Manage Your {{session}}",
+    "description": "The years or terms your institute runs. {{learnerPlural}} are enrolled into one of them.",
+    "add": "Add",
+    "addNew": "Add New {{session}}",
+    "noCourseDialog": {
+        "type": "Adding Sessions",
+        "content": "You need to create a course before"
+    },
+    "toast": {
+        "added": " {{session}} added",
+        "addFailed": "Failed to add {{session}}"
+    },
+    "subtitle": "Each {{session}} lists the {{course}} levels that run in it. Every {{course}} × {{level}} × {{session}} is a {{batch}}."
+}

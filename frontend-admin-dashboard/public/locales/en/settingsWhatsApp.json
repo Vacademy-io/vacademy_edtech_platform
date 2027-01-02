@@ -1,0 +1,172 @@
+{
+    "header": {
+        "title": "WhatsApp",
+        "subtitle": "Connect your WhatsApp provider and choose which one sends your messages."
+    },
+    "loading": "Loading WhatsApp settings...",
+    "errors": {
+        "loadStatus": "Failed to load WhatsApp provider settings",
+        "switchProvider": "Failed to switch provider",
+        "saveCredentials": "Failed to save credentials",
+        "fillAllFields": "Please fill in all fields"
+    },
+    "toasts": {
+        "switchedProvider": "Switched active provider to {{provider}}",
+        "credentialsSaved": "{{provider}} credentials saved"
+    },
+    "banner": {
+        "activeProviderLabel": "Messages go out through",
+        "activeProviderDescription": "Choose another provider below to switch."
+    },
+    "providers": {
+        "COMBOT": {
+            "name": "Combot",
+            "description": "Com.bot WhatsApp Business API provider"
+        },
+        "WATI": {
+            "name": "WATI",
+            "description": "WATI WhatsApp Business API provider"
+        },
+        "META": {
+            "name": "Meta",
+            "description": "Direct Meta WhatsApp Cloud API"
+        }
+    },
+    "card": {
+        "radio": {
+            "configureFirst": "Configure credentials first",
+            "currentlyActive": "Currently active",
+            "switchTo": "Switch to {{provider}}"
+        },
+        "badge": {
+            "active": "Active",
+            "configured": "Ready",
+            "notConfigured": "Not set up"
+        },
+        "configure": "Set up",
+        "credentialsTitle": "Provider Credentials",
+        "edit": "Edit"
+    },
+    "editMode": {
+        "updateDescription": "Update your provider credentials below.",
+        "enterDescription": "Enter your provider credentials to configure this provider.",
+        "cancel": "Cancel",
+        "saveCredentials": "Save credentials",
+        "keepSavedKey": "Saved. Leave blank to keep it."
+    },
+    "info": {
+        "note": "<0>Note:</0> Switching the active provider instantly routes all outgoing WhatsApp messages through the selected provider. Make sure the same message templates exist on the new provider before switching. Inbound messages (user replies) are handled automatically via the smart fallback system."
+    },
+    "setupGuide": {
+        "title": "Client setup guide",
+        "description": "A one-page PDF that lists everything an institute needs from Meta before WhatsApp can be connected. Preview it, then download or copy the link to share with the client.",
+        "download": "Download PDF",
+        "copyLink": "Copy link",
+        "linkCopied": "Guide link copied",
+        "copyFailed": "Could not copy the link",
+        "preview": "Preview"
+    },
+    "accountAlerts": {
+        "title": "Account problem alerts",
+        "description": "Who is told by bell alert and email when Meta rejects every WhatsApp message of this institute, for example because of a payment problem. Until it is fixed, users do not receive WhatsApp login OTPs.",
+        "enabledAria": "Send account problem alerts",
+        "offHint": "Alerts are off. Nobody is told when Meta rejects your WhatsApp messages.",
+        "loadError": "Could not load the alert settings.",
+        "retry": "Retry",
+        "roles": {
+            "label": "Roles",
+            "description": "Everyone with these roles gets a bell alert and an email.",
+            "placeholder": "Pick roles"
+        },
+        "members": {
+            "label": "Team members",
+            "description": "Specific people, in addition to the roles above. They get a bell alert and an email.",
+            "placeholder": "Pick team members",
+            "loading": "Loading team members…",
+            "loadError": "Could not load team members."
+        },
+        "emails": {
+            "label": "Other email addresses",
+            "description": "People without a login, such as the person who pays the Meta bill. They get the email only.",
+            "placeholder": "name@example.com",
+            "add": "Add",
+            "invalid": "Enter a valid email address.",
+            "limit": "You can add up to {{count}} addresses.",
+            "removeAria": "Remove {{email}}"
+        },
+        "nobodyWarning": "Nobody is selected, so nobody will be told. Pick a role, a team member or an email address, or switch alerts off.",
+        "templatesHint": "The alert text can be edited in Templates: search for \"WhatsApp Account Problem\".",
+        "save": "Save",
+        "saving": "Saving…",
+        "saved": "Alert recipients saved",
+        "saveError": "Could not save. Please try again."
+    },
+    "connect": {
+        "title": "Connect WhatsApp",
+        "description": "Sign in with Facebook and verify your number. There are no keys to copy.",
+        "needs": {
+            "facebook": "A Facebook login that manages your business.",
+            "payment": "A card to pay Meta for messages. You add it in WhatsApp Manager after connecting."
+        },
+        "phoneApp": {
+            "title": "The number on your WhatsApp Business app",
+            "description": "You keep using the app on your phone, and the same chats also come to Vacademy.",
+            "warning": "All one-to-one chats on this number, personal ones too, can then be read by staff who can open the WhatsApp inbox. A chatbot may answer new messages.",
+            "button": "Connect my app’s number",
+            "keepOpen": "Also in use in the WhatsApp Business app. Open the app on the phone at least once every 13 days, or Meta ends the connection.",
+            "disconnectOnPhone": "Then disconnect on the phone too: in the WhatsApp Business app open Settings > Account > Business Platform > Disconnect Account."
+        },
+        "newNumber": {
+            "title": "A new number",
+            "description": "A phone number that can receive a code by SMS or call, and is not in use on WhatsApp.",
+            "button": "Connect a new number"
+        },
+        "connecting": "Connecting…",
+        "connectedToast": "WhatsApp is connected",
+        "failed": "WhatsApp could not be connected. Please try again.",
+        "cancelled": "The Facebook window was closed before the last step. Nothing was changed.",
+        "windowHint": "Continue in the Facebook window. If no window opened, allow pop-ups for this site and try again.",
+        "otherAddress": "To connect, open this page on {{address}}.",
+        "scriptBlocked": "Facebook could not be loaded. An ad blocker may be stopping it.",
+        "retry": "Try again",
+        "pin": {
+            "title": "This number already has a PIN",
+            "description": "Enter the 6-digit two-step verification PIN set for this number earlier.",
+            "placeholder": "6-digit PIN",
+            "submit": "Continue",
+            "invalid": "The PIN has 6 digits.",
+            "wrong": "That PIN is not right. Please check it and try again."
+        },
+        "connectedTitle": "WhatsApp number",
+        "working": "Working",
+        "needsAttention": "Needs attention",
+        "healthUnknown": "The number's status could not be checked just now.",
+        "paymentReminder": "Meta bills you directly for messages. Make sure a card is added in WhatsApp Manager.",
+        "disconnect": "Disconnect",
+        "disconnectTitle": "Disconnect this number?",
+        "disconnectWarning": "Vacademy will stop sending and receiving WhatsApp messages on this number. Past chats stay in your inbox. The number stays yours at Meta.",
+        "disconnectedToast": "WhatsApp is disconnected",
+        "disconnectFailed": "The number could not be disconnected. Please try again."
+    },
+    "numbers": {
+        "title": "Numbers",
+        "firstNumber": "First number",
+        "default": "Default",
+        "defaultHint": "Sends when nobody picks a number",
+        "add": "Add another number",
+        "addTitle": "Add another {{provider}} number",
+        "editTitle": "Edit number",
+        "label": "Name",
+        "labelPlaceholder": "e.g. Admissions",
+        "save": "Save number",
+        "remove": "Remove",
+        "removeConfirm": "Remove this number? Messages that were set to go from it will go from the default number.",
+        "makeDefault": "Make default",
+        "added": "Number added",
+        "updated": "Number saved",
+        "removed": "Number removed",
+        "madeDefault": "This number is now the default",
+        "saveFailed": "The number could not be saved",
+        "templatesNote": "Templates belong to a number's WhatsApp Business account. Before sending from this number, make sure the templates you use are approved on it too."
+    }
+}

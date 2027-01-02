@@ -1,0 +1,55 @@
+{
+    "description": "How this shop is paid: online payments, cash on delivery and the payment modes its counters take.",
+    "appliesFromNow": "Applies from now on to new bills. Bills already paid are not changed.",
+    "online": {
+        "title": "Online payments",
+        "description": "The payment gateway that website checkouts use.",
+        "status": {
+            "ACTIVE": "Active",
+            "INACTIVE": "Switched off",
+            "NOT_SET": "Not set up"
+        },
+        "mode": {
+            "LIVE": "Live keys",
+            "TEST": "Test keys",
+            "UNKNOWN": "Unknown keys"
+        },
+        "keyHint": "Key ending {{hint}}",
+        "prepaidWillFail": "Prepaid checkout will fail until a gateway is active. Buyers who choose online payment cannot pay.",
+        "testMode": "These are test keys: no real money is collected. Switch to live keys before the store opens.",
+        "keysElsewhere": "Keys are entered by the institute admin in Settings → Payment gateways. This shop never shows them.",
+        "openGateways": "Open Settings → Payment gateways",
+        "askAdmin": "Ask the institute admin to set up or change the gateway.",
+        "withinAMinute": "A gateway change reaches checkout within a minute."
+    },
+    "cod": {
+        "title": "Cash on delivery",
+        "description": "A summary. COD rules are set on the Shipping and COD page.",
+        "on": "On",
+        "off": "Off",
+        "maxOrderValue": "Largest COD order",
+        "staffConfirm": "Staff confirm orders above",
+        "platformOff": "COD is saved as on but is not offered to buyers until the platform switch is on.",
+        "openShipping": "Open Shipping and COD"
+    },
+    "tenders": {
+        "title": "Counter payment modes",
+        "description": "The ways a counter may take money. A mode that is off is hidden at the till and refused if sent.",
+        "readOnly": "Only the institute admin changes these.",
+        "cashAlwaysOn": "Always on: refunds and the cash float use it.",
+        "needsReference": "The cashier types the reference (UPI ref or card slip number).",
+        "saved": "Counter payment modes saved",
+        "conflict": "Someone else saved these settings since you opened them. Reload to see their values.",
+        "reload": "Reload",
+        "notes": {
+            "refundsUnchanged": "Refunds, returns and quotes are not limited by this list.",
+            "staffOrders": "Orders made by staff on the order desk are not limited by this list.",
+            "tills": "An open till picks up the change within a few minutes, or at once when it is reloaded."
+        }
+    },
+    "accounts": {
+        "title": "Money accounts",
+        "description": "Where each payment mode's money is booked.",
+        "note": "Each payment mode is mapped to a money account in Accounts."
+    }
+}

@@ -1,0 +1,12 @@
+{
+    "addToCourse": "Курсқа қосу",
+    "titleLabel": "Атауы",
+    "savingEllipsis": "Сақталуда…",
+    "saveToLibraryAndAdd": "Кітапханаға сақтап, қосу",
+    "add": "Қосу",
+    "sessionFallback": "Сессия",
+    "defaultTitle": "{{label}} – Жазба ({{formatted}})",
+    "defaultTitleNoDate": "{{label}} – Жазба",
+    "saveRecordingFirst": "Алдымен жазбаны кітапханаға сақтап, содан кейін қайталап көріңіз.",
+    "couldNotAdd": "Бұл жазбаны курсқа қосу мүмкін болмады."
+}

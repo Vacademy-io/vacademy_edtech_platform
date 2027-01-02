@@ -51,6 +51,20 @@
 import { useEffect, useMemo, useRef, useCallback } from 'react';
 import type { SoundCue } from '../types';
 
+// Older timelines store sound URLs on the private media bucket; the same keys
+// are served by the public CDN.
+const PRIVATE_MEDIA_PREFIXES = [
+    'https://vacademy-media-storage.s3.amazonaws.com/',
+    'https://vacademy-media-storage.s3.ap-south-1.amazonaws.com/',
+];
+const PUBLIC_MEDIA_BASE = 'https://d1om4dxj9e7kkd.cloudfront.net/';
+export function toPublicSoundUrl(url: string): string {
+    for (const prefix of PRIVATE_MEDIA_PREFIXES) {
+        if (url.startsWith(prefix)) return PUBLIC_MEDIA_BASE + url.slice(prefix.length);
+    }
+    return url;
+}
+
 export interface UseSoundSchedulerOptions {
   /** All sound cues for the video, pre-merged across entries. Each cue MUST
   *  carry an `absolute_time` (global master-clock seconds). */
@@ -181,7 +195,7 @@ export function useSoundScheduler({
         if (cancelled) return;
         if (buffers.has(url)) continue;
         try {
-          const r = await fetch(url, { mode: 'cors' });
+          const r = await fetch(toPublicSoundUrl(url), { mode: 'cors' });
           if (!r.ok) throw new Error(`HTTP ${r.status}`);
           const ab = await r.arrayBuffer();
           if (cancelled) return;

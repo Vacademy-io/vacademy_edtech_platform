@@ -7,13 +7,13 @@ import LearnerLiveReport from './learnerLiveReport';
 
 export default function LiveClassReports() {
     const triggerClass =
-        'flex items-center gap-2 rounded-md px-4 py-2.5 text-body font-medium transition-all duration-200 data-[state=active]:bg-primary-500 data-[state=active]:text-white data-[state=active]:shadow-sm hover:bg-primary-50 hover:text-primary-600';
+        'flex items-center gap-2 rounded-md px-4 py-2.5 text-body font-medium transition-all duration-200 data-[state=active]:bg-primary-500 data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm hover:bg-primary-50 hover:text-primary-600';
 
     return (
         <div className="w-full">
             <Tabs defaultValue="batch" className="w-full">
                 <div className="border-b border-neutral-200 bg-white px-6 py-4">
-                    <TabsList className="h-11 rounded-lg bg-neutral-100 p-1 shadow-sm">
+                    <TabsList>
                         <TabsTrigger value="batch" className={triggerClass}>
                             <ChartBar className="size-4" />
                             {getTerminology(ContentTerms.Batch, SystemTerms.Batch)}

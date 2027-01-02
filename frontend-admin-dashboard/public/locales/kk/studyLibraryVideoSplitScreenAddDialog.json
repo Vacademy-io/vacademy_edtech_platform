@@ -1,0 +1,14 @@
+{
+    "jupyterNotebook": "Jupyter Notebook",
+    "jupyterDescription": "Бейнесі бар интерактивті код дәптерлері",
+    "scratchProject": "Scratch жобасы",
+    "scratchDescription": "Бейнесі бар визуалды бағдарламалау блоктары",
+    "codeEditor": "Код редакторы",
+    "codeDescription": "Бейнесі бар интерактивті код ортасы",
+    "videoSlideNotFound": "Бейне слайды табылмады",
+    "convertSuccess": "Бейне бөлінген экранға ({{type}}) сәтті түрлендірілді!",
+    "convertError": "Бөлінген экранға ({{type}}) түрлендіру сәтсіз аяқталды",
+    "convertToSplitScreen": "Бөлінген экранға түрлендіру",
+    "dialogSubtitle": "Бейнесі бар интерактивті орта қосу",
+    "creatingSlide": "Бөлінген экран слайды құрылуда..."
+}

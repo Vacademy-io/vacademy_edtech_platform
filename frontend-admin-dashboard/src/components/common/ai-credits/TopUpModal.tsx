@@ -9,17 +9,27 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Sparkle, CheckCircle, Warning, Check } from '@phosphor-icons/react';
-import { Loader2 } from 'lucide-react';
+import { CheckCircle, Warning, Check, DownloadSimple, CircleNotch } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
+import { isNative } from '@/native/platform';
+import { isInEvalezyShell } from '@/lib/evalezy-mode';
+
+/** The Evalezy app pays in the browser and waits here; other surfaces keep their flow. */
+const inAppCheckout = () => isNative() && isInEvalezyShell();
 import {
     useCreditPacksQuery,
     usePurchaseCreditPackMutation,
     useOrderStatusQuery,
     useInvalidateCreditQueriesOnPaid,
+    useBillingProfileQuery,
+    downloadInvoicePdf,
+    isValidGstin,
     type CreditPack,
 } from '@/services/ai-credits/credit-pack-services';
+import { EMPTY_GST_BILLING, GstBillingFields } from './GstBillingFields';
+import { MyButton } from '@/components/design-system/button';
 
 interface TopUpModalProps {
     open: boolean;
@@ -40,6 +50,7 @@ type Phase = 'pick' | 'launching' | 'awaiting' | 'success' | 'error';
  * this UI just reflects what the webhook has fulfilled.
  */
 export function TopUpModal({ open, onOpenChange, resumePaymentId }: TopUpModalProps) {
+    const { t: tPlans } = useTranslation('aiPlans');
     const instituteId = getCurrentInstituteId();
     const packsQuery = useCreditPacksQuery(instituteId, open);
     const purchaseMutation = usePurchaseCreditPackMutation();
@@ -49,6 +60,24 @@ export function TopUpModal({ open, onOpenChange, resumePaymentId }: TopUpModalPr
     const [phase, setPhase] = useState<Phase>('pick');
     const [pollingFor, setPollingFor] = useState<string | null>(null);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const [downloading, setDownloading] = useState(false);
+
+    // GST identity — prefilled from the institute's saved billing profile and
+    // written back on purchase. Only shown for INR buyers (exports are 0%).
+    const billingQuery = useBillingProfileQuery(instituteId, open);
+    const [gstin, setGstin] = useState('');
+    const [stateCode, setStateCode] = useState('');
+    const [billingTouched, setBillingTouched] = useState(false);
+    const [gstinError, setGstinError] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (!open || billingTouched || !billingQuery.data) return;
+        setGstin(billingQuery.data.gstin ?? '');
+        setStateCode(billingQuery.data.state_code ?? '');
+    }, [open, billingTouched, billingQuery.data]);
+
+    const isInr =
+        (packsQuery.data?.[0]?.currency ?? billingQuery.data?.currency ?? 'INR') === 'INR';
 
     // Poll status every 2s while awaiting webhook fulfillment.
     const statusQuery = useOrderStatusQuery(
@@ -64,6 +93,9 @@ export function TopUpModal({ open, onOpenChange, resumePaymentId }: TopUpModalPr
             setPhase('pick');
             setPollingFor(null);
             setErrorMessage(null);
+            setBillingTouched(false);
+            setGstinError(null);
+            setDownloading(false);
         }
     }, [open]);
 
@@ -103,9 +135,10 @@ export function TopUpModal({ open, onOpenChange, resumePaymentId }: TopUpModalPr
         }
     }, [phase, statusQuery.data, invalidateCredits]);
 
-    // Stop polling after 60s — webhook may run later under load.
+    // Stop polling after 60s — webhook may run later under load. Not in the apps:
+    // there the wait includes the buyer paying in the browser, and they can close it.
     useEffect(() => {
-        if (phase !== 'awaiting' || !pollingFor) return;
+        if (phase !== 'awaiting' || !pollingFor || inAppCheckout()) return;
         const timer = setTimeout(() => {
             if (phase === 'awaiting') {
                 toast.message('Payment is processing', {
@@ -124,6 +157,21 @@ export function TopUpModal({ open, onOpenChange, resumePaymentId }: TopUpModalPr
 
     const handleBuy = async () => {
         if (!instituteId || !selectedPack) return;
+
+        const trimmedGstin = gstin.trim();
+        if (isInr) {
+            if (trimmedGstin && !isValidGstin(trimmedGstin)) {
+                setGstinError('Enter a valid 15-character GSTIN, e.g. 27AAAAA0000A1Z5');
+                return;
+            }
+            if (!trimmedGstin && !stateCode) {
+                setGstinError(
+                    'Select your state so the correct GST (CGST/SGST or IGST) is applied'
+                );
+                return;
+            }
+        }
+
         setPhase('launching');
         setErrorMessage(null);
 
@@ -143,11 +191,23 @@ export function TopUpModal({ open, onOpenChange, resumePaymentId }: TopUpModalPr
             const order = await purchaseMutation.mutateAsync({
                 instituteId,
                 packId: selectedPack.pack_id,
-                returnUrl: url.toString(),
+                // The app's own origin (https://localhost) means nothing to the browser
+                // the payment opens in: it would end on an error page after a good payment.
+                returnUrl: inAppCheckout() ? undefined : url.toString(),
+                ...(isInr && billingTouched
+                    ? { buyerGstin: trimmedGstin, buyerStateCode: stateCode || undefined }
+                    : {}),
             });
 
             if (!order.payment_link_url) {
                 throw new Error('Payment link unavailable — please try again');
+            }
+
+            // In the apps the page opens in the browser and the app stays where it
+            // is, so wait for the payment here; nothing comes back with ?topup_pp.
+            if (inAppCheckout()) {
+                setPollingFor(order.platform_payment_id);
+                setPhase('awaiting');
             }
 
             // Redirect to Razorpay's hosted page. Unlike checkout.js it works on
@@ -167,13 +227,8 @@ export function TopUpModal({ open, onOpenChange, resumePaymentId }: TopUpModalPr
             <DialogContent className="flex max-h-[90vh] w-[calc(100vw-2rem)] max-w-[calc(100vw-2rem)] flex-col gap-0 overflow-hidden p-0 sm:w-full sm:max-w-2xl">
                 {/* ── Header ─────────────────────────────────────────── */}
                 <DialogHeader className="space-y-2 border-b border-neutral-100 px-5 py-4 sm:px-6">
-                    <DialogTitle className="flex items-center gap-2.5 text-base font-semibold text-neutral-900 sm:text-lg">
-                        <span className="flex size-8 items-center justify-center rounded-lg bg-gradient-to-br from-purple-500 to-indigo-500 text-white shadow-sm">
-                            <Sparkle className="size-4" weight="fill" />
-                        </span>
-                        Top up AI credits
-                    </DialogTitle>
-                    <DialogDescription className="text-xs text-neutral-500 sm:text-sm">
+                    <DialogTitle>Top up AI credits</DialogTitle>
+                    <DialogDescription>
                         Credits land in your balance the moment payment clears. Indian institutes
                         see GST inclusive in the total below.
                     </DialogDescription>
@@ -221,8 +276,31 @@ export function TopUpModal({ open, onOpenChange, resumePaymentId }: TopUpModalPr
                                 </div>
                             )}
 
+                            {/* GST details — INR buyers only */}
+                            {isInr && packsQuery.data && packsQuery.data.length > 0 && (
+                                <div className="mt-4">
+                                    <GstBillingFields
+                                        value={{ ...EMPTY_GST_BILLING, gstin, stateCode }}
+                                        onChange={(patch) => {
+                                            setBillingTouched(true);
+                                            setGstinError(null);
+                                            if (patch.gstin !== undefined) setGstin(patch.gstin);
+                                            if (patch.stateCode !== undefined) {
+                                                setStateCode(patch.stateCode);
+                                            }
+                                        }}
+                                        error={gstinError}
+                                        hint={
+                                            billingQuery.data?.gstin && !billingTouched
+                                                ? tPlans('billing.savedHint')
+                                                : null
+                                        }
+                                    />
+                                </div>
+                            )}
+
                             {/* Quiet trust line */}
-                            <p className="mt-4 text-center text-[11px] text-neutral-400">
+                            <p className="mt-4 text-center text-caption text-neutral-500">
                                 Secure payments by Razorpay · Cards, UPI, Netbanking
                             </p>
                         </>
@@ -230,35 +308,79 @@ export function TopUpModal({ open, onOpenChange, resumePaymentId }: TopUpModalPr
 
                     {phase === 'launching' && (
                         <div className="flex flex-col items-center gap-3 py-12">
-                            <Loader2 className="size-8 animate-spin text-purple-600" />
+                            <CircleNotch className="size-8 animate-spin text-primary-500" />
                             <p className="text-sm text-neutral-600">Opening Razorpay…</p>
                         </div>
                     )}
 
                     {phase === 'awaiting' && (
                         <div className="flex flex-col items-center gap-3 py-12">
-                            <Loader2 className="size-8 animate-spin text-purple-600" />
+                            <CircleNotch className="size-8 animate-spin text-primary-500" />
                             <p className="text-sm font-medium text-neutral-800">
-                                Confirming your payment…
+                                {inAppCheckout()
+                                    ? 'Finish the payment in your browser'
+                                    : 'Confirming your payment…'}
                             </p>
-                            <p className="text-xs text-neutral-500">
-                                This usually takes a few seconds.
+                            <p className="max-w-xs text-center text-xs text-neutral-500">
+                                {inAppCheckout()
+                                    ? 'Then come back here: the credits appear a few seconds after it clears. Closing this does not cancel a payment.'
+                                    : 'This usually takes a few seconds.'}
                             </p>
                         </div>
                     )}
 
                     {phase === 'success' && (
                         <div className="flex flex-col items-center gap-3 py-12">
-                            <div className="flex size-16 items-center justify-center rounded-full bg-emerald-100">
-                                <CheckCircle className="size-10 text-emerald-500" weight="fill" />
-                            </div>
+                            <CheckCircle className="size-10 text-success-600" aria-hidden />
                             <p className="text-base font-semibold text-neutral-900">
                                 Payment received
                             </p>
                             {statusQuery.data?.credits_granted != null && (
                                 <p className="rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-700">
-                                    +{statusQuery.data.credits_granted.toLocaleString()} credits
-                                    added
+                                    +{statusQuery.data.credits_granted.toLocaleString('en-IN')}{' '}
+                                    credits added
+                                </p>
+                            )}
+                            {statusQuery.data?.invoice_id ? (
+                                <button
+                                    type="button"
+                                    disabled={downloading}
+                                    onClick={async () => {
+                                        const inv = statusQuery.data;
+                                        if (!inv?.invoice_id) return;
+                                        setDownloading(true);
+                                        try {
+                                            await downloadInvoicePdf(
+                                                inv.invoice_id,
+                                                `${inv.invoice_number ?? inv.invoice_id}.pdf`
+                                            );
+                                        } catch {
+                                            toast.error('Could not download the invoice', {
+                                                description:
+                                                    'You can also find it under AI Credits → Billing.',
+                                            });
+                                        } finally {
+                                            setDownloading(false);
+                                        }
+                                    }}
+                                    className="mt-1 inline-flex items-center gap-2 rounded-md border border-neutral-200 bg-white px-3.5 py-2 text-sm font-medium text-neutral-800 transition-colors hover:bg-neutral-50 disabled:opacity-60"
+                                >
+                                    {downloading ? (
+                                        <CircleNotch className="size-4 animate-spin" />
+                                    ) : (
+                                        <DownloadSimple className="size-4" />
+                                    )}
+                                    Download GST invoice
+                                    {statusQuery.data.invoice_number && (
+                                        <span className="font-mono text-xs text-neutral-500">
+                                            {statusQuery.data.invoice_number}
+                                        </span>
+                                    )}
+                                </button>
+                            ) : (
+                                <p className="max-w-xs text-center text-xs text-neutral-500">
+                                    Your GST tax invoice has been emailed and is available under AI
+                                    Credits → Billing.
                                 </p>
                             )}
                         </div>
@@ -266,9 +388,7 @@ export function TopUpModal({ open, onOpenChange, resumePaymentId }: TopUpModalPr
 
                     {phase === 'error' && (
                         <div className="flex flex-col items-center gap-3 py-12">
-                            <div className="flex size-16 items-center justify-center rounded-full bg-amber-100">
-                                <Warning className="size-10 text-amber-500" weight="fill" />
-                            </div>
+                            <Warning className="size-10 text-warning-600" aria-hidden />
                             <p className="text-base font-semibold text-neutral-900">
                                 Couldn&rsquo;t process payment
                             </p>
@@ -282,39 +402,56 @@ export function TopUpModal({ open, onOpenChange, resumePaymentId }: TopUpModalPr
                 </div>
 
                 {/* ── Footer ─────────────────────────────────────────── */}
-                <DialogFooter className="flex-col-reverse gap-2 border-t border-neutral-100 bg-neutral-50/60 px-5 py-3 sm:flex-row sm:justify-end sm:gap-3 sm:px-6">
+                <DialogFooter className="border-t border-neutral-100 bg-neutral-50/60 px-5 py-3 sm:px-6">
                     {phase === 'pick' && (
                         <>
-                            <button
+                            <MyButton
                                 type="button"
                                 onClick={() => onOpenChange(false)}
-                                className="w-full rounded-md border border-neutral-200 bg-white px-4 py-2 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-50 sm:w-auto"
+                                buttonType="secondary"
+                                scale="medium"
+                                className="w-full sm:w-auto"
                             >
                                 Cancel
-                            </button>
-                            <button
+                            </MyButton>
+                            <MyButton
                                 type="button"
                                 onClick={handleBuy}
                                 disabled={!selectedPack || purchaseMutation.isPending}
-                                className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-gradient-to-r from-purple-600 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none sm:w-auto"
+                                buttonType="primary"
+                                scale="medium"
+                                className="w-full gap-2 sm:w-auto"
                             >
                                 {purchaseMutation.isPending && (
-                                    <Loader2 className="size-4 animate-spin" />
+                                    <CircleNotch className="size-4 animate-spin" />
                                 )}
                                 {selectedPack
                                     ? `Pay ${selectedPack.display_price_major}`
                                     : 'Pick a pack'}
-                            </button>
+                            </MyButton>
                         </>
                     )}
-                    {(phase === 'success' || phase === 'error') && (
-                        <button
+                    {phase === 'awaiting' && inAppCheckout() && (
+                        <MyButton
                             type="button"
                             onClick={() => onOpenChange(false)}
-                            className="w-full rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 sm:w-auto"
+                            buttonType="secondary"
+                            scale="medium"
+                            className="w-full sm:w-auto"
+                        >
+                            Close
+                        </MyButton>
+                    )}
+                    {(phase === 'success' || phase === 'error') && (
+                        <MyButton
+                            type="button"
+                            onClick={() => onOpenChange(false)}
+                            buttonType="primary"
+                            scale="medium"
+                            className="w-full sm:w-auto"
                         >
                             Done
-                        </button>
+                        </MyButton>
                     )}
                 </DialogFooter>
             </DialogContent>
@@ -336,47 +473,50 @@ function PackCard({ pack, selected, onSelect }: PackCardProps) {
             aria-checked={selected}
             onClick={onSelect}
             className={cn(
-                'group relative flex flex-col rounded-xl border p-4 text-left outline-none transition-all',
-                'focus-visible:ring-2 focus-visible:ring-purple-400 focus-visible:ring-offset-2',
+                'group relative flex flex-col rounded-xl border p-4 text-start outline-none transition-colors',
+                'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
                 selected
-                    ? 'border-purple-500 bg-gradient-to-br from-purple-50 via-white to-indigo-50/40 shadow-sm ring-2 ring-purple-200'
-                    : 'border-neutral-200 bg-white hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-sm'
+                    ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
+                    : 'border-neutral-200 bg-white hover:border-neutral-400'
             )}
         >
             {/* Badge — sits at top-right, inside the card so it never collides with the title */}
             {pack.badge && (
-                <span className="absolute right-3 top-3 rounded-full bg-purple-600 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white shadow-sm">
+                <span className="absolute end-3 top-3 rounded-full bg-neutral-800 px-2 py-0.5 text-2xs font-medium text-white">
                     {pack.badge}
                 </span>
             )}
 
             {/* Selected indicator — bottom-right small check */}
             {selected && (
-                <span className="absolute bottom-3 right-3 flex size-5 items-center justify-center rounded-full bg-purple-600 text-white shadow-sm">
+                <span className="absolute bottom-3 end-3 flex size-5 items-center justify-center rounded-full bg-primary-500 text-primary-foreground">
                     <Check className="size-3" weight="bold" />
                 </span>
             )}
 
             {/* Pack name (small label) */}
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
-                {pack.name}
-            </span>
+            <span className="text-caption font-medium text-neutral-600">{pack.name}</span>
 
             {/* Credits — the headline, this is what they're buying */}
             <div className="mt-1 flex items-baseline gap-1.5">
-                <span className="text-2xl font-bold leading-none text-neutral-900">
+                <span className="text-h2 leading-none text-neutral-900">
                     {pack.credits.toLocaleString()}
                 </span>
                 <span className="text-xs font-medium text-neutral-500">credits</span>
             </div>
 
             {/* Total price — secondary but bold */}
-            <div className="mt-3 text-lg font-bold leading-none text-neutral-900">
+            <div className="mt-3 text-title leading-none text-neutral-900">
                 {pack.display_price_major}
             </div>
 
             {/* Tax breakdown */}
-            <div className="mt-3 border-t border-dashed border-neutral-200 pt-2.5 text-[11px] text-neutral-500">
+            <div
+                className={cn(
+                    'mt-3 border-t border-neutral-200 pt-2.5 text-caption text-neutral-600',
+                    isInEvalezyShell() && 'w-full'
+                )}
+            >
                 <div className="flex items-center justify-between">
                     <span>Base</span>
                     <span className="tabular-nums">{pack.display_base_major}</span>
@@ -387,7 +527,7 @@ function PackCard({ pack, selected, onSelect }: PackCardProps) {
                         <span className="tabular-nums">{pack.display_tax_major}</span>
                     </div>
                 )}
-                {pack.is_export && <div className="mt-1 text-neutral-400">No GST · export</div>}
+                {pack.is_export && <div className="mt-1 text-neutral-500">No GST · export</div>}
             </div>
         </button>
     );

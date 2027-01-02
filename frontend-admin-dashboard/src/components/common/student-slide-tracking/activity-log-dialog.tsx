@@ -1,4 +1,5 @@
 // activity-log-dialog.tsx
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import React from 'react';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { MyTable } from '@/components/design-system/table';
@@ -6,13 +7,20 @@ import { MyPagination } from '@/components/design-system/pagination';
 import {
     ACTIVITY_LOG_COLUMN_WIDTHS,
     ACTIVITY_RESPONSE_COLUMN_WIDTHS,
+    QUESTION_SLIDE_ACTIVITY_COLUMN_WIDTHS,
 } from '@/components/design-system/utils/constants/table-layout';
 import { usePaginationState } from '@/hooks/pagination';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     activityLogColumns,
     activityResponseTypeColumns,
+    questionSlideActivityColumns,
 } from '@/components/design-system/utils/constants/table-column-data';
+import {
+    questionSlideCorrectAnswer,
+    questionSlideQuestionName,
+    questionSlideResponseText,
+} from './question-slide-activity';
 import { useActivityStatsStore } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-stores/activity-stats-store';
 import { useContentStore } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-stores/chapter-sidebar-store';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -27,7 +35,10 @@ import {
     getUserVideoResponseSlideActivityLogs,
     gradeAssignmentSubmission,
 } from '@/services/study-library/slide-operations/user-slide-activity-logs';
-import { ActivityContent } from '@/types/study-library/user-slide-activity-response-type';
+import {
+    ActivityContent,
+    AssignmentTypedAnswer,
+} from '@/types/study-library/user-slide-activity-response-type';
 import { StudentTable } from '@/types/student-table-types';
 import { SlideWithStatusType } from '@/routes/manage-students/students-list/-types/student-slides-progress-type';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -36,15 +47,44 @@ import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { getPublicUrl, UploadFileInS3 } from '@/services/upload_file';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
-import { DownloadSimple, Eye, File, FilePdf, Spinner, UploadSimple, X as XIcon, ClipboardText, CheckCircle, Clock as ClockIcon } from '@phosphor-icons/react';
+import {
+    DownloadSimple,
+    Eye,
+    File,
+    FilePdf,
+    Spinner,
+    UploadSimple,
+    X as XIcon,
+    CheckCircle,
+} from '@phosphor-icons/react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import SimplePDFViewer from '@/components/common/simple-pdf-viewer';
 import { downloadAllAssignmentSubmissions } from '@/services/study-library/slide-operations/download-assignment-submissions';
 import { useRouter } from '@tanstack/react-router';
 import AssessmentAttemptActivity from './assessment-attempt-activity';
 import DocumentInteractionsPanel from './document-interactions-panel';
+import ScormAnswersPanel from './scorm-answers-panel';
 import AiInsightsPanel from './ai-insights-panel';
+import { AssignmentAiEvaluator } from './assignment-ai-evaluator';
+import { AssignmentTypedAnswers } from './assignment-typed-answers';
+import type { AssignmentAiEvaluation } from '@/services/study-library/slide-operations/assignment-ai-evaluation';
 import { getInstituteId } from '@/constants/helper';
+import { useSlideDownloadAccess } from '@/hooks/useSlideDownloadAccess';
+import { CbeSlideAttempts, type CbeSlideAttemptRow } from '@/components/common/cbe-review/cbe-slide-attempts';
+import { htmlToPlainText, parseCbeConfig } from '@/components/cbe/types';
+import { parseCbeSlideResponse } from '@/routes/assessment/question-papers/-utils/cbe-question';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { MyButton } from '@/components/design-system/button';
+import { formatDateTime as writeDateTime } from '@/lib/formatters';
+
+// The slide PDF viewer, used where a role may read a copy but not download it.
+const ReadOnlyPdfViewer = React.lazy(
+    () =>
+        import(
+            '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-components/pdf-viewer'
+        )
+);
 
 interface AssignmentFileInfo {
     fileId: string;
@@ -62,13 +102,14 @@ interface AssignmentRowData {
     feedback: string | null;
     checkedFileId: string | null;
     lateSubmission: boolean;
+    answers: AssignmentTypedAnswer[];
 }
 
 const FileCell = ({ files }: { files: AssignmentFileInfo[] }) => {
     const [pdfPreviewUrl, setPdfPreviewUrl] = useState<string | null>(null);
 
     if (!files || files.length === 0) {
-        return <span className="text-neutral-400">No files</span>;
+        return <span className="text-neutral-500">No files</span>;
     }
 
     return (
@@ -80,7 +121,7 @@ const FileCell = ({ files }: { files: AssignmentFileInfo[] }) => {
                         className="flex items-center gap-1.5 rounded-md border border-neutral-200 bg-neutral-50 px-2 py-1"
                     >
                         {file.isPdf ? (
-                            <FilePdf size={16} className="shrink-0 text-red-500" />
+                            <FilePdf size={16} className="shrink-0 text-neutral-500" />
                         ) : (
                             <File size={16} className="shrink-0 text-primary-500" />
                         )}
@@ -114,8 +155,8 @@ const FileCell = ({ files }: { files: AssignmentFileInfo[] }) => {
             {/* PDF Preview Dialog */}
             <Dialog open={!!pdfPreviewUrl} onOpenChange={() => setPdfPreviewUrl(null)}>
                 <DialogContent className="flex h-[85vh] w-[80vw] max-w-[80vw] flex-col gap-0 p-0">
-                    <div className="flex items-center justify-between rounded-t-lg bg-primary-50 px-4 py-3">
-                        <h2 className="font-semibold text-primary-500">PDF Preview</h2>
+                    <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-3">
+                        <h2 className="font-semibold text-neutral-900">PDF Preview</h2>
                     </div>
                     <div className="flex-1 overflow-hidden">
                         {pdfPreviewUrl && <SimplePDFViewer pdfUrl={pdfPreviewUrl} />}
@@ -140,7 +181,12 @@ const SubmissionCard = ({
     const [isUploading, setIsUploading] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [savedFlash, setSavedFlash] = useState(false);
+    // The form holds an AI suggestion the teacher has not saved yet.
+    const [aiFilled, setAiFilled] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    // Content Protection > "Assignment PDF": off means copies can be read here, not saved.
+    const { canDownload, isResolved } = useSlideDownloadAccess();
+    const canDownloadPdf = isResolved && canDownload('ASSIGNMENT_PDF');
     // marks=0 is set by default at student submission time, so the teacher has
     // only actually graded if any of: positive marks, feedback, or checked copy.
     const isGraded =
@@ -170,10 +216,23 @@ const SubmissionCard = ({
         }
     };
 
-    const handleViewCheckedFile = async () => {
-        if (!checkedFileId) return;
-        const url = await getPublicUrl(checkedFileId);
-        if (url) window.open(url, '_blank');
+    // AI Evaluator result -> grade form. A suggestion only: nothing is saved until Save Grade.
+    const handleApplyAiEvaluation = useCallback((evaluation: AssignmentAiEvaluation) => {
+        if (evaluation.marks_awarded != null) setMarks(String(evaluation.marks_awarded));
+        if (evaluation.feedback) setFeedback(evaluation.feedback);
+        if (evaluation.evaluated_file_id) setCheckedFileId(evaluation.evaluated_file_id);
+        setAiFilled(true);
+    }, []);
+
+    const openCopy = async (fileId: string) => {
+        const url = await getPublicUrl(fileId);
+        if (!url) return;
+        if (!canDownloadPdf && url.toLowerCase().includes('.pdf')) setPdfPreviewUrl(url);
+        else window.open(url, '_blank');
+    };
+
+    const handleViewCheckedFile = () => {
+        if (checkedFileId) void openCopy(checkedFileId);
     };
 
     const handleSave = async () => {
@@ -187,6 +246,7 @@ const SubmissionCard = ({
                 checked_file_id: checkedFileId || undefined,
             });
             setSavedFlash(true);
+            setAiFilled(false);
             onGradeSaved();
             setTimeout(() => setSavedFlash(false), 2000);
         } catch (err) {
@@ -198,7 +258,7 @@ const SubmissionCard = ({
 
     return (
         <>
-            <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm transition-shadow hover:shadow-md">
+            <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
                 <div className="grid grid-cols-1 lg:grid-cols-2">
                     {/* Left — Submission Info */}
                     <div className="flex flex-col gap-3 border-b border-neutral-200 p-5 lg:border-b-0 lg:border-r">
@@ -213,7 +273,7 @@ const SubmissionCard = ({
                             <div className="flex flex-wrap items-center justify-end gap-1.5">
                                 {row.lateSubmission && (
                                     <span
-                                        className="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-semibold text-orange-700"
+                                        className="rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700"
                                         title="Submitted after the assignment's end date"
                                     >
                                         Late
@@ -221,33 +281,37 @@ const SubmissionCard = ({
                                 )}
                                 {isGraded ? (
                                     <>
-                                        <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                                        <span className="rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
                                             {row.marks} marks
                                         </span>
                                         {row.checkedFileId && (
-                                            <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-medium text-sky-700">
-                                                ✓ Checked
+                                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
+                                                Checked
                                             </span>
                                         )}
                                     </>
                                 ) : (
-                                    <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-700">
+                                    <span className="rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                                         Pending Review
                                     </span>
                                 )}
                             </div>
                         </div>
 
+                        {/* Answers typed on screen */}
+                        <AssignmentTypedAnswers answers={row.answers} />
+
                         {/* Submitted Files */}
+                        {(row.files.length > 0 || row.answers.length === 0) && (
                         <div className="flex flex-col gap-2">
-                            <span className="text-[11px] font-semibold uppercase tracking-wide text-neutral-500">
+                            <span className="text-caption font-medium text-neutral-500">
                                 Submitted Files ({row.files.length})
                             </span>
                             {row.files.length === 0 ? (
-                                <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-neutral-200 bg-neutral-50 py-6 text-neutral-400">
-                                    <File size={28} />
-                                    <span className="text-xs">No files submitted</span>
-                                </div>
+                                <EmptyState
+                                    compact
+                                    title="No files submitted"
+                                />
                             ) : (
                                 <div className="flex flex-col gap-2">
                                     {row.files.map((file, idx) => (
@@ -256,25 +320,22 @@ const SubmissionCard = ({
                                             className="flex items-center justify-between rounded-md border border-neutral-200 bg-white px-3 py-2.5 transition-colors hover:border-neutral-300"
                                         >
                                             <div className="flex items-center gap-2.5 min-w-0">
-                                                <div
-                                                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${
-                                                        file.isPdf ? 'bg-red-50' : 'bg-neutral-100'
-                                                    }`}
-                                                >
-                                                    {file.isPdf ? (
-                                                        <FilePdf size={18} className="text-red-500" />
-                                                    ) : (
-                                                        <File
-                                                            size={18}
-                                                            className="text-neutral-500"
-                                                        />
-                                                    )}
-                                                </div>
+                                                {file.isPdf ? (
+                                                    <FilePdf
+                                                        size={20}
+                                                        className="shrink-0 text-neutral-500"
+                                                    />
+                                                ) : (
+                                                    <File
+                                                        size={20}
+                                                        className="shrink-0 text-neutral-500"
+                                                    />
+                                                )}
                                                 <div className="min-w-0">
                                                     <p className="truncate text-sm font-medium text-neutral-800">
                                                         File {idx + 1}
                                                     </p>
-                                                    <p className="text-[11px] text-neutral-500">
+                                                    <p className="text-2xs text-neutral-500">
                                                         {file.isPdf ? 'PDF Document' : 'Document'}
                                                     </p>
                                                 </div>
@@ -289,7 +350,7 @@ const SubmissionCard = ({
                                                         <Eye size={13} className="inline" /> View
                                                     </button>
                                                 )}
-                                                {file.url && (
+                                                {file.url && (!file.isPdf || canDownloadPdf) && (
                                                     <a
                                                         href={file.url}
                                                         target="_blank"
@@ -310,11 +371,12 @@ const SubmissionCard = ({
                                 </div>
                             )}
                         </div>
+                        )}
 
                         {/* Saved feedback preview */}
                         {isGraded && row.feedback && (
                             <div className="rounded-md bg-neutral-50 px-3 py-2">
-                                <p className="text-[11px] font-semibold uppercase tracking-wide text-neutral-500">
+                                <p className="text-caption font-medium text-neutral-500">
                                     Saved Feedback
                                 </p>
                                 <p className="mt-0.5 text-xs text-neutral-700 line-clamp-3">
@@ -326,48 +388,55 @@ const SubmissionCard = ({
 
                     {/* Right — Inline Grade Form */}
                     <div className="flex flex-col gap-3 bg-neutral-50/50 p-5">
-                        <div className="flex items-center gap-2">
-                            <ClipboardText size={14} className="text-emerald-600" weight="bold" />
-                            <span className="text-[11px] font-semibold uppercase tracking-wide text-neutral-700">
-                                {isGraded ? 'Edit Grade' : 'Grade Submission'}
-                            </span>
-                        </div>
+                        <h4 className="text-body font-semibold text-neutral-900">
+                            {isGraded ? 'Edit grade' : 'Grade this submission'}
+                        </h4>
+
+                        {/* AI Evaluator */}
+                        {row.trackedId && (
+                            <AssignmentAiEvaluator
+                                trackedId={row.trackedId}
+                                hasFiles={row.files.length > 0 || row.answers.length > 0}
+                                onApply={handleApplyAiEvaluation}
+                                onViewCopy={openCopy}
+                            />
+                        )}
 
                         {/* Marks */}
                         <div className="flex flex-col gap-1">
-                            <label className="text-[11px] font-medium text-neutral-600">
-                                Marks <span className="text-red-500">*</span>
+                            <label className="text-caption font-medium text-neutral-600">
+                                Marks<span className="ms-0.5 text-danger-600">*</span>
                             </label>
                             <input
                                 type="number"
                                 value={marks}
                                 onChange={(e) => setMarks(e.target.value)}
                                 placeholder="Enter marks"
-                                className="w-full rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                                className="h-9 w-full rounded-md border border-neutral-300 bg-white px-3 text-body focus-visible:border-primary-500 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary-500"
                                 min={0}
                             />
                         </div>
 
                         {/* Feedback */}
                         <div className="flex flex-col gap-1">
-                            <label className="text-[11px] font-medium text-neutral-600">
+                            <label className="text-caption font-medium text-neutral-600">
                                 Feedback{' '}
-                                <span className="font-normal text-neutral-400">(optional)</span>
+                                <span className="font-normal text-neutral-500">(optional)</span>
                             </label>
                             <textarea
                                 value={feedback}
                                 onChange={(e) => setFeedback(e.target.value)}
                                 placeholder="Write feedback for the student..."
                                 rows={2}
-                                className="w-full resize-none rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                                className="w-full resize-none rounded-md border border-neutral-300 bg-white px-3 py-2 text-body focus-visible:border-primary-500 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary-500"
                             />
                         </div>
 
                         {/* Checked Copy */}
                         <div className="flex flex-col gap-1">
-                            <label className="text-[11px] font-medium text-neutral-600">
+                            <label className="text-caption font-medium text-neutral-600">
                                 Checked Answer Copy{' '}
-                                <span className="font-normal text-neutral-400">(optional)</span>
+                                <span className="font-normal text-neutral-500">(optional)</span>
                             </label>
                             <input
                                 ref={fileInputRef}
@@ -377,17 +446,17 @@ const SubmissionCard = ({
                                 className="hidden"
                             />
                             {checkedFileId ? (
-                                <div className="flex items-center justify-between rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1.5">
+                                <div className="flex items-center justify-between rounded-md border border-neutral-200 bg-white px-2.5 py-1.5">
                                     <div className="flex min-w-0 items-center gap-1.5">
-                                        <FilePdf size={14} className="shrink-0 text-emerald-600" />
-                                        <span className="truncate text-xs font-medium text-emerald-700">
+                                        <FilePdf size={16} className="shrink-0 text-neutral-500" />
+                                        <span className="truncate text-caption font-medium text-neutral-900">
                                             Checked copy uploaded
                                         </span>
                                     </div>
                                     <div className="flex shrink-0 items-center gap-0.5">
                                         <button
                                             onClick={handleViewCheckedFile}
-                                            className="rounded p-1 text-emerald-700 hover:bg-emerald-100"
+                                            className="rounded p-1 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
                                             title="View"
                                         >
                                             <Eye size={12} />
@@ -395,7 +464,7 @@ const SubmissionCard = ({
                                         <button
                                             onClick={() => fileInputRef.current?.click()}
                                             disabled={isUploading}
-                                            className="rounded p-1 text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
+                                            className="rounded p-1 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 disabled:opacity-50"
                                             title="Replace"
                                         >
                                             {isUploading ? (
@@ -406,7 +475,7 @@ const SubmissionCard = ({
                                         </button>
                                         <button
                                             onClick={() => setCheckedFileId(null)}
-                                            className="rounded p-1 text-emerald-700 hover:bg-emerald-100"
+                                            className="rounded p-1 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
                                             title="Remove"
                                         >
                                             <XIcon size={12} />
@@ -417,7 +486,7 @@ const SubmissionCard = ({
                                 <button
                                     onClick={() => fileInputRef.current?.click()}
                                     disabled={isUploading}
-                                    className="flex w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-neutral-300 bg-white px-2 py-2 text-xs font-medium text-neutral-600 transition-colors hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-50"
+                                    className="flex w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-neutral-300 bg-white px-2 py-2 text-xs font-medium text-neutral-600 transition-colors hover:border-neutral-400 hover:bg-neutral-50 hover:text-neutral-900 disabled:opacity-50"
                                 >
                                     {isUploading ? (
                                         <>
@@ -434,24 +503,30 @@ const SubmissionCard = ({
                             )}
                         </div>
 
+                        {aiFilled && (
+                            <p className="rounded-md bg-warning-50 px-2.5 py-1.5 text-caption text-warning-700">
+                                Filled in by the AI Evaluator. Review and edit, then save - the
+                                learner sees nothing until you do.
+                            </p>
+                        )}
+
                         {/* Save */}
-                        <button
+                        <MyButton
+                            type="button"
+                            buttonType="primary"
+                            scale="medium"
                             onClick={handleSave}
-                            disabled={isSaving || marks === ''}
-                            className={`mt-1 w-full rounded-md px-3 py-2 text-sm font-semibold text-white shadow-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-                                savedFlash
-                                    ? 'bg-emerald-600 hover:bg-emerald-700'
-                                    : 'bg-emerald-600 hover:bg-emerald-700'
-                            }`}
+                            disable={isSaving || marks === ''}
+                            className="mt-1 w-full"
                         >
                             {isSaving
                                 ? 'Saving...'
                                 : savedFlash
-                                  ? '✓ Saved'
+                                  ? 'Saved'
                                   : isGraded
-                                    ? 'Update Grade'
-                                    : 'Save Grade'}
-                        </button>
+                                    ? 'Update grade'
+                                    : 'Save grade'}
+                        </MyButton>
                     </div>
                 </div>
             </div>
@@ -459,11 +534,18 @@ const SubmissionCard = ({
             {/* PDF Preview */}
             <Dialog open={!!pdfPreviewUrl} onOpenChange={() => setPdfPreviewUrl(null)}>
                 <DialogContent className="flex h-[85vh] w-[80vw] max-w-[80vw] flex-col gap-0 p-0">
-                    <div className="flex items-center justify-between rounded-t-lg bg-primary-50 px-4 py-3">
-                        <h2 className="font-semibold text-primary-500">PDF Preview</h2>
+                    <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-3">
+                        <h2 className="font-semibold text-neutral-900">PDF Preview</h2>
                     </div>
                     <div className="flex-1 overflow-hidden">
-                        {pdfPreviewUrl && <SimplePDFViewer pdfUrl={pdfPreviewUrl} />}
+                        {pdfPreviewUrl &&
+                            (canDownloadPdf ? (
+                                <SimplePDFViewer pdfUrl={pdfPreviewUrl} />
+                            ) : (
+                                <React.Suspense fallback={null}>
+                                    <ReadOnlyPdfViewer pdfUrl={pdfPreviewUrl} readOnly />
+                                </React.Suspense>
+                            ))}
                     </div>
                 </DialogContent>
             </Dialog>
@@ -541,6 +623,41 @@ const lookupOptionName = (q: QuizSlideQuestion | undefined, id: string): string 
     // answers) flow through unchanged.
     if (UUID_RE.test(id)) return '';
     return id;
+};
+
+/**
+ * A Spreadsheet & Written Response answer inside a quiz attempt, as one line:
+ * "Spreadsheet: 14 cells · Document: IAS 38 prohibits…", then the AI feedback once marked.
+ */
+const cbeQuizAnswerSummary = (
+    row: NonNullable<ReturnType<typeof parseCbeSlideResponse>>,
+    cbeState: unknown
+): string => {
+    if (!row.answer) return '';
+    const parts = Object.values(row.answer.parts ?? {}).map((part) => {
+        if (part.kind === 'SPREADSHEET' && 'sheet' in part) {
+            const cells = (part.sheet?.sheets ?? []).reduce(
+                (sum, tab) => sum + Object.keys(tab.cells ?? {}).length,
+                0
+            );
+            return `Spreadsheet: ${cells} cells`;
+        }
+        const text = 'html' in part ? htmlToPlainText(part.html) : '';
+        return `Document: ${text.length > 120 ? `${text.slice(0, 120)}…` : text}`;
+    });
+    const status =
+        cbeState === 'EVALUATED'
+            ? row.evaluation?.feedback
+                ? `AI feedback: ${row.evaluation.feedback}`
+                : ''
+            : cbeState === 'FAILED'
+              ? 'AI check failed (learner can retry)'
+              : cbeState === 'NO_CHECKS_LEFT'
+                ? 'Not marked: AI checks used up'
+                : cbeState === 'UNATTEMPTED'
+                  ? 'Not marked: same as the starting template'
+                  : 'Waiting for AI check';
+    return [parts.join(' · '), status].filter(Boolean).join(' — ');
 };
 
 interface QuizQuestionRow {
@@ -673,7 +790,7 @@ const QuestionFeedbackEditor = ({
         return (
             <div className="flex flex-col gap-1 rounded-md border border-primary-100 bg-primary-50 px-3 py-2">
                 <div className="flex items-start justify-between gap-3">
-                    <p className="text-caption font-semibold uppercase tracking-wide text-primary-600">
+                    <p className="text-caption font-medium text-neutral-500">
                         Instructor feedback
                     </p>
                     <button
@@ -703,7 +820,7 @@ const QuestionFeedbackEditor = ({
 
     return (
         <div className="flex flex-col gap-2 rounded-md border border-primary-200 bg-primary-50 p-3">
-            <p className="text-caption font-semibold uppercase tracking-wide text-primary-600">
+            <p className="text-caption font-medium text-neutral-500">
                 Instructor feedback
             </p>
             <textarea
@@ -749,23 +866,26 @@ const QuestionFeedbackEditor = ({
                     </button>
                 )}
                 <div className="ml-auto flex items-center gap-2">
-                    <button
+                    <MyButton
                         type="button"
                         onClick={handleCancel}
                         disabled={isSaving}
-                        className="rounded-md px-3 py-1 text-caption font-medium text-neutral-600 hover:bg-neutral-100 disabled:opacity-50"
+                        buttonType="secondary"
+                        scale="small"
                     >
                         Cancel
-                    </button>
-                    <button
+                    </MyButton>
+                    <MyButton
                         type="button"
                         onClick={handleSave}
                         disabled={isSaving || isUploading}
-                        className="inline-flex items-center gap-1 rounded-md bg-primary-500 px-3 py-1 text-caption font-medium text-white hover:bg-primary-600 disabled:opacity-50"
+                        buttonType="primary"
+                        scale="small"
+                        className="gap-1"
                     >
                         {isSaving && <Spinner size={12} className="animate-spin" />}
                         {isSaving ? 'Saving...' : 'Save'}
-                    </button>
+                    </MyButton>
                 </div>
             </div>
         </div>
@@ -783,20 +903,20 @@ const QuizAttemptCard = ({
 }) => {
     const passBadge =
         attempt.passed == null ? null : attempt.passed ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-success-50 px-2 py-0.5 text-caption font-semibold text-success-700">
+            <span className="inline-flex items-center gap-1 rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
                 <CheckCircle size={12} weight="bold" /> Passed
             </span>
         ) : (
-            <span className="inline-flex items-center gap-1 rounded-full bg-danger-50 px-2 py-0.5 text-caption font-semibold text-danger-600">
+            <span className="inline-flex items-center gap-1 rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-700">
                 <XIcon size={12} weight="bold" /> Failed
             </span>
         );
 
     return (
-        <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm">
+        <div className="overflow-hidden rounded-xl border border-neutral-200">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 bg-neutral-50 px-4 py-3">
                 <div className="flex flex-col gap-0.5">
-                    <p className="text-caption font-semibold uppercase tracking-wide text-primary-500">
+                    <p className="text-caption font-medium text-neutral-500">
                         Attempt {attempt.attemptNumber}
                     </p>
                     <p className="text-caption text-neutral-600">
@@ -819,65 +939,63 @@ const QuizAttemptCard = ({
                     {passBadge}
                 </div>
             </div>
-            <div className="overflow-x-auto">
-                <table className="w-full text-body">
-                    <thead className="bg-neutral-50">
-                        <tr className="border-b border-neutral-200 text-left text-caption text-neutral-600">
-                            <th className="px-4 py-2 font-semibold">#</th>
-                            <th className="px-4 py-2 font-semibold">Question</th>
-                            <th className="px-4 py-2 font-semibold">Learner Answer</th>
-                            <th className="px-4 py-2 font-semibold">Correct Answer</th>
-                            <th className="px-4 py-2 font-semibold">Result</th>
-                            <th className="px-4 py-2 font-semibold">Marks</th>
-                        </tr>
-                    </thead>
-                    <tbody>
+            <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>#</TableHead>
+                            <TableHead>Question</TableHead>
+                            <TableHead>Learner Answer</TableHead>
+                            <TableHead>Correct Answer</TableHead>
+                            <TableHead>Result</TableHead>
+                            <TableHead>Marks</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
                         {attempt.questions.length === 0 ? (
-                            <tr>
-                                <td
+                            <TableRow>
+                                <TableCell
                                     colSpan={6}
-                                    className="px-4 py-6 text-center text-caption text-neutral-500"
+                                    className="py-6 text-center text-caption text-neutral-600"
                                 >
                                     No question responses recorded
-                                </td>
-                            </tr>
+                                </TableCell>
+                            </TableRow>
                         ) : (
                             attempt.questions.map((q, idx) => (
                                 <React.Fragment key={q.trackedId || idx}>
-                                    <tr className="border-b border-neutral-100 align-top">
-                                        <td className="px-4 py-3 text-caption text-neutral-500">
+                                    <TableRow className="[&>td]:align-top">
+                                        <TableCell className="text-caption text-neutral-600">
                                             {idx + 1}
-                                        </td>
-                                        <td
-                                            className="px-4 py-3 text-body text-neutral-800"
+                                        </TableCell>
+                                        <TableCell
                                             dangerouslySetInnerHTML={{
-                                                __html: q.questionName || '—',
+                                                __html: sanitizeContentHtml(q.questionName || '—'),
                                             }}
                                         />
-                                        <td className="px-4 py-3 text-body text-neutral-700">
+                                        <TableCell>
                                             {q.selectedAnswer ? (
                                                 q.selectedAnswer
                                             ) : q.responseStatus === 'SKIPPED' ? (
-                                                <span className="text-neutral-400">
+                                                <span className="text-neutral-500">
                                                     Skipped
                                                 </span>
                                             ) : (
                                                 <span
-                                                    className="text-neutral-400"
+                                                    className="text-neutral-500"
                                                     title="Answer was recorded but the option text could not be looked up. This usually means the quiz was edited after this attempt."
                                                 >
                                                     Answer recorded
                                                 </span>
                                             )}
-                                        </td>
-                                        <td className="px-4 py-3 text-body text-neutral-700">
+                                        </TableCell>
+                                        <TableCell>
                                             {q.correctAnswer || (
                                                 <span className="text-neutral-400">—</span>
                                             )}
-                                        </td>
-                                        <td className="px-4 py-3">
+                                        </TableCell>
+                                        <TableCell>
                                             {q.responseStatus === 'SKIPPED' ? (
-                                                <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-600">
+                                                <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                     Skipped
                                                 </span>
                                             ) : q.isCorrect ? (
@@ -886,20 +1004,20 @@ const QuizAttemptCard = ({
                                                     Correct
                                                 </span>
                                             ) : (
-                                                <span className="inline-flex items-center gap-1 rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-600">
+                                                <span className="inline-flex items-center gap-1 rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-700">
                                                     <XIcon size={12} weight="bold" />
                                                     Wrong
                                                 </span>
                                             )}
-                                        </td>
-                                        <td className="px-4 py-3 text-body font-medium text-neutral-800">
+                                        </TableCell>
+                                        <TableCell className="font-medium">
                                             {q.marks}/{q.maxMarks}
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                     {q.trackedId && (
-                                        <tr className="border-b border-neutral-100 last:border-b-0">
-                                            <td className="px-4 pb-3 pt-0" />
-                                            <td colSpan={5} className="px-4 pb-3 pt-0">
+                                        <TableRow>
+                                            <TableCell />
+                                            <TableCell colSpan={5}>
                                                 <QuestionFeedbackEditor
                                                     trackedId={q.trackedId}
                                                     initialFeedback={q.instructorFeedback}
@@ -907,15 +1025,14 @@ const QuizAttemptCard = ({
                                                     uploaderUserId={uploaderUserId}
                                                     onSaved={onFeedbackSaved}
                                                 />
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                        </TableRow>
                                     )}
                                 </React.Fragment>
                             ))
                         )}
-                    </tbody>
-                </table>
-            </div>
+                    </TableBody>
+                </Table>
         </div>
     );
 };
@@ -999,15 +1116,20 @@ export const ActivityLogDialog = ({
     // Assessment activity is served by its own component (assessment data lives in
     // the assessment-service, not learner-tracking), so skip the generic log fetch.
     const isAssessment = activeItem?.source_type?.toUpperCase() === 'ASSESSMENT';
+    // SCORM answers are read from the SCORM tracking store by their own panel. In the
+    // student side view the slide comes from props, not the course content store.
+    const isScorm =
+        (selectedUser && slideData ? slideData.source_type : activeItem?.source_type)
+            ?.toUpperCase() === 'SCORM';
     const { data: activityLogs, isLoading, error } = useQuery({
         ...queryConfig,
-        enabled: !isAssessment,
+        enabled: !isAssessment && !isScorm,
     });
     const {
         data: activityLogsVideoResponse,
         isLoading: isVideoResponseLoading,
         error: isVideoResponseError,
-    } = useQuery({ ...queryConfigVideoResponse, enabled: !isAssessment });
+    } = useQuery({ ...queryConfigVideoResponse, enabled: !isAssessment && !isScorm });
 
     const quizSlideIdForFetch =
         activeItem?.source_type === 'QUIZ'
@@ -1023,7 +1145,7 @@ export const ActivityLogDialog = ({
     );
 
     const formatDateTime = (timestamp: number) => {
-        return new Date(timestamp).toLocaleString();
+        return writeDateTime(timestamp);
     };
 
     const tableData = useMemo(() => {
@@ -1057,7 +1179,34 @@ export const ActivityLogDialog = ({
             }));
         }
         if (activeItem?.source_type === 'QUESTION') {
-            transformedContent = activityLogs.content.map((item: ActivityContent) => ({
+            const questionSlideAnswerKey = questionSlideCorrectAnswer(activeItem?.question_slide);
+            transformedContent = activityLogs.content.map((item: ActivityContent) => {
+                // Spreadsheet & Written Response: {type, answer, evaluation} — shown as
+                // cards under the table, not as a selected-options string.
+                const cbeAttempt = parseCbeSlideResponse(item.question_slides[0]?.response_json);
+                if (cbeAttempt) {
+                    return {
+                        activityId: item.id,
+                        activityDate: formatDateTime(item.start_time_in_millis).split(',')[0],
+                        attemptNumber: item.question_slides[0]?.attempt_number,
+                        startTime: formatDateTime(item.start_time_in_millis).split(',')[1],
+                        endTime: formatDateTime(item.end_time_in_millis).split(',')[1],
+                        duration: `${(
+                            (item.end_time_in_millis - item.start_time_in_millis) /
+                            1000 /
+                            60
+                        ).toFixed(2)} mins`,
+                        questionName: '',
+                        response:
+                            cbeAttempt.evaluation?.marks_awarded != null
+                                ? `${cbeAttempt.evaluation.marks_awarded} / ${cbeAttempt.evaluation.max_marks ?? '—'}`
+                                : '—',
+                        responseStatus: item.question_slides[0]?.response_status,
+                        cbeAttempt,
+                    };
+                }
+                const responseJson = item.question_slides[0]?.response_json;
+                return {
                 activityDate: formatDateTime(item.start_time_in_millis).split(',')[0],
                 attemptNumber: item.question_slides[0]?.attempt_number,
                 startTime: formatDateTime(item.start_time_in_millis).split(',')[1],
@@ -1067,18 +1216,13 @@ export const ActivityLogDialog = ({
                     1000 /
                     60
                 ).toFixed(2)} mins`,
-                questionName: item.question_slides[0]?.response_json
-                    ? JSON.parse(item.question_slides[0]?.response_json || '')?.questionName
-                    : '',
-                response: item.question_slides[0]?.response_json
-                    ? JSON.parse(item.question_slides[0]?.response_json || '')
-                          ?.selectedOptions?.map(
-                              (option: { id: string; name: string }) => option.name
-                          )
-                          .join(',')
-                    : '',
+                questionName: questionSlideQuestionName(responseJson),
+                // Option labels are stored as editor HTML ("<p>9 J</p>").
+                response: questionSlideResponseText(responseJson),
+                correctAnswer: questionSlideAnswerKey,
                 responseStatus: item.question_slides[0]?.response_status,
-            }));
+                };
+            });
         }
 
         if (activeItem?.source_type === 'QUIZ') {
@@ -1139,7 +1283,13 @@ export const ActivityLogDialog = ({
                         // from the slide config.
                         let selectedAnswer = '';
                         let answerIds: string[] = [];
-                        if (
+                        // Spreadsheet & Written Response: a per-part summary of the answer and,
+                        // once the AI has marked it, its feedback. Never an option list.
+                        const cbeRow = parseCbeSlideResponse(qs.response_json);
+                        if (cbeRow) {
+                            selectedAnswer = cbeQuizAnswerSummary(cbeRow, parsed?.cbeState);
+                            answerIds = cbeRow.answer ? ['cbe-answer'] : [];
+                        } else if (
                             Array.isArray(parsed?.selectedOptions) &&
                             parsed.selectedOptions.length > 0
                         ) {
@@ -1280,6 +1430,7 @@ export const ActivityLogDialog = ({
                         feedback: submission?.feedback ?? null,
                         checkedFileId: submission?.checked_file_id ?? null,
                         lateSubmission: !!submission?.late_submission,
+                        answers: submission?.answers ?? [],
                     };
                 });
         }
@@ -1382,6 +1533,8 @@ export const ActivityLogDialog = ({
     }, [tableData.content, activeItem?.source_type]);
 
     const [isDownloadingAll, setIsDownloadingAll] = useState(false);
+    const { canDownload, isResolved } = useSlideDownloadAccess();
+    const canDownloadPdf = isResolved && canDownload('ASSIGNMENT_PDF');
 
     const handleDownloadAllSubmissions = useCallback(async () => {
         const slideId = selectedUser && slideData ? slideData.slide_id : activeItem?.id || routeSlideId || '';
@@ -1389,13 +1542,13 @@ export const ActivityLogDialog = ({
 
         setIsDownloadingAll(true);
         try {
-            await downloadAllAssignmentSubmissions(slideId);
+            await downloadAllAssignmentSubmissions(slideId, undefined, canDownloadPdf);
         } catch (err) {
             console.error('Failed to download all submissions:', err);
         } finally {
             setIsDownloadingAll(false);
         }
-    }, [selectedUser, slideData, activeItem, routeSlideId]);
+    }, [selectedUser, slideData, activeItem, routeSlideId, canDownloadPdf]);
 
     return (
         <>
@@ -1424,30 +1577,27 @@ export const ActivityLogDialog = ({
                         const pending = total - graded;
 
                         return (
-                            <div className="flex flex-col border-b border-neutral-200 bg-gradient-to-r from-primary-50 to-white">
+                            <div className="flex flex-col border-b border-neutral-200 bg-card">
                                 <div className="flex items-center gap-3 px-6 py-5">
                                     <Avatar className="h-12 w-12 shadow-sm">
-                                        <AvatarFallback className="bg-primary-500 text-base font-semibold text-white">
+                                        <AvatarFallback className="bg-primary-500 text-base font-semibold text-primary-foreground">
                                             {initials}
                                         </AvatarFallback>
                                     </Avatar>
                                     <div className="flex min-w-0 flex-1 flex-col">
-                                        <p className="text-[11px] font-medium uppercase tracking-wide text-primary-500">
+                                        <p className="text-caption font-medium text-neutral-500">
                                             Activity Log
                                         </p>
-                                        <h1 className="truncate text-lg font-semibold text-neutral-900">
+                                        <h2 className="truncate text-lg font-semibold text-neutral-900">
                                             {studentName || 'Student'}
-                                        </h1>
+                                        </h2>
                                     </div>
                                 </div>
                                 {isAssignment && total > 0 && (
                                     <div className="grid grid-cols-3 gap-px border-t border-neutral-200 bg-neutral-100">
                                         <div className="flex items-center gap-2.5 bg-white px-6 py-2.5">
-                                            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary-50 text-primary-600">
-                                                <ClipboardText size={14} weight="bold" />
-                                            </div>
                                             <div>
-                                                <p className="text-[10px] font-medium uppercase tracking-wide text-neutral-500">
+                                                <p className="text-caption font-medium text-neutral-500">
                                                     Submissions
                                                 </p>
                                                 <p className="text-sm font-semibold text-neutral-900">
@@ -1456,11 +1606,8 @@ export const ActivityLogDialog = ({
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-2.5 bg-white px-6 py-2.5">
-                                            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-emerald-50 text-emerald-600">
-                                                <CheckCircle size={14} weight="bold" />
-                                            </div>
                                             <div>
-                                                <p className="text-[10px] font-medium uppercase tracking-wide text-neutral-500">
+                                                <p className="text-caption font-medium text-neutral-500">
                                                     Marked
                                                 </p>
                                                 <p className="text-sm font-semibold text-neutral-900">
@@ -1469,11 +1616,8 @@ export const ActivityLogDialog = ({
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-2.5 bg-white px-6 py-2.5">
-                                            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-amber-50 text-amber-600">
-                                                <ClockIcon size={14} weight="bold" />
-                                            </div>
                                             <div>
-                                                <p className="text-[10px] font-medium uppercase tracking-wide text-neutral-500">
+                                                <p className="text-caption font-medium text-neutral-500">
                                                     Unmarked
                                                 </p>
                                                 <p className="text-sm font-semibold text-neutral-900">
@@ -1499,16 +1643,29 @@ export const ActivityLogDialog = ({
                             userName={selectedUserName || selectedUser?.full_name || ''}
                             assessmentTitle={activeItem?.title}
                         />
+                    ) : isScorm ? (
+                        <ScormAnswersPanel
+                            slideId={
+                                selectedUser && slideData
+                                    ? slideData.slide_id
+                                    : activeItem?.id || ''
+                            }
+                            userId={
+                                selectedUser && slideData
+                                    ? selectedUser.user_id
+                                    : selectedUserId || ''
+                            }
+                        />
                     ) : isLoading || isVideoResponseLoading ? (
                         <div className="flex items-center justify-center p-8">
                             <DashboardLoader />
                         </div>
                     ) : tableData.content.length == 0 ? (
-                        <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-16 text-neutral-500">
-                            <ClipboardText size={36} className="text-neutral-300" weight="duotone" />
-                            <p className="text-sm font-medium">No activity yet</p>
-                            <p className="text-xs">This student hasn't engaged with the slide</p>
-                        </div>
+                        <EmptyState
+                            title="No activity yet"
+                            description="This student hasn't engaged with the slide"
+                            className="flex-1"
+                        />
                     ) : (
                         <>
                             {activeItem?.source_type === 'VIDEO' && (
@@ -1517,31 +1674,19 @@ export const ActivityLogDialog = ({
                                     value={selectedTab}
                                     onValueChange={setSelectedTab}
                                 >
-                                    <TabsList className="inline-flex h-auto justify-start gap-4 rounded-none border-b !bg-transparent p-0">
+                                    <TabsList variant="line">
                                         <TabsTrigger
                                             value="insights"
-                                            className={`flex gap-1.5 rounded-none px-12 py-2 !shadow-none ${
-                                                selectedTab === 'insights'
-                                                    ? 'border-4px rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                                    : 'border-none bg-transparent'
-                                            }`}
                                         >
                                             <span
-                                                className={`${selectedTab === 'insights' ? 'text-primary-500' : ''}`}
                                             >
                                                 View Insights
                                             </span>
                                         </TabsTrigger>
                                         <TabsTrigger
                                             value="responses"
-                                            className={`inline-flex gap-1.5 rounded-none px-12 py-2 !shadow-none ${
-                                                selectedTab === 'responses'
-                                                    ? 'rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                                    : 'border-none bg-transparent'
-                                            }`}
                                         >
                                             <span
-                                                className={`${selectedTab === 'responses' ? 'text-primary-500' : ''}`}
                                             >
                                                 Responses
                                             </span>
@@ -1597,10 +1742,10 @@ export const ActivityLogDialog = ({
                                 <div className="no-scrollbar mt-6 overflow-x-scroll px-4">
                                     <MyTable
                                         data={tableData}
-                                        columns={activityResponseTypeColumns}
+                                        columns={questionSlideActivityColumns}
                                         isLoading={isLoading}
                                         error={error}
-                                        columnWidths={ACTIVITY_RESPONSE_COLUMN_WIDTHS}
+                                        columnWidths={QUESTION_SLIDE_ACTIVITY_COLUMN_WIDTHS}
                                         currentPage={page}
                                     />
                                     {tableData.total_pages > 1 && (
@@ -1612,6 +1757,29 @@ export const ActivityLogDialog = ({
                                             />
                                         </div>
                                     )}
+                                    <CbeSlideAttempts
+                                        rows={(
+                                            tableData.content as Array<{
+                                                activityId?: string;
+                                                attemptNumber?: number;
+                                                activityDate?: string;
+                                                responseStatus?: string;
+                                                cbeAttempt?: CbeSlideAttemptRow['attempt'] | null;
+                                            }>
+                                        )
+                                            .filter((row) => row.cbeAttempt)
+                                            .map((row, i) => ({
+                                                key: row.activityId ?? `cbe-${i}`,
+                                                attemptNumber: row.attemptNumber,
+                                                activityDate: row.activityDate,
+                                                responseStatus: row.responseStatus,
+                                                attempt: row.cbeAttempt as CbeSlideAttemptRow['attempt'],
+                                            }))}
+                                        config={parseCbeConfig(
+                                            (activeItem?.question_slide as { cbeConfig?: unknown } | null)
+                                                ?.cbeConfig
+                                        )}
+                                    />
                                 </div>
                             )}
 

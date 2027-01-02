@@ -1,0 +1,39 @@
+{
+    "heading": "Аналитика: {{plural}}",
+    "subtitle": "Тарифы, места и рост по всей сети",
+    "manage": "Управлять",
+    "planStatus": {
+        "title": "Статус тарифа",
+        "active": "Активен",
+        "pending": "В ожидании",
+        "expired": "Истёк",
+        "inactive": "Неактивен",
+        "none": "Нет тарифа"
+    },
+    "seatUtilization": {
+        "title": "Использование мест",
+        "seatsFraction": "{{used}} / {{total}} мест",
+        "seatsAvailable_one": "{{formatted}} место доступно по всей сети",
+        "seatsAvailable_few": "{{formatted}} места доступно по всей сети",
+        "seatsAvailable_many": "{{formatted}} мест доступно по всей сети",
+        "seatsAvailable_other": "{{formatted}} места доступно по всей сети"
+    },
+    "growth": {
+        "title": "Новые регистрации",
+        "tooltipLabel": "Новые: {{plural}}"
+    },
+    "months": {
+        "jan": "янв",
+        "feb": "фев",
+        "mar": "мар",
+        "apr": "апр",
+        "may": "мая",
+        "jun": "июн",
+        "jul": "июл",
+        "aug": "авг",
+        "sep": "сен",
+        "oct": "окт",
+        "nov": "ноя",
+        "dec": "дек"
+    }
+}

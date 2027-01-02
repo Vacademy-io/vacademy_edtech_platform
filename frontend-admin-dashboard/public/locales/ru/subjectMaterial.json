@@ -1,0 +1,17 @@
+{
+    "selectTerm": "Выберите: {{term}}",
+    "expandAll": "Развернуть всё",
+    "collapseAll": "Свернуть всё",
+    "addSlide": "Добавить слайд",
+    "noSlidesInChapter": "В этой главе нет слайдов.",
+    "noSubjectsAvailable": "Предметов пока нет. Начните с добавления нового предмета.",
+    "manageTeachers": "Управление преподавателями",
+    "viewAndManageTeachers": "Просмотр и управление преподавателями, назначенными в эту группу.",
+    "selectBatchLiveSessions": "Выберите группу, чтобы посмотреть её живые занятия.",
+    "selectBatchReports": "Выберите группу, чтобы посмотреть её отчёты.",
+    "contentStructureHeading": "Структура содержимого",
+    "navigateContentStructure": "Перемещайтесь по структуре содержимого курса",
+    "contentStructureAvailableElsewhere": "Просмотр структуры содержимого доступен на главной странице сведений о курсе.",
+    "missingInformation": "Недостаточно данных",
+    "missingIdsBody": "Отсутствует ID ({{course}}) или ID ({{level}}). Укажите их, чтобы продолжить."
+}

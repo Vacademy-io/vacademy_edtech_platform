@@ -1,0 +1,15 @@
+{
+    "columnsLayout": "Diseño de columnas",
+    "columnsCount_one": "{{count}} columna",
+    "columnsCount_many": "{{count}} columnas",
+    "columnsCount_other": "{{count}} columnas",
+    "gapTight": "Estrecho",
+    "gapNormal": "Normal",
+    "gapWide": "Amplio",
+    "gapExtraWide": "Muy amplio",
+    "preview": "Vista previa",
+    "edit": "Editar",
+    "columnLabel": "Columna {{number}}",
+    "columnPlaceholder": "Columna {{number}} — texto y/o imagen…",
+    "emptyColumn": "Columna vacía"
+}

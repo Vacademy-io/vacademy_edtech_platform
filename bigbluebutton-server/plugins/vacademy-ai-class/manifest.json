@@ -1,0 +1,6 @@
+{
+  "requiredSdkVersion": "~0.0.96",
+  "name": "VacademyAiClass",
+  "version": "0.4.1",
+  "javascriptEntrypointUrl": "VacademyAiClass.js"
+}

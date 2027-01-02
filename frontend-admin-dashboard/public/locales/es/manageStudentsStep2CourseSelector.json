@@ -1,0 +1,29 @@
+{
+    "summary": {
+        "selectedBanner": "{{term}} seleccionado — {{learners}} se inscribirán en todos los seleccionados."
+    },
+    "search": {
+        "placeholder": "Buscar {{coursesTerm}}, {{levelsTerm}}..."
+    },
+    "filters": {
+        "filterBy": "Filtrar por {{term}}",
+        "noneFound": "No se encontró {{term}}",
+        "tagLabel": "{{term}}: {{value}}",
+        "clearAll": "Borrar todo"
+    },
+    "errors": {
+        "failedToLoad": "No se pudo cargar {{term}}.",
+        "tryAgain": "Inténtalo de nuevo."
+    },
+    "list": {
+        "batchCount": "{{count}} {{term}}",
+        "empty": {
+            "title": "No se encontró {{term}}",
+            "subtitle": "Prueba a ajustar la búsqueda o los filtros."
+        }
+    },
+    "pagination": {
+        "showingRange": "Mostrando {{from}}–{{to}} de {{total}}",
+        "pageOf": "{{current}} / {{total}}"
+    }
+}

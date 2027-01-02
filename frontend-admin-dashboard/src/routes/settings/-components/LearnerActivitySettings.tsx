@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -11,6 +11,8 @@ import { GET_INSITITUTE_SETTINGS } from '@/constants/urls';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, RoleTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { SectionCard } from '@/components/design-system/section-card';
+import { SettingsScreenHeader } from '@/components/settings/shell/settings-screen-header';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 // Mirrors frontend-learner-dashboard-app/src/services/learner-tracking-settings.ts.
@@ -53,7 +55,7 @@ const DEFAULT_SETTINGS: LearnerActivitySettingsData = {
         },
     },
     focus: {
-        idlePopupEnabled: true,
+        idlePopupEnabled: false,
         idlePopupDelaySeconds: 60,
         hardPauseMinutes: 5,
     },
@@ -152,6 +154,7 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export default function LearnerActivitySettings() {
+    const { t } = useTranslation('settingsLearnerActivity');
     const queryClient = useQueryClient();
     const [settings, setSettings] = useState<LearnerActivitySettingsData>(DEFAULT_SETTINGS);
     const [hasChanges, setHasChanges] = useState(false);
@@ -181,12 +184,12 @@ export default function LearnerActivitySettings() {
     const { mutate: save, isPending: saving } = useMutation({
         mutationFn: saveSettings,
         onSuccess: () => {
-            toast.success('Learner activity settings saved');
+            toast.success(t('toasts.saveSuccess'));
             setHasChanges(false);
             queryClient.invalidateQueries({ queryKey: ['learner-activity-settings'] });
         },
         onError: () => {
-            toast.error('Failed to save learner activity settings');
+            toast.error(t('toasts.saveFailed'));
         },
     });
 
@@ -229,39 +232,33 @@ export default function LearnerActivitySettings() {
 
     if (isLoading) {
         return (
-            <div className="p-6 text-sm text-muted-foreground">
-                Loading learner activity settings…
-            </div>
+            <div className="text-sm text-muted-foreground">{t('states.loading')}</div>
         );
     }
     if (isError) {
         return (
-            <div className="p-6 text-sm text-muted-foreground">
-                Could not load learner activity settings. Please refresh and try again.
-            </div>
+            <div className="text-sm text-muted-foreground">{t('states.error')}</div>
         );
     }
 
     return (
-        <div className="space-y-6 p-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Completion Threshold</CardTitle>
-                    <CardDescription>
-                        Controls when a {slideLabel.toLowerCase()} or chapter shows as completed
-                        (green tick) in the {learnerLabel.toLowerCase()} app. Progress percentages
-                        themselves are unaffected — this is the display cutoff.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
+        <div className="space-y-6">
+            <SettingsScreenHeader />
+            <SectionCard
+                title={t('completion.title')}
+                description={t('completion.description', {
+                    slide: slideLabel.toLowerCase(),
+                    learner: learnerLabel.toLowerCase(),
+                })}
+            >
                     <NumberField
                         id="completion-threshold"
-                        label="Mark as complete at"
+                        label={t('completion.thresholdField.label')}
                         value={settings.completion.slideCompletionThresholdPercent}
                         min={1}
                         max={100}
-                        suffix="% progress"
-                        help="Default 80%. Certificates use their own threshold under Certificate Settings."
+                        suffix={t('completion.thresholdField.suffix')}
+                        help={t('completion.thresholdField.help')}
                         onChange={(v) =>
                             update((p) => ({
                                 ...p,
@@ -269,26 +266,21 @@ export default function LearnerActivitySettings() {
                             }))
                         }
                     />
-                </CardContent>
-            </Card>
+                </SectionCard>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>Reading &amp; Documents</CardTitle>
-                    <CardDescription>
-                        How long a {learnerLabel.toLowerCase()} must actually spend on document
-                        content before it counts as viewed.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
+            <SectionCard
+                title={t('reading.title')}
+                description={t('reading.description', { learner: learnerLabel.toLowerCase() })}
+                bodyClassName="space-y-6"
+            >
                     <NumberField
                         id="page-dwell"
-                        label="Minimum time per page"
+                        label={t('reading.pageDwell.label')}
                         value={settings.documents.pageDwellSeconds}
                         min={1}
                         max={600}
-                        suffix="seconds"
-                        help="A PDF/document page flicked past faster than this does not count as viewed. Default 10s."
+                        suffix={t('reading.pageDwell.suffix')}
+                        help={t('reading.pageDwell.help')}
                         onChange={(v) =>
                             update((p) => ({
                                 ...p,
@@ -298,12 +290,12 @@ export default function LearnerActivitySettings() {
                     />
                     <NumberField
                         id="action-dwell"
-                        label="Minimum time per action"
+                        label={t('reading.actionDwell.label')}
                         value={settings.documents.actionDwellSeconds}
                         min={1}
                         max={600}
-                        suffix="seconds"
-                        help="Applies to interactive slides (Jupyter, Scratch, Code editor). Default 5s."
+                        suffix={t('reading.actionDwell.suffix')}
+                        help={t('reading.actionDwell.help')}
                         onChange={(v) =>
                             update((p) => ({
                                 ...p,
@@ -312,8 +304,16 @@ export default function LearnerActivitySettings() {
                         }
                     />
 
-                    <div className="space-y-4 rounded-lg border p-4">
-                        <div className="flex items-center gap-3">
+                    <div className="space-y-4 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
+                        <div className="flex items-center justify-between gap-4">
+                            <div>
+                                <Label htmlFor="reading-time-enabled" className="cursor-pointer">
+                                    {t('reading.readingTimeToggle.label')}
+                                </Label>
+                                <p className="text-xs text-muted-foreground">
+                                    {t('reading.readingTimeToggle.help')}
+                                </p>
+                            </div>
                             <Switch
                                 id="reading-time-enabled"
                                 checked={settings.documents.readingTime.enabled}
@@ -327,27 +327,17 @@ export default function LearnerActivitySettings() {
                                     }))
                                 }
                             />
-                            <div>
-                                <Label htmlFor="reading-time-enabled" className="cursor-pointer">
-                                    Content-aware reading time
-                                </Label>
-                                <p className="text-xs text-muted-foreground">
-                                    Long single-page documents require time proportional to their
-                                    length before counting as read — a 3,000-word page is no longer
-                                    &quot;done&quot; in 10 seconds. Recommended on.
-                                </p>
-                            </div>
                         </div>
                         <div className="grid gap-4 sm:grid-cols-3">
                             <NumberField
                                 id="reading-wpm"
-                                label="Reading speed"
+                                label={t('reading.wpm.label')}
                                 value={settings.documents.readingTime.wordsPerMinute}
                                 min={50}
                                 max={1000}
-                                suffix="words/min"
+                                suffix={t('reading.wpm.suffix')}
                                 disabled={!settings.documents.readingTime.enabled}
-                                help="Default 200 wpm."
+                                help={t('reading.wpm.help')}
                                 onChange={(v) =>
                                     update((p) => ({
                                         ...p,
@@ -363,13 +353,13 @@ export default function LearnerActivitySettings() {
                             />
                             <NumberField
                                 id="reading-min"
-                                label="Minimum"
+                                label={t('reading.minSeconds.label')}
                                 value={settings.documents.readingTime.minSeconds}
                                 min={1}
                                 max={3600}
-                                suffix="seconds"
+                                suffix={t('reading.minSeconds.suffix')}
                                 disabled={!settings.documents.readingTime.enabled}
-                                help="Floor for very short notes. Default 10s."
+                                help={t('reading.minSeconds.help')}
                                 onChange={(v) =>
                                     update((p) => ({
                                         ...p,
@@ -385,13 +375,13 @@ export default function LearnerActivitySettings() {
                             />
                             <NumberField
                                 id="reading-max"
-                                label="Maximum"
+                                label={t('reading.maxSeconds.label')}
                                 value={settings.documents.readingTime.maxSeconds}
                                 min={10}
                                 max={7200}
-                                suffix="seconds"
+                                suffix={t('reading.maxSeconds.suffix')}
                                 disabled={!settings.documents.readingTime.enabled}
-                                help="Cap for very long pages. Default 600s (10 min)."
+                                help={t('reading.maxSeconds.help')}
                                 onChange={(v) =>
                                     update((p) => ({
                                         ...p,
@@ -407,20 +397,22 @@ export default function LearnerActivitySettings() {
                             />
                         </div>
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>Focus &amp; Idle Detection</CardTitle>
-                    <CardDescription>
-                        The &quot;are you still there?&quot; check and automatic pause that stop
-                        idle time from counting as study time on document slides. Video check-in
-                        frequency is configured under Display Settings → Concentration.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                    <div className="flex items-center gap-3">
+            <SectionCard
+                title={t('focus.title')}
+                description={t('focus.description')}
+                bodyClassName="space-y-6"
+            >
+                    <div className="flex items-center justify-between gap-4">
+                        <div>
+                            <Label htmlFor="idle-popup-enabled" className="cursor-pointer">
+                                {t('focus.idlePopupToggle.label')}
+                            </Label>
+                            <p className="text-xs text-muted-foreground">
+                                {t('focus.idlePopupToggle.help')}
+                            </p>
+                        </div>
                         <Switch
                             id="idle-popup-enabled"
                             checked={settings.focus.idlePopupEnabled}
@@ -431,26 +423,17 @@ export default function LearnerActivitySettings() {
                                 }))
                             }
                         />
-                        <div>
-                            <Label htmlFor="idle-popup-enabled" className="cursor-pointer">
-                                Show attention check on inactivity
-                            </Label>
-                            <p className="text-xs text-muted-foreground">
-                                When off, no popup is shown; tracking still auto-pauses after the
-                                hard pause below.
-                            </p>
-                        </div>
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
                         <NumberField
                             id="idle-delay"
-                            label="Show check after"
+                            label={t('focus.idleDelay.label')}
                             value={settings.focus.idlePopupDelaySeconds}
                             min={10}
                             max={3600}
-                            suffix="seconds idle"
+                            suffix={t('focus.idleDelay.suffix')}
                             disabled={!settings.focus.idlePopupEnabled}
-                            help="No mouse/keyboard/touch activity for this long triggers the check. Default 60s."
+                            help={t('focus.idleDelay.help')}
                             onChange={(v) =>
                                 update((p) => ({
                                     ...p,
@@ -460,12 +443,12 @@ export default function LearnerActivitySettings() {
                         />
                         <NumberField
                             id="hard-pause"
-                            label="Hard pause after"
+                            label={t('focus.hardPause.label')}
                             value={settings.focus.hardPauseMinutes}
                             min={1}
                             max={120}
-                            suffix="minutes idle"
-                            help="Tracking always pauses after this much inactivity, popup or not. Default 5 min."
+                            suffix={t('focus.hardPause.suffix')}
+                            help={t('focus.hardPause.help')}
                             onChange={(v) =>
                                 update((p) => ({
                                     ...p,
@@ -474,8 +457,7 @@ export default function LearnerActivitySettings() {
                             }
                         />
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             <div className="flex justify-end">
                 <MyButton
@@ -484,7 +466,7 @@ export default function LearnerActivitySettings() {
                     onClick={handleSave}
                     disable={saving || !hasChanges}
                 >
-                    {saving ? 'Saving…' : 'Save Learner Activity Settings'}
+                    {saving ? t('footer.saving') : t('footer.save')}
                 </MyButton>
             </div>
         </div>

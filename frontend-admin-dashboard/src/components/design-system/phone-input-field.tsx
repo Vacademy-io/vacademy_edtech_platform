@@ -56,7 +56,7 @@ const PhoneInputField = ({
                 <FormItem>
                     <FormLabel>
                         <span className={cn(labelStyle)}>{label}</span>
-                        {required && <span className="text-danger-600">*</span>}
+                        {required && <span className="ms-0.5 text-danger-600">*</span>}
                     </FormLabel>
                     <FormControl>
                         <PhoneInput
@@ -66,7 +66,6 @@ const PhoneInputField = ({
                             placeholder={placeholder}
                             value={field.value}
                             onChange={field.onChange}
-                            inputClass="!w-full h-7"
                             disabled={disabled}
                             inputProps={{
                                 name,

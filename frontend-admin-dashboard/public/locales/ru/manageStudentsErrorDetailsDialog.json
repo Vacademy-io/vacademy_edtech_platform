@@ -1,0 +1,32 @@
+{
+    "title": {
+        "apiError": "Ошибка загрузки",
+        "validationError": "Ошибки проверки"
+    },
+    "apiError": {
+        "heading": "Не удалось загрузить эту запись",
+        "sqlStatementLabel": "SQL-запрос:",
+        "unknownError": "Неизвестная ошибка",
+        "unknownUploadError": "Во время загрузки произошла неизвестная ошибка.",
+        "rowDataHeading": "Данные строки",
+        "table": {
+            "field": "Поле",
+            "value": "Значение"
+        }
+    },
+    "validationErrors": {
+        "table": {
+            "position": "Позиция",
+            "error": "Ошибка",
+            "resolution": "Решение",
+            "currentValue": "Текущее значение"
+        },
+        "rowPosition": "Строка {{row}}, поле {{field}}"
+    },
+    "common": {
+        "notAvailable": "Н/Д"
+    },
+    "buttons": {
+        "close": "Закрыть"
+    }
+}

@@ -7,6 +7,8 @@
  *   2. enabled_locales        → languages offered in the switcher
  *   3. content_source_locale  → language course content is authored in
  *   4. timezone               → institute IANA timezone
+ *   5. report_language        → language AI reports and feedback are written in
+ *                               (read by admin-core InstituteReportLanguageService)
  *
  * Persisted via the generic institute-setting endpoints
  * (POST .../institute/setting/v1/save-setting?settingKey=LANGUAGE_SETTING,
@@ -22,8 +24,6 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Translate } from '@phosphor-icons/react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import {
     Select,
@@ -45,8 +45,16 @@ import {
     normalizeLocale,
     type SupportedLocale,
 } from '@/i18n/locales';
-import { setLanguageSettingCache, type LanguageSetting } from '@/services/language-settings';
+import {
+    DEFAULT_REPORT_LANGUAGE,
+    REPORT_LANGUAGES,
+    normalizeReportLanguage,
+    setLanguageSettingCache,
+    type LanguageSetting,
+} from '@/services/language-settings';
 import { REPORT_TIMEZONES } from './LeadReportSettings';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
 
 const SETTING_KEY = 'LANGUAGE_SETTING';
 // Mirrors LeadReportSettings.tsx — the generic institute-settings save endpoint.
@@ -108,6 +116,7 @@ export default function LanguageSettings() {
     const [contentSourceLocale, setContentSourceLocale] =
         useState<SupportedLocale>(DEFAULT_LOCALE);
     const [timezone, setTimezone] = useState<string>(DEFAULT_TIMEZONE);
+    const [reportLanguage, setReportLanguage] = useState<string>(DEFAULT_REPORT_LANGUAGE);
     const [hasChanges, setHasChanges] = useState(false);
 
     useEffect(() => {
@@ -120,6 +129,7 @@ export default function LanguageSettings() {
             );
             setContentSourceLocale(normalizeLocale(saved.content_source_locale));
             setTimezone(saved.timezone || DEFAULT_TIMEZONE);
+            setReportLanguage(normalizeReportLanguage(saved.report_language));
             setHasChanges(false);
         }
     }, [saved]);
@@ -153,19 +163,13 @@ export default function LanguageSettings() {
             enabled_locales: enabled,
             content_source_locale: contentSourceLocale,
             timezone,
+            report_language: reportLanguage,
         });
     };
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    <Translate size={18} className="text-neutral-500" />
-                    {t('settings.language.title')}
-                </CardTitle>
-                <CardDescription>{t('settings.language.description')}</CardDescription>
-            </CardHeader>
-            <CardContent>
+        <div className="flex flex-col gap-6"><PageHeader title={t('settings.language.title')} description={t('settings.language.description')} />
+<SectionCard>
                 {isLoading ? (
                     <div className="text-sm text-muted-foreground">
                         {t('settings.language.loading')}
@@ -287,6 +291,36 @@ export default function LanguageSettings() {
                             </Select>
                         </div>
 
+                        {/* Reports & AI feedback language */}
+                        <div className="flex flex-col gap-1.5">
+                            <Label htmlFor="report-language">
+                                {t('settings.language.reportLanguageLabel')}
+                            </Label>
+                            <p className="text-xs text-muted-foreground">
+                                {t('settings.language.reportLanguageHelp')}
+                            </p>
+                            <Select
+                                value={reportLanguage}
+                                onValueChange={(v) => {
+                                    setReportLanguage(normalizeReportLanguage(v));
+                                    setHasChanges(true);
+                                }}
+                            >
+                                <SelectTrigger id="report-language" className="w-full max-w-sm">
+                                    <SelectValue
+                                        placeholder={t('settings.language.selectPlaceholder')}
+                                    />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {REPORT_LANGUAGES.map((option) => (
+                                        <SelectItem key={option.code} value={option.code}>
+                                            <span lang={option.code}>{option.label}</span>
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+
                         <div className="flex items-center justify-end">
                             <MyButton
                                 buttonType="primary"
@@ -301,7 +335,6 @@ export default function LanguageSettings() {
                         </div>
                     </div>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard></div>
     );
 }

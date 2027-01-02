@@ -1,0 +1,103 @@
+{
+    "format": {
+        "title": "Formato del número de factura",
+        "description": "Crea el formato con los valores de abajo. Todo número de factura debe incluir un número de secuencia para seguir siendo único.",
+        "presets": {
+            "label": "Empezar desde un formato común"
+        },
+        "formatField": {
+            "label": "Formato",
+            "hint": "Todo lo que esté fuera de {{braces}} se usa tal cual. Se permiten letras, dígitos y - / _ ."
+        },
+        "preview": {
+            "title": "Próximos números de factura",
+            "checking": "Comprobando…",
+            "unavailable": "No hay vista previa disponible.",
+            "lengthHint_one": "Hasta {{count}} carácter (límite 100). La vista previa no consume un número.",
+            "lengthHint_many": "Hasta {{count}} caracteres (límite 100). La vista previa no consume un número.",
+            "lengthHint_other": "Hasta {{count}} caracteres (límite 100). La vista previa no consume un número."
+        },
+        "tokenPalette": {
+            "label": "Insertar un valor",
+            "tokenTitle": "{{label}} — p. ej. {{example}}",
+            "shortenHint": {
+                "part1": "Acorta cualquier valor con ",
+                "part2": " (primeros 4 caracteres) o ",
+                "part3": " — por ejemplo ",
+                "part4": ". Los valores resaltados en ámbar hacen que la numeración no sea secuencial."
+            }
+        },
+        "tokenGroups": {
+            "sequence": "Secuencia",
+            "institute": "Institución",
+            "learner": "Estudiante",
+            "date": "Fecha",
+            "transaction": "Pago y curso"
+        }
+    },
+    "counter": {
+        "title": "Contador",
+        "description": "Controla el número de secuencia. Las facturas existentes nunca se renumeran.",
+        "scope": {
+            "label": "Reiniciar el contador",
+            "options": {
+                "never": {
+                    "label": "Nunca",
+                    "hint": "Un único contador que crece para siempre"
+                },
+                "yearly": {
+                    "label": "Cada año",
+                    "hint": "El contador se reinicia cada enero"
+                },
+                "monthly": {
+                    "label": "Cada mes",
+                    "hint": "El contador se reinicia el día 1"
+                },
+                "daily": {
+                    "label": "Cada día",
+                    "hint": "El contador se reinicia a medianoche"
+                }
+            }
+        },
+        "padding": {
+            "label": "Mínimo de dígitos",
+            "hint": "Con 4 dígitos, la factura 42 se muestra como 0042."
+        },
+        "instituteCode": {
+            "label": "Código de la institución",
+            "placeholder": "Derivado del nombre de la institución",
+            "hint": "Rellena el valor Código de la institución."
+        },
+        "startFrom": {
+            "label": "Empezar la próxima factura en",
+            "placeholder": "Actualmente la siguiente: #{{count}}",
+            "hint": "Solo para continuar una serie de otro sistema. Solo avanza la numeración."
+        },
+        "fyStart": {
+            "label": "El año fiscal empieza en",
+            "hint": "Abril en India y Reino Unido, julio en Australia."
+        },
+        "months": {
+            "january": "Enero",
+            "february": "Febrero",
+            "march": "Marzo",
+            "april": "Abril",
+            "may": "Mayo",
+            "june": "Junio",
+            "july": "Julio",
+            "august": "Agosto",
+            "september": "Septiembre",
+            "october": "Octubre",
+            "november": "Noviembre",
+            "december": "Diciembre"
+        },
+        "sanitize": {
+            "label": "Limpiar valores de texto",
+            "hint": "Convierte los nombres a mayúsculas y elimina espacios, acentos y signos de puntuación — “Rahul Sharma” se convierte en RAHULSHARMA."
+        },
+        "neverReuse": {
+            "label": "No reutilizar números eliminados",
+            "hint": "Cuando una factura o un recibo se elimina de forma permanente, su número se retira y el siguiente continúa después de él. Desactívalo para dar el número eliminado a la siguiente factura."
+        }
+    }
+}

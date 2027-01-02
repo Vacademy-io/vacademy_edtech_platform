@@ -1,0 +1,19 @@
+{
+    "moreBatches_one": "+{{count}} más",
+    "moreBatches_many": "+{{count}} más",
+    "moreBatches_other": "+{{count}} más",
+    "assessmentBatches": "Lotes de la evaluación",
+    "createdOn": "Creada el: {{date}}",
+    "subject": "Asignatura: {{name}}",
+    "notAvailable": "N/D",
+    "startDateAndTime": "Fecha y hora de inicio: {{date}}",
+    "endDateAndTime": "Fecha y hora de finalización: {{date}}",
+    "durationMinutes_one": "Duración: {{count}} minuto",
+    "durationMinutes_many": "Duración: {{count}} de minutos",
+    "durationMinutes_other": "Duración: {{count}} minutos",
+    "totalParticipants_one": "Total de participantes: {{count}}",
+    "totalParticipants_many": "Total de participantes: {{count}}",
+    "totalParticipants_other": "Total de participantes: {{count}}",
+    "attemptedByLabel": "Realizada por: ",
+    "pendingLabel": "Pendientes: "
+}

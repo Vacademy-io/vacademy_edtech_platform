@@ -8,4 +8,6 @@ public enum NotificationTypeEnum {
     ON_EDIT,
     ATTENDANCE,
     DELETE,
+    /** Sent to a public-form registrant once their seat is confirmed (session-level, not scheduled). */
+    ON_REGISTRATION,
 }

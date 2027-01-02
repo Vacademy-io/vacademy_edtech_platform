@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { Lightbulb } from '@phosphor-icons/react';
 import { fetchInsights } from '../-services/sales-dashboard-services';
 
 interface Props {
@@ -30,8 +29,7 @@ export function InsightsStrip({ instituteId, teamId }: Props) {
 
     return (
         <section className="space-y-2">
-            <h3 className="flex items-center gap-2 text-h4 font-medium text-neutral-900">
-                <Lightbulb size={18} className="text-warning-500" />
+            <h3 className="text-title text-neutral-900">
                 Insights
             </h3>
             <div className="grid grid-cols-1 gap-2 md:grid-cols-3">

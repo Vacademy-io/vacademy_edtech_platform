@@ -1,0 +1,63 @@
+{
+    "navHeading": "Base de conocimiento",
+    "meta": {
+        "title": "Base de conocimiento",
+        "description": "Cargue los libros, apuntes y exámenes anteriores de su institución para que la IA enseñe, evalúe y responda a partir de su propio material."
+    },
+    "purpose": {
+        "instituteInfo": "Información de la institución",
+        "generalReference": "Referencia general"
+    },
+    "kbCard": {
+        "sharedLibrary": "Biblioteca compartida",
+        "sources_one": "{{formatted}} fuente",
+        "sources_many": "{{formatted}} de fuentes",
+        "sources_other": "{{formatted}} fuentes",
+        "pages_one": "{{formatted}} página",
+        "pages_many": "{{formatted}} de páginas",
+        "pages_other": "{{formatted}} páginas",
+        "figures_one": "{{formatted}} diagrama y tabla",
+        "figures_many": "{{formatted}} de diagramas y tablas",
+        "figures_other": "{{formatted}} diagramas y tablas",
+        "reading_one": "Leyendo {{formatted}} fuente…",
+        "reading_many": "Leyendo {{formatted}} de fuentes…",
+        "reading_other": "Leyendo {{formatted}} fuentes…",
+        "nothingAdded": "Aún no se ha agregado nada",
+        "readyToUse": "Listo para usar",
+        "reviewPages_one": "{{formatted}} página requiere revisión",
+        "reviewPages_many": "{{formatted}} de páginas requieren revisión",
+        "reviewPages_other": "{{formatted}} páginas requieren revisión"
+    },
+    "emptyState": {
+        "heading": "Enseñe a la IA lo que enseña su institución",
+        "description": "Cargue sus libros de texto, apuntes y exámenes anteriores una sola vez. La IA los lee, incluidos los diagramas, tablas y fórmulas, y luego puede responder preguntas a partir de ellos y crear cursos y exámenes basados en su propio material en lugar de contenido genérico de internet.",
+        "examples": {
+            "science": {
+                "title": "Ciencias de 9.º grado",
+                "body": "Dos libros NCERT y los apuntes de sus docentes."
+            },
+            "jee": {
+                "title": "JEE de años anteriores",
+                "body": "Diez años de exámenes con soluciones."
+            },
+            "instituteInfo": {
+                "title": "Información de la institución",
+                "body": "Política de cuotas, horarios, reglas de exámenes y preguntas frecuentes."
+            }
+        },
+        "createFirst": "Crear su primera base de conocimiento"
+    },
+    "tabs": {
+        "mine": "Mis bases de conocimiento",
+        "library": "Biblioteca",
+        "curriculum": "Plan de estudios"
+    },
+    "mine": {
+        "heading": "Bases de conocimiento",
+        "description": "Sus propios libros, apuntes y exámenes, leídos e indexados para que la IA trabaje a partir de ellos.",
+        "newButton": "Nueva base de conocimiento",
+        "loadError": "No se pudieron cargar sus bases de conocimiento.",
+        "tryAgain": "Reintentar",
+        "tip": "Abra una base de conocimiento y use <1>Preguntar a esta base de conocimiento</1> para comprobar qué ha comprendido realmente antes de crear cursos o exámenes a partir de ella."
+    }
+}

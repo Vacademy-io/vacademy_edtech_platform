@@ -7,6 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 @Data
 @AllArgsConstructor
@@ -15,10 +16,12 @@ import lombok.NoArgsConstructor;
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class VimotionSignupRequest {
+    @ToString.Exclude
     private String signupToken;
     private String fullName;
     private String email;
     private String phoneNumber;
+    @ToString.Exclude
     private String password;
 
     // 'individual' | 'studio' | 'agency'

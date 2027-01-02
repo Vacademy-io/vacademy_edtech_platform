@@ -1,6 +1,8 @@
 import { createLazyFileRoute } from '@tanstack/react-router';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { Helmet } from 'react-helmet';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import {
     getSelectedSubOrgId,
     isCallerSubOrgAdmin,
@@ -13,8 +15,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { MyDropdown } from '@/components/design-system/dropdown';
 import { SubOrgAnalyticsPanel } from './-components/sub-org-analytics-panel';
+import { SubOrgStatCards } from './-components/sub-org-stat-cards';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { OtherTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { PageHeader } from '@/components/design-system/page-header';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 export const Route = createLazyFileRoute('/manage-suborg-teams/')({
     component: ManageSubOrgTeams,
@@ -25,7 +30,7 @@ interface SubOrgItem {
     name: string;
 }
 
-function normaliseSubOrg(org: any): SubOrgItem | null {
+function normaliseSubOrg(org: any, t: TFunction): SubOrgItem | null {
     const id =
         org?.sub_org_id || org?.suborgId || org?.subOrgId || org?.suborg_id || org?.id;
     const name =
@@ -35,7 +40,7 @@ function normaliseSubOrg(org: any): SubOrgItem | null {
         id,
         name:
             name ||
-            `Untitled ${getTerminology(OtherTerms.SubOrg, SystemTerms.SubOrg)}`,
+            t('untitledTerm', { term: getTerminology(OtherTerms.SubOrg, SystemTerms.SubOrg) }),
     };
 }
 
@@ -54,6 +59,7 @@ function normaliseSubOrg(org: any): SubOrgItem | null {
  *     accessible sub-org.
  */
 function ManageSubOrgTeams() {
+    const { t } = useTranslation('manageSuborgTeamsIndexLazy');
     const instituteId = getCurrentInstituteId();
     // Institutes rename this concept via Settings → Naming (Channel Partner,
     // Branch, Franchise, VLE …); user-facing labels must follow that.
@@ -69,8 +75,8 @@ function ManageSubOrgTeams() {
         const list = Array.isArray(rawSubOrgs)
             ? rawSubOrgs
             : (rawSubOrgs as any)?.content || [];
-        return list.map(normaliseSubOrg).filter(Boolean) as SubOrgItem[];
-    }, [rawSubOrgs]);
+        return list.map((org: unknown) => normaliseSubOrg(org, t)).filter(Boolean) as SubOrgItem[];
+    }, [rawSubOrgs, t]);
 
     const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -116,52 +122,41 @@ function ManageSubOrgTeams() {
                     {selectedSubOrg ? `${selectedSubOrg.name} — ${subOrgTerm}` : subOrgTerm}
                 </title>
             </Helmet>
-            <div className="p-6">
-                <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div>
-                        <h1 className="text-h2 font-bold text-neutral-900">
-                            {selectedSubOrg?.name || subOrgTerm}
-                        </h1>
-                        <p className="text-caption text-neutral-500">
-                            Your {subOrgTerm.toLowerCase()}&apos;s payments, learners and team.
-                            The ledger is read-only — the parent institute admin manages
-                            installments and discounts.
-                        </p>
-                    </div>
-                    {subOrgs.length > 1 && (
-                        <div className="flex flex-col gap-1">
-                            <span className="text-caption text-neutral-500">
-                                Switch {subOrgTerm.toLowerCase()}
-                            </span>
+            <div className="flex flex-col gap-5">
+                <PageHeader
+                    title={selectedSubOrg?.name || subOrgTerm}
+                    description={t('pageDescription', { term: subOrgTerm.toLowerCase() })}
+                    actions={
+                        // Only someone who runs more than one has anything to switch to.
+                        subOrgs.length > 1 && (
                             <MyDropdown
                                 dropdownList={dropdownList}
                                 currentValue={selectedSubOrg?.name || ''}
-                                placeholder={`Select ${subOrgTerm.toLowerCase()}`}
+                                placeholder={t('selectTermPlaceholder', {
+                                    term: subOrgTerm.toLowerCase(),
+                                })}
                                 handleChange={(value: string) => setSelectedId(value)}
-                                className="min-w-[220px]"
+                                className="min-w-56"
                             />
-                        </div>
-                    )}
-                </div>
+                        )
+                    }
+                />
+                {selectedSubOrg && <SubOrgStatCards subOrgId={selectedSubOrg.id} />}
 
                 {isLoading ? (
                     <DashboardLoader />
                 ) : !selectedSubOrg ? (
-                    <div className="rounded-lg border border-warning-200 bg-warning-50 p-6 text-warning-800">
-                        <p className="font-medium">
-                            No {subOrgTerm.toLowerCase()} access.
-                        </p>
-                        <p className="text-caption">
-                            Ask your institute admin to grant you {subOrgTerm.toLowerCase()} admin
-                            access.
-                        </p>
-                    </div>
+                    <EmptyState
+                        title={t('noAccessTitle', { term: subOrgTerm.toLowerCase() })}
+                        description={t('noAccessBody', { term: subOrgTerm.toLowerCase() })}
+                    />
                 ) : (
                     <SubOrgAnalyticsPanel
                         key={selectedSubOrg.id}
                         subOrgId={selectedSubOrg.id}
                         subOrgName={selectedSubOrg.name}
                         restrictedView
+                        variant="page"
                     />
                 )}
             </div>

@@ -1,0 +1,27 @@
+{
+    "header": {
+        "title": "Personalizar \"{{name}}\"",
+        "subtitle": "Edita los colores y el texto de la plantilla. El lienzo se actualiza en vivo.",
+        "resetTooltip": "Restaurar los colores y el texto predeterminados de esta plantilla",
+        "resetButton": "Restablecer"
+    },
+    "groups": {
+        "colors": "Colores",
+        "text": "Texto",
+        "layout": "Diseño"
+    },
+    "fields": {
+        "primaryColor": "Color primario",
+        "secondaryColor": "Color secundario",
+        "backgroundColor": "Fondo",
+        "titleText": "Título principal",
+        "subtitleText": "Subtítulo",
+        "presentedText": "Línea \"Otorgado a\"",
+        "forCompletionText": "Línea de finalización",
+        "borderWidth": {
+            "label": "Ancho del borde / acento",
+            "hint": "Grosor del borde (o ancho de la franja de acento en Modern Minimal)."
+        },
+        "hexPlaceholder": "#000000"
+    }
+}

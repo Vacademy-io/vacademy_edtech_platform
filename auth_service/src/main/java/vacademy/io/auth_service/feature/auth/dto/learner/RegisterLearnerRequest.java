@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.annotation.JsonNaming;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 import vacademy.io.common.institute.dto.InstituteInfoDTO;
 
 
@@ -16,6 +17,7 @@ import vacademy.io.common.institute.dto.InstituteInfoDTO;
 public class RegisterLearnerRequest {
     private String userName;
     private String email;
+    @ToString.Exclude
     private String password;
     private InstituteInfoDTO institute;
 }

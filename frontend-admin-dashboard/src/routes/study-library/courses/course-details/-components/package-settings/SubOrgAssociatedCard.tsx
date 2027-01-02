@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Buildings, CircleNotch } from '@phosphor-icons/react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useTranslation } from 'react-i18next';
+import { CircleNotch } from '@phosphor-icons/react';
 import { Switch } from '@/components/ui/switch';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { BASE_URL } from '@/constants/urls';
 import { fetchCourseBatches } from '@/routes/admin-package-management/-services/package-service';
 import type { PackageSessionDTO } from '@/routes/admin-package-management/-types/package-types';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface SubOrgAssociatedCardProps {
     packageId: string;
@@ -20,6 +21,7 @@ interface SubOrgAssociatedCardProps {
  * Lives in the course Settings tab alongside LMS Integration and Workflow Triggers.
  */
 export const SubOrgAssociatedCard: React.FC<SubOrgAssociatedCardProps> = ({ packageId }) => {
+    const { t } = useTranslation('studyLibrarySubOrgAssociatedCard');
     const queryClient = useQueryClient();
     const [pendingValue, setPendingValue] = useState<boolean | null>(null);
 
@@ -48,45 +50,33 @@ export const SubOrgAssociatedCard: React.FC<SubOrgAssociatedCardProps> = ({ pack
         onSuccess: (next) => {
             setPendingValue(next);
             queryClient.invalidateQueries({ queryKey: ['COURSE_BATCHES', packageId] });
-            toast.success(next ? 'Sub-org association enabled' : 'Sub-org association disabled');
+            toast.success(next ? t('toast.enabled') : t('toast.disabled'));
         },
         onError: () => {
-            toast.error('Failed to update sub-org association');
+            toast.error(t('toast.updateFailed'));
         },
     });
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    <Buildings className="size-5 text-primary-500" weight="fill" />
-                    Sub-organization
-                </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                {isLoading ? (
-                    <div className="flex items-center justify-center py-8 text-neutral-500">
-                        <CircleNotch className="mr-2 size-5 animate-spin" /> Loading…
+        <SectionCard title={t('cardTitle')} bodyClassName="space-y-4">
+            {isLoading ? (
+                <div className="flex items-center justify-center py-8 text-neutral-500">
+                    <CircleNotch className="me-2 size-5 animate-spin" /> {t('loading')}
+                </div>
+            ) : (
+                <div className="flex items-center justify-between gap-4 rounded-lg border p-4">
+                    <div className="space-y-0.5">
+                        <p className="text-sm font-semibold text-neutral-800">{t('fieldLabel')}</p>
+                        <p className="text-sm text-neutral-500">{t('description')}</p>
                     </div>
-                ) : (
-                    <div className="flex items-center justify-between gap-4 rounded-lg border p-4">
-                        <div className="space-y-0.5">
-                            <p className="text-sm font-semibold text-neutral-800">
-                                Sub-org associated
-                            </p>
-                            <p className="text-sm text-neutral-500">
-                                When enabled, enrolling a learner into this course creates a
-                                sub-organization for them. Applies to all batches of this course.
-                            </p>
-                        </div>
-                        <Switch
-                            checked={enabled}
-                            disabled={mutation.isPending || packageSessionIds.length === 0}
-                            onCheckedChange={(next) => mutation.mutate(next)}
-                        />
-                    </div>
-                )}
-            </CardContent>
-        </Card>
+                    <Switch
+                        aria-label={t('fieldLabel')}
+                        checked={enabled}
+                        disabled={mutation.isPending || packageSessionIds.length === 0}
+                        onCheckedChange={(next) => mutation.mutate(next)}
+                    />
+                </div>
+            )}
+        </SectionCard>
     );
 };

@@ -1,0 +1,10 @@
+{
+    "label": {
+        "status": "Estado"
+    },
+    "options": {
+        "all": "Todos",
+        "resolved": "Resueltos",
+        "unresolved": "Sin resolver"
+    }
+}

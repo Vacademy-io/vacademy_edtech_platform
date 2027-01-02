@@ -1,10 +1,12 @@
 package vacademy.io.auth_service.feature.health.controller;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestTemplate;
 import vacademy.io.common.health.controller.BaseHealthController;
 
@@ -18,6 +20,7 @@ import java.util.Map;
  * /ping, /db, /complete are inherited from BaseHealthController.
  * auth-service adds /connectivity/admin on top.
  */
+@Slf4j
 @RestController
 @RequestMapping("/auth-service/health")
 public class HealthDiagnosticsController extends BaseHealthController {
@@ -46,7 +49,9 @@ public class HealthDiagnosticsController extends BaseHealthController {
         } catch (Exception e) {
             response.put("status", "FAILED");
             response.put("latency_ms", System.currentTimeMillis() - start);
-            response.put("error", e.getMessage());
+            // Anonymous route: a fixed word here, the exception text in the log.
+            response.put("error", e instanceof ResourceAccessException ? "unreachable" : "check failed");
+            log.warn("Connectivity check admin-core-service failed: {}", e.toString());
         }
         return ResponseEntity.ok(response);
     }

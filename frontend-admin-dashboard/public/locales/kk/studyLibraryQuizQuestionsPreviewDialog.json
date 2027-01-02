@@ -1,0 +1,11 @@
+{
+    "previewQuestions_one": "{{count}} сұрақты алдын ала қарау",
+    "previewQuestions_other": "{{count}} сұрақты алдын ала қарау",
+    "allQuestionsRemoved": "Барлық сұрақтар алып тасталды. Артқа оралу үшін бұл терезені жабыңыз.",
+    "questionsWillBeAdded_one": "Тестке {{count}} сұрақ қосылады",
+    "questionsWillBeAdded_other": "Тестке {{count}} сұрақ қосылады",
+    "cancel": "Бас тарту",
+    "adding": "Қосылуда…",
+    "addQuestionsToQuiz_one": "Тестке {{count}} сұрақ қосу",
+    "addQuestionsToQuiz_other": "Тестке {{count}} сұрақ қосу"
+}

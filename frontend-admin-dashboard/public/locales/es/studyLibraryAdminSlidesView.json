@@ -1,0 +1,7 @@
+{
+    "toggle": {
+        "switchToInstructorView": "Cambiar a la vista de instructor",
+        "switchToLearnerView": "Cambiar a la vista de estudiante"
+    },
+    "slideOrderSaveFailed": "No se pudo guardar el nuevo orden. Inténtalo de nuevo."
+}

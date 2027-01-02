@@ -1,5 +1,6 @@
 import { MyButton } from '@/components/design-system/button';
 import { useRef, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Plus, X, CaretDown, Check } from '@phosphor-icons/react';
 import {
     Dialog,
@@ -26,12 +27,14 @@ import {
 } from './CreateInviteSchema';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, OtherTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { actionName } from '@/lib/action-names';
 
 type DummyBatchesType = {
     [key: string]: Session[];
 };
 
 const CreateInvite = () => {
+    const { t } = useTranslation('manageStudentsCreateInvite');
     const { data: studyLibraryCoursesData } = useSuspenseQuery(useStudyLibraryQuery());
     const dummyCourses = transformApiDataToDummyStructure(studyLibraryCoursesData).dummyCourses;
     const dummyBatches = transformApiDataToDummyStructure(studyLibraryCoursesData).dummyBatches;
@@ -172,22 +175,26 @@ const CreateInvite = () => {
                             buttonType="secondary"
                             className="flex items-center gap-1 border-none bg-gray-100 p-4 py-5 font-semibold hover:bg-gray-200"
                         >
-                            <Plus size={18} weight="fill" />
-                            {`Create ${getTerminology(OtherTerms.Invite, SystemTerms.Invite)} Link`}
+                            <Plus size={18} />
+                            {t('trigger.createLink', {
+                                term: getTerminology(OtherTerms.Invite, SystemTerms.Invite),
+                            })}
                         </MyButton>
                     </DialogTrigger>
-                    <DialogContent className="animate-fadeIn min-w-[500px]">
+                    <DialogContent className="animate-fadeIn w-dialog-md">
                         <DialogHeader>
-                            <DialogTitle>Select Course and Batches</DialogTitle>
+                            <DialogTitle>{t('dialog.title')}</DialogTitle>
                         </DialogHeader>
                         {/* Course Select */}
                         <div className="mb-1 mt-4 flex flex-col gap-2 text-sm font-medium">
                             <span>
-                                Select {getTerminology(ContentTerms.Course, SystemTerms.Course)}
+                                {t('courseSelect.label', {
+                                    term: getTerminology(ContentTerms.Course, SystemTerms.Course),
+                                })}
                             </span>
                             <div className="relative" ref={courseDropdownRef}>
                                 <button
-                                    className="flex w-full items-center justify-between rounded-lg border bg-white px-3 py-2 shadow-sm transition-all duration-150 hover:shadow-md"
+                                    className="flex w-full items-center justify-between rounded-lg border bg-white px-3 py-2 transition-all duration-150"
                                     onClick={() =>
                                         setValue('showCourseDropdown', !showCourseDropdown)
                                     }
@@ -195,10 +202,12 @@ const CreateInvite = () => {
                                 >
                                     <span
                                         className={
-                                            selectedCourse ? 'text-gray-900' : 'text-gray-400'
+                                            selectedCourse ? 'text-gray-900' : 'text-neutral-500'
                                         }
                                     >
-                                        {selectedCourse ? selectedCourse.name : 'Choose a course'}
+                                        {selectedCourse
+                                        ? selectedCourse.name
+                                        : t('courseSelect.placeholder')}
                                     </span>
                                     <CaretDown size={18} />
                                 </button>
@@ -235,12 +244,14 @@ const CreateInvite = () => {
                         {/* Add Batch Section */}
                         {selectedCourse && (
                             <div className="animate-fadeIn mt-3">
-                                <div className="mb-2 text-sm font-semibold">Add Batch</div>
+                                <div className="mb-2 text-sm font-semibold">
+                                    {t('addBatch.heading')}
+                                </div>
                                 <div className="mb-2 flex gap-2">
                                     {/* Session Dropdown */}
                                     <div className="relative flex-1" ref={sessionDropdownRef}>
                                         <button
-                                            className="flex w-full items-center justify-between rounded-lg border bg-white px-3 py-2 shadow-sm transition-all duration-150 hover:shadow-md"
+                                            className="flex w-full items-center justify-between rounded-lg border bg-white px-3 py-2 transition-all duration-150"
                                             onClick={() =>
                                                 setValue(
                                                     'showSessionDropdown',
@@ -253,12 +264,12 @@ const CreateInvite = () => {
                                                 className={
                                                     selectedSession
                                                         ? 'text-gray-900'
-                                                        : 'text-gray-400'
+                                                        : 'text-neutral-500'
                                                 }
                                             >
                                                 {selectedSession
                                                     ? selectedSession.sessionName
-                                                    : 'Select session'}
+                                                    : t('addBatch.sessionPlaceholder')}
                                             </span>
                                             <CaretDown size={18} />
                                         </button>
@@ -307,12 +318,12 @@ const CreateInvite = () => {
                                                 className={
                                                     selectedLevel
                                                         ? 'text-gray-900'
-                                                        : 'text-gray-400'
+                                                        : 'text-neutral-500'
                                                 }
                                             >
                                                 {selectedLevel
                                                     ? selectedLevel.levelName
-                                                    : 'Select level'}
+                                                    : t('addBatch.levelPlaceholder')}
                                             </span>
                                             <CaretDown size={18} />
                                         </button>
@@ -355,17 +366,16 @@ const CreateInvite = () => {
                                     disable={!(selectedSession && selectedLevel)}
                                     onClick={handleAddBatch}
                                 >
-                                    <Plus size={16} className="mr-1" /> Add Batch
+                                    <Plus size={16} /> {t('addBatch.button')}
                                 </MyButton>
                                 {/* Selected Batches List */}
                                 {selectedBatches.length > 0 && (
                                     <div className="animate-fadeIn mt-4">
                                         <div className="mb-1 text-sm font-semibold">
-                                            Selected Batches
+                                            {t('selectedBatches.heading')}
                                             {selectedBatches.length > 1 && (
                                                 <span className="block text-xs text-gray-500">
-                                                    (Select parent batch - parent batch&apos;s
-                                                    details will be used as invite link details)
+                                                    {t('selectedBatches.parentHint')}
                                                 </span>
                                             )}
                                         </div>
@@ -384,7 +394,7 @@ const CreateInvite = () => {
                                                             key={batch.sessionId + batch.levelId}
                                                             className={`flex items-center justify-between rounded-lg px-5 py-3 ${
                                                                 batch.isParent
-                                                                    ? 'border border-primary-200 bg-primary-50'
+                                                                    ? 'border border-primary-300 bg-primary-50'
                                                                     : 'bg-gray-50'
                                                             }`}
                                                         >
@@ -394,19 +404,21 @@ const CreateInvite = () => {
                                                                     id={`batch-${idx}`}
                                                                 />
                                                                 <div className="flex flex-col">
-                                                                    <span className="text-xs font-bold">
+                                                                    <span className="text-xs font-semibold">
                                                                         {batch.courseName} -{' '}
                                                                         {batch.sessionName} -{' '}
                                                                         {batch.levelName}
                                                                     </span>
                                                                     {batch.isParent && (
-                                                                        <span className="text-xs font-medium text-blue-600">
-                                                                            Parent batch
+                                                                        <span className="text-xs font-medium text-primary-600">
+                                                                            {t(
+                                                                                'selectedBatches.parentBadge'
+                                                                            )}
                                                                         </span>
                                                                     )}
                                                                 </div>
                                                             </div>
-                                                            <button
+                                                            <button title={actionName('remove')}
                                                                 className="ml-2 text-gray-400 transition-colors hover:text-red-500"
                                                                 onClick={() =>
                                                                     handleRemoveBatch(idx)
@@ -429,14 +441,14 @@ const CreateInvite = () => {
                                                 >
                                                     <div className="flex items-center gap-3">
                                                         <div className="flex flex-col">
-                                                            <span className="text-xs font-bold">
+                                                            <span className="text-xs font-semibold">
                                                                 {selectedBatches[0]?.courseName} -{' '}
                                                                 {selectedBatches[0]?.sessionName} -{' '}
                                                                 {selectedBatches[0]?.levelName}
                                                             </span>
                                                         </div>
                                                     </div>
-                                                    <button
+                                                    <button title={actionName('remove')}
                                                         className="ml-2 text-gray-400 transition-colors hover:text-red-500"
                                                         onClick={() => handleRemoveBatch(0)}
                                                         type="button"
@@ -459,7 +471,7 @@ const CreateInvite = () => {
                                 onClick={() => setValue('dialogOpen', false)}
                                 className="bg-neutral-100 hover:border-none hover:bg-neutral-200"
                             >
-                                Cancel
+                                {t('actions.cancel')}
                             </MyButton>
                             <MyButton
                                 type="button"
@@ -473,7 +485,7 @@ const CreateInvite = () => {
                                     });
                                 }}
                             >
-                                Continue
+                                {t('actions.continue')}
                             </MyButton>
                         </div>
                     </DialogContent>

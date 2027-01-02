@@ -1,0 +1,77 @@
+{
+    "heading": "أداء الموقع والنماذج",
+    "subtitle": "روابط الدعوة وصفحات المنتجات والنماذج · آخر {{count}} يومًا",
+    "rangeGroup": "الفترة الزمنية",
+    "range": "{{count}} يومًا",
+    "kpi": {
+        "visitors": "الزوار",
+        "views": "{{formatted}} مشاهدة صفحة",
+        "leads": "العملاء المحتملون",
+        "formStarts": "{{formatted}} بدأوا نموذجًا",
+        "enrolments": "التسجيلات",
+        "paidFree": "{{paid}} مدفوعة · {{free}} مجانية",
+        "revenue": "الإيرادات",
+        "moreCurrencies": "+{{count}} عملات أخرى",
+        "conversion": "معدل التحويل",
+        "conversionSub": "زوار سجّلوا"
+    },
+    "trend": {
+        "title": "النشاط اليومي",
+        "visitors": "الزوار",
+        "leads": "العملاء المحتملون",
+        "enrolments": "التسجيلات"
+    },
+    "funnel": {
+        "title": "مسار التحويل",
+        "visitors": "الزوار",
+        "formStarts": "بدأوا نموذجًا",
+        "leads": "العملاء المحتملون",
+        "checkouts": "انتقلوا إلى الدفع",
+        "enrolments": "سجّلوا"
+    },
+    "links": {
+        "title": "أفضل الروابط والنماذج",
+        "name": "الرابط",
+        "visitors": "الزوار",
+        "leads": "العملاء المحتملون",
+        "enrolments": "سجّلوا",
+        "conversion": "التحويل",
+        "empty": "لا توجد بيانات بعد"
+    },
+    "mix": {
+        "title": "الزوار حسب الصفحة"
+    },
+    "sources": {
+        "title": "من أين جاء الزوار",
+        "direct": "مباشر"
+    },
+    "pageTypes": {
+        "invite": "رابط دعوة",
+        "product_page": "صفحة منتج",
+        "audience_form": "نموذج",
+        "invoice_payment": "دفع فاتورة",
+        "payment_result": "تأكيد الدفع"
+    },
+    "empty": {
+        "title": "لا توجد زيارات بعد",
+        "body": "تظهر هنا زيارات روابط الدعوة وصفحات المنتجات والنماذج."
+    },
+    "filter": {
+        "group": "نوع الصفحة",
+        "pick": "اختر رابطًا أو نموذجًا",
+        "search": "ابحث بالاسم أو الرمز…",
+        "none": "لا يوجد نشاط في هذه الفترة",
+        "types": {
+            "all": "كل الصفحات",
+            "invite": "روابط الدعوة",
+            "audience_form": "النماذج",
+            "product_page": "صفحات المنتجات"
+        },
+        "allOf": {
+            "all": "كل الروابط والنماذج",
+            "invite": "كل روابط الدعوة",
+            "audience_form": "كل النماذج",
+            "product_page": "كل صفحات المنتجات"
+        }
+    }
+}

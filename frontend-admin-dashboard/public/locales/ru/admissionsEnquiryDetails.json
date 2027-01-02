@@ -1,0 +1,73 @@
+{
+    "loading": "Загрузка данных запроса…",
+    "loadError": "Не удалось загрузить данные запроса.",
+    "duplicateBanner": {
+        "message": "Это дубликат лида.",
+        "primaryLabel": "Основной: {{id}}…"
+    },
+    "header": {
+        "trackingId": "ID отслеживания",
+        "copy": "Копировать",
+        "copiedToast": "ID отслеживания скопирован!",
+        "enquiryStatus": "Статус запроса",
+        "overallStatus": "Общий статус"
+    },
+    "sections": {
+        "child": {
+            "title": "Ученик / ребёнок",
+            "name": "Имя",
+            "dob": "Дата рождения",
+            "gender": "Пол",
+            "applyingForClass": "Поступает в класс",
+            "academicYear": "Учебный год",
+            "previousSchool": "Предыдущая школа"
+        },
+        "parent": {
+            "title": "Родитель / опекун",
+            "name": "Имя",
+            "email": "Электронная почта",
+            "phone": "Телефон",
+            "address": "Адрес",
+            "city": "Город",
+            "pinCode": "Почтовый индекс"
+        },
+        "enquiryInfo": {
+            "title": "Информация о запросе",
+            "mode": "Способ",
+            "referenceSource": "Источник рекомендации",
+            "leadInterestScore": "Оценка интереса лида",
+            "feeRangeExpectation": "Ожидаемый диапазон платы",
+            "transportRequirement": "Потребность в транспорте",
+            "currentStage": "Текущий этап",
+            "createdAt": "Создано",
+            "updatedAt": "Обновлено",
+            "notes": "Заметки"
+        },
+        "campaign": {
+            "title": "Запрос",
+            "enquiry": "Запрос",
+            "source": "Источник",
+            "classLevel": "Класс / уровень",
+            "session": "Сессия"
+        },
+        "applicationStatus": {
+            "title": "Статус заявления",
+            "applied": "Подано",
+            "applicantId": "ID заявителя",
+            "assignedCounselor": "Назначенный консультант",
+            "yes": "Да",
+            "no": "Нет"
+        },
+        "customFields": {
+            "title": "Пользовательские поля"
+        }
+    },
+    "status": {
+        "NEW": "Новый",
+        "CONTACTED": "Связались",
+        "QUALIFIED": "Квалифицирован",
+        "NOT_ELIGIBLE": "Не подходит",
+        "ENQUIRY": "Запрос",
+        "APPLICATION": "Заявление"
+    }
+}

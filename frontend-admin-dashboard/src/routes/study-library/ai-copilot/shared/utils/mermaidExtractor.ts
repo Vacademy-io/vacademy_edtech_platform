@@ -20,8 +20,8 @@ export function extractMermaidDiagrams(htmlContent: string): {
         return { cleanedHtml: '', diagrams: [] };
     }
 
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = htmlContent;
+    // Parsed in an inert document: nothing in the content runs while it is read.
+    const tempDiv = new DOMParser().parseFromString('<body>' + htmlContent, 'text/html').body;
 
     const diagrams: MermaidDiagramInfo[] = [];
     let diagramIndex = 0;

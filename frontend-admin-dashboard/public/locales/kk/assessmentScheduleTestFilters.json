@@ -1,0 +1,11 @@
+{
+    "trigger": {
+        "ariaLabelSelected": "{{label}}: {{selection}}",
+        "ariaLabelEmpty": "{{label}} бойынша сүзу",
+        "clearAriaLabel": "{{label}} сүзгісін тазалау"
+    },
+    "search": {
+        "placeholder": "{{label}} іздеу...",
+        "noResults": "Ештеңе табылмады."
+    }
+}

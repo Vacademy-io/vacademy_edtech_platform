@@ -15,14 +15,16 @@ public class PaymentServiceFactory {
             PayPalPaymentManager paypal,
             EwayPaymentManager eway,
             PhonePePaymentManager phonepe,
-            CashfreePaymentManager cashfree) {
+            CashfreePaymentManager cashfree,
+            EasebuzzPaymentManager easebuzz) {
         strategies = Map.of(
                 PaymentGateway.STRIPE, stripe,
                 PaymentGateway.RAZORPAY, razorpay,
                 PaymentGateway.PAYPAL, paypal,
                 PaymentGateway.EWAY, eway,
                 PaymentGateway.PHONEPE, phonepe,
-                PaymentGateway.CASHFREE, cashfree);
+                PaymentGateway.CASHFREE, cashfree,
+                PaymentGateway.EASEBUZZ, easebuzz);
     }
 
     public PaymentServiceStrategy getStrategy(PaymentGateway gateway) {

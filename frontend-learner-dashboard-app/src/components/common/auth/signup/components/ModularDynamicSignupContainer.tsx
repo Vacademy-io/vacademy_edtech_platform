@@ -1,3 +1,4 @@
+import { OAUTH_CODE_HANDOFF } from "@/lib/auth/oauth-code-handoff";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { isIOSNative, shouldHideThirdPartyLogin } from "@/utils/ios-iap-compliance";
@@ -9,7 +10,17 @@ import {
   CredentialsForm,
   EmailInputForm,
   OtpVerificationForm,
+  PhoneOtpVerificationForm,
+  requestSignupPhoneCode,
+  apiErrorMessage,
 } from "./reusable";
+import PhoneInput from "react-phone-input-2";
+import "react-phone-input-2/lib/bootstrap.css";
+import {
+  phoneFieldHasInput,
+  usePreferredPhoneCountries,
+} from "@/hooks/use-preferred-phone-countries";
+import { validatePhoneField } from "@/lib/phone-validation";
 import { SignupSettings } from "@/config/signup/defaultSignupSettings";
 import { FcGoogle } from "react-icons/fc"; // design-lint-ignore: brand logo, no phosphor equivalent
 import { GitHubLogoIcon } from "@radix-ui/react-icons";
@@ -44,6 +55,7 @@ import {
   isNativeOAuthRequired,
   openOAuthInSystemBrowser,
 } from "@/lib/auth/nativeOAuth";
+import { isFromThisSite } from "@/lib/auth/popup-result";
 
 interface ModularDynamicSignupContainerProps {
   instituteId?: string;
@@ -61,6 +73,9 @@ type SignupStep =
   | "emailInput"
   | "otpVerification"
   | "credentials"
+  // Phone OTP signup: WhatsApp code, then name + email (+ username/password).
+  | "phoneOtpVerification"
+  | "phoneDetails"
   | "success";
 
 export function ModularDynamicSignupContainer({
@@ -94,9 +109,18 @@ export function ModularDynamicSignupContainer({
     | null
   >(null);
   const [oauthDataProcessed, setOauthDataProcessed] = useState(false);
+  // Phone OTP signup. phoneInput is what the phone box holds (digits with the
+  // dial code); phoneForOtp is the number the code was actually sent to.
+  const [phoneInput, setPhoneInput] = useState("");
+  const [phoneForOtp, setPhoneForOtp] = useState("");
+  const [phoneError, setPhoneError] = useState<string | undefined>();
+  const [isSendingPhoneOtp, setIsSendingPhoneOtp] = useState(false);
+  const { defaultCountry, preferredCountries } = usePreferredPhoneCountries({
+    freeze: phoneFieldHasInput(phoneInput),
+  });
 
   // Use backend settings if available, otherwise fall back to defaults
-  const effectiveSettings = settings || {
+  const effectiveSettings: SignupSettings = settings || {
     providers: {
       google: true,
       github: true,
@@ -395,7 +419,9 @@ export function ModularDynamicSignupContainer({
         redirectTo: studyLibraryUrl,
         currentUrl,
         isModalSignup: true,
-      } as const;
+        // The native route redeems a one-time code; the popup page reads tokens.
+        ...(isNativeOAuthRequired() ? OAUTH_CODE_HANDOFF : {}),
+      };
 
       const base64State = btoa(JSON.stringify(stateObj));
       const signupUrl = `${LOGIN_URL_GOOGLE_GITHUB}/${provider}?state=${encodeURIComponent(
@@ -475,7 +501,8 @@ export function ModularDynamicSignupContainer({
       };
 
       const onMessage = async (event: MessageEvent) => {
-        // Only handle messages we expect
+        // Only handle messages we expect, from our own popup
+        if (!isFromThisSite(event)) return;
         if (!event?.data || typeof event.data !== "object") return;
 
         if (event.data.type === "oauth_success") {
@@ -682,6 +709,36 @@ export function ModularDynamicSignupContainer({
     }
   };
 
+  const handlePhoneOtpSignup = async () => {
+    const error = validatePhoneField(phoneInput, {
+      required: true,
+      label: t("validation.phoneNumberLabel"),
+    });
+    setPhoneError(error);
+    if (error) return;
+    // Digits only, as phone login sends them: the code is looked up by this
+    // exact string, and the account stores the same digits, so the number
+    // signed up with is the number phone login finds.
+    const phone = phoneInput.replace(/\D/g, "");
+    try {
+      setIsSendingPhoneOtp(true);
+      await requestSignupPhoneCode(phone, instituteId);
+      toast.success(i18n.t("auth:toasts.otpSentWhatsapp"));
+      setPhoneForOtp(phone);
+      setSelectedProvider("phoneOtp");
+      setUiError(null);
+      setCurrentStep("phoneOtpVerification");
+    } catch (e) {
+      // The auth service answers with a sentence the learner can act on
+      // (e.g. WhatsApp codes not set up for this institute).
+      toast.error(
+        apiErrorMessage(e) || i18n.t("auth:toasts.failedToSendOtpRetry")
+      );
+    } finally {
+      setIsSendingPhoneOtp(false);
+    }
+  };
+
   const handleEmailInputSuccess = (email: string, fullName?: string) => {
     // For OAuth flows, we should already have the full name, so use it
     if (selectedProvider === "oauth" && oauthData?.signupData?.name) {
@@ -704,6 +761,7 @@ export function ModularDynamicSignupContainer({
     setSelectedProvider(null);
     setEmailForOtp("");
     setFullNameForOtp("");
+    setPhoneForOtp("");
     // Removed onBackToProviders?.() call to keep user in signup flow
   };
 
@@ -1007,9 +1065,73 @@ export function ModularDynamicSignupContainer({
       </SignupStep>
       )}
 
-      {/* Divider */}
-      {effectiveSettings.providers.emailOtp && (
+      {/* Divider — only meaningful when there is something above it to
+          "continue with" instead of; an email-only institute would otherwise
+          open on a stray "or continue with" line. */}
+      {(effectiveSettings.providers.emailOtp ||
+        effectiveSettings.providers.phoneOtp) &&
+        (effectiveSettings.providers.google ||
+          effectiveSettings.providers.github) && (
         <SignupStep delay={0.4}>
+          <div className="relative my-5">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-gray-200" />
+            </div>
+            <div className="relative flex justify-center text-xs">
+              <span className="bg-white px-3 py-1 text-gray-500 font-medium rounded-full border border-gray-200">
+                {t("signup.orContinueWith")}
+              </span>
+            </div>
+          </div>
+        </SignupStep>
+      )}
+
+      {/* Phone OTP: a WhatsApp code to the learner's number. Off unless the
+          institute switched it on (signup.providers.phoneOtp). */}
+      {effectiveSettings.providers.phoneOtp && (
+        <SignupStep delay={0.5}>
+          <div className="space-y-2">
+            <Label
+              htmlFor="signup-phone"
+              className="text-sm font-medium text-gray-700"
+            >
+              {t("phoneLogin.whatsappNumber")}
+            </Label>
+            <PhoneInput
+              country={defaultCountry}
+              preferredCountries={preferredCountries}
+              value={phoneInput}
+              onChange={(value) => {
+                setPhoneInput(value);
+                if (phoneError) setPhoneError(undefined);
+              }}
+              inputProps={{ id: "signup-phone", name: "phone" }}
+              inputClass={`!w-full !px-3 !py-2 !ps-12 !h-11 !bg-gray-50/50 hover:!bg-white !border ${phoneError ? "!border-red-300" : "!border-gray-200"} !rounded-lg !text-sm !font-medium focus:!bg-white focus:!ring-0`}
+              containerClass="!w-full"
+              buttonClass="!rounded-s-lg !border-gray-200 !bg-gray-50/50 !w-10"
+              dropdownClass="!rounded-lg !shadow-xl"
+            />
+            {phoneError && (
+              <p className="text-red-500 text-xs font-medium">{phoneError}</p>
+            )}
+            <Button
+              type="button"
+              onClick={handlePhoneOtpSignup}
+              disabled={!phoneFieldHasInput(phoneInput) || isSendingPhoneOtp}
+              className="w-full bg-gray-900 hover:bg-black text-white font-medium py-3 rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm hover:shadow-md"
+            >
+              {isSendingPhoneOtp
+                ? t("phoneLogin.sendingOtp")
+                : t("phoneLogin.sendOtpWhatsapp")}
+            </Button>
+          </div>
+        </SignupStep>
+      )}
+
+      {/* Between the phone box and the email box when both are on. */}
+      {effectiveSettings.providers.phoneOtp &&
+        effectiveSettings.providers.emailOtp && (
+        <SignupStep delay={0.55}>
           <div className="relative my-5">
             <div className="absolute inset-0 flex items-center">
               <div className="w-full border-t border-gray-200" />
@@ -1224,6 +1346,39 @@ export function ModularDynamicSignupContainer({
             }}
             checkEnrollmentOnce={checkEnrollmentOnce}
             settings={effectiveSettings}
+          />
+        )}
+
+        {currentStep === "phoneOtpVerification" && (
+          <PhoneOtpVerificationForm
+            phone={phoneForOtp}
+            instituteId={instituteId}
+            onVerified={() => setCurrentStep("phoneDetails")}
+            onBack={handleBackToProviders}
+          />
+        )}
+
+        {currentStep === "phoneDetails" && (
+          <CredentialsForm
+            settings={effectiveSettings}
+            askEmail
+            onSubmit={async (data) => {
+              try {
+                await registerUserUnified({
+                  username: data.username,
+                  email: (data.email || "").trim(),
+                  full_name: data.fullName,
+                  password: data.password,
+                  instituteId: instituteId!,
+                  settings: effectiveSettings,
+                  mobile_number: phoneForOtp,
+                });
+                setCurrentStep("success");
+              } catch (error) {
+                toast.error(i18n.t("auth:signupErrors.failedCreateAccount"));
+              }
+            }}
+            onBack={handleBackToProviders}
           />
         )}
 

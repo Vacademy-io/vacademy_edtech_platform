@@ -31,7 +31,8 @@ public class ParentViewSessionService {
         GuardedChild child = guard.requireLinkedChild(caller, childUserId);
         settingService.requireViewAsChild(child.instituteId());
 
-        UserWithJwtDTO minted = authService.generateJwtTokensWithUser(child.childUserId(), child.instituteId());
+        UserWithJwtDTO minted = authService.generateJwtTokensForViewer(child.childUserId(), child.instituteId(),
+                caller.getUserId());
         if (minted == null || minted.getAccessToken() == null) {
             throw new VacademyException("Could not start the child view session");
         }

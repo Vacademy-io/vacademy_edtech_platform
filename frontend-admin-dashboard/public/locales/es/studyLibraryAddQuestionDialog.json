@@ -1,0 +1,23 @@
+{
+    "autoTitle": "Pregunta de {{type}} {{index}}",
+    "questionWord": "Pregunta",
+    "addSuccess": "¡Pregunta agregada correctamente!",
+    "addError": "No se pudo agregar la pregunta",
+    "quickAccess": "Acceso rápido",
+    "mcqSingleCorrect": "Preguntas de opción múltiple (una correcta)",
+    "mcqMultipleCorrect": "Preguntas de opción múltiple (varias correctas)",
+    "numerical": "Numérica",
+    "trueFalse": "Verdadero o falso",
+    "writingSkills": "Expresión escrita",
+    "longAnswer": "Respuesta larga",
+    "singleWord": "Una palabra",
+    "readingSkills": "Comprensión lectora",
+    "comprehensionSingleCorrect": "Opción múltiple de comprensión (una correcta)",
+    "comprehensionMultipleCorrect": "Opción múltiple de comprensión (varias correctas)",
+    "comprehensionNumeric": "Numérica de comprensión",
+    "cbeSection": "Examen en computadora (CBE)",
+    "cbeResponse": "Hoja de cálculo y respuesta escrita",
+    "cbeTitleType": "Hoja de cálculo y escrita",
+    "showAnswerAfterSubmit": "Mostrar la respuesta correcta al enviar",
+    "showAnswerAfterSubmitHint": "Los estudiantes ven si su respuesta es correcta o incorrecta, y la respuesta correcta, justo después de enviar. Si está desactivado, solo ven la explicación."
+}

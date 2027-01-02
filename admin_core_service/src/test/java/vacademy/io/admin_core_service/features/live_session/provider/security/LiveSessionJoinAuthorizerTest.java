@@ -44,6 +44,11 @@ class LiveSessionJoinAuthorizerTest {
     @Mock private LiveSessionRepository liveSessionRepository;
     @Mock private LiveSessionParticipantRepository participantRepository;
     @Mock private InstituteAccessValidator instituteAccessValidator;
+    // Added to LiveSessionJoinAuthorizer after this test was written; without the mock
+    // @InjectMocks leaves it null and the payment gate NPEs before any assertion runs.
+    @Mock private vacademy.io.admin_core_service.features.live_session.service.LiveSessionPaymentService paymentService;
+
+    @Mock private vacademy.io.admin_core_service.features.class_start.service.ClassStartService classStartService;
 
     @InjectMocks private LiveSessionJoinAuthorizer authorizer;
 
@@ -113,6 +118,17 @@ class LiveSessionJoinAuthorizerTest {
         JoinAuthorization auth = authorizer.authorize(SCHEDULE_ID, user(LEARNER_ID, "STUDENT"), null);
         assertEquals(JoinRole.PARTICIPANT, auth.role());
         assertEquals(0, auth.role().toZoomRole());
+    }
+
+    @Test
+    void aLearnerOfAClassIsEnrolledInItUnlessItIsOpenToAll() {
+        when(participantRepository.isUserParticipantOfSession(SESSION_ID, LEARNER_ID)).thenReturn(true);
+        LiveSession closed = LiveSession.builder().id(SESSION_ID).accessLevel("private").build();
+        LiveSession open = LiveSession.builder().id(SESSION_ID).accessLevel("PUBLIC").build();
+        LiveSession unsaid = LiveSession.builder().id(SESSION_ID).build();
+        assertEquals(java.util.List.of(true, false, true, false), java.util.List.of(
+                authorizer.isLearnerOf(user(LEARNER_ID), closed), authorizer.isLearnerOf(user("somebody"), closed),
+                authorizer.isLearnerOf(user("somebody"), open), authorizer.isLearnerOf(user("somebody"), unsaid)));
     }
 
     @Test

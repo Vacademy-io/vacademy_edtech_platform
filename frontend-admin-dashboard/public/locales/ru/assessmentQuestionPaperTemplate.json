@@ -1,0 +1,47 @@
+{
+    "common": {
+        "questionCount_one": "{{count}} вопрос",
+        "questionCount_few": "{{count}} вопроса",
+        "questionCount_many": "{{count}} вопросов",
+        "questionCount_other": "{{count}} вопроса",
+        "tagCount_one": "{{count}} тег",
+        "tagCount_few": "{{count}} тега",
+        "tagCount_many": "{{count}} тегов",
+        "tagCount_other": "{{count}} тега"
+    },
+    "header": {
+        "logoAlt": "Логотип",
+        "untitled": "Без названия",
+        "exit": "Выйти",
+        "save": "Сохранить"
+    },
+    "sidebar": {
+        "questionsLabel": "Вопросы",
+        "questionIncompleteAriaLabel": "Вопрос не завершён",
+        "questionIncompleteTooltip": "Вопрос не завершён"
+    },
+    "actions": {
+        "addQuestion": "Добавить вопрос"
+    },
+    "dialogs": {
+        "addQuestion": {
+            "title": "Добавить вопрос"
+        }
+    },
+    "emptyState": {
+        "title": "Вопросов пока нет",
+        "description": "Добавьте первый вопрос, чтобы начать составлять этот набор."
+    },
+    "tags": {
+        "title": "Теги предмета / темы",
+        "description": "Используются для группировки вопросов в отчётах и при поиске вопросов.",
+        "applyToAll": "Применить ко всем вопросам"
+    },
+    "toasts": {
+        "addTagFirst": "Сначала добавьте к этому вопросу хотя бы один тег",
+        "tagsApplied": "{{tags}} применено ко всем: {{questions}}",
+        "updateSuccess": "Набор вопросов успешно обновлён",
+        "incompleteQuestions": "Некоторые вопросы не завершены или требуют внимания!",
+        "numericAnswerMissing": "Для вопроса {{number}} нужно указать правильный ответ перед сохранением"
+    }
+}

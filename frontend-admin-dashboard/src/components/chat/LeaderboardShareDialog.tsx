@@ -1,38 +1,24 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Crown, Medal, Trophy, Copy, ShareNetwork, Users, CaretRight } from '@phosphor-icons/react';
+import { Crown, Medal, Copy, ShareNetwork, Users, CaretRight } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { MyButton } from '@/components/design-system/button';
+import { Initials } from '@/components/design-system/initials';
 import { cn } from '@/lib/utils';
 import { BadgeVisual } from '@/routes/settings/-constants/badge-icon-map';
 import { isLibraryToken } from '@/routes/settings/-constants/badge-library';
 import { getCourseLeaderboardAdmin, type LeaderboardEntry } from '@/services/leaderboard';
+import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
+import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 /** Per-place accent tones (gold / silver / bronze) — design tokens only. */
 const PLACE = {
-    1: { ring: 'ring-warning-400', chip: 'bg-warning-100 text-warning-700', bar: 'h-12' },
-    2: { ring: 'ring-neutral-300', chip: 'bg-neutral-100 text-neutral-500', bar: 'h-9' },
+    1: { ring: 'ring-warning-400', chip: 'bg-warning-50 text-warning-700', bar: 'h-12' },
+    2: { ring: 'ring-neutral-300', chip: 'bg-neutral-100 text-neutral-700', bar: 'h-9' },
     3: { ring: 'ring-warning-600', chip: 'bg-warning-50 text-warning-700', bar: 'h-7' },
 } as const;
-
-function initials(name: string) {
-    const parts = name.trim().split(/\s+/);
-    return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || '?';
-}
-
-function Avatar({ name, className }: { name: string; className?: string }) {
-    return (
-        <div
-            className={cn(
-                'flex shrink-0 items-center justify-center rounded-full bg-primary-100 font-bold text-primary-600',
-                className
-            )}
-        >
-            {initials(name)}
-        </div>
-    );
-}
 
 /** Up to 3 earned badge icons + an overflow count. */
 function BadgeIcons({
@@ -98,8 +84,7 @@ function EntryBadgesDialog({
         <Dialog open={Boolean(entry)} onOpenChange={(v) => !v && onClose()}>
             <DialogContent className="max-w-md">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <Trophy weight="fill" className="size-5 text-warning-500" />
+                    <DialogTitle>
                         {entry?.name ? `${entry.name}'s badges` : 'Badges'}
                     </DialogTitle>
                 </DialogHeader>
@@ -162,13 +147,13 @@ function PodiumSpot({
                 />
             )}
             <div className="relative">
-                <Avatar
+                <Initials
                     name={entry.name}
                     className={cn('ring-4', first ? 'size-14 text-body' : 'size-11 text-caption', tone.ring)}
                 />
                 <span
                     className={cn(
-                        'absolute -bottom-1 left-1/2 grid size-5 -translate-x-1/2 place-items-center rounded-full text-caption font-black shadow-sm',
+                        'absolute -bottom-1 start-1/2 grid size-5 -translate-x-1/2 place-items-center rounded-full text-caption font-semibold shadow-sm rtl:translate-x-1/2',
                         tone.chip
                     )}
                 >
@@ -178,13 +163,13 @@ function PodiumSpot({
             <p className="mt-1 w-full truncate px-1 text-center text-caption font-semibold text-neutral-700">
                 {entry.name}
             </p>
-            <p className="text-caption font-bold tabular-nums text-primary-600">{entry.points} pts</p>
+            <p className="text-caption font-semibold tabular-nums text-neutral-900">{entry.points} pts</p>
             {entry.badgeCount > 0 && (
                 <span className="flex items-center justify-center rounded-full bg-warning-50 px-2 py-1 ring-1 ring-warning-100">
                     <BadgeIcons entry={entry} size={first ? 28 : 24} />
                 </span>
             )}
-            <div className={cn('mt-1 w-full rounded-t-lg bg-primary-50', tone.bar)} />
+            <div className={cn('mt-1 w-full rounded-t-lg bg-neutral-100', tone.bar)} />
         </div>
     );
 }
@@ -212,17 +197,17 @@ function Row({ entry, onClick }: { entry: LeaderboardEntry; onClick?: () => void
                 clickable && 'cursor-pointer'
             )}
         >
-            <span className="w-6 text-center text-caption font-bold tabular-nums text-neutral-400">
+            <span className="w-6 text-center text-caption font-semibold tabular-nums text-neutral-500">
                 {entry.rank ?? '–'}
             </span>
-            <Avatar name={entry.name} className="size-8 text-caption" />
+            <Initials name={entry.name} className="size-8 text-caption" />
             <span className="flex-1 truncate text-body font-medium text-neutral-700">
                 {entry.name}
             </span>
             <BadgeIcons entry={entry} size={22} />
-            <span className="w-16 text-right text-body font-bold tabular-nums text-neutral-700">
+            <span className="w-16 text-end text-body font-semibold tabular-nums text-neutral-700">
                 {entry.points}
-                <span className="ml-0.5 text-caption font-normal text-neutral-400">pts</span>
+                <span className="ms-0.5 text-caption font-normal text-neutral-500">pts</span>
             </span>
             {clickable && <CaretRight className="size-3.5 shrink-0 text-neutral-300" />}
         </div>
@@ -268,7 +253,12 @@ export function LeaderboardShareDialog({
     const handleShare = () => {
         if (!shareUrl) return;
         if (typeof navigator !== 'undefined' && navigator.share) {
-            navigator.share({ title: 'Course Leaderboard', url: shareUrl }).catch(() => {});
+            navigator
+                .share({
+                    title: `${getTerminology(ContentTerms.Course, SystemTerms.Course)} Leaderboard`,
+                    url: shareUrl,
+                })
+                .catch(() => {});
         } else {
             handleCopy();
         }
@@ -278,15 +268,13 @@ export function LeaderboardShareDialog({
         <>
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-lg gap-0 overflow-hidden p-0">
-                {/* Branded header */}
-                <div className="bg-gradient-to-br from-primary-500 to-primary-400 px-6 py-5 text-white">
+                <div className="border-b border-neutral-200 px-5 py-4">
                     <DialogHeader>
-                        <DialogTitle className="flex items-center gap-2 text-white">
-                            <Crown weight="fill" className="size-5" />
-                            Course Leaderboard
+                        <DialogTitle>
+                            {getTerminology(ContentTerms.Course, SystemTerms.Course)} Leaderboard
                         </DialogTitle>
                     </DialogHeader>
-                    <p className="mt-1 flex items-center gap-1.5 text-caption text-white/85">
+                    <p className="mt-1 flex items-center gap-1.5 text-caption text-neutral-600">
                         <span className="truncate">{batchName || 'This batch'}</span>
                         {data && (
                             <span className="inline-flex shrink-0 items-center gap-1">
@@ -304,19 +292,15 @@ export function LeaderboardShareDialog({
                             Loading leaderboard…
                         </p>
                     ) : entries.length === 0 ? (
-                        <div className="flex flex-col items-center gap-2 py-8 text-center">
-                            <div className="grid size-12 place-items-center rounded-full bg-primary-50">
-                                <Trophy weight="fill" className="size-6 text-primary-300" />
-                            </div>
-                            <p className="text-body font-semibold text-neutral-700">No rankings yet</p>
-                            <p className="max-w-xs text-caption text-muted-foreground">
-                                Learners climb the ranks as they study, attend live classes, and earn badges.
-                            </p>
-                        </div>
+                        <EmptyState
+                            compact
+                            title="No rankings yet"
+                            description="Learners climb the ranks as they study, attend live classes, and earn badges."
+                        />
                     ) : (
                         <>
                             {/* Podium: 2 · 1 · 3 */}
-                            <div className="mb-3 flex items-end gap-2 rounded-lg bg-gradient-to-b from-primary-50 to-white p-3">
+                            <div className="mb-3 flex items-end gap-2 rounded-lg bg-card p-3">
                                 <PodiumSpot entry={top3[1]} place={2} onClick={() => top3[1] && openBadges(top3[1])} />
                                 <PodiumSpot entry={top3[0]} place={1} onClick={() => top3[0] && openBadges(top3[0])} />
                                 <PodiumSpot entry={top3[2]} place={3} onClick={() => top3[2] && openBadges(top3[2])} />

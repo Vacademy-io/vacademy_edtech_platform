@@ -1,0 +1,17 @@
+{
+    "verbs": {
+        "submitted": "envió",
+        "ran": "ejecutó",
+        "answered": "respondió",
+        "updated": "actualizó"
+    },
+    "aLearner": "Un alumno",
+    "aSlide": "una diapositiva",
+    "loadError": "No se pudo cargar la actividad en vivo.",
+    "retry": "Reintentar",
+    "windowSummary_one": "últimos {{count}} min · más recientes primero",
+    "windowSummary_other": "últimos {{count}} min · más recientes primero",
+    "windowSummary_many": "últimos {{count}} min · más recientes primero",
+    "emptyTitle": "Aún no ha pasado nada en este lote",
+    "emptySubtitle": "Los envíos, intentos y ejecuciones de código aparecen aquí en cuanto llegan."
+}

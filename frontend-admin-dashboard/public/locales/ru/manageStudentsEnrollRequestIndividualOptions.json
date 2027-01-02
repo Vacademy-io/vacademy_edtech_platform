@@ -1,0 +1,9 @@
+{
+    "menu": {
+        "shareCredentials": "Поделиться учётными данными",
+        "sendWhatsappMessage": "Отправить сообщение WhatsApp",
+        "sendEmail": "Отправить письмо",
+        "acceptRequest": "Принять заявку",
+        "declineRequest": "Отклонить заявку"
+    }
+}

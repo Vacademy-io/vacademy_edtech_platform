@@ -14,17 +14,17 @@ import { useMutation } from '@tanstack/react-query';
 import { FileUploadComponent } from '@/components/design-system/file-upload';
 import { MyButton } from '@/components/design-system/button';
 import { useFileUpload } from '@/hooks/use-file-upload';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { useForm } from 'react-hook-form';
 import { Form } from '@/components/ui/form';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { useNavigate } from '@tanstack/react-router';
 import { handleUpdateAttempt } from '@/routes/assessment/assessment-list/assessment-details/$assessmentId/$examType/$assesssmentType/$assessmentTab/-services/assessment-details-services';
-import { DashboardLoader } from '@/components/core/dashboard-loader';
-import DummyProfile from '@/assets/svgs/dummy_profile_photo.svg';
+import { Initials } from '@/components/design-system/initials';
+import { actionName } from '@/lib/action-names';
 import { MyDialog } from '@/components/design-system/dialog';
+import { useTranslation } from 'react-i18next';
 
 interface FormData {
     file: FileList | null;
@@ -37,15 +37,14 @@ export const ParticipantSidebar = ({
     assessmentId: string;
     examType: string;
 }) => {
+    const { t } = useTranslation('evaluationParticipantSidebar');
     const [isUploading, setIsUploading] = useState(false);
     const { state } = useSidebar();
     const [openUploadConfirm, setOpenUploadConfirm] = useState(false);
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const data = getTokenDecodedData(accessToken);
     const [error, setError] = useState<string | null>(null);
     const [imageUrl, setImageUrl] = useState<string | null>(null);
     const [faceLoader, setFaceLoader] = useState(false);
-    const INSTITUTE_ID = data && Object.keys(data.authorities)[0];
+    const INSTITUTE_ID = getCurrentInstituteId();
     const { toggleSidebar } = useSidebar();
     const { uploadFile, getPublicUrl, isUploading: isUploadingFile } = useFileUpload();
     const [fileId, setFileId] = useState<string | undefined>(undefined);
@@ -96,7 +95,7 @@ export const ParticipantSidebar = ({
             return data;
         },
         onSuccess: () => {
-            toast.success('Attempt uploaded successfully');
+            toast.success(t('attemptUploadSuccess'));
             setFileId(undefined);
         },
     });
@@ -115,7 +114,7 @@ export const ParticipantSidebar = ({
             if (uploadedFileId) {
                 setFileId(uploadedFileId);
                 form.setValue('fileId', uploadedFileId);
-                toast.success('File uploaded successfully');
+                toast.success(t('fileUploadSuccess'));
             }
         } catch (error) {
             console.error('Upload failed:', error);
@@ -144,8 +143,7 @@ export const ParticipantSidebar = ({
             const backendMessage = (err as { response?: { data?: { ex?: string } } })?.response
                 ?.data?.ex;
             const errorMessage =
-                backendMessage ??
-                (err instanceof Error ? err.message : 'Upload failed. Please try again.');
+                backendMessage ?? (err instanceof Error ? err.message : t('uploadFailedRetry'));
             setError(errorMessage);
             toast.error(errorMessage);
         } finally {
@@ -155,46 +153,45 @@ export const ParticipantSidebar = ({
 
     return (
         <Sidebar side="right">
-            <SidebarContent
-                className={`sidebar-content flex flex-col gap-10 border-r-2 border-r-neutral-300 bg-primary-50 p-6 text-neutral-600`}
-            >
+            <SidebarContent className="sidebar-content flex flex-col gap-8 border-s border-neutral-200 bg-card p-6 text-neutral-600">
                 <SidebarHeader>
                     <div className={`flex flex-col items-center justify-center gap-10`}>
                         <div className={`flex w-full items-center justify-between`}>
-                            <div className="text-h3 font-semibold text-primary-500">
-                                Participant Details
+                            <div className="text-h3 text-neutral-900">
+                                {t('participantDetails')}
                             </div>
-                            <X
-                                className="size-6 cursor-pointer text-neutral-500"
+                            <button
+                                type="button"
+                                title={actionName('close')}
                                 onClick={() => {
                                     toggleSidebar();
                                 }}
-                            />
+                                className="flex size-8 shrink-0 items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                                <X className="size-5" />
+                            </button>
                         </div>
                     </div>
                 </SidebarHeader>
 
                 <SidebarMenu className="no-scrollbar flex size-full flex-col gap-10 overflow-y-scroll">
-                    <SidebarMenuItem className="flex w-full flex-col gap-6">
-                        <div className="size-60 w-full items-center justify-center">
-                            <div className="size-full rounded-full object-cover">
-                                {faceLoader ? (
-                                    <DashboardLoader />
-                                ) : imageUrl == null ? (
-                                    <DummyProfile className="size-full" />
-                                ) : (
-                                    <div className="flex w-full items-center justify-center">
-                                        <img
-                                            src={imageUrl}
-                                            alt="face profile"
-                                            className={`size-60 rounded-full object-cover`}
-                                        />
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                        <div className="flex w-full items-center justify-center gap-4">
-                            <div className="text-h3 font-semibold text-neutral-600">
+                    <SidebarMenuItem className="flex w-full items-center gap-4">
+                        {faceLoader ? (
+                            <span className="size-20 shrink-0 animate-pulse rounded-full bg-neutral-100" />
+                        ) : imageUrl == null ? (
+                            <Initials
+                                name={selectedStudent?.full_name}
+                                className="size-20 text-h3"
+                            />
+                        ) : (
+                            <img
+                                src={imageUrl}
+                                alt={t('faceProfileAlt')}
+                                className="size-20 shrink-0 rounded-full object-cover"
+                            />
+                        )}
+                        <div className="flex min-w-0 flex-col items-start gap-1.5">
+                            <div className="text-title text-neutral-900">
                                 {selectedStudent?.full_name}
                             </div>
                             <StatusChips status={selectedStudent?.status || 'ACTIVE'} />
@@ -225,7 +222,7 @@ export const ParticipantSidebar = ({
                                     type="button"
                                     className={cn('block', fileId && 'hidden')}
                                 >
-                                    {isUploading ? 'Uploading' : 'Upload Attempt'}
+                                    {isUploading ? t('uploading') : t('uploadAttempt')}
                                 </MyButton>
 
                                 <MyButton
@@ -236,7 +233,7 @@ export const ParticipantSidebar = ({
                                     disabled={isUploading}
                                     className={cn('block', !fileId && 'hidden')}
                                 >
-                                    {'Submit'}
+                                    {t('submit')}
                                 </MyButton>
                             </form>
                         </Form>
@@ -258,15 +255,12 @@ export const ParticipantSidebar = ({
                                     });
                             }}
                         >
-                            Evaluate
+                            {t('evaluate')}
                         </MyButton>
                     </SidebarMenuItem>
-                    <MyDialog open={openUploadConfirm} heading="Confirm Upload?">
+                    <MyDialog open={openUploadConfirm} heading={t('confirmUploadHeading')}>
                         <div className="flex flex-col gap-y-4">
-                            <p>
-                                Uploading a new file will overwrite the student&apos;s existing
-                                response. Are you sure you want to continue?
-                            </p>
+                            <p>{t('confirmUploadBody')}</p>
                             <MyButton
                                 buttonType="primary"
                                 scale="medium"
@@ -276,9 +270,9 @@ export const ParticipantSidebar = ({
                                     fileInputRef.current?.click();
                                     setOpenUploadConfirm(false);
                                 }}
-                                className="ml-auto"
+                                className="ms-auto"
                             >
-                                Upload
+                                {t('upload')}
                             </MyButton>
                         </div>
                     </MyDialog>

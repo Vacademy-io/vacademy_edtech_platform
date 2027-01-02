@@ -1,5 +1,6 @@
+import { useTranslation } from 'react-i18next';
 import { WORKFLOW_NODE_TYPES } from '@/types/workflow/workflow-types';
-import { Lightning } from '@phosphor-icons/react';
+import { Glyph } from '@/components/design-system/glyph';
 
 interface Props {
     currentNodeType: string;
@@ -25,13 +26,13 @@ const SUGGESTIONS: Record<string, string[]> = {
 };
 
 export function NodeSuggestions({ currentNodeType, onAddNode }: Props) {
+    const { t } = useTranslation('workflowNodeSuggestions');
     const suggested = SUGGESTIONS[currentNodeType];
     if (!suggested || suggested.length === 0) return null;
 
     return (
-        <div className="flex items-center gap-2 py-2 px-3 bg-muted/30 rounded-md border border-dashed">
-            <Lightning size={14} className="text-amber-500 shrink-0" />
-            <span className="text-[10px] text-muted-foreground shrink-0">Next:</span>
+        <div className="flex items-center gap-2 rounded-lg bg-neutral-50 px-3 py-2">
+            <span className="shrink-0 text-caption text-neutral-600">{t('next')}</span>
             <div className="flex flex-wrap gap-1">
                 {suggested.map((type) => {
                     const meta = WORKFLOW_NODE_TYPES.find((t) => t.type === type);
@@ -39,9 +40,9 @@ export function NodeSuggestions({ currentNodeType, onAddNode }: Props) {
                         <button
                             key={type}
                             onClick={() => onAddNode(type)}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border bg-white hover:bg-muted/50 transition-colors text-[10px]"
+                            className="inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2 py-0.5 text-caption text-neutral-800 transition-colors hover:border-neutral-300 hover:bg-neutral-50"
                         >
-                            <span>{meta?.icon ?? '?'}</span>
+                            <Glyph of={meta?.icon} className="size-3.5" />
                             <span>{meta?.label ?? type}</span>
                         </button>
                     );

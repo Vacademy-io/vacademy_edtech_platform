@@ -23,6 +23,10 @@ public class AdmissionDashboardController {
 
     private static final Logger logger = LoggerFactory.getLogger(AdmissionDashboardController.class);
 
+    /** The admission pipeline is read by institute staff. */
+    @Autowired
+    private vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
+
     @Autowired
     private AdmissionPipelineRepository pipelineRepository;
 
@@ -34,6 +38,8 @@ public class AdmissionDashboardController {
             @RequestAttribute("user") CustomUserDetails user,
             @RequestParam("instituteId") String instituteId,
             @RequestParam(value = "packageSessionId", required = false) String packageSessionId) {
+
+        staffRouteGuard.staffOfInstitute("admissions.pipelineMetrics", user, instituteId);
 
         logger.info("Fetching pipeline metrics for institute: {}, session: {}", instituteId,
                 packageSessionId != null ? packageSessionId : "ALL");
@@ -92,6 +98,8 @@ public class AdmissionDashboardController {
             @RequestParam(value = "packageSessionId", required = false) String packageSessionId,
             @RequestParam(name = "pageNo", defaultValue = PageConstants.DEFAULT_PAGE_NUMBER) int pageNo,
             @RequestParam(name = "pageSize", defaultValue = PageConstants.DEFAULT_PAGE_SIZE) int pageSize) {
+
+        staffRouteGuard.staffOfInstitute("admissions.pipelineUsers", user, instituteId);
 
         logger.info("Fetching pipeline users for institute: {}, session: {}, stage: {}", instituteId,
                 packageSessionId != null ? packageSessionId : "ALL", stage);

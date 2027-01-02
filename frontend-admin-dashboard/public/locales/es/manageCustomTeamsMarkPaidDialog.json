@@ -1,0 +1,19 @@
+{
+    "title": "Marcar factura como pagada",
+    "descriptionPrefix": "Registra un pago manual o fuera de línea para",
+    "descriptionSuffix": "y cambia su estado a PAID. Los dos campos siguientes son opcionales.",
+    "thisInvoice": "esta factura",
+    "fields": {
+        "transactionReference": "Referencia de la transacción",
+        "transactionReferencePlaceholder": "n.º de cheque, referencia UPI, n.º de recibo",
+        "notes": "Notas",
+        "notesPlaceholder": "Nota opcional (se muestra en el correo y en la vista lateral)"
+    },
+    "cancel": "Cancelar",
+    "saving": "Guardando…",
+    "markAsPaid": "Marcar como pagada",
+    "toasts": {
+        "markedPaid": "Factura {{invoice}} marcada como pagada",
+        "failed": "No se pudo marcar la factura como pagada"
+    }
+}

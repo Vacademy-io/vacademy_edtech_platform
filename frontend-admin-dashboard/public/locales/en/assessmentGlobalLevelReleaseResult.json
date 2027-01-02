@@ -1,0 +1,15 @@
+{
+    "trigger": {
+        "releaseResult": "Release Result",
+        "tooltip": "Publish results to learners for this assessment"
+    },
+    "dialog": {
+        "title": "Release Result For All {{learnerPlural}}",
+        "attention": "Attention",
+        "confirmText": "Are you sure you want to release result for all {{learnerLower}}s?",
+        "confirmButton": "Yes"
+    },
+    "toasts": {
+        "releaseResultSuccess": "Results released to all students. They will get an email."
+    }
+}

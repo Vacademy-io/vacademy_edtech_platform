@@ -1,0 +1,14 @@
+{
+    "placeholder": "{{term}} таңдаңыз",
+    "optionWebsite": "Веб-сайт",
+    "optionGoogleAds": "Google Ads",
+    "optionFacebook": "Facebook",
+    "optionInstagram": "Instagram",
+    "optionSocialMedia": "Әлеуметтік желі",
+    "addCustomType": "Өз сұраныс түрін қосу",
+    "customInputPlaceholder": "{{term}} енгізіңіз",
+    "cancel": "Бас тарту",
+    "save": "Сақтау",
+    "searchPlaceholder": "Іздеу…",
+    "noMatches": "“{{query}}” бойынша сәйкестік жоқ"
+}

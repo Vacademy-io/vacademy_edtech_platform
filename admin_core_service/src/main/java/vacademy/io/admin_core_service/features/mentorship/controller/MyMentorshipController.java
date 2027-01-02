@@ -41,6 +41,7 @@ public class MyMentorshipController {
     private final MentorFeedbackService feedbackService;
     private final MentorSessionService sessionService;
     private final InstituteAccessValidator instituteAccessValidator;
+    private final vacademy.io.admin_core_service.features.learner_study_library.util.LearnerPeopleAnswer learnerPeople;
 
     /**
      * The caller's mentees. With {@code pageNo}/{@code pageSize} present the response
@@ -66,7 +67,7 @@ public class MyMentorshipController {
             @RequestParam("instituteId") String instituteId,
             @RequestAttribute("user") CustomUserDetails user) {
         instituteAccessValidator.validateUserAccess(user, instituteId);
-        return ResponseEntity.ok(assignmentService.mentorsForStudent(instituteId, user.getUserId()));
+        return ResponseEntity.ok(learnerPeople.mentors(assignmentService.mentorsForStudent(instituteId, user.getUserId())));
     }
 
     // ==================== FIND A MENTOR (learner-initiated) ====================

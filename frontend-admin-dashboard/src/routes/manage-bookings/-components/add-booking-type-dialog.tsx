@@ -39,7 +39,7 @@ export const AddBookingTypeDialog = ({ open, onOpenChange }: AddBookingTypeDialo
             },
             {
                 onSuccess: () => {
-                    toast.success('Booking Type created successfully');
+                    toast.success('Booking Type created');
                     onOpenChange(false);
                     setType('');
                     setCode('');

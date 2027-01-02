@@ -1,0 +1,139 @@
+{
+  "header": {
+    "welcome": "Қош келдіңіз, {{name}}",
+    "welcomePlain": "Қош келдіңіз",
+    "profile": "Профиль",
+    "streakUnit_one": "күн қатарынан",
+    "streakUnit_other": "күн қатарынан"
+  },
+  "hero": {
+    "continueLabel": "Оқуды жалғастыру",
+    "continue": "Жалғастыру",
+    "count": "{{total}} {{slides}} ішінен {{done}} аяқталды",
+    "percent": "{{percent}}%",
+    "percentOfCourse": "{{course}}: {{percent}}%",
+    "progressLabel": "{{course}} барысы",
+    "startLabel": "Алғашқы {{course}} бастаңыз",
+    "startHere": "Осы жерден бастаңыз",
+    "start": "{{name}} бастау",
+    "coursesTitle": "Тоқтаған жерден жалғастырыңыз",
+    "coursesBody": "Сіздің {{courses}} дайын.",
+    "coursesCta": "{{courses}} бөліміне өту",
+    "nearlyThere": "Аз қалды · {{percent}}%",
+    "loading": "Жүктелуде",
+    "errorTitle": "Басты беттің бір бөлігі жүктелмеді",
+    "errorBody": "Байланысты тексеріп, қайталап көріңіз.",
+    "retry": "Қайталап көру",
+    "type": {
+      "VIDEO": "Бейне",
+      "DOCUMENT": "Оқу материалы",
+      "PDF": "PDF",
+      "QUIZ": "Викторина",
+      "ASSESSMENT": "Тест",
+      "ASSIGNMENT": "Тапсырма",
+      "AUDIO": "Аудио",
+      "QUESTION": "Сұрақ",
+      "PRESENTATION": "Слайдтар"
+    },
+    "coursesTitleNew": "Бастауға дайынсыз ба?",
+    "coursesBodyNew": "Бастау үшін {{courses}} ішінен біреуін таңдаңыз."
+  },
+  "empty": {
+    "title": "Алғашқы {{course}} табыңыз",
+    "body": "{{course}} қосылғанда, ол осы жерде өз түсімен пайда болады және бастауға дайын тұрады.",
+    "browse": "{{courses}} қарау",
+    "waitTitle": "Күту кезінде",
+    "tests": "Тесттеріңізді тексеріңіз",
+    "testsBody": "Сізді тест күтіп тұруы мүмкін",
+    "profile": "Профильді толтырыңыз",
+    "profileBody": "Суретіңіз бен мәліметтеріңізді қосыңыз",
+    "ask": "{{course}} күтіп отырсыз ба? {{institute}} ұйымынан сізді қосуын сұраңыз. Ол осы жерде пайда болады.",
+    "askPlain": "{{course}} күтіп отырсыз ба? Институттан сізді қосуын сұраңыз. Ол осы жерде пайда болады."
+  },
+  "done": {
+    "title": "Сіз барлық {{course}} аяқтадыңыз!",
+    "body": "{{total}} {{courses}} ішінен {{done}} аяқталды. Тамаша жұмыс.",
+    "caughtUpTitle": "Барлығы аяқталды",
+    "caughtUpBody": "Тоқтаған жеріңізде ештеңе күтіп тұрған жоқ. Келесісін таңдау үшін {{course}} ашыңыз.",
+    "next": "Одан әрі не",
+    "testsTitle_one": "{{count}} тест ашық",
+    "testsTitle_other": "{{count}} тест ашық",
+    "testsBody": "Бәрі жаңа есіңізде тұрғанда біреуін тапсырып көріңіз",
+    "goTests": "Тесттерге өту"
+  },
+  "live": {
+    "joinBy": "{{time}} дейін қосылыңыз",
+    "startedAt": "{{time}} басталды",
+    "join": "Қазір қосылу",
+    "joinShort": "Қосылу",
+    "startsIn_one": "{{count}} мин ішінде басталады",
+    "startsIn_other": "{{count}} мин ішінде басталады",
+    "dotLabel": ", сабақ қазір тікелей эфирде"
+  },
+  "today": {
+    "label": "Бүгін",
+    "tasks": "{{total}} ішінен {{done}}",
+    "tasksToday": "бүгінгі тапсырма",
+    "tasksLong": "{{total}} тапсырманың {{done}}-і",
+    "tasksLeft_one": "Бүгінгі жоспарды аяқтауға тағы біреуі қалды",
+    "tasksLeft_other": "Бүгінгі жоспарды аяқтауға тағы {{count}} қалды",
+    "tasksDone": "Бүгінгі жоспар орындалды",
+    "ringLabel": "Бүгін {{total}} тапсырманың {{done}}-і орындалды",
+    "nextTask": "Келесі тапсырма",
+    "tests_one": "{{count}} тест",
+    "tests_other": "{{count}} тест",
+    "openNow": "қазір ашық",
+    "testsLong_one": "{{count}} тест қазір ашық",
+    "testsLong_other": "{{count}} тест қазір ашық",
+    "testsEyebrow": "Тесттер",
+    "testsSee": "Тесттерден қарау",
+    "chipToday": "Бүгін {{time}}",
+    "chipTomorrow": "Ертең {{time}}",
+    "openTask": "Келесі тапсырманы ашу",
+    "openPlan": "Бүгінгі жоспарды ашу",
+    "seePlan": "Бүгінгі жоспарды көру"
+  },
+  "tiles": {
+    "title": "Сіздің {{courses}}",
+    "otherTitle": "Сіздің басқа {{courses}}",
+    "lookBack": "Артқа қарау",
+    "seeAll": "Барлығын көру",
+    "seeAllCount": "Барлық {{count}} көру",
+    "open": "{{course}} ашу"
+  },
+  "fold": {
+    "more_one": "тағы {{count}} орындалуда",
+    "more_other": "тағы {{count}} орындалуда",
+    "inProgress_one": "{{count}} орындалуда",
+    "inProgress_other": "{{count}} орындалуда",
+    "seeAll": "Барлығын көру"
+  },
+  "pins": {
+    "unread": "Жаңа",
+    "dismiss": "{{title}} жабу",
+    "dismissShort": "Жабу",
+    "showAll": "Барлық {{count}} көрсету",
+    "showFewer": "Азырақ көрсету"
+  },
+  "nav": {
+    "allPages": "Барлық беттер"
+  },
+  "neon": {
+    "nextMission": "Келесі миссия",
+    "firstMission": "Алғашқы миссия"
+  },
+  "variants": {
+    "stage": {
+      "next": "Тоқтаған жерден жалғастырыңыз",
+      "first": "Алғашқы сабағыңыз"
+    },
+    "calm": {
+      "next": "Бүгінгі жаттығу",
+      "first": "Алғашқы жаттығуыңыз"
+    },
+    "pulse": {
+      "next": "Келесі",
+      "first": "Алғашқы жаттығу"
+    }
+  }
+}

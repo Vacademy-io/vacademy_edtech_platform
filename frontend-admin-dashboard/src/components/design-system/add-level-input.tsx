@@ -4,6 +4,7 @@ import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingS
 import { Plus, X } from '@phosphor-icons/react';
 import { Dispatch, SetStateAction, useState } from 'react';
 import { getTerminology } from '../common/layout-container/sidebar/utils';
+import { actionName } from '@/lib/action-names';
 
 interface AddLevelInputProps {
     newLevelName: string;
@@ -31,7 +32,7 @@ export const AddLevelInput = ({
                         <MyInput
                             inputType="text"
                             inputPlaceholder="Eg. 10th standard"
-                            className="w-[230px]"
+                            className="w-60"
                             input={newLevelName}
                             onChangeFunction={(e) => setNewLevelName(e.target.value)}
                             required={true}
@@ -40,7 +41,7 @@ export const AddLevelInput = ({
                         <MyInput
                             inputType="number"
                             inputPlaceholder="Eg. 365 days"
-                            className="w-[200px]"
+                            className="w-60"
                             input={newLevelDuration?.toString() || ''}
                             onChangeFunction={(e) =>
                                 setNewLevelDuration(Math.floor(Number(e.target.value)))
@@ -53,6 +54,7 @@ export const AddLevelInput = ({
                     </div>
                     <div className="flex items-center gap-4">
                         <MyButton
+                            title={actionName('add')}
                             onClick={() => {
                                 if (newLevelName) {
                                     handleAddLevel(newLevelName, newLevelDuration);
@@ -72,6 +74,7 @@ export const AddLevelInput = ({
                             <Plus />
                         </MyButton>
                         <MyButton
+                            title={actionName('close')}
                             onClick={() => {
                                 setShowNewLevelInput(false);
                             }}

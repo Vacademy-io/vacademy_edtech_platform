@@ -1,0 +1,90 @@
+{
+    "heading": "Agregar a esta base de conocimiento",
+    "cancelButton": "Cancelar",
+    "addButton": "Agregar",
+    "addingButton": "Agregando…",
+    "uploadingButton": "Cargando…",
+    "typedNotesFree": "Agregar notas escritas es gratis.",
+    "tabs": {
+        "document": "Documento",
+        "webPage": "Página web",
+        "youtube": "YouTube",
+        "note": "Nota"
+    },
+    "pdf": {
+        "choosePdf": "Elegir un PDF",
+        "dropHint": "Libros de texto, apuntes, exámenes anteriores. También funcionan los libros escaneados.",
+        "uploaded": "Cargado",
+        "uploading": "Cargando…",
+        "pagesRead_one": "{{formatted}} página",
+        "pagesRead_many": "{{formatted}} páginas",
+        "pagesRead_other": "{{formatted}} páginas",
+        "pageCountOnServer": "el número de páginas se leerá en el servidor",
+        "titleLabel": "Título",
+        "titlePlaceholder": "p. ej., Ciencias de 9.º NCERT",
+        "untitledDocument": "Documento sin título",
+        "ocrNote": "Las páginas que ya tienen texto seleccionable se leen gratis. Solo las páginas escaneadas requieren OCR de pago, y cualquier página cuyo resultado no sea fiable se marca para que lo revise en lugar de usarse sin aviso."
+    },
+    "url": {
+        "linkLabel": "Enlace de la página web",
+        "linkPlaceholder": "https://…",
+        "titlePlaceholder": "Opcional",
+        "hint": "Útil para páginas de programas y avisos. Las páginas largas se acortan, por lo que es mejor cargar un libro como PDF.",
+        "showCostButton": "Mostrar costo"
+    },
+    "youtube": {
+        "linkLabel": "Enlace de YouTube",
+        "linkPlaceholder": "https://www.youtube.com/watch?v=…",
+        "hint": "Usa los subtítulos del video, por lo que solo funciona con videos que los tengan.",
+        "showCostButton": "Mostrar costo"
+    },
+    "text": {
+        "titlePlaceholder": "p. ej., Política de reembolso de cuotas",
+        "contentLabel": "Contenido",
+        "contentPlaceholder": "Escriba o pegue cualquier información que la IA deba conocer: políticas, horarios, reglas de exámenes, preguntas frecuentes…"
+    },
+    "costPreview": {
+        "loading": "Calculando el costo…",
+        "pagesCount_one": "{{formatted}} página",
+        "pagesCount_many": "{{formatted}} páginas",
+        "pagesCount_other": "{{formatted}} páginas",
+        "creditsApprox_one": "≈{{formatted}} crédito",
+        "creditsApprox_many": "≈{{formatted}} créditos",
+        "creditsApprox_other": "≈{{formatted}} créditos",
+        "creditsAbout_one": "Unos {{formatted}} crédito",
+        "creditsAbout_many": "Unos {{formatted}} créditos",
+        "creditsAbout_other": "Unos {{formatted}} créditos",
+        "balance_one": "Tiene {{formatted}} crédito",
+        "balance_many": "Tiene {{formatted}} créditos",
+        "balance_other": "Tiene {{formatted}} créditos",
+        "balanceAfter_one": " — le quedarán {{formatted}} después de esto.",
+        "balanceAfter_many": " — le quedarán {{formatted}} después de esto.",
+        "balanceAfter_other": " — le quedarán {{formatted}} después de esto.",
+        "balanceEnd": ".",
+        "notEnough": "No hay créditos suficientes. Recargue desde Créditos de IA antes de agregar esto.",
+        "chargedNote": "Se cobra una sola vez, según las páginas realmente leídas. Volver a indexar más adelante es gratis."
+    },
+    "errors": {
+        "onlyPdf": "Por ahora solo se pueden agregar archivos PDF",
+        "tooManyPages_one": "Ese documento tiene {{formatted}} página.",
+        "tooManyPages_many": "Ese documento tiene {{formatted}} páginas.",
+        "tooManyPages_other": "Ese documento tiene {{formatted}} páginas.",
+        "pageLimit_one": "El límite por carga es {{formatted}}; divídalo.",
+        "pageLimit_many": "El límite por carga es {{formatted}}; divídalo.",
+        "pageLimit_other": "El límite por carga es {{formatted}}; divídalo.",
+        "identifyAccountFailed": "No se pudo identificar su cuenta. Inicie sesión de nuevo.",
+        "uploadFailed": "La carga falló. Inténtelo de nuevo.",
+        "stillUploading": "Aún se está cargando; un momento",
+        "choosePdfFirst": "Elija un PDF primero",
+        "pasteLinkFirst": "Pegue un enlace primero",
+        "typeSomethingFirst": "Escriba o pegue algo primero",
+        "notEnoughCredits": "No hay créditos suficientes.",
+        "addFailed": "No se pudo agregar esta fuente"
+    },
+    "toasts": {
+        "alreadyAdded": "Ya estaba agregado; no se cobró nada.",
+        "addedProcessing": "Agregado. Se está leyendo ahora; puede tardar unos minutos.",
+        "addedProcessingShort": "Agregado. Se está leyendo ahora.",
+        "added": "Agregado."
+    }
+}

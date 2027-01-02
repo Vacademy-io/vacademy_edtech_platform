@@ -1,0 +1,16 @@
+{
+    "runStatus": {
+        "draft": "Жоба",
+        "processing": "Өңделуде",
+        "processed": "Өңделді",
+        "approved": "Бекітілді",
+        "paid": "Төленді",
+        "cancelled": "Бас тартылды"
+    },
+    "runType": {
+        "regular": "Қалыпты",
+        "offCycle": "Циклден тыс",
+        "fnf": "Түпкілікті есеп айырысу",
+        "bonus": "Сыйақы"
+    }
+}

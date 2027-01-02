@@ -23,8 +23,10 @@ export const uploadImagesToS3 = async (
     let processedCss = css || '';
 
     // Create temporary DOM to parse HTML
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = html;
+    // Parse in an inert <template> so stored markup cannot run handlers while scanned.
+    const parsedTemplate = document.createElement('template');
+    parsedTemplate.innerHTML = html;
+    const tempDiv = parsedTemplate.content;
 
     // Find all base64 images in img tags
     const allImages = tempDiv.querySelectorAll('img');
@@ -223,5 +225,5 @@ export const uploadImagesToS3 = async (
         toast.warning(`${failedCount} image${failedCount > 1 ? 's' : ''} failed to upload`);
     }
 
-    return { html: tempDiv.innerHTML, css: processedCss };
+    return { html: parsedTemplate.innerHTML, css: processedCss };
 };

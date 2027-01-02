@@ -4,6 +4,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.auth_service.feature.organization.service.OrganizationTeamService;
+import vacademy.io.auth_service.feature.user.service.MembershipRuleModes.TeamRoute;
+import vacademy.io.auth_service.feature.user.service.UserAccountAccessGuard;
 import vacademy.io.common.auth.dto.organization.*;
 
 import java.util.List;
@@ -25,6 +27,7 @@ import java.util.List;
 public class OrganizationTeamInternalController {
 
     private final OrganizationTeamService service;
+    private final UserAccountAccessGuard accessGuard;
 
     // ── Teams ──────────────────────────────────────────────────────
 
@@ -70,6 +73,10 @@ public class OrganizationTeamInternalController {
             @PathVariable String teamId,
             @RequestBody AddMemberRequest request,
             @RequestParam(value = "addedBy", required = false) String addedBy) {
+        // Staged (security.team-writes.mode). No person is signed in here, so only the team and the
+        // person who joins it are looked at.
+        accessGuard.requireCanJoinTeam(TeamRoute.ADD_MEMBER_INTERNAL, null, request.getUserId(),
+                () -> service.getTeam(teamId));
         return ResponseEntity.ok(service.addMember(teamId, request, addedBy));
     }
 

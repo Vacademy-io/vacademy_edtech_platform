@@ -1,0 +1,70 @@
+{
+    "pageTitle": "Запросы",
+    "selectEnquiryPlaceholder": "Выберите запрос",
+    "enquiryTypeLabel": "Тип запроса: {{type}}",
+    "addNewEnquiryResponse": "Добавить новый ответ на запрос",
+    "copyFormLink": "Копировать ссылку на форму",
+    "copyLinkTitle": "Копировать ссылку на запрос в буфер обмена",
+    "walkInRegister": "Журнал личных визитов",
+    "walkInRegisterTitle": "Открыть форму регистрации личного визита",
+    "toast": {
+        "linkCopied": "Ссылка на запрос скопирована в буфер обмена!",
+        "copyFailed": "Не удалось скопировать ссылку"
+    },
+    "filters": {
+        "status": "Статус",
+        "source": "Источник",
+        "dateRange": "Период",
+        "class": "Класс"
+    },
+    "searchPlaceholder": "Поиск по имени или телефону...",
+    "sortBy": {
+        "placeholder": "Сортировать по...",
+        "defaultOrder": "Порядок по умолчанию",
+        "dateSubmitted": "Дате отправки",
+        "leadScore": "Оценке лида",
+        "parentName": "Имени родителя"
+    },
+    "showDuplicates": "Показать дубликаты",
+    "clearAll": "Сбросить всё",
+    "selectEnquiryPrompt": "Выберите запрос, чтобы просмотреть ответы",
+    "createNewEnquiryForm": "Создать новую форму запроса",
+    "walkInRegistration": "Регистрация личного визита",
+    "walkInRegistrationFormTitle": "Форма регистрации личного визита",
+    "dateRanges": {
+        "today": "Сегодня",
+        "last7Days": "Последние 7 дней",
+        "last30Days": "Последние 30 дней",
+        "last3Months": "Последние 3 месяца",
+        "last6Months": "Последние 6 месяцев",
+        "lastYear": "Последний год"
+    },
+    "enquiryStatuses": {
+        "new": "Новый",
+        "contacted": "Связались",
+        "notEligible": "Не подходит",
+        "qualified": "Квалифицирован",
+        "followUp": "Повторный контакт",
+        "closed": "Закрыт",
+        "converted": "Конвертирован",
+        "admitted": "Зачислен"
+    },
+    "sourceTypes": {
+        "website": "Сайт",
+        "googleAds": "Google Ads",
+        "facebook": "Facebook",
+        "instagram": "Instagram",
+        "referral": "Рекомендация",
+        "other": "Другое"
+    },
+    "leadTiers": {
+        "hot": "ГОРЯЧИЙ",
+        "warm": "ТЁПЛЫЙ",
+        "cold": "ХОЛОДНЫЙ"
+    },
+    "pageSubtitle": "Ответы на ваши формы запросов: свяжитесь, затем преобразуйте в заявление или зачисление.",
+    "formStatus": "Форма: {{status}}",
+    "quickViews": {
+        "all": "Все запросы"
+    }
+}

@@ -1,0 +1,36 @@
+{
+    "dialog": {
+        "heading": "Elige una plantilla existente o crea una nueva para tu correo",
+        "cancel": "Cancelar"
+    },
+    "search": {
+        "placeholder": "Buscar plantillas..."
+    },
+    "actions": {
+        "createNewTemplate": "Crear nueva plantilla"
+    },
+    "loading": {
+        "templates": "Cargando plantillas..."
+    },
+    "empty": {
+        "noSearchResults": "No se encontraron plantillas que coincidan con tu búsqueda.",
+        "noTemplates": "No se encontraron plantillas de correo.",
+        "getStarted": "Crea tu primera plantilla para empezar."
+    },
+    "table": {
+        "templateName": "Nombre de la plantilla",
+        "subject": "Asunto",
+        "contentPreview": "Vista previa del contenido",
+        "noSubject": "Sin asunto",
+        "noContent": "Sin contenido"
+    },
+    "pagination": {
+        "showingRange": "Mostrando {{start}} a {{end}} de {{total}} plantillas",
+        "rowsPerPage": "Filas por página:",
+        "pageOf": "Página {{current}} de {{total}}"
+    },
+    "errors": {
+        "loadTemplatesFailed": "No se pudieron cargar las plantillas de correo",
+        "loadTemplateContentFailed": "No se pudo cargar el contenido de la plantilla. Se usa la versión en caché."
+    }
+}

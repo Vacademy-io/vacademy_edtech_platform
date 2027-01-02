@@ -107,6 +107,26 @@ class PlivoRecordXmlTest {
         assertTrue(xml.contains("<Dial"), xml);
     }
 
+    /** Numbers stored without the country code are dialled with it, on both legs of the XML. */
+    @Test
+    void bridgeAndInboundXmlAddTheCountryCodeToBareNumbers() throws Exception {
+        Method m = PlivoCallbackController.class.getDeclaredMethod(
+                "buildDialXml", String.class, String.class, String.class, boolean.class);
+        m.setAccessible(true);
+        String bridge = (String) m.invoke(new PlivoCallbackController(),
+                "+91 8000000000", "9876543210", STATUS_BASE, false);
+        assertTrue(bridge.contains("callerId=\"918000000000\""), bridge);
+        assertTrue(bridge.contains("<Number>919876543210</Number>"), bridge);
+
+        String inbound = (String) new PlivoInboundResponseRenderer().render(
+                InboundRouteDecision.builder()
+                        .numbersToDial(List.of(
+                                InboundRouteDecision.DialLeg.builder().number("9876543210").build()))
+                        .build(),
+                "918000000000", STATUS_BASE);
+        assertTrue(inbound.contains("<Number>919876543210</Number>"), inbound);
+    }
+
     private static Node firstElement(NodeList kids, int index) {
         int seen = 0;
         for (int i = 0; i < kids.getLength(); i++) {
@@ -120,7 +140,7 @@ class PlivoRecordXmlTest {
                 "buildDialXml", String.class, String.class, String.class, boolean.class);
         m.setAccessible(true);
         return (String) m.invoke(new PlivoCallbackController(),
-                "+918031448921", "+917042693967", STATUS_BASE, record);
+                "+918031448921", "+919000010188", STATUS_BASE, record);
     }
 
     // ---- no-IVR inbound fallback: the path every institute without an IVR menu takes.
@@ -141,6 +161,20 @@ class PlivoRecordXmlTest {
         assertFalse(xml.contains("<Record"), xml);
     }
 
+    /** The action is what records the talk time; callbackUrl gives the live status. */
+    @Test
+    void noIvrInboundDialCarriesTheDialNextActionAndLiveStatus() throws Exception {
+        String action = "https://api.example.test/admin-core-service/v1/telephony/plivo/dial-next?corr=c1&token=t";
+        String xml = (String) new PlivoInboundResponseRenderer()
+                .render(decision(true), "918031448921", STATUS_BASE, action);
+        assertTrue(xml.contains(" action=\"https://api.example.test/admin-core-service/v1/telephony/plivo/dial-next?corr=c1&amp;token=t\""), xml);
+        assertTrue(xml.contains("plivoEvent=inbound_dial_callback"), xml);
+        assertFalse(xml.contains("plivoEvent=dial_action"), "the action must be the XML endpoint: " + xml);
+        // Well-formed XML (the & in both URLs escaped), or Plivo drops the call.
+        DocumentBuilderFactory.newInstance().newDocumentBuilder()
+                .parse(new java.io.ByteArrayInputStream(xml.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    }
+
     /**
      * The SPI two-arg form has no call-log id, so a recording callback could not be
      * attributed to a row — it must degrade to a plain <Dial>, not emit an orphan.
@@ -156,7 +190,7 @@ class PlivoRecordXmlTest {
     private static InboundRouteDecision decision(boolean record) {
         return InboundRouteDecision.builder()
                 .numbersToDial(List.of(
-                        InboundRouteDecision.DialLeg.builder().number("+917042693967").build()))
+                        InboundRouteDecision.DialLeg.builder().number("+919000010188").build()))
                 .maxRingingSeconds(30)
                 .record(record)
                 .build();

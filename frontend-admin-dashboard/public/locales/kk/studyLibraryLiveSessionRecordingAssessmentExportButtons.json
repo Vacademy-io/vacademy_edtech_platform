@@ -1,0 +1,64 @@
+{
+    "defaultTitle": "Бағалау",
+    "errors": {
+        "couldNotGeneratePdf": "PDF жасау мүмкін болмады"
+    },
+    "header": {
+        "instituteLogoAlt": "Оқу орнының логотипі",
+        "instituteFallback": "Оқу орны",
+        "answerKey": "Жауаптар кілті",
+        "questionPaper": "Сұрақтар парағы",
+        "questionsCount_one": "{{count}} сұрақ",
+        "questionsCount_other": "{{count}} сұрақ",
+        "marksCount_one": "{{count}} балл",
+        "marksCount_other": "{{count}} балл"
+    },
+    "studentDetails": {
+        "ariaLabel": "Білім алушы мәліметтері",
+        "fields": {
+            "name": "Аты-жөні",
+            "rollNo": "Тізім нөмірі",
+            "classBatch": "Сынып / Топ",
+            "date": "Күні"
+        }
+    },
+    "footer": {
+        "confidential": "Құпия"
+    },
+    "actions": {
+        "exportPdf": "PDF экспорттау"
+    },
+    "dropdown": {
+        "chooseVersion": "Нұсқаны таңдаңыз",
+        "studentVersion": "Білім алушы нұсқасы",
+        "answerKey": "Жауаптар кілті"
+    },
+    "dialog": {
+        "exportStudentPdf": "Білім алушы PDF-ін экспорттау",
+        "exportAnswerKeyPdf": "Жауаптар кілті PDF-ін экспорттау",
+        "cancel": "Бас тарту",
+        "tickSectionsHint": "Экспортталатын PDF-ке қосылатын бөлімдерді белгілеңіз.",
+        "rows": {
+            "includeStudentDetails": {
+                "label": "Білім алушы мәліметтерінің өрістерін қосу",
+                "description": "1-бетке толтыруға арналған жолақ қосады — Аты-жөні, Тізім нөмірі, Сынып / Топ, Күні. Жаттығу парағы таза болуы үшін өшіріңіз."
+            },
+            "showTitle": {
+                "label": "Бағалау атауын көрсету",
+                "description": "Әр беттегі ортадағы үлкен атауды (қазір «{{title}}») жасырады. Бланк тақырыбы мен нұсқа белгісі қалады."
+            },
+            "showHeaderInfo": {
+                "label": "Жоғарғы ақпарат жолағын көрсету"
+            },
+            "showFooterDate": {
+                "label": "Төменгі деректемеде күнді көрсету",
+                "description": "Бет төменінде оқу орны атауының қасына экспорт күнін басып шығарады."
+            },
+            "showFooterConfidential": {
+                "label": "Төменгі деректемеде «Құпия» көрсету",
+                "descriptionLong": "Бет төменіне «Құпия» белгісін қосады. Емтихандарға пайдалы; қарапайым жаттығу парақтарында алып тастаңыз.",
+                "descriptionShort": "Бет төменіне «Құпия» белгісін қосады."
+            }
+        }
+    }
+}

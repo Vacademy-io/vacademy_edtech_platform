@@ -1,0 +1,5 @@
+{
+    "oauthFailed": "OAuth сәтсіз аяқталды. Кіру бетіне бағытталуда...",
+    "oauthProcessingFailed": "OAuth өңдеуі сәтсіз аяқталды. Кіру бетіне бағытталуда...",
+    "handlingOauthRedirect": "OAuth бағыттауы өңделуде..."
+}

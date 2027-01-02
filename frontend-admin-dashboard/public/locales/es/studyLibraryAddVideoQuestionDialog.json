@@ -1,0 +1,21 @@
+{
+    "next": "Siguiente",
+    "addQuestion": "Añadir pregunta",
+    "quickAccess": "Acceso rápido",
+    "optionBased": "Basadas en opciones",
+    "mathBased": "Basadas en matemáticas",
+    "writingSkills": "Habilidades de escritura",
+    "readingSkills": "Habilidades de lectura",
+    "invalidTimestamp": "Marca de tiempo no válida. Introduce un tiempo válido en formato MM:SS o en segundos; además, la marca de tiempo actual debe ser menor que la duración del vídeo",
+    "questionTypes": {
+        "mcqSingle": "Preguntas de opción múltiple (una correcta)",
+        "mcqMultiple": "Preguntas de opción múltiple (varias correctas)",
+        "numerical": "Numérica",
+        "trueFalse": "Verdadero o falso",
+        "longAnswer": "Respuesta larga",
+        "singleWord": "Una palabra",
+        "comprehensionMcqSingle": "Preguntas de comprensión de opción múltiple (una correcta)",
+        "comprehensionMcqMultiple": "Preguntas de comprensión de opción múltiple (varias correctas)",
+        "comprehensionNumeric": "Comprensión numérica"
+    }
+}

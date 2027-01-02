@@ -11,6 +11,7 @@
 
 import { getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
+import { getInstituteId } from '@/constants/helper';
 import { STUDENT_DATA_ENRICHMENT_BASE } from '@/constants/urls';
 import { fetchInstituteDetails } from '@/services/student-list-section/getInstituteDetails';
 import { pageContextResolver, PageContext } from './page-context-resolver';
@@ -691,16 +692,12 @@ export class TemplateVariableResolver {
     }
 
     /**
-     * Get current institute ID from token or localStorage
+     * Get the institute being worked in, or the one in localStorage
      */
     private getCurrentInstituteId(): string | null {
         try {
-            // Try to get from token
-            const tokenData = this.getTokenDecodedData(this.authToken);
-            if (tokenData && tokenData.authorities) {
-                const instituteId = Object.keys(tokenData.authorities)[0];
-                if (instituteId) return instituteId;
-            }
+            const instituteId = getInstituteId();
+            if (instituteId) return instituteId;
 
             // Fallback to localStorage
             const instituteData = localStorage.getItem('instituteDetails');
@@ -712,21 +709,6 @@ export class TemplateVariableResolver {
             return null;
         } catch (error) {
             console.warn('Error getting institute ID:', error);
-            return null;
-        }
-    }
-
-    /**
-     * Decode JWT token data
-     */
-    private getTokenDecodedData(token: string): any {
-        try {
-            if (!token) return null;
-            const payload = token.split('.')[1];
-            if (!payload) return null;
-            return JSON.parse(atob(payload));
-        } catch (error) {
-            console.warn('Error decoding token:', error);
             return null;
         }
     }

@@ -1,0 +1,5 @@
+{
+    "errors": {
+        "scormNoPackageId": "El paquete SCORM se subió, pero no se devolvió ningún ID de paquete."
+    }
+}

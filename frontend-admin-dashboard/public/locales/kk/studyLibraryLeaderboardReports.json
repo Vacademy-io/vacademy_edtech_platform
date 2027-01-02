@@ -1,0 +1,50 @@
+{
+    "badgesStats": {
+        "loading": "Белгілер статистикасы жүктелуде…",
+        "heading": "Берілген белгілер",
+        "totalAwarded": "Барлығы берілді",
+        "learnersRecognised": "Марапатталған білім алушылар",
+        "noneAwarded": "Әзірге белгілер берілмеген."
+    },
+    "badgesDialog": {
+        "title": "Белгілер",
+        "titleWithName": "{{name}} белгілері",
+        "noneEarned": "Әзірге белгілер алынбаған."
+    },
+    "leaderboardRow": {
+        "viewBadges": "Белгілерді көру",
+        "points_one": "{{count}} ұпай",
+        "points_other": "{{count}} ұпай"
+    },
+    "toasts": {
+        "linkCopied": "Жалпыға ашық көшбасшылар тақтасының сілтемесі көшірілді"
+    },
+    "share": {
+        "dialogTitle": "Мекеменің көшбасшылар тақтасы"
+    },
+    "viewToggle": {
+        "instituteWide": "Бүкіл мекеме бойынша",
+        "byCourse": "Курс бойынша"
+    },
+    "batchSelector": {
+        "course": "Курс",
+        "selectCourse": "Курсты таңдаңыз",
+        "searchCourse": "Курс іздеу...",
+        "session": "Сессия",
+        "selectSession": "Сессияны таңдаңыз",
+        "level": "Деңгей",
+        "selectLevel": "Деңгейді таңдаңыз"
+    },
+    "leaderboardPanel": {
+        "instituteWideHeading": "Бүкіл мекеменің көшбасшылар тақтасы",
+        "courseHeading": "Курстың көшбасшылар тақтасы",
+        "learnersCount_one": "{{count}} білім алушы",
+        "learnersCount_other": "{{count}} білім алушы",
+        "copyLink": "Сілтемені көшіру",
+        "shareAriaLabel": "Жалпыға ашық көшбасшылар тақтасының сілтемесімен бөлісу",
+        "selectToView": "Көшбасшылар тақтасын көру үшін курс, сессия және деңгейді таңдаңыз.",
+        "loading": "Көшбасшылар тақтасы жүктелуде…",
+        "noInstituteActivity": "Әзірге білім алушылардың белсенділігі тіркелмеген.",
+        "noBatchActivity": "Бұл топ үшін әзірге белсенділік тіркелмеген."
+    }
+}

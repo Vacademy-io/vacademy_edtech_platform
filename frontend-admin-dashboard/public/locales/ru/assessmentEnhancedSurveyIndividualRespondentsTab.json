@@ -1,0 +1,42 @@
+{
+    "questionType": {
+        "mcqs": "Один вариант",
+        "mcqm": "Несколько вариантов",
+        "trueFalse": "Верно/Неверно",
+        "numeric": "Числовой",
+        "oneWord": "Одно слово",
+        "longAnswer": "Развёрнутый ответ"
+    },
+    "response": {
+        "noResponse": "Нет ответа",
+        "unknownAnswerFormat": "Неизвестный формат ответа",
+        "noCorrectAnswerAvailable": "Правильный ответ недоступен",
+        "noCorrectOptionsAvailable": "Правильные варианты недоступны",
+        "unknownCorrectAnswerFormat": "Неизвестный формат правильного ответа"
+    },
+    "states": {
+        "loading": "Загрузка расширенных данных опроса...",
+        "errorPrefix": "Ошибка:",
+        "noRespondentsFound": "Респонденты не найдены.",
+        "noResponsesAvailable": "Для этого респондента нет ответов."
+    },
+    "header": {
+        "batch": "Группа:",
+        "correctCount": "Верно: {{correct}}/{{total}}",
+        "accuracy": "Точность: {{value}}%"
+    },
+    "navigation": {
+        "previous": "Назад",
+        "of": "из {{total}}",
+        "next": "Далее"
+    },
+    "question": {
+        "numberedTitle": "В{{order}}. {{content}}",
+        "userAnswer": "Ответ пользователя:",
+        "markedForReview": "Отмечено для проверки",
+        "correctAnswer": "Правильный ответ:",
+        "allOptions": "Все варианты:",
+        "timeTakenSeconds": "{{count}} с",
+        "questionNumber": "Вопрос №{{order}}"
+    }
+}

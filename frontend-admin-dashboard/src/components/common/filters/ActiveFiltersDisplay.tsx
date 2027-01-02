@@ -1,5 +1,4 @@
 import { X } from '@phosphor-icons/react';
-import { Badge } from '@/components/ui/badge';
 import type { SelectOption } from '@/components/design-system/SelectChips';
 import type { PackageSessionFilter, BatchForSession } from '@/types/payment-logs';
 import { format } from 'date-fns';
@@ -71,195 +70,82 @@ export function ActiveFiltersDisplay({
             parts.push(batch.level.level_name);
         }
 
-        return parts.join(' → ');
+        return parts.join(' · ');
     };
 
     const formatDate = (dateString: string) => {
         try {
-            return format(new Date(dateString), 'MMM dd, yyyy HH:mm');
+            return format(new Date(dateString), 'd MMM yyyy, HH:mm');
         } catch {
             return dateString;
         }
     };
 
+    const pickedBatches = packageSessionFilter.packageSessionIds ?? [];
+    const oneBatch = packageSessionFilter.packageId || packageSessionFilter.packageSessionId;
+    const chips: Array<{ text: string; type: string; value?: string }> = [
+        ...(startDate ? [{ text: `From ${formatDate(startDate)}`, type: 'startDate' }] : []),
+        ...(endDate ? [{ text: `To ${formatDate(endDate)}`, type: 'endDate' }] : []),
+        ...selectedUserTypes.map((o) => ({ text: o.label, type: 'userType', value: o.value })),
+        ...selectedPaymentStatuses.map((o) => ({
+            text: `Payment: ${o.label}`,
+            type: 'paymentStatus',
+            value: o.value,
+        })),
+        ...selectedUserPlanStatuses.map((o) => ({
+            text: `Plan: ${o.label}`,
+            type: 'userPlanStatus',
+            value: o.value,
+        })),
+        ...selectedPaymentSources.map((o) => ({
+            text: `Source: ${o.label}`,
+            type: 'paymentSource',
+            value: o.value,
+        })),
+        ...selectedPaymentTypes.map((o) => ({
+            text: `Type: ${o.label}`,
+            type: 'paymentType',
+            value: o.value,
+        })),
+        ...pickedBatches.map((id) => {
+            const batch = batchesForSessions.find((b) => b.id === id);
+            const parts = batch
+                ? [batch.package_dto.package_name, batch.level.level_name, batch.session.session_name]
+                : [id];
+            return { text: parts.filter(Boolean).join(' · '), type: 'packageSession', value: id };
+        }),
+        ...(pickedBatches.length === 0 && oneBatch
+            ? [{ text: getPackageSessionDisplay() || 'Selected', type: 'packageSession' }]
+            : []),
+    ];
+
     return (
-        <div className="rounded-lg border border-blue-100 bg-blue-50 p-4 mt-4">
-            <div className="mb-2 flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-blue-900">Active Filters</h3>
-                <button
-                    onClick={() => onClearFilter('all')}
-                    className="text-xs text-blue-600 hover:text-blue-800 hover:underline"
+        <div className="flex flex-wrap items-center gap-2">
+            {chips.map(({ text, type, value }) => (
+                <span
+                    key={`${type}-${value ?? ''}`}
+                    className="inline-flex h-7 max-w-full items-center gap-1 rounded-full border border-neutral-200 bg-card ps-3 text-caption text-neutral-700"
                 >
-                    Clear All
+                    <span className="truncate">{text}</span>
+                    <button
+                        type="button"
+                        aria-label={`Remove ${text}`}
+                        onClick={() => onClearFilter(type, value)}
+                        className="flex size-7 shrink-0 items-center justify-center rounded-full text-neutral-500 hover:text-neutral-900"
+                    >
+                        <X size={12} weight="bold" />
+                    </button>
+                </span>
+            ))}
+            {chips.length > 1 && (
+                <button
+                    type="button"
+                    onClick={() => onClearFilter('all')}
+                    className="h-7 px-2 text-caption font-medium text-neutral-700 hover:text-neutral-900 hover:underline"
+                >
+                    Clear all
                 </button>
-            </div>
-            <div className="flex flex-wrap gap-2">
-                {/* Date Range Filters */}
-                {startDate && (
-                    <Badge
-                        variant="outline"
-                        className="gap-2 border-blue-300 bg-white text-blue-800"
-                    >
-                        <span className="text-xs">From: {formatDate(startDate)}</span>
-                        <button
-                            onClick={() => onClearFilter('startDate')}
-                            className="hover:text-blue-950"
-                        >
-                            <X size={12} weight="bold" />
-                        </button>
-                    </Badge>
-                )}
-                {endDate && (
-                    <Badge
-                        variant="outline"
-                        className="gap-2 border-blue-300 bg-white text-blue-800"
-                    >
-                        <span className="text-xs">To: {formatDate(endDate)}</span>
-                        <button
-                            onClick={() => onClearFilter('endDate')}
-                            className="hover:text-blue-950"
-                        >
-                            <X size={12} weight="bold" />
-                        </button>
-                    </Badge>
-                )}
-
-                {/* User Type Filters (Membership Stats) */}
-                {selectedUserTypes.map((type) => (
-                    <Badge
-                        key={type.value}
-                        variant="default"
-                        className="gap-2 bg-indigo-600 text-white hover:bg-indigo-700"
-                    >
-                        <span className="text-xs">User Type: {type.label}</span>
-                        <button
-                            onClick={() => onClearFilter('userType', type.value)}
-                            className="hover:text-indigo-100"
-                        >
-                            <X size={12} weight="bold" />
-                        </button>
-                    </Badge>
-                ))}
-
-                {/* Payment Status Filters */}
-                {selectedPaymentStatuses.map((status) => (
-                    <Badge
-                        key={status.value}
-                        variant="default"
-                        className="gap-2 bg-green-600 text-white hover:bg-green-700"
-                    >
-                        <span className="text-xs">Payment: {status.label}</span>
-                        <button
-                            onClick={() => onClearFilter('paymentStatus', status.value)}
-                            className="hover:text-green-100"
-                        >
-                            <X size={12} weight="bold" />
-                        </button>
-                    </Badge>
-                ))}
-
-                {/* User Plan Status Filters */}
-                {selectedUserPlanStatuses.map((status) => (
-                    <Badge
-                        key={status.value}
-                        variant="default"
-                        className="gap-2 bg-purple-600 text-white hover:bg-purple-700"
-                    >
-                        <span className="text-xs">Plan: {status.label}</span>
-                        <button
-                            onClick={() => onClearFilter('userPlanStatus', status.value)}
-                            className="hover:text-purple-100"
-                        >
-                            <X size={12} weight="bold" />
-                        </button>
-                    </Badge>
-                ))}
-
-                {/* Payment Source Filters */}
-                {selectedPaymentSources.map((source) => (
-                    <Badge
-                        key={source.value}
-                        variant="default"
-                        className="gap-2 bg-orange-600 text-white hover:bg-orange-700"
-                    >
-                        <span className="text-xs">Source: {source.label}</span>
-                        <button
-                            onClick={() => onClearFilter('paymentSource', source.value)}
-                            className="hover:text-orange-100"
-                        >
-                            <X size={12} weight="bold" />
-                        </button>
-                    </Badge>
-                ))}
-
-                {/* Payment Type Filters */}
-                {selectedPaymentTypes.map((type) => (
-                    <Badge
-                        key={type.value}
-                        variant="default"
-                        className="gap-2 bg-teal-600 text-white hover:bg-teal-700"
-                    >
-                        <span className="text-xs">Type: {type.label}</span>
-                        <button
-                            onClick={() => onClearFilter('paymentType', type.value)}
-                            className="hover:text-teal-100"
-                        >
-                            <X size={12} weight="bold" />
-                        </button>
-                    </Badge>
-                ))}
-
-                {/* Package Session Filters (Multi-select) */}
-                {packageSessionFilter.packageSessionIds && packageSessionFilter.packageSessionIds.length > 0 ? (
-                    packageSessionFilter.packageSessionIds.map(id => {
-                        const batch = batchesForSessions.find(b => b.id === id);
-                        let label = batch ? batch.package_dto.package_name : id;
-
-                        if (batch) {
-                            const parts = [batch.package_dto.package_name];
-                            if (batch.level.level_name) parts.push(batch.level.level_name);
-                            if (batch.session.session_name) parts.push(batch.session.session_name);
-                            label = parts.join(' → ');
-                        }
-
-                        return (
-                            <Badge
-                                key={id}
-                                variant="default"
-                                className="gap-2 bg-blue-600 text-white hover:bg-blue-700"
-                            >
-                                <span className="text-xs">
-                                    Course: {label}
-                                </span>
-                                <button
-                                    onClick={() => onClearFilter('packageSession', id)}
-                                    className="hover:text-blue-100"
-                                >
-                                    <X size={12} weight="bold" />
-                                </button>
-                            </Badge>
-                        );
-                    })
-                ) : (
-                    /* Legacy single select fallback */
-                    (packageSessionFilter.packageId || packageSessionFilter.packageSessionId) && (
-                        <Badge
-                            variant="default"
-                            className="gap-2 bg-blue-600 text-white hover:bg-blue-700"
-                        >
-                            <span className="text-xs">
-                                Course: {getPackageSessionDisplay() || 'Selected'}
-                            </span>
-                            <button
-                                onClick={() => onClearFilter('packageSession')}
-                                className="hover:text-blue-100"
-                            >
-                                <X size={12} weight="bold" />
-                            </button>
-                        </Badge>
-                    )
-                )}
-            </div>
+            )}
         </div>
     );
 }

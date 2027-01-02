@@ -209,6 +209,46 @@ class InstituteCustomFieldEditPersistenceTest {
                 "the per-form answer is kept on the mapping");
     }
 
+    private void stubNoMappingYet(CustomFields master) {
+        when(customFieldRepository.findById(MASTER_ID)).thenReturn(Optional.of(master));
+        when(instituteCustomFieldRepository
+                .findTopByInstituteIdAndCustomFieldIdAndTypeAndTypeIdAndStatusOrderByCreatedAtDesc(
+                        anyString(), anyString(), anyString(), anyString(), anyString()))
+                .thenReturn(Optional.empty());
+    }
+
+    @Test
+    void aNewFormMappingWithNoRequiredFlagStartsFromTheFieldsOwnSetting() {
+        CustomFields master = masterField("TEXT", null);
+        master.setIsMandatory(true); // the institute marks this field Required
+        stubNoMappingYet(master);
+
+        // API / MCP callers that send no is_mandatory for a field they add to a new invite.
+        service.addOrUpdateCustomField(List.of(editDto(editedField("TEXT", ""), 0)));
+
+        ArgumentCaptor<List<InstituteCustomField>> mappings = ArgumentCaptor.forClass(List.class);
+        verify(instituteCustomFieldRepository).saveAll(mappings.capture());
+        assertEquals(true, mappings.getValue().get(0).getIsMandatory(),
+                "a Required field must not come out optional on a new invite");
+    }
+
+    @Test
+    void aNewFormMappingKeepsAnExplicitOptionalFromTheBuilder() {
+        CustomFields master = masterField("TEXT", null);
+        master.setIsMandatory(true);
+        stubNoMappingYet(master);
+
+        InstituteCustomFieldDTO dto = editDto(editedField("TEXT", ""), 0);
+        dto.setIsMandatory(false); // the admin switched Required off on this one form
+
+        service.addOrUpdateCustomField(List.of(dto));
+
+        ArgumentCaptor<List<InstituteCustomField>> mappings = ArgumentCaptor.forClass(List.class);
+        verify(instituteCustomFieldRepository).saveAll(mappings.capture());
+        assertEquals(false, mappings.getValue().get(0).getIsMandatory(),
+                "an explicit per-form answer still wins");
+    }
+
     @Test
     void perFormReorderDoesNotTouchTheSharedCatalogOrder() {
         CustomFields master = masterField("TEXT", null);

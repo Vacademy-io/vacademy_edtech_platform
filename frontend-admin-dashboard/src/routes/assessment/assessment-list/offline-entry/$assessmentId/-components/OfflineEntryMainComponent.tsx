@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useInstituteQuery } from '@/services/student-list-section/getInstituteDetails';
 import {
@@ -38,6 +39,7 @@ import { useFileUpload } from '@/hooks/use-file-upload';
 import { ensureFileHasExtension } from '@/lib/file-download';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
+import { PageHeader } from '@/components/design-system/page-header';
 
 // Which request field each attachment slot maps to.
 const ATTACHMENT_FIELD: Record<AttachmentSlot, keyof OfflineAttachmentsRequest> = {
@@ -49,6 +51,7 @@ const ATTACHMENT_FIELD: Record<AttachmentSlot, keyof OfflineAttachmentsRequest> 
 type Step = 'SELECT_STUDENT' | 'ENTER_RESPONSES' | 'COMPLETED';
 
 export const OfflineEntryMainComponent = () => {
+    const { t } = useTranslation('assessmentOfflineEntryMainComponent');
     const { assessmentId } = Route.useParams();
     const navigate = useNavigate();
     const { data: instituteDetails } = useSuspenseQuery(useInstituteQuery());
@@ -62,7 +65,7 @@ export const OfflineEntryMainComponent = () => {
         })
     );
 
-    const assessmentName = assessmentDetails?.[0]?.saved_data?.name ?? 'Assessment';
+    const assessmentName = assessmentDetails?.[0]?.saved_data?.name ?? t('defaults.assessmentName');
     const assessmentVisibility = assessmentDetails?.[0]?.saved_data?.assessment_visibility ?? 'PRIVATE';
 
     const sections: Section[] = useMemo(
@@ -88,7 +91,8 @@ export const OfflineEntryMainComponent = () => {
     );
 
     useEffect(() => {
-        setNavHeading('Offline Data Entry');
+        setNavHeading(t('navHeading'));
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const packageSessionIds = useMemo(
@@ -185,7 +189,8 @@ export const OfflineEntryMainComponent = () => {
                 source: instituteId,
                 sourceId: 'ASSESSMENT_OFFLINE_ENTRY',
             });
-            if (!fileId) throw new Error(`Could not upload "${file.name}"`);
+            if (!fileId)
+                throw new Error(t('errors.uploadFailed', { fileName: file.name }));
             payload[ATTACHMENT_FIELD[slot]] = fileId;
         }
 
@@ -262,7 +267,7 @@ export const OfflineEntryMainComponent = () => {
                 );
             }
 
-            toast.success('Offline responses submitted successfully');
+            toast.success(t('toasts.submitSuccess'));
             setStep('COMPLETED');
         } catch (error) {
             // Surface the real reason — an upload failure names the file that
@@ -276,7 +281,7 @@ export const OfflineEntryMainComponent = () => {
                 backendMessage ??
                 (error instanceof Error && error.message
                     ? error.message
-                    : 'Failed to submit offline responses');
+                    : t('errors.submitFailed'));
             setSubmitError(message);
             toast.error(message);
         } finally {
@@ -288,23 +293,15 @@ export const OfflineEntryMainComponent = () => {
     // Step: SELECT_STUDENT
     if (step === 'SELECT_STUDENT') {
         return (
-            <div className="flex flex-col gap-4 p-6">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                        <h1 className="text-xl font-bold">{assessmentName}</h1>
-                        <p className="text-sm text-gray-500">
-                            Offline Data Entry — Select a student to begin
-                        </p>
-                    </div>
-                    <MyButton
+            <div className="flex flex-col gap-4">
+                <PageHeader title={assessmentName} description={t('selectStudent.subtitle')} actions={<MyButton
                         buttonType="secondary"
                         scale="medium"
                         type="button"
                         onClick={() => setShowBulkImport(true)}
                     >
-                        <FileZip className="size-4" /> Bulk Import
-                    </MyButton>
-                </div>
+                        <FileZip className="size-4" /> {t('selectStudent.bulkImport')}
+                    </MyButton>} />
                 <Separator />
 
                 <OfflineBulkImportDialog
@@ -335,12 +332,14 @@ export const OfflineEntryMainComponent = () => {
                 <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-2xl text-green-600">
                     &#10003;
                 </div>
-                <h2 className="text-xl font-bold">Submission Complete</h2>
+                <h2 className="text-xl font-semibold">{t('completed.title')}</h2>
                 <p className="text-sm text-gray-500">
-                    Offline responses for {selectedStudent?.name} have been submitted and scored.
+                    {t('completed.summaryPrefix')}
+                    {selectedStudent?.name}
+                    {t('completed.summarySuffix')}
                 </p>
                 <div className="flex gap-3">
-                    <button
+                    <MyButton
                         onClick={() => {
                             setStep('SELECT_STUDENT');
                             setResponses({});
@@ -348,16 +347,18 @@ export const OfflineEntryMainComponent = () => {
                             setSelectedStudent(null);
                             setCurrentQuestionIndex(0);
                         }}
-                        className="rounded-md border px-4 py-2 text-sm"
+                        buttonType="secondary"
+                        scale="medium"
                     >
-                        Enter Another Student
-                    </button>
-                    <button
+                        {t('completed.enterAnotherStudent')}
+                    </MyButton>
+                    <MyButton
                         onClick={() => navigate({ to: '/assessment/assessment-list' })}
-                        className="rounded-md bg-primary-500 px-4 py-2 text-sm font-medium text-white"
+                        buttonType="primary"
+                        scale="medium"
                     >
-                        Back to Assessments
-                    </button>
+                        {t('completed.backToAssessments')}
+                    </MyButton>
                 </div>
             </div>
         );
@@ -365,7 +366,7 @@ export const OfflineEntryMainComponent = () => {
 
     // Step: ENTER_RESPONSES
     return (
-        <div className="flex flex-col gap-4 p-4">
+        <div className="flex flex-col gap-4">
             {/* Top bar: back, student name, view toggle */}
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
@@ -373,7 +374,7 @@ export const OfflineEntryMainComponent = () => {
                         onClick={handleBackToSelection}
                         className="flex items-center gap-1 text-sm text-primary-500 hover:underline"
                     >
-                        &larr; Back
+                        &larr; {t('responses.back')}
                     </button>
                     <Separator orientation="vertical" className="h-5" />
                     <span className="text-sm font-semibold">{selectedStudent?.name}</span>
@@ -384,21 +385,21 @@ export const OfflineEntryMainComponent = () => {
                             onClick={() => setViewMode('table')}
                             className={`px-3 py-1 text-xs font-medium ${
                                 viewMode === 'table'
-                                    ? 'bg-primary-500 text-white'
+                                    ? 'bg-primary-50 text-primary-700'
                                     : 'text-gray-500 hover:bg-gray-50'
                             }`}
                         >
-                            Table
+                            {t('responses.viewMode.table')}
                         </button>
                         <button
                             onClick={() => setViewMode('preview')}
                             className={`px-3 py-1 text-xs font-medium ${
                                 viewMode === 'preview'
-                                    ? 'bg-primary-500 text-white'
+                                    ? 'bg-primary-50 text-primary-700'
                                     : 'text-gray-500 hover:bg-gray-50'
                             }`}
                         >
-                            Preview
+                            {t('responses.viewMode.preview')}
                         </button>
                     </div>
                 </div>
@@ -423,21 +424,21 @@ export const OfflineEntryMainComponent = () => {
                                 onClick={() => setScoringMode('AUTO_CALCULATE')}
                                 className={`flex-1 rounded-md px-2 py-1 text-xs font-medium ${
                                     scoringMode === 'AUTO_CALCULATE'
-                                        ? 'bg-primary-500 text-white'
+                                        ? 'bg-primary-50 text-primary-700'
                                         : 'border text-gray-500 hover:bg-gray-50'
                                 }`}
                             >
-                                Auto
+                                {t('responses.scoringMode.auto')}
                             </button>
                             <button
                                 onClick={() => setScoringMode('DIRECT_MARKS')}
                                 className={`flex-1 rounded-md px-2 py-1 text-xs font-medium ${
                                     scoringMode === 'DIRECT_MARKS'
-                                        ? 'bg-primary-500 text-white'
+                                        ? 'bg-primary-50 text-primary-700'
                                         : 'border text-gray-500 hover:bg-gray-50'
                                 }`}
                             >
-                                Direct Marks
+                                {t('responses.scoringMode.directMarks')}
                             </button>
                         </div>
 
@@ -454,7 +455,7 @@ export const OfflineEntryMainComponent = () => {
                             onClick={() => setShowSubmitDialog(true)}
                             className="mt-6 w-full rounded-md bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700"
                         >
-                            Submit All Responses
+                            {t('responses.submitAll')}
                         </button>
                     </div>
 
@@ -476,7 +477,9 @@ export const OfflineEntryMainComponent = () => {
                                 onSubmit={() => setShowSubmitDialog(true)}
                             />
                         ) : (
-                            <p className="text-sm text-gray-500">No questions in this section.</p>
+                            <p className="text-sm text-gray-500">
+                                {t('responses.noQuestionsInSection')}
+                            </p>
                         )}
                     </div>
                 </div>

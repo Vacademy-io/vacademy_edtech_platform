@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useTranslation } from 'react-i18next';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
     Select,
@@ -8,19 +9,14 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import {
-    Share,
-    Users,
-    Envelope,
-    Phone,
-    Calendar,
-    CaretLeft,
-    CaretRight,
-    Download,
-} from '@phosphor-icons/react';
+import { Envelope, Phone, Calendar, CaretLeft, CaretRight, Download } from '@phosphor-icons/react';
 import type { CampaignListResponse } from '@/types/challenge-analytics';
 import { useReferralLeads } from '../-hooks/useAnalyticsData';
 import { format } from 'date-fns';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Initials } from '@/components/design-system/initials';
 
 interface ReferralTrackingProps {
     referralData: CampaignListResponse | undefined;
@@ -37,6 +33,7 @@ export function ReferralTracking({
     startDate,
     endDate,
 }: ReferralTrackingProps) {
+    const { t, i18n } = useTranslation('challengeAnalyticsReferralTracking');
     // Get REFERRAL type campaigns only for the leads
     const referralCampaigns = useMemo(() => {
         return referralData?.content?.filter((c) => c.campaign_type === 'REFERRAL') || [];
@@ -104,13 +101,15 @@ export function ReferralTracking({
     const exportToCSV = () => {
         if (!leadsData?.content) return;
 
-        const headers = ['Name', 'Email', 'Phone', 'Source', 'Submitted At'];
+        const headers = [t('csv.name'), t('csv.email'), t('csv.phone'), t('csv.source'), t('csv.submittedAt')];
         const rows = leadsData.content.map((lead) => [
-            getLeadName(lead) || 'N/A',
-            getLeadEmail(lead) || 'N/A',
-            getLeadPhone(lead) || 'N/A',
-            lead.source_type || 'N/A',
-            lead.submitted_at_local ? new Date(lead.submitted_at_local).toLocaleString() : 'N/A',
+            getLeadName(lead) || t('csv.notAvailable'),
+            getLeadEmail(lead) || t('csv.notAvailable'),
+            getLeadPhone(lead) || t('csv.notAvailable'),
+            lead.source_type || t('csv.notAvailable'),
+            lead.submitted_at_local
+                ? new Date(lead.submitted_at_local).toLocaleString(i18n.language)
+                : t('csv.notAvailable'),
         ]);
 
         const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
@@ -136,41 +135,18 @@ export function ReferralTracking({
     }
 
     return (
-        <Card className="shadow-sm">
-            <CardHeader className="pb-2">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-center gap-2">
-                        <div className="rounded-lg bg-emerald-100 p-2">
-                            <Share className="size-5 text-emerald-600" weight="fill" />
-                        </div>
-                        <div>
-                            <CardTitle className="text-base font-semibold">
-                                Referral Leads
-                            </CardTitle>
-                            <p className="text-xs text-gray-500">
-                                Leads acquired through referral campaigns
-                            </p>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-4 text-sm">
-                        <div className="rounded-lg bg-emerald-50 px-3 py-2">
-                            <span className="text-xs text-gray-500">Referral Users</span>
-                            <p className="font-bold text-emerald-700">
-                                {referralUsers.toLocaleString()}
-                            </p>
-                        </div>
-                        <div className="rounded-lg bg-blue-50 px-3 py-2">
-                            <span className="text-xs text-gray-500">Referral Rate</span>
-                            <p className="font-bold text-blue-700">{referralPercentage}%</p>
-                        </div>
-                    </div>
-                </div>
-            </CardHeader>
-            <CardContent>
+        <SectionCard
+            title={t('title')}
+            description={t('subtitle')}
+        >
+                <StatStrip columns={2} compact className="mb-5">
+                    <Stat label={t('referralUsers')} value={referralUsers} />
+                    <Stat label={t('referralRate')} value={`${referralPercentage}%`} />
+                </StatStrip>
                 {/* Campaign Selector */}
                 <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-center gap-3">
-                        <span className="text-sm font-medium text-gray-700">Select Campaign:</span>
+                        <span className="text-sm font-medium text-gray-700">{t('selectCampaign')}</span>
                         <Select
                             value={selectedCampaignId}
                             onValueChange={(val) => {
@@ -178,13 +154,13 @@ export function ReferralTracking({
                                 setPage(0);
                             }}
                         >
-                            <SelectTrigger className="w-[250px]">
-                                <SelectValue placeholder="Select a referral campaign" />
+                            <SelectTrigger aria-label={t('selectCampaignPlaceholder')} className="w-[250px]">
+                                <SelectValue placeholder={t('selectCampaignPlaceholder')} />
                             </SelectTrigger>
                             <SelectContent>
                                 {referralCampaigns.map((campaign) => (
                                     <SelectItem key={campaign.id} value={campaign.id}>
-                                        {campaign.campaign_name} ({campaign.total_users || 0} users)
+                                        {t('campaignUsers', { name: campaign.campaign_name, count: campaign.total_users || 0 })}
                                     </SelectItem>
                                 ))}
                             </SelectContent>
@@ -193,7 +169,7 @@ export function ReferralTracking({
                     {leadsData?.content && leadsData.content.length > 0 && (
                         <Button variant="outline" size="sm" onClick={exportToCSV} className="gap-2">
                             <Download className="size-4" />
-                            Export CSV
+                            {t('exportCsv')}
                         </Button>
                     )}
                 </div>
@@ -201,67 +177,63 @@ export function ReferralTracking({
                 {/* Leads Table */}
                 {referralCampaigns.length === 0 ? (
                     <div className="flex h-[200px] items-center justify-center text-gray-500">
-                        No referral campaigns found
+                        {t('noCampaigns')}
                     </div>
                 ) : leadsLoading ? (
                     <div className="flex h-[200px] items-center justify-center">
                         <div className="text-center">
                             <div className="border-primary mx-auto size-8 animate-spin rounded-full border-2 border-t-transparent"></div>
-                            <p className="mt-2 text-sm text-gray-500">Loading leads...</p>
+                            <p className="mt-2 text-sm text-gray-500">{t('loadingLeads')}</p>
                         </div>
                     </div>
                 ) : !leadsData?.content || leadsData.content.length === 0 ? (
                     <div className="flex h-[200px] items-center justify-center text-gray-500">
-                        No leads found for the selected campaign and date range
+                        {t('noLeads')}
                     </div>
                 ) : (
                     <>
-                        <div className="overflow-hidden rounded-lg border">
-                            <table className="w-full text-sm">
-                                <thead className="bg-gray-50">
-                                    <tr>
-                                        <th className="px-4 py-3 text-left font-medium text-gray-700">
-                                            #
-                                        </th>
-                                        <th className="px-4 py-3 text-left font-medium text-gray-700">
-                                            User
-                                        </th>
-                                        <th className="px-4 py-3 text-left font-medium text-gray-700">
-                                            Contact
-                                        </th>
-                                        <th className="px-4 py-3 text-left font-medium text-gray-700">
-                                            Source
-                                        </th>
-                                        <th className="px-4 py-3 text-left font-medium text-gray-700">
-                                            Submitted
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody>
+                        <Table flush>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>
+                                            {t('table.index')}
+                                        </TableHead>
+                                        <TableHead>
+                                            {t('table.user')}
+                                        </TableHead>
+                                        <TableHead>
+                                            {t('table.contact')}
+                                        </TableHead>
+                                        <TableHead>
+                                            {t('table.source')}
+                                        </TableHead>
+                                        <TableHead>
+                                            {t('table.submitted')}
+                                        </TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
                                     {leadsData.content.map((lead, index) => (
-                                        <tr
+                                        <TableRow
                                             key={lead.response_id}
-                                            className="border-t hover:bg-gray-50"
                                         >
-                                            <td className="px-4 py-3 text-gray-500">
+                                            <TableCell className="text-neutral-600">
                                                 {page * pageSize + index + 1}
-                                            </td>
-                                            <td className="px-4 py-3">
+                                            </TableCell>
+                                            <TableCell>
                                                 <div className="flex items-center gap-3">
-                                                    <div className="flex size-8 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
-                                                        <Users className="size-4" weight="fill" />
-                                                    </div>
+                                                    <Initials name={getLeadName(lead)} className="size-8" />
                                                     <div>
                                                         <p className="font-medium text-gray-800">
-                                                            {getLeadName(lead) || 'Anonymous'}
+                                                            {getLeadName(lead) || t('table.anonymous')}
                                                         </p>
                                                         <p className="text-xs text-gray-500">
-                                                            ID: {lead.user_id?.substring(0, 8)}...
+                                                            {t('table.idLabel', { id: lead.user_id?.substring(0, 8) })}
                                                         </p>
                                                     </div>
                                                 </div>
-                                            </td>
-                                            <td className="px-4 py-3">
+                                            </TableCell>
+                                            <TableCell>
                                                 <div className="space-y-1">
                                                     {getLeadEmail(lead) && (
                                                         <div className="flex items-center gap-1 text-xs text-gray-600">
@@ -278,13 +250,13 @@ export function ReferralTracking({
                                                         </div>
                                                     )}
                                                 </div>
-                                            </td>
-                                            <td className="px-4 py-3">
-                                                <span className="inline-flex rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700">
+                                            </TableCell>
+                                            <TableCell>
+                                                <span className="inline-flex rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                     {lead.source_type?.replace(/_/g, ' ')}
                                                 </span>
-                                            </td>
-                                            <td className="px-4 py-3">
+                                            </TableCell>
+                                            <TableCell>
                                                 <div className="flex items-center gap-1 text-xs text-gray-600">
                                                     <Calendar className="size-3" />
                                                     <span>
@@ -293,23 +265,24 @@ export function ReferralTracking({
                                                                   new Date(lead.submitted_at_local),
                                                                   'MMM dd, yyyy HH:mm'
                                                               )
-                                                            : 'N/A'}
+                                                            : t('csv.notAvailable')}
                                                     </span>
                                                 </div>
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                        </TableRow>
                                     ))}
-                                </tbody>
-                            </table>
-                        </div>
+                                </TableBody>
+                            </Table>
 
                         {/* Pagination */}
                         {leadsData.totalPages > 1 && (
                             <div className="mt-4 flex items-center justify-between">
                                 <span className="text-sm text-gray-500">
-                                    Showing {page * pageSize + 1} -{' '}
-                                    {Math.min((page + 1) * pageSize, leadsData.totalElements)} of{' '}
-                                    {leadsData.totalElements} leads
+                                    {t('pagination.showing', {
+                                        from: page * pageSize + 1,
+                                        to: Math.min((page + 1) * pageSize, leadsData.totalElements),
+                                        count: leadsData.totalElements,
+                                    })}
                                 </span>
                                 <div className="flex gap-2">
                                     <Button
@@ -319,7 +292,7 @@ export function ReferralTracking({
                                         disabled={page === 0}
                                     >
                                         <CaretLeft className="size-4" />
-                                        Previous
+                                        {t('pagination.previous')}
                                     </Button>
                                     <Button
                                         variant="outline"
@@ -327,7 +300,7 @@ export function ReferralTracking({
                                         onClick={() => setPage(page + 1)}
                                         disabled={leadsData.last}
                                     >
-                                        Next
+                                        {t('pagination.next')}
                                         <CaretRight className="size-4" />
                                     </Button>
                                 </div>
@@ -335,7 +308,6 @@ export function ReferralTracking({
                         )}
                     </>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }

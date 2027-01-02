@@ -1,0 +1,26 @@
+{
+    "title": "Настройка тарифных планов подписки",
+    "durationUnit": {
+        "label": "Единица длительности",
+        "days": "Дни",
+        "months": "Месяцы",
+        "hint": "Эта единица будет использоваться для всех ценовых интервалов ниже"
+    },
+    "pricingIntervals": {
+        "heading": "Ценовые интервалы",
+        "addButton": "Добавить интервал",
+        "interval": {
+            "titleLabel": "Название",
+            "titlePlaceholder": "например, Базовый план",
+            "durationLabel": "Длительность ({{unit}})",
+            "priceLabel": "Цена",
+            "pricePlaceholder": "0",
+            "featuresHeading": "Возможности",
+            "addFeaturePlaceholder": "Добавьте возможность",
+            "addFeatureButton": "Добавить",
+            "removeButton": "Удалить интервал",
+            "planChangeLabel": "Участники могут перейти на этот план",
+            "planChangeHint": "(сначала включите смену плана для этого варианта)"
+        }
+    }
+}

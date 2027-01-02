@@ -1,8 +1,10 @@
 package vacademy.io.admin_core_service.features.documents.service;
 
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import vacademy.io.admin_core_service.core.security.InstituteStaffCheck;
 import vacademy.io.admin_core_service.features.documents.dto.DeleteFoldersDTO;
 import vacademy.io.admin_core_service.features.documents.dto.FolderDTO;
 import vacademy.io.admin_core_service.features.documents.entity.Folder;
@@ -15,6 +17,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @AllArgsConstructor
 public class FolderService {
@@ -27,11 +30,7 @@ public class FolderService {
             throw new IllegalArgumentException("Folder list cannot be empty");
         }
 
-        List<Folder> folders = addFolders.stream()
-                .map(Folder::new)
-                .toList();
-
-        folderRepository.saveAll(folders);
+        folderRepository.saveAll(newFolders(addFolders, userDetails));
         return "Folders added successfully";
     }
 
@@ -82,9 +81,24 @@ public class FolderService {
             throw new IllegalArgumentException("Folder data cannot be null");
         }
 
-        Folder folder = new Folder(folderDTO);
+        Folder folder = newFolders(List.of(folderDTO), userDetails).get(0);
         folderRepository.save(folder);
         return folder.mapToFolderDTO();
+    }
+
+    /**
+     * The folders an add stores. Saved with an id from the body a folder would go to the one that has
+     * that id, so the ids are left out and every folder gets a new one.
+     */
+    private static List<Folder> newFolders(List<FolderDTO> added, CustomUserDetails userDetails) {
+        List<Folder> folders = added.stream().map(Folder::new).toList();
+        long named = folders.stream().filter(folder -> StringUtils.hasText(folder.getId())).count();
+        if (named > 0) {
+            log.info("FOLDER_CREATE_ID_LEFT_OUT user={} ids={}",
+                    InstituteStaffCheck.logId(userDetails == null ? null : userDetails.getUserId()), named);
+        }
+        folders.forEach(folder -> folder.setId(null));
+        return folders;
     }
 
     private void validateUser(String userId) {

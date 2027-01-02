@@ -1,0 +1,66 @@
+{
+    "notReady": {
+        "title": "Настройка вебхука",
+        "description": "Сначала настройте и активируйте провайдера WhatsApp выше, затем настройте вебхуки здесь."
+    },
+    "header": {
+        "title": "Настройка вебхука — {{provider}}",
+        "subtitle": "Подключите провайдера WhatsApp, чтобы получать входящие сообщения"
+    },
+    "status": {
+        "channelMapping": "Привязка канала",
+        "channelMappingHint": "Направляет входящие вебхуки в ваше учебное заведение",
+        "connected": "Подключено: {{channelId}}",
+        "notConnected": "Не подключено"
+    },
+    "setup": {
+        "oneClickTitle": "Настройка в один клик",
+        "webhookUrlTitle": "URL вебхука",
+        "autoDescription": "Автоматически создаёт привязку канала и регистрирует вебхук в {{provider}}.",
+        "manualDescription": "Создаёт привязку канала. Скопируйте URL вебхука и вставьте его в панели {{provider}}.",
+        "button": {
+            "settingUp": "Настройка...",
+            "reRegister": "Повторно зарегистрировать вебхук в {{provider}}",
+            "setup": "Настроить вебхук в {{provider}}",
+            "mappingAlreadyCreated": "Привязка уже создана",
+            "createMapping": "Создать привязку канала"
+        }
+    },
+    "webhookUrl": {
+        "title": "URL вебхука",
+        "copyButtonTitle": "Копировать URL вебхука"
+    },
+    "combot": {
+        "manualSetupTitle": "Ручная настройка вебхука",
+        "instructions": "Вставьте URL выше в панели Com.bot → Settings → Webhooks.",
+        "verifyTokenLabel": "Токен проверки:"
+    },
+    "verify": {
+        "title": "Шаг 3: проверка подключения",
+        "description": "Проверьте, что адрес вебхука доступен",
+        "verifying": "Проверка...",
+        "verifyEndpoint": "Проверить адрес"
+    },
+    "instructions": {
+        "title": "Как это работает:",
+        "channelMapping": "<0>Привязка канала</0> связывает ваш номер WhatsApp Business с этим учебным заведением, чтобы входящие вебхуки направлялись правильно",
+        "webhookUrl": "<0>URL вебхука</0> — адрес, на который провайдер отправляет входящие сообщения и статусы доставки",
+        "verify": "<0>Проверка</0> убеждается, что адрес общедоступен и правильно отвечает на проверочный запрос"
+    },
+    "toasts": {
+        "copiedUrl": "URL вебхука скопирован",
+        "configureCredentialsFirst": "Сначала настройте учётные данные провайдера (нужен Phone Number ID / номер WhatsApp)",
+        "mappingCreatedWithRouting": "Привязка канала создана — вебхуки будут направляться в ваше учебное заведение",
+        "createMappingFailed": "Не удалось создать привязку",
+        "endpointReachable": "Адрес вебхука доступен",
+        "credentialsNotConfigured": "Учётные данные провайдера не настроены",
+        "phoneNumberIdNotFound": "Phone Number ID / номер WhatsApp не найден в учётных данных",
+        "mappingCreated": "Привязка канала создана",
+        "comBotMappingReady": "Привязка канала готова. Скопируйте URL вебхука и укажите его в панели COMBOT.",
+        "webhookRegistered": "Вебхук зарегистрирован в {{provider}}",
+        "setupFailed": "Не удалось выполнить настройку"
+    },
+    "errors": {
+        "verificationRequestFailed": "Не удалось выполнить запрос проверки"
+    }
+}

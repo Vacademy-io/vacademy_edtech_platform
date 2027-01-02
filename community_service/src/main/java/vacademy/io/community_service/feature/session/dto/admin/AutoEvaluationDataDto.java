@@ -19,6 +19,9 @@ public class AutoEvaluationDataDto {
     @JsonAlias({ "correctOptionIds", "correct_option_ids" })
     private List<String> correctOptionIds;
     private String answer;
+    /** NUMERIC answer key. Stored camelCase by the question writer; snake_case accepted too. */
+    @JsonAlias({ "validAnswers", "valid_answers" })
+    private List<String> validAnswers;
     // Add other fields if other question types have different data structures in
     // autoEvaluationJson.data
 }

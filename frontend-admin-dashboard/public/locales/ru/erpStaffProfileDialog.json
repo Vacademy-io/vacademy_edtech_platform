@@ -1,0 +1,23 @@
+{
+    "heading": "Создать HR-профиль",
+    "cancel": "Отмена",
+    "createProfile": "Создать профиль",
+    "creating": "Создание…",
+    "noDepartment": "Без отдела",
+    "noDesignation": "Без должности",
+    "thisPerson": "этого человека",
+    "fields": {
+        "employeeCodeLabel": "Код сотрудника",
+        "employeeCodePlaceholder": "Оставьте пустым, чтобы код назначил HR",
+        "joinDateLabel": "Дата приёма",
+        "departmentLabel": "Отдел",
+        "designationLabel": "Должность"
+    },
+    "toasts": {
+        "created": "HR-профиль создан для {{name}}"
+    },
+    "errors": {
+        "joinDateRequired": "Выберите дату приёма",
+        "createFailed": "Не удалось создать HR-профиль для {{name}}"
+    }
+}

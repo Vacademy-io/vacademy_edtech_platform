@@ -1,40 +1,37 @@
 import { useState } from 'react';
-import { cn } from '@/lib/utils';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { PendingApprovalsTable } from './PendingApprovalsTable';
 import { AdjustmentHistoryList } from './AdjustmentHistoryList';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 type Tab = 'PENDING' | 'APPROVED' | 'REJECTED' | 'ALL';
 
-const TABS: { key: Tab; label: string }[] = [
-    { key: 'PENDING', label: 'Pending' },
-    { key: 'APPROVED', label: 'Approved' },
-    { key: 'REJECTED', label: 'Rejected' },
-    { key: 'ALL', label: 'All History' },
-];
+function buildTabs(t: TFunction): { key: Tab; label: string }[] {
+    return [
+        { key: 'PENDING', label: t('tabs.pending') },
+        { key: 'APPROVED', label: t('tabs.approved') },
+        { key: 'REJECTED', label: t('tabs.rejected') },
+        { key: 'ALL', label: t('tabs.allHistory') },
+    ];
+}
 
 export function AdjustmentApprovalsMain() {
+    const { t } = useTranslation('financialManagementAdjustmentApprovalsMain');
+    const TABS = buildTabs(t);
     const [activeTab, setActiveTab] = useState<Tab>('PENDING');
 
     return (
         <div className="space-y-4">
-            {/* Tabs */}
-            <div className="flex items-center gap-1 border-b border-gray-200">
-                {TABS.map((t) => (
-                    <button
-                        key={t.key}
-                        type="button"
-                        onClick={() => setActiveTab(t.key)}
-                        className={cn(
-                            'px-4 py-2 text-sm font-semibold border-b-2 -mb-px transition-colors',
-                            activeTab === t.key
-                                ? 'border-blue-600 text-blue-700'
-                                : 'border-transparent text-gray-500 hover:text-gray-700'
-                        )}
-                    >
-                        {t.label}
-                    </button>
-                ))}
-            </div>
+            <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as Tab)}>
+                <TabsList variant="line">
+                    {TABS.map((tab) => (
+                        <TabsTrigger key={tab.key} value={tab.key}>
+                            {tab.label}
+                        </TabsTrigger>
+                    ))}
+                </TabsList>
+            </Tabs>
 
             {/* Content */}
             {activeTab === 'PENDING' && <PendingApprovalsTable />}

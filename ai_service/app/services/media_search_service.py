@@ -20,14 +20,13 @@ from __future__ import annotations
 
 import logging
 import sys
-import urllib.request
-import urllib.error
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from uuid import uuid4
 
 from ..config import get_settings
 from .s3_service import S3Service
+from .safe_http import WEB_PORTS, SafeFetchError, safe_fetch_sync
 
 logger = logging.getLogger(__name__)
 
@@ -226,18 +225,21 @@ class MediaSearchService:
     def rehost_remote_url(self, url: str, kind: str = "image") -> str:
         if not url or not url.lower().startswith(("http://", "https://")):
             raise ValueError("rehost requires an http(s) URL")
-        req = urllib.request.Request(url, headers={"User-Agent": "Vacademy-AI-Video/1.0"})
         try:
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                content_type = resp.headers.get("Content-Type", "") or ""
-                clen = resp.headers.get("Content-Length")
-                if clen and int(clen) > _MAX_REHOST_BYTES:
-                    raise ValueError("remote asset too large to re-host")
-                data = resp.read(_MAX_REHOST_BYTES + 1)
-        except urllib.error.URLError as e:
-            raise RuntimeError(f"failed to fetch remote asset: {e}") from e
-        if len(data) > _MAX_REHOST_BYTES:
-            raise ValueError("remote asset too large to re-host")
+            fetched = safe_fetch_sync(
+                url, max_bytes=_MAX_REHOST_BYTES, max_redirects=5, timeout=30.0, total_timeout=120.0,
+                allow_http=True, allowed_ports=WEB_PORTS, headers={"User-Agent": "Vacademy-AI-Video/1.0"},
+            )
+        except SafeFetchError as e:
+            if e.code == "too_large":
+                raise ValueError("remote asset too large to re-host") from e
+            if e.code in ("bad_url", "blocked_host", "blocked_address"):
+                raise ValueError("only files on public websites can be copied") from e
+            raise RuntimeError(f"failed to fetch remote asset: {e.message}") from e
+        if not 200 <= fetched.status_code < 300:
+            raise RuntimeError(f"failed to fetch remote asset: HTTP {fetched.status_code}")
+        data = fetched.content
+        content_type = fetched.headers.get("content-type") or ""
         if content_type and not content_type.lower().startswith(_ALLOWED_REHOST_PREFIXES):
             # Some CDNs send octet-stream; fall back to the requested kind.
             content_type = "image/jpeg" if kind == "image" else "video/mp4"

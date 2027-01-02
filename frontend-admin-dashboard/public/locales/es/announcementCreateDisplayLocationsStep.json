@@ -1,0 +1,6 @@
+{
+    "title": "¿Dónde debe aparecer esto?",
+    "description": "Elija uno o más lugares dentro del producto. Esto es independiente de cómo se entrega.",
+    "blockedTooltip": "Su rol no puede enviar a {{label}}.",
+    "settingsTitle": "Configuración de {{label}}"
+}

@@ -9,6 +9,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import vacademy.io.assessment_service.features.assessment.enums.AssessmentModeEnum;
 import vacademy.io.assessment_service.features.assessment.enums.AssessmentStatus;
 import vacademy.io.assessment_service.features.assessment.repository.AssessmentRepository;
@@ -29,6 +30,9 @@ import static vacademy.io.common.core.standard_classes.ListService.createSortObj
 @Component
 public class LearnerAssessmentGetManager {
 
+    /** Batch id that matches nothing: a learner in no batch gets no batch tests. */
+    private static final String NO_BATCH = "__none__";
+
     @Autowired
     AssessmentRepository assessmentRepository;
 
@@ -44,23 +48,47 @@ public class LearnerAssessmentGetManager {
 
         makeFilterFieldEmptyArrayIfNull(studentAssessmentFilter);
 
-        if (!studentAssessmentFilter.getBatchIds().isEmpty()) {
-            if (studentAssessmentFilter.getBatchIds().get(0) == null)
-                studentAssessmentFilter.setBatchIds(new ArrayList<>());
-        }
+        // The batch filter always applies. Skipping it for a learner in no batch (e.g. one who
+        // came through a public registration link, sent as [null]) listed every published test
+        // of the institute, and pushed their own test past the first page. They still get the
+        // tests they are registered for, through the by-user half of the query.
+        studentAssessmentFilter.setBatchIds(batchIdsOrNoMatch(studentAssessmentFilter.getBatchIds()));
 
         log.info("size: " + studentAssessmentFilter.getAssessmentTypes().size());
-        assessmentsPage = assessmentRepository.studentAssessments(studentAssessmentFilter.getName(),
-                studentAssessmentFilter.getBatchIds().isEmpty() ? null : true,
-                studentAssessmentFilter.getBatchIds(),
-                List.of(AssessmentStatus.PUBLISHED.name()),
-                studentAssessmentFilter.getGetLiveAssessments(),
-                studentAssessmentFilter.getGetPassedAssessments(),
-                studentAssessmentFilter.getGetUpcomingAssessments(),
-                Arrays.stream(AssessmentModeEnum.values()).map(AssessmentModeEnum::name).toList(),
-                studentAssessmentFilter.getInstituteIds(), true,
-                studentAssessmentFilter.getUserIds(),
-                studentAssessmentFilter.getAssessmentTypes(), pageable);
+        String folderId = studentAssessmentFilter.getFolderId() == null || studentAssessmentFilter.getFolderId().isBlank()
+                ? null : studentAssessmentFilter.getFolderId();
+        if (folderId != null) {
+            // Inside a folder: the folder's test order (by name, or arranged by an admin).
+            assessmentsPage = assessmentRepository.studentAssessmentsInFolder(studentAssessmentFilter.getName(),
+                    true,
+                    studentAssessmentFilter.getBatchIds(),
+                    List.of(AssessmentStatus.PUBLISHED.name()),
+                    studentAssessmentFilter.getGetLiveAssessments(),
+                    studentAssessmentFilter.getGetPassedAssessments(),
+                    studentAssessmentFilter.getGetUpcomingAssessments(),
+                    Arrays.stream(AssessmentModeEnum.values()).map(AssessmentModeEnum::name).toList(),
+                    studentAssessmentFilter.getInstituteIds(), true,
+                    studentAssessmentFilter.getUserIds(),
+                    studentAssessmentFilter.getAssessmentTypes(),
+                    folderId,
+                    Boolean.TRUE.equals(studentAssessmentFilter.getUnfiledOnly()) ? true : null,
+                    pageable);
+        } else {
+            assessmentsPage = assessmentRepository.studentAssessments(studentAssessmentFilter.getName(),
+                    true,
+                    studentAssessmentFilter.getBatchIds(),
+                    List.of(AssessmentStatus.PUBLISHED.name()),
+                    studentAssessmentFilter.getGetLiveAssessments(),
+                    studentAssessmentFilter.getGetPassedAssessments(),
+                    studentAssessmentFilter.getGetUpcomingAssessments(),
+                    Arrays.stream(AssessmentModeEnum.values()).map(AssessmentModeEnum::name).toList(),
+                    studentAssessmentFilter.getInstituteIds(), true,
+                    studentAssessmentFilter.getUserIds(),
+                    studentAssessmentFilter.getAssessmentTypes(),
+                    null,
+                    Boolean.TRUE.equals(studentAssessmentFilter.getUnfiledOnly()) ? true : null,
+                    pageable);
+        }
 
         List<StudentBasicAssessmentListItemDto> content = assessmentsPage.stream().map(StudentAssessmentMapper::toDto).collect(Collectors.toList());
         int queryPageNo = assessmentsPage.getNumber();
@@ -73,6 +101,11 @@ public class LearnerAssessmentGetManager {
         return ResponseEntity.ok(response);
     }
 
+
+    private static List<String> batchIdsOrNoMatch(List<String> batchIds) {
+        List<String> clean = batchIds == null ? List.of() : batchIds.stream().filter(StringUtils::hasText).toList();
+        return clean.isEmpty() ? List.of(NO_BATCH) : clean;
+    }
 
     private void makeFilterFieldEmptyArrayIfNull(StudentAssessmentFilter adminAssessmentFilter) {
 

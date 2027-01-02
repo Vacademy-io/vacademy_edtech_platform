@@ -1,0 +1,29 @@
+{
+    "header": {
+        "title": "Сағаттық белсенділік",
+        "subtitle": "Күн бойғы белсенділік бөлінісі"
+    },
+    "peakHour": {
+        "label": "Ең жоғары сағат"
+    },
+    "error": {
+        "message": "Сағаттық деректер жүктелмеді"
+    },
+    "empty": {
+        "message": "Сағаттық деректер жоқ"
+    },
+    "tooltip": {
+        "activity": "Белсенділік: {{value}}",
+        "users": "Пайдаланушылар: {{value}}"
+    },
+    "period": {
+        "night": "Түн",
+        "morning": "Таң",
+        "afternoon": "Түстен кейін",
+        "evening": "Кеш"
+    },
+    "time": {
+        "am": "{{hour}} AM",
+        "pm": "{{hour}} PM"
+    }
+}

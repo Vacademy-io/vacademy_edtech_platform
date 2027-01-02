@@ -1,0 +1,42 @@
+{
+    "header": {
+        "credits_one": "{{value}} crédito",
+        "credits_many": "{{value}} créditos",
+        "credits_other": "{{value}} créditos",
+        "requests_one": "{{count}} solicitud",
+        "requests_many": "{{count}} solicitudes",
+        "requests_other": "{{count}} solicitudes"
+    },
+    "toolLabel": {
+        "usedTool": "Herramienta usada: {{name}}",
+        "usedToolGeneric": "La IA usó una herramienta",
+        "toolResult": "Resultado de {{name}}",
+        "toolResultGeneric": "Resultado de la herramienta"
+    },
+    "transcript": {
+        "selectConversation": "Seleccione una conversación para leer la transcripción completa.",
+        "loading": "Cargando transcripción…",
+        "loadError": "No se pudo cargar esta transcripción.",
+        "empty": "Esta conversación no tiene mensajes."
+    },
+    "conversations": {
+        "loading": "Cargando conversaciones…",
+        "emptyTitle": "Aún no hay conversaciones con la IA",
+        "emptyDescription": "{{name}} no ha conversado con el tutor Student-AI en el intervalo de fechas seleccionado. Pruebe a ampliar el intervalo de fechas para ver más.",
+        "thisMember": "Este miembro",
+        "noMessagePreview": "Sin mensaje del estudiante"
+    },
+    "activity": {
+        "columns": {
+            "when": "Cuándo",
+            "tool": "Herramienta",
+            "model": "Modelo",
+            "credits": "Créditos"
+        },
+        "description": "Cada deducción de créditos en todas las herramientas de IA durante el período seleccionado."
+    },
+    "tabs": {
+        "conversations": "Conversaciones",
+        "creditActivity": "Actividad de créditos"
+    }
+}

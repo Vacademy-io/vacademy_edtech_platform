@@ -1,0 +1,18 @@
+{
+    "tabs": {
+        "outline": "План",
+        "contentStructure": "Структура контента",
+        "assessment": "Тестирование",
+        "quizResults": "Результаты тестов",
+        "pulse": "Пульс",
+        "reports": "Отчёты",
+        "certificates": "Сертификаты",
+        "downloads": "Загрузки",
+        "settings": "Настройки",
+        "discussion": "Обсуждение",
+        "tutorMode": "Режим репетитора",
+        "aiKnowledge": "Знания ИИ",
+        "syllabus": "Программа",
+        "engagement": "Вовлечённость"
+    }
+}

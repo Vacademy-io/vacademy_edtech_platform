@@ -1,0 +1,53 @@
+{
+    "header": {
+        "title": "WhatsApp үлгілері",
+        "subtitle": "Meta мақұлдаған WhatsApp үлгілерін ішкі деректер өрістерімен сәйкестендіріңіз."
+    },
+    "infoBox": {
+        "title": "WhatsApp үлгілерін басқару",
+        "description": "Үлгілер Meta-ның WhatsApp Business API немесе Business Manager арқылы жасалып, мақұлдануы тиіс. Мақұлданған үлгілерді синхрондау және динамикалық мәндерді CRM деректеріңізбен сәйкестендіру үшін осы интерфейсті қолданыңыз."
+    },
+    "search": {
+        "placeholder": "Үлгілерді іздеу..."
+    },
+    "actions": {
+        "syncing": "Синхрондалуда...",
+        "syncTemplates": "Үлгілерді синхрондау"
+    },
+    "templateCount": "WhatsApp үлгілері ({{count}})",
+    "loading": {
+        "templates": "WhatsApp үлгілері жүктелуде..."
+    },
+    "emptyState": {
+        "title": "Мақұлданған үлгілер жоқ",
+        "description": "Мақұлданған WhatsApp үлгілері табылмады. Алдымен Meta Business Manager арқылы үлгілер жасаңыз."
+    },
+    "table": {
+        "headers": {
+            "templateName": "Үлгі атауы",
+            "language": "Тіл",
+            "category": "Санат",
+            "status": "Күйі",
+            "mappings": "Сәйкестіктер",
+            "lastSynced": "Соңғы синхрондау",
+            "actions": "Әрекеттер"
+        },
+        "never": "Ешқашан",
+        "editMappings": "Сәйкестіктерді өңдеу",
+        "mapValues": "Мәндерді сәйкестендіру",
+        "editShort": "Өңдеу",
+        "mapShort": "Сәйкестеу"
+    },
+    "mappingStatus": {
+        "configured": "Бапталған",
+        "notConfigured": "Бапталмаған"
+    },
+    "errors": {
+        "loadFailed": "WhatsApp үлгілерін жүктеу мүмкін болмады.",
+        "syncFailed": "Үлгілерді синхрондау мүмкін болмады."
+    },
+    "success": {
+        "synced": "WhatsApp үлгілері сәтті синхрондалды!",
+        "mappingSaved": "Үлгі сәйкестігі сәтті сақталды!"
+    }
+}

@@ -8,7 +8,18 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { loginUser, SessionLimitError } from "@/components/common/auth/login/hooks/login-button";
+import {
+  completeSecondStep,
+  loginUser,
+  PortalAccessError,
+  SecondStepRequiredError,
+  SessionLimitError,
+  SignInPausedError,
+  SignInUpdateNeededError,
+  type LoginTokens,
+} from "@/components/common/auth/login/hooks/login-button";
+import { SecondStepForm } from "@/components/common/auth/login/components/SecondStepForm";
+import type { SecondStepChallenge } from "@/lib/auth/sign-in-step";
 import { SessionLimitDialog } from "@/components/common/auth/login/components/SessionLimitDialog";
 import { TokenKey } from "@/constants/auth/tokens";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
@@ -31,6 +42,7 @@ import { useDomainRouting } from "@/hooks/use-domain-routing";
 import { navigateAfterLogin } from "@/lib/auth/post-login-redirect";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
+import { isSignupLinkVisible } from "./signup-link-visibility";
 type FormValues = z.infer<typeof loginSchema>;
 
 interface UsernameLoginProps {
@@ -39,6 +51,8 @@ interface UsernameLoginProps {
   courseId?: string;
   allowEmailOtpAuth?: boolean;
   allowPhoneAuth?: boolean;
+  /** Portal policy from domain routing; undefined = unknown, see isSignupLinkVisible. */
+  allowSignup?: boolean;
   initialUsername?: string;
   initialPassword?: string;
   autoSubmit?: boolean;
@@ -49,6 +63,7 @@ export function UsernameLogin({
   courseId,
   allowEmailOtpAuth,
   allowPhoneAuth,
+  allowSignup,
   initialUsername,
   initialPassword,
   autoSubmit,
@@ -67,6 +82,8 @@ export function UsernameLogin({
   const [sessionLimitOpen, setSessionLimitOpen] = useState(false);
   const [activeSessions, setActiveSessions] = useState<any[]>([]);
   const [pendingLoginValues, setPendingLoginValues] = useState<FormValues | null>(null);
+  // Set only when the server asks for the second sign-in step (staff accounts).
+  const [secondStep, setSecondStep] = useState<SecondStepChallenge | null>(null);
   const { setInstituteId } = useInstituteFeatureStore();
   const domainRouting = useDomainRouting();
 
@@ -94,17 +111,7 @@ export function UsernameLogin({
     }
   }, [initialUsername, initialPassword, form]);
 
-  const mutation = useMutation({
-    mutationFn: (values: FormValues) =>
-      loginUser(
-        values.username,
-        values.password,
-        domainRouting.convertUsernamePasswordToLowercase,
-      ),
-    onMutate: () => {
-      setIsLoading(true);
-    },
-    onSuccess: async (response) => {
+  const finishSignIn = async (response: LoginTokens) => {
       if (response) {
         try {
           // Store tokens in Capacitor Storage
@@ -254,13 +261,34 @@ export function UsernameLogin({
       } else {
         form.reset();
       }
+    };
+
+  const mutation = useMutation({
+    mutationFn: (values: FormValues) =>
+      loginUser(
+        values.username,
+        values.password,
+        domainRouting.convertUsernamePasswordToLowercase,
+        domainRouting.instituteId,
+      ),
+    onMutate: () => {
+      setIsLoading(true);
     },
+    onSuccess: finishSignIn,
     onError: (error) => {
       setIsLoading(false);
-      if (error instanceof SessionLimitError) {
+      if (error instanceof SecondStepRequiredError) {
+        setSecondStep(error.challenge);
+      } else if (error instanceof SignInUpdateNeededError) {
+        toast.error(error.message);
+      } else if (error instanceof SessionLimitError) {
         setActiveSessions(error.activeSessions);
         setPendingLoginValues(form.getValues());
         setSessionLimitOpen(true);
+      } else if (error instanceof PortalAccessError) {
+        toast.error(error.message);
+      } else if (error instanceof SignInPausedError) {
+        toast.error(i18n.t("auth:toasts.tooManyAttempts"));
       } else {
         toast.error(i18n.t("auth:toasts.loginFailed"));
       }
@@ -304,6 +332,34 @@ export function UsernameLogin({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoSubmit, initialUsername, initialPassword]);
+
+  if (secondStep) {
+    return (
+      <div className="w-full space-y-5">
+        {isLoading && <FullScreenLoader label="Signing you in…" />}
+        <SecondStepForm
+          challenge={secondStep}
+          onSignedIn={async (tokens) => {
+            const saved = await completeSecondStep(tokens);
+            setIsLoading(true);
+            await finishSignIn(saved);
+          }}
+          onBack={() => {
+            setSecondStep(null);
+            form.setValue("password", "");
+          }}
+          onSessionLimit={(sessions) => {
+            // The code was right but no tokens were given: after a device is signed out, the
+            // sign-in starts again (and asks for a new code).
+            setSecondStep(null);
+            setActiveSessions(sessions);
+            setPendingLoginValues(form.getValues());
+            setSessionLimitOpen(true);
+          }}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="w-full space-y-5">
@@ -515,34 +571,21 @@ export function UsernameLogin({
           </motion.button>
         )}
 
-        {(() => {
-          try {
-            const raw = localStorage.getItem("InstituteId");
-            const instituteId = raw || "";
-            if (!instituteId) return null;
-            const stored = localStorage.getItem(`LEARNER_${instituteId}`);
-            if (!stored) return null;
-            const parsed = JSON.parse(stored);
-            if (parsed?.allowSignup === false) return null;
-          } catch {
-            return null;
-          }
-          return (
-            <div className="text-xs text-gray-600">
-              {t("common.dontHaveAccount")}{" "}
-              <motion.button
-                type="button"
-                whileHover={{ scale: 1.02 }}
-                onClick={
-                  onSwitchToSignup || (() => navigate({ to: "/signup" }))
-                }
-                className="text-gray-800 hover:text-gray-900 font-medium underline cursor-pointer"
-              >
-                {t("common.signUpHere")}
-              </motion.button>
-            </div>
-          );
-        })()}
+        {isSignupLinkVisible(allowSignup) && (
+          <div className="text-xs text-gray-600">
+            {t("common.dontHaveAccount")}{" "}
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.02 }}
+              onClick={
+                onSwitchToSignup || (() => navigate({ to: "/signup" }))
+              }
+              className="text-gray-800 hover:text-gray-900 font-medium underline cursor-pointer"
+            >
+              {t("common.signUpHere")}
+            </motion.button>
+          </div>
+        )}
       </motion.div>
 
       <SessionLimitDialog

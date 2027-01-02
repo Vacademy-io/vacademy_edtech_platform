@@ -1,0 +1,7 @@
+{
+    "headerRefs_one": "{{count}} сілтеме",
+    "headerRefs_other": "{{count}} сілтеме",
+    "briefLabel": "Тапсырма",
+    "referencesAttached_one": "{{count}} анықтамалық материал тіркелді",
+    "referencesAttached_other": "{{count}} анықтамалық материал тіркелді"
+}

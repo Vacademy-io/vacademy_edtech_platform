@@ -95,7 +95,7 @@ public class YoutubeOAuthService {
      * the URL.
      *
      * frontendOrigin captures which white-labeled domain the admin came from
-     * (admin.shikshanation.com, dash.vacademy.io, …) so we can redirect them
+     * (admin.example.com, dash.vacademy.io, …) so we can redirect them
      * back to that same domain after Google's callback — not to the backend
      * host where the callback was served.
      */

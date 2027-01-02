@@ -1,0 +1,37 @@
+{
+    "header": {
+        "title": "Творческое направление"
+    },
+    "fields": {
+        "controlling_idea": {
+            "label": "Ключевая идея",
+            "hint": "главный тезис видео"
+        },
+        "tonal_register": {
+            "label": "Тон",
+            "hint": "например, уверенный, игривый, документальный"
+        },
+        "emotional_arc": {
+            "label": "Эмоциональная дуга",
+            "hint": "от → к"
+        },
+        "visual_metaphor": {
+            "label": "Визуальная метафора",
+            "hint": "идея, которую можно анимировать"
+        },
+        "signature_device": {
+            "label": "Фирменный приём",
+            "hint": "повторяющийся визуальный жест"
+        }
+    },
+    "directions": {
+        "draftLabel": "Направление {{letter}} · черновик",
+        "label": "Направление {{letter}}",
+        "draftWhyThisWorks": "Черновое направление."
+    },
+    "actions": {
+        "letAiDecide": "Пусть решит ИИ",
+        "saveAndContinue": "Сохранить и продолжить",
+        "approveDirection": "Одобрить направление"
+    }
+}

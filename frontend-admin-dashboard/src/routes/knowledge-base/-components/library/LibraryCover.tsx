@@ -73,7 +73,7 @@ export const LibraryCover = ({ fileId, alt, title, className }: LibraryCoverProp
             className={cn('flex size-full items-center justify-center', tintFor(title), className)}
             aria-hidden="true"
         >
-            <BookOpenText size={28} weight="duotone" />
+            <BookOpenText size={28} />
         </div>
     );
 };

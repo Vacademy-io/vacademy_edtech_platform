@@ -150,7 +150,7 @@ export function SentenceEditPopover({
             ref={containerRef}
             role="dialog"
             aria-label="Edit sentence script"
-            className="fixed z-[1000] flex flex-col gap-2 rounded-lg border border-gray-200 bg-white p-3 shadow-xl"
+            className="fixed z-[1000] flex flex-col gap-2 rounded-lg border border-gray-200 bg-white p-3 shadow-lg"
             style={{
                 left,
                 // `bottom` from the viewport's bottom edge; the popover grows

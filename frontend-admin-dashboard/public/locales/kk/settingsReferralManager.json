@@ -1,0 +1,94 @@
+{
+    "header": {
+        "createNewProgram": "Жаңа бағдарлама"
+    },
+    "emptyState": {
+        "title": "Әзірге реферал бағдарламасы жоқ",
+        "description": "Оқушы дос әкелгені үшін не алатынын және досы қосылғанда не алатынын белгілеңіз."
+    },
+    "programCard": {
+        "defaultBadge": "Әдепкі",
+        "refereeBenefit": {
+            "title": "Жаңа оқушы алады",
+            "empty": "Ештеңе",
+            "percentOff": "{{value}}% жеңілдік",
+            "freeDays": "{{value}} тегін күн",
+            "points": "{{value}} ұпай",
+            "bonusContentFallback": "Бонустық контент",
+            "moneyOff": "{{amount}} жеңілдік"
+        },
+        "referrerTiers": {
+            "title": "Шақырған оқушы алады",
+            "empty": "Ештеңе",
+            "referralCount_one": "{{count}} реферал",
+            "referralCount_other": "{{count}} реферал",
+            "moreTiers_one": "және тағы {{count}}",
+            "moreTiers_other": "және тағы {{count}}"
+        },
+        "settings": {
+            "vestingPeriod": "Сыйақы берілетін мерзім",
+            "days_one": "{{count}} күн",
+            "days_other": "{{count}} күн",
+            "combineOffers": "Басқа ұсыныстармен бірге жарамды",
+            "yes": "Иә",
+            "no": "Жоқ"
+        },
+        "actions": {
+            "view": "Толығырақ",
+            "edit": "Өңдеу",
+            "duplicate": "Көшірмесін жасау",
+            "delete": "Жою"
+        }
+    },
+    "modal": {
+        "editProgram": "Өңдеу",
+        "close": "Жабу",
+        "refereeBenefits": {
+            "title": "Жаңа оқушы алады",
+            "empty": "Ештеңе. Сыйақыны тек шақырған оқушы алады.",
+            "deliveryLabel": "Жіберу жолы",
+            "contentDetails": {
+                "contentType": "Файл түрі",
+                "template": "Үлгі",
+                "templateValue": "{{number}}-үлгі",
+                "file": "Файл",
+                "uploadedBadge": "Жүктелді"
+            }
+        },
+        "referrerRewards": {
+            "referralCount_one": "{{count}} реферал",
+            "referralCount_other": "{{count}} реферал",
+            "pointsSystemDetails": {
+                "rewardAt": "Сыйақы берілетін шек",
+                "pointsValue": "{{value}} ұпай",
+                "referralsNeeded": "Қажетті рефералдар",
+                "reward": "Ұпай үшін сыйақы",
+                "percentOff": "{{value}}% жеңілдік",
+                "daysOff": "{{value}} күн"
+            }
+        },
+        "settings": {
+            "title": "Ережелер",
+            "vestingPeriod": "Сыйақы берілетін мерзім",
+            "days_one": "{{count}} күн",
+            "days_other": "{{count}} күн",
+            "combineWithOtherOffers": "Басқа ұсыныстармен бірге жарамды",
+            "yes": "Иә",
+            "no": "Жоқ",
+            "programStatus": "Бағдарлама күйі",
+            "default": "Әдепкі",
+            "available": "Қолжетімді"
+        },
+        "reward": "Сыйақы",
+        "channels": {
+            "email": "Электрондық пошта",
+            "whatsapp": "WhatsApp"
+        }
+    },
+    "deleteDialog": {
+        "title": "{{name}} жойылсын ба?",
+        "description": "Бұл әрекетті қайтару мүмкін емес.",
+        "cancel": "Қалдыру",
+        "confirm": "Жою"
+    }
+}

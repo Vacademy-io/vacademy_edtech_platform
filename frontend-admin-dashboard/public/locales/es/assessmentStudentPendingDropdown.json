@@ -1,0 +1,16 @@
+{
+    "dialogs": {
+        "attentionLabel": "Atención",
+        "removeParticipant": {
+            "title": "Quitar participante",
+            "confirmMessagePrefix": "¿Está seguro de que desea quitar a",
+            "confirmMessageSuffix": "de esta evaluación?",
+            "remove": "Quitar"
+        }
+    },
+    "dropdown": {
+        "sendWhatsApp": "Enviar recordatorio por WhatsApp",
+        "sendEmail": "Enviar recordatorio por correo electrónico",
+        "removeParticipants": "Quitar participantes"
+    }
+}

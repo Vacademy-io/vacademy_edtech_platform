@@ -1,0 +1,24 @@
+{
+    "title": {
+        "generatingOutline": "{{aiName}} создаёт ваш план"
+    },
+    "steps": {
+        "analyzingTopic": "Анализируем тему...",
+        "structuringOutline": "Формируем структуру плана...",
+        "organizing": "Упорядочиваем {{terms}} и темы...",
+        "creatingObjectives": "Создаём учебные цели...",
+        "finalizingOutline": "Завершаем ваш план..."
+    },
+    "description": {
+        "estimatedTimeMinutes_one": "Примерное время: {{minutes}} мин {{seconds}} с",
+        "estimatedTimeMinutes_few": "Примерное время: {{minutes}} мин {{seconds}} с",
+        "estimatedTimeMinutes_many": "Примерное время: {{minutes}} мин {{seconds}} с",
+        "estimatedTimeMinutes_other": "Примерное время: {{minutes}} мин {{seconds}} с",
+        "estimatedTimeSeconds_one": "Примерное время: {{seconds}} с",
+        "estimatedTimeSeconds_few": "Примерное время: {{seconds}} с",
+        "estimatedTimeSeconds_many": "Примерное время: {{seconds}} с",
+        "estimatedTimeSeconds_other": "Примерное время: {{seconds}} с",
+        "stillWorking": "Всё ещё работаем — почти готово...",
+        "craftingStructure": "{{aiName}} формирует структуру вашего курса. Это может занять некоторое время."
+    }
+}

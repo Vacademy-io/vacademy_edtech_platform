@@ -1,0 +1,49 @@
+{
+    "dailyActivity": {
+        "title": "Actividad diaria",
+        "summary_one": "{{count}} actividad · zona horaria de la institución",
+        "summary_many": "{{count}} de actividades · zona horaria de la institución",
+        "summary_other": "{{count}} actividades · zona horaria de la institución",
+        "empty": "No hay actividad en este rango.",
+        "barTooltip_one": "{{date}} — {{count}} actividad",
+        "barTooltip_many": "{{date}} — {{count}} de actividades",
+        "barTooltip_other": "{{date}} — {{count}} actividades",
+        "average": "Promedio diario",
+        "busiest": "Día con más actividad",
+        "idleDays": "Días sin actividad",
+        "idleOf_one": "de {{count}} día",
+        "idleOf_many": "de {{count}} de días",
+        "idleOf_other": "de {{count}} días",
+        "hoverHint": "Apunte a una barra para ver el total de ese día.",
+        "dayCount_one": "{{count}} actividad",
+        "dayCount_many": "{{count}} de actividades",
+        "dayCount_other": "{{count}} actividades"
+    },
+    "counsellorActivity": {
+        "title": "Actividad de los asesores",
+        "empty": "No hay actividad de asesores en este rango.",
+        "unknownCounsellor": "Asesor desconocido"
+    },
+    "csv": {
+        "headers": {
+            "counsellor": "Asesor",
+            "notes": "Notas",
+            "calls": "Llamadas",
+            "statusChanges": "Cambios de estado",
+            "followupsCreated": "Seguimientos creados",
+            "followupsClosed": "Seguimientos cerrados",
+            "total": "Total"
+        }
+    },
+    "table": {
+        "headers": {
+            "counsellor": "Asesor",
+            "notes": "Notas",
+            "calls": "Llamadas",
+            "statusChanges": "Cambios de estado",
+            "followupsCreated": "Seguimientos creados",
+            "followupsClosed": "Seguimientos cerrados",
+            "total": "Total"
+        }
+    }
+}

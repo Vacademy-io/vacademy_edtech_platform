@@ -7,6 +7,7 @@ import org.springframework.cache.caffeine.CaffeineCache;
 import org.springframework.cache.support.SimpleCacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import vacademy.io.admin_core_service.features.packages.service.CatalogPopularityService;
 
 import java.util.concurrent.TimeUnit;
 
@@ -95,11 +96,8 @@ public class CacheConfiguration {
                                 caffeineCache3mBuilder().build());
                 CaffeineCache myFiles = new CaffeineCache(
                                 "myFiles",
-                                caffeineCache1mBuilder().build()); // Planning Logs cache
-                CaffeineCache planningLogsList = new CaffeineCache(
-                                "planningLogsList",
-                                caffeineCache1mBuilder().build()); // Membership Details cache (user plan subscription
-                // details)
+                                caffeineCache1mBuilder().build());
+                // Membership Details cache (user plan subscription details)
                 CaffeineCache membershipDetails = new CaffeineCache(
                                 "membershipDetails",
                                 caffeineCache2mBuilder().build());
@@ -107,9 +105,6 @@ public class CacheConfiguration {
                 // User Plan related caches
                 CaffeineCache userPlanById = new CaffeineCache(
                                 "userPlanById",
-                                caffeineCache2mBuilder().build());
-                CaffeineCache userPlansByUser = new CaffeineCache(
-                                "userPlansByUser",
                                 caffeineCache2mBuilder().build());
                 CaffeineCache userPlanWithPaymentLogs = new CaffeineCache(
                                 "userPlanWithPaymentLogs",
@@ -187,6 +182,32 @@ public class CacheConfiguration {
                 CaffeineCache parentPortalSettings = new CaffeineCache(
                                 "parentPortalSettings",
                                 caffeineCache2mBuilder().build());
+                // nameSplitSettings: institute NAME_SPLIT_SETTING (first + last name), 2m.
+                // Evicted on write by NameSplitSettingService.update.
+                CaffeineCache nameSplitSettings = new CaffeineCache(
+                                "nameSplitSettings",
+                                caffeineCache2mBuilder().build());
+
+                // lmsConnectionHealth: the dashboard's LMS connection-health sweep, keyed on
+                // instituteId. The widget polls every 60s, so without this each open dashboard
+                // would independently probe the customer's WordPress/Moodle site every minute --
+                // N admins means N times the outbound traffic to a third party we don't own.
+                // 1m TTL matches the poll interval, so the widget is never showing anything older
+                // than it claims. The manual refresh bypasses this (see LmsSettingService).
+                CaffeineCache lmsConnectionHealth = new CaffeineCache(
+                                "lmsConnectionHealth",
+                                caffeineCache1mBuilder().build());
+
+                // catalogPopularityRanks: public catalogue popularity ranks per instituteId
+                // (CatalogPopularityService, behind the unauthenticated /open/packages/v1/popularity).
+                // Lifetime per entry: loaded ranks 10m -- enrolment ranks move slowly, and this caps
+                // the institute-scoped enrolment aggregate at one run per institute per pod per 10
+                // minutes -- but the no-ranks stand-in for a FAILED load only 60s, so requests queued
+                // behind a failing query share its answer instead of each re-running it, and the
+                // ranks come back within a minute. MUST be registered or @Cacheable throws in the proxy.
+                CaffeineCache catalogPopularityRanks = new CaffeineCache(
+                                "catalogPopularityRanks",
+                                caffeineCacheCatalogPopularityBuilder().build());
 
                 cacheManager.setCaches(java.util.List.of(
                                 studyLibraryInit,
@@ -205,10 +226,8 @@ public class CacheConfiguration {
                                 systemFileAccess,
                                 systemFileList,
                                 myFiles,
-                                planningLogsList,
                                 membershipDetails,
                                 userPlanById,
-                                userPlansByUser,
                                 userPlanWithPaymentLogs,
                                 executionLogs,
                                 nodeLogs,
@@ -225,7 +244,10 @@ public class CacheConfiguration {
                                 learnerModulesStructure,
                                 learnerPackageSlidesStructure,
                                 guardianChildren,
-                                parentPortalSettings));
+                                parentPortalSettings,
+                                nameSplitSettings,
+                                lmsConnectionHealth,
+                                catalogPopularityRanks));
 
                 return cacheManager;
         }
@@ -277,6 +299,19 @@ public class CacheConfiguration {
                 return Caffeine.newBuilder()
                                 .maximumSize(500)
                                 .expireAfterWrite(5, TimeUnit.MINUTES)
+                                .recordStats();
+        }
+
+        /**
+         * catalogPopularityRanks builder: the lifetime is set per entry by
+         * CatalogPopularityService.cacheExpiry() (loaded ranks 10 minutes, the stand-in for a
+         * failed load 60 seconds). The size bound caps memory when the public endpoint is called
+         * with many distinct (or made-up) institute ids.
+         */
+        private Caffeine<Object, Object> caffeineCacheCatalogPopularityBuilder() {
+                return Caffeine.newBuilder()
+                                .maximumSize(1000)
+                                .expireAfter(CatalogPopularityService.cacheExpiry())
                                 .recordStats();
         }
 

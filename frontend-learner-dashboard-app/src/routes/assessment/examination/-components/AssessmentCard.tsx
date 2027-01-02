@@ -32,30 +32,24 @@ import {
 } from "@/lib/format-date";
 import { toast } from "sonner";
 import {
+  CheckCircle,
   Timer,
   WarningCircle,
   HourglassMedium,
   XCircle,
 } from "@phosphor-icons/react";
+import {
+  canShowLatestAttemptReport,
+  hasSubmittedManualTest,
+  isResultHeld,
+  surveyCardState,
+} from "../-utils/survey-card-state";
+import { summarizeAttempts } from "../-utils/attempt-limit";
+import { hasNoExpiry, toUtcDate } from "@/utils/assessment-window";
 import { cn } from "@/lib/utils";
-
-// Backend date strings (assessment list API) have no timezone marker but are
-// stored in UTC. Appending "Z" makes Date() interpret them as UTC so the
-// canonical formatters render them in the user's local timezone.
-function toUtcDate(raw: string | null | undefined): Date | null {
-  if (!raw) return null;
-  const hasZone = /Z$|[+-]\d{2}:?\d{2}$/i.test(raw);
-  const iso = hasZone ? raw : `${raw.replace(" ", "T")}Z`;
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
-// Sentinel "never closes" end date used by the backend.
-const NO_EXPIRY_YEAR = 9999;
-
-function hasNoExpiry(end: Date | null): boolean {
-  return !!end && end.getFullYear() === NO_EXPIRY_YEAR;
-}
+import { VIVID_CARD } from "@/components/design-system/play/tones";
+import { useTranslation } from "react-i18next";
+import { openStudentReport } from "@/services/student-report-routing";
 
 /** Re-render on an interval so countdown chips stay current. */
 function useNow(enabled: boolean, intervalMs = 30_000): number {
@@ -68,15 +62,13 @@ function useNow(enabled: boolean, intervalMs = 30_000): number {
   return now;
 }
 
-const PLAY_MODE_LABELS: Record<string, string> = {
-  EXAM: "Exam",
-  MOCK: "Mock",
-  PRACTICE: "Practice",
-  SURVEY: "Survey",
-  MANUAL_UPLOAD_EXAM: "Offline exam",
+const PLAY_MODE_KEYS: Record<string, string> = {
+  EXAM: "card.playMode.exam",
+  MOCK: "card.playMode.mock",
+  PRACTICE: "card.playMode.practice",
+  SURVEY: "card.playMode.survey",
+  MANUAL_UPLOAD_EXAM: "card.playMode.offlineExam",
 };
-
-const playModeLabel = (mode: string) => PLAY_MODE_LABELS[mode] ?? mode;
 
 interface AssessmentProps {
   assessmentInfo: Assessment;
@@ -91,11 +83,16 @@ export const AssessmentCard = ({
   assessmentType,
   assessment_types,
 }: AssessmentProps) => {
+  const { t } = useTranslation("assessment");
+  const playModeLabel = (mode: string) =>
+    t(PLAY_MODE_KEYS[mode] ?? "", { defaultValue: mode });
   const navigate = useNavigate();
   const [showPopup, setShowPopup] = useState(false);
   const [showRestartDialog, setShowRestartDialog] = useState(false);
+  const [openingReport, setOpeningReport] = useState(false);
   const [showSurveyConfirmDialog, setShowSurveyConfirmDialog] = useState(false);
   const [isRestarting, setIsRestarting] = useState(false);
+  const [showReattemptConfirm, setShowReattemptConfirm] = useState(false);
 
   // Helper to safely close dialogs
   const handleClosePopup = () => setShowPopup(false);
@@ -119,12 +116,12 @@ export const AssessmentCard = ({
       }
     } catch (error) {
       console.error("Error fetching survey data:", error);
-      toast.error("Failed to start survey. Please try again.");
+      toast.error(t("card.toast.surveyStartFailed"));
     }
     setShowSurveyConfirmDialog(false);
   };
 
-  const handleAction = async () => {
+  const handleAction = async (reattemptConfirmed = false) => {
     // If attempting to resume. A PREVIEW attempt was never actually started
     // (start was never called), so the backend's restart endpoint rejects it —
     // only a LIVE attempt is resumable.
@@ -146,6 +143,15 @@ export const AssessmentCard = ({
       const usedAttempts = assessmentInfo.created_attempts ?? 0;
 
       if (maxAttempts > usedAttempts) {
+        // The paper is already with the teacher: ask before a fresh attempt,
+        // which would need everything answered and uploaded all over again.
+        if (
+          !reattemptConfirmed &&
+          hasSubmittedManualTest(assessmentInfo, usedAttempts)
+        ) {
+          setShowReattemptConfirm(true);
+          return;
+        }
         // Await the write so InstructionID_and_AboutID is persisted before the
         // InstructionPage mounts and reads it — otherwise the first load reads
         // a null key and crashes (works only after a refresh).
@@ -191,13 +197,11 @@ export const AssessmentCard = ({
           replace: true,
         });
       } else {
-        toast.error(
-          "Failed to resume the assessment. Assessment already Ended.",
-        );
+        toast.error(t("card.toast.resumeFailed"));
       }
     } catch (error) {
       console.error("Error in handleRestartAssessment:", error);
-      toast.error("An error occurred while resuming the assessment.");
+      toast.error(t("card.toast.resumeError"));
     } finally {
       setIsRestarting(false);
       setShowRestartDialog(false);
@@ -222,11 +226,16 @@ export const AssessmentCard = ({
 
   // Determine button label
   const getButtonLabel = () => {
-    if (isResume) return "Resume";
-    if (attemptsExhausted) return "Ended";
-    if (assessmentInfo.play_mode === "SURVEY") return "Start survey";
-    if (["PRACTICE", "MOCK"].includes(assessmentInfo.play_mode)) return "Start";
-    return "Join now";
+    if (isResume) return t("card.button.resume");
+    if (attemptsExhausted) return t("card.button.ended");
+    if (
+      hasSubmittedManualTest(assessmentInfo, assessmentInfo.created_attempts ?? 0)
+    ) {
+      return t("card.button.attemptAgain");
+    }
+    if (assessmentInfo.play_mode === "SURVEY") return t("card.button.startSurvey");
+    if (["PRACTICE", "MOCK"].includes(assessmentInfo.play_mode)) return t("card.button.start");
+    return t("card.button.joinNow");
   };
 
   const buttonLabel = getButtonLabel();
@@ -262,169 +271,195 @@ export const AssessmentCard = ({
       ? assessmentInfo.user_attempts
       : (assessmentInfo.assessment_attempts ?? 0);
 
+  // A teacher-checked test the learner has already sent in: say so on the
+  // card, so a learner who is unsure does not start over just to upload again.
+  const manualSubmitted =
+    isLive && hasSubmittedManualTest(assessmentInfo, usedAttempts);
+  const beingChecked = manualSubmitted && isResultHeld(assessmentInfo);
+  const reattemptSummary = summarizeAttempts(usedAttempts, maxAttempts);
+  const reattemptDescription =
+    reattemptSummary?.kind === "used"
+      ? t("card.dialog.reattemptSubmitted.descriptionCounted", {
+          next: reattemptSummary.used + 1,
+          max: reattemptSummary.max,
+        })
+      : t("card.dialog.reattemptSubmitted.description");
+
   const showPlayModeChip = assessment_types === "ASSESSMENT";
+  // A survey is filled once, like a form: no "attempts used" or "not attempted".
+  const isSurvey = assessmentInfo.play_mode === "SURVEY";
 
   // One quiet metadata line per card instead of a grid of colored info tiles.
   const metaParts: string[] = [];
   if (isUpcoming && startDate) {
-    metaParts.push(`Starts ${formatDateTime(startDate)}`);
+    metaParts.push(t("card.meta.starts", { date: formatDateTime(startDate) }));
   }
   if (isLoudLive && !noExpiry && endDate) {
-    metaParts.push(`Closes ${formatDateTime(endDate)}`);
+    metaParts.push(t("card.meta.closes", { date: formatDateTime(endDate) }));
   }
   if (isMock) {
     metaParts.push(
       noExpiry || !endDate
-        ? "No expiry"
-        : `Valid till ${formatDateTime(endDate)}`,
+        ? t("card.meta.noExpiry")
+        : t("card.meta.validTill", { date: formatDateTime(endDate) }),
     );
   }
   if (assessmentInfo.duration && assessmentInfo.play_mode !== "SURVEY") {
     metaParts.push(formatDuration(assessmentInfo.duration * 60));
   }
-  if (isLive && maxAttempts > 0) {
-    metaParts.push(`Attempt ${usedAttempts} of ${maxAttempts}`);
+  if (isLive && !isSurvey) {
+    const attempts = summarizeAttempts(usedAttempts, maxAttempts);
+    if (attempts?.kind === "unlimited") {
+      metaParts.push(t("card.meta.unlimitedAttempts"));
+    } else if (attempts?.kind === "unused") {
+      metaParts.push(t("card.meta.attemptsAllowed", { count: attempts.max }));
+    } else if (attempts?.kind === "used") {
+      metaParts.push(
+        t("card.meta.attemptsUsed", { used: attempts.used, max: attempts.max }),
+      );
+    }
   }
 
-  const canShowReport =
-    isPast &&
-    usedAttempts > 0 &&
-    (assessmentInfo.result_type !== "MANUAL" ||
-      assessmentInfo.report_release_status === "RELEASED");
-  const resultsPending =
-    isPast &&
-    usedAttempts > 0 &&
-    assessmentInfo.result_type === "MANUAL" &&
-    assessmentInfo.report_release_status !== "RELEASED";
+  const { canShowReport, resultsPending, surveySubmitted } = surveyCardState(
+    assessmentInfo,
+    isPast,
+    usedAttempts
+  );
   // Past assessments the learner never actually sat (no LIVE/ENDED attempt) now
   // reach this list too. There is no report to link, so label the row instead of
   // leaving it bare.
   const notAttempted = isPast && usedAttempts === 0;
   const isManualEvaluation =
     (assessmentInfo.evaluation_type || "").toUpperCase() === "MANUAL";
+  // A live test that can be taken again keeps its start button; a finished
+  // attempt's report sits next to it.
+  const showLatestReport =
+    isLive && canShowLatestAttemptReport(assessmentInfo, usedAttempts);
+
+  const handleShowReport = async (e: { stopPropagation: () => void }) => {
+    e.stopPropagation();
+    // One report: the AI report once it exists, otherwise the normal one.
+    setOpeningReport(true);
+    try {
+      await openStudentReport(navigate as never, {
+        assessmentId: assessmentInfo.assessment_id,
+        assessmentName: assessmentInfo.name ?? "",
+        attemptId: assessmentInfo.last_attempt_id ?? "",
+        evaluationType: isManualEvaluation ? "MANUAL" : undefined,
+      });
+    } finally {
+      setOpeningReport(false);
+    }
+  };
 
   return (
     <>
       <Card
+        data-tone={isLoudLive ? "coral" : "grape"}
         className={cn(
           "w-full overflow-hidden transition-shadow duration-200",
-          "[.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border [.ui-play_&]:border-border [.ui-play_&]:shadow-play-soft-card",
+          // Play: the shared card (white comes from Card itself; naming it
+          // here would hand the live card's red edge to the hairline rule).
+          "[.ui-play_&]:rounded-play-card [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card",
           isLoudLive
             ? cn(
                 "border-danger-200 shadow-sm hover:shadow-md",
+                // Default look: every card floats without a drawn edge, a live
+                // test included; its "Live now" pill is what says it is live.
+                "dflt:border-transparent",
                 "[.ui-play_&]:border-play-danger",
                 "[.ui-vibrant_&]:border-t-4 [.ui-vibrant_&]:border-t-primary-300",
               )
             : "hover:shadow-sm",
           isPast && "shadow-none",
+          // Play proper: a test that is open or coming up is a tinted card
+          // (coral while it is live, grape otherwise); a past one stays white.
+          !isPast && cn(VIVID_CARD, "vivid:hover:shadow-play-lip-tone"),
         )}
       >
         {/* ---------- PAST: collapsed row ---------- */}
         {isPast ? (
-          <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <div className="flex flex-col gap-stack px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
             <div className="min-w-0">
-              <p className="line-clamp-1 text-body font-semibold text-foreground">
+              <p className="line-clamp-1 text-body font-semibold text-foreground [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink">
                 {assessmentInfo.name}
               </p>
               <p className="mt-0.5 text-caption text-muted-foreground">
                 {showPlayModeChip && `${playModeLabel(assessmentInfo.play_mode)} · `}
                 {endDate && !noExpiry
-                  ? `Ended ${formatDate(endDate)}`
-                  : "Ended"}
+                  ? t("card.meta.endedOn", { date: formatDate(endDate) })
+                  : t("card.button.ended")}
               </p>
             </div>
 
             <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
               {canShowReport && (
-                <>
-                  <MyButton
-                    buttonType="secondary"
-                    scale="medium"
-                    className="min-h-11 w-full sm:min-h-9 sm:w-auto"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      navigate({
-                        to: `/assessment/reports/comparison`,
-                        search: {
-                          assessmentId: assessmentInfo.assessment_id,
-                          attemptId: assessmentInfo.last_attempt_id ?? "",
-                        },
-                        state: {
-                          assessmentName: assessmentInfo.name,
-                        } as any,
-                      });
-                    }}
-                  >
-                    Show Report
-                  </MyButton>
-                  {!isManualEvaluation && (
-                  <MyButton
-                    buttonType="secondary"
-                    scale="medium"
-                    className="min-h-11 w-full sm:min-h-9 sm:w-auto"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      navigate({
-                        to: `/assessment/reports/ai-report`,
-                        search: {
-                          assessmentId: assessmentInfo.assessment_id,
-                          assessmentName: assessmentInfo.name ?? "",
-                        },
-                      });
-                    }}
-                  >
-                    Show AI Report
-                  </MyButton>
-                  )}
-                </>
+                <MyButton
+                  buttonType="secondary"
+                  scale="medium"
+                  className="min-h-11 w-full sm:min-h-9 sm:w-auto"
+                  disable={openingReport}
+                  onClick={handleShowReport}
+                >
+                  {t("card.button.showReport")}
+                </MyButton>
               )}
               {resultsPending && (
                 <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-warning-200 bg-warning-50 px-2.5 py-1 text-caption font-medium text-warning-700">
                   <HourglassMedium size={14} aria-hidden="true" />
-                  Results pending
+                  {t("card.meta.resultsPending")}
+                </span>
+              )}
+              {surveySubmitted && (
+                <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-success-200 bg-success-50 px-2.5 py-1 text-caption font-medium text-success-700">
+                  <CheckCircle size={14} aria-hidden="true" />
+                  {t("card.meta.surveySubmitted")}
                 </span>
               )}
               {notAttempted && (
                 <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-1 text-caption font-medium text-muted-foreground">
                   <XCircle size={14} aria-hidden="true" />
-                  Not attempted
+                  {isSurvey
+                    ? t("card.meta.surveyNotSubmitted")
+                    : t("card.meta.notAttempted")}
                 </span>
               )}
             </div>
           </div>
         ) : (
           /* ---------- LIVE / UPCOMING / PRACTICE / MOCK ---------- */
-          <div className="flex flex-col gap-3 p-4 sm:p-5">
+          <div className="flex flex-col gap-stack p-4 sm:p-5 corp:sm:flex-row dflt:sm:flex-row corp:sm:flex-wrap dflt:sm:flex-wrap corp:sm:items-center dflt:sm:items-center corp:sm:gap-x-6 dflt:sm:gap-x-6 corp:sm:gap-y-2.5 dflt:sm:gap-y-2.5">
             {(isLoudLive || showStartCountdown || showPlayModeChip) && (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 corp:sm:w-full dflt:sm:w-full">
               {isLoudLive && (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-danger-200 bg-danger-50 px-2.5 py-0.5 text-caption font-semibold text-danger-600 [.ui-play_&]:border-transparent [.ui-play_&]:bg-play-danger [.ui-play_&]:font-black [.ui-play_&]:uppercase [.ui-play_&]:tracking-wide [.ui-play_&]:text-white">
                   <span className="relative flex size-2" aria-hidden="true">
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-danger-400 opacity-75 [.ui-play_&]:bg-white/70" />
                     <span className="relative inline-flex size-2 rounded-full bg-danger-500 [.ui-play_&]:bg-white" />
                   </span>
-                  Live now
+                  {t("card.meta.liveNow")}
                 </span>
               )}
               {showCloseCountdown && msToClose !== null && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-danger-50 px-2.5 py-0.5 text-caption font-medium tabular-nums text-danger-600">
+                <span className="inline-flex items-center gap-1 rounded-full bg-danger-50 px-2.5 py-0.5 text-caption font-medium tabular-nums text-danger-600 vivid:bg-white vivid:font-bold vivid:text-play-tone-ink">
                   <Timer size={14} aria-hidden="true" />
-                  Closes in {formatCountdown(msToClose)}
+                  {t("card.meta.closesIn", { time: formatCountdown(msToClose) })}
                 </span>
               )}
               {showStartCountdown && msToStart !== null && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-2.5 py-0.5 text-caption font-medium tabular-nums text-primary-500 [.ui-play_&]:bg-play-gold-soft [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink">
+                <span className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-2.5 py-0.5 text-caption font-medium tabular-nums text-primary-500 [.ui-play_&]:bg-play-gold-soft [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink vivid:bg-white vivid:text-play-tone-ink">
                   <Timer size={14} aria-hidden="true" />
-                  Starts in {formatCountdown(msToStart)}
+                  {t("card.meta.startsIn", { time: formatCountdown(msToStart) })}
                 </span>
               )}
               {showPlayModeChip && !isLoudLive && (
                 <span
                   className={cn(
                     "inline-flex items-center rounded-full border border-border bg-muted px-2.5 py-0.5 text-caption font-medium text-muted-foreground",
-                    "[.ui-play_&]:border-2 [.ui-play_&]:border-play-surface [.ui-play_&]:bg-white [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink",
+                    "[.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink",
                     isPractice &&
                       "[.ui-play_&]:border-transparent [.ui-play_&]:bg-play-gold-soft",
+                    "vivid:border-play-tone-line vivid:bg-white vivid:text-play-tone-ink",
                   )}
                 >
                   {playModeLabel(assessmentInfo.play_mode)}
@@ -434,7 +469,8 @@ export const AssessmentCard = ({
                 <span
                   className={cn(
                     "ms-auto inline-flex items-center rounded-full border border-border bg-muted px-2.5 py-0.5 text-caption font-medium text-muted-foreground",
-                    "[.ui-play_&]:border-2 [.ui-play_&]:border-play-surface [.ui-play_&]:bg-white [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink",
+                    "[.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink",
+                    "vivid:border-play-tone-line vivid:text-play-tone-ink",
                   )}
                 >
                   {playModeLabel(assessmentInfo.play_mode)}
@@ -443,10 +479,10 @@ export const AssessmentCard = ({
             </div>
             )}
 
-            <div className="min-w-0">
+            <div className="min-w-0 corp:sm:flex-1 dflt:sm:flex-1">
               <h3
                 className={cn(
-                  "line-clamp-2 font-semibold leading-snug text-foreground",
+                  "line-clamp-2 font-semibold leading-snug text-foreground corp:text-base [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink",
                   isLoudLive ? "text-title" : "text-subtitle",
                 )}
               >
@@ -457,15 +493,35 @@ export const AssessmentCard = ({
                   {metaParts.join(" · ")}
                 </p>
               )}
+              {manualSubmitted && (
+                <span className="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full border border-success-200 bg-success-50 px-2.5 py-1 text-caption font-medium text-success-700">
+                  <CheckCircle size={14} weight="fill" aria-hidden="true" />
+                  {beingChecked
+                    ? t("card.meta.submittedBeingChecked")
+                    : t("card.meta.submitted")}
+                </span>
+              )}
             </div>
 
             {isLive && (
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:self-end corp:sm:self-center dflt:sm:self-center">
+              {showLatestReport && (
+                <MyButton
+                  buttonType="secondary"
+                  scale="medium"
+                  className="min-h-11 w-full sm:w-auto corp:sm:min-h-9 dflt:sm:min-h-9"
+                  disable={openingReport}
+                  onClick={handleShowReport}
+                >
+                  {t("card.button.showReport")}
+                </MyButton>
+              )}
               <MyButton
                 buttonType={isLoudLive ? "primary" : "secondary"}
                 scale="medium"
                 disable={isButtonDisabled()}
                 className={cn(
-                  "min-h-11 w-full font-semibold sm:w-auto sm:self-end",
+                  "min-h-11 w-full font-semibold sm:w-auto sm:self-end corp:font-medium corp:sm:min-h-9 dflt:sm:min-h-9 corp:sm:self-center dflt:sm:self-center",
                   // Play mode: the live Join CTA SHOUTS — press grammar on danger.
                   isLoudLive &&
                     !attemptsExhausted &&
@@ -483,6 +539,7 @@ export const AssessmentCard = ({
               >
                 {buttonLabel}
               </MyButton>
+              </div>
             )}
           </div>
         )}
@@ -491,18 +548,17 @@ export const AssessmentCard = ({
       {/* Pop-up for Upcoming Tests */}
       <Dialog open={showPopup} onOpenChange={handleClosePopup}>
         <DialogContent className="max-w-sm rounded-lg p-6">
-          <DialogHeader>
-            <div className="mb-2 flex items-center gap-2">
+          <DialogHeader className="space-y-2">
+            <div className="flex items-center gap-2">
               <div className="rounded-full bg-warning-50 p-2">
                 <WarningCircle className="size-5 text-warning-600" />
               </div>
               <DialogTitle className="text-lg font-semibold">
-                Assessment Unavailable
+                {t("card.dialog.unavailable.title")}
               </DialogTitle>
             </div>
             <DialogDescription className="pt-1 text-muted-foreground">
-              The assessment is not live currently. You can appear for the
-              assessment when it goes live.
+              {t("card.dialog.unavailable.description")}
             </DialogDescription>
           </DialogHeader>
         </DialogContent>
@@ -516,19 +572,51 @@ export const AssessmentCard = ({
         <AlertDialogContent className="max-w-sm rounded-lg p-6">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-xl">
-              Resume Assessment
+              {t("card.dialog.resume.title")}
             </AlertDialogTitle>
             <AlertDialogDescription className="text-muted-foreground">
-              Would you like to continue the assessment from your last saved
-              progress?
+              {t("card.dialog.resume.description")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="mt-4 gap-3 sm:gap-2">
             <Button variant="ghost" onClick={handleCloseRestartDialog}>
-              Cancel
+              {t("card.common.cancel")}
             </Button>
             <Button onClick={handleRestartAssessment} disabled={isRestarting}>
-              {isRestarting ? "Resuming..." : "Resume"}
+              {isRestarting ? t("card.dialog.resume.resuming") : t("card.button.resume")}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* New attempt on a teacher-checked test already submitted */}
+      <AlertDialog
+        open={showReattemptConfirm}
+        onOpenChange={setShowReattemptConfirm}
+      >
+        <AlertDialogContent className="max-w-sm rounded-lg p-6">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-title">
+              {t("card.dialog.reattemptSubmitted.title")}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-muted-foreground">
+              {reattemptDescription}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="mt-4 gap-3 sm:gap-2">
+            <Button
+              variant="ghost"
+              onClick={() => setShowReattemptConfirm(false)}
+            >
+              {t("card.dialog.reattemptSubmitted.keep")}
+            </Button>
+            <Button
+              onClick={() => {
+                setShowReattemptConfirm(false);
+                void handleAction(true);
+              }}
+            >
+              {t("card.dialog.reattemptSubmitted.start")}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -542,18 +630,17 @@ export const AssessmentCard = ({
         <AlertDialogContent className="max-w-sm rounded-lg p-6">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-xl">
-              Start Survey
+              {t("card.dialog.survey.title")}
             </AlertDialogTitle>
             <AlertDialogDescription className="text-muted-foreground">
-              Are you ready to start filling out the survey? Once you begin, you
-              can complete it at your own pace.
+              {t("card.dialog.survey.description")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="mt-4 gap-3 sm:gap-2">
             <Button variant="ghost" onClick={handleCloseSurveyConfirmDialog}>
-              Cancel
+              {t("card.common.cancel")}
             </Button>
-            <Button onClick={handleSurveyConfirm}>Start Survey</Button>
+            <Button onClick={handleSurveyConfirm}>{t("card.dialog.survey.title")}</Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

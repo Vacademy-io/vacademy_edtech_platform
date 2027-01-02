@@ -115,4 +115,11 @@ class ProviderMeetingBatchServiceTest {
         assertEquals(45, ProviderMeetingBatchService.deriveDurationMinutes(s, 45));
         assertEquals(60, ProviderMeetingBatchService.deriveDurationMinutes(s, 0));
     }
+
+    @Test
+    void durationOfClassPastMidnightRunsToNextDay() {
+        SessionSchedule s = SessionSchedule.builder().id("X")
+                .startTime(Time.valueOf("23:30:00")).lastEntryTime(Time.valueOf("00:45:00")).build();
+        assertEquals(75, ProviderMeetingBatchService.deriveDurationMinutes(s, 45));
+    }
 }

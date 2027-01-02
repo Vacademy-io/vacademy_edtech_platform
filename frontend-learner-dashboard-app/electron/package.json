@@ -30,6 +30,8 @@
     "build:win:ssdc:fast": "./build-windows-fast.sh",
     "build:win:sevencs": "./build-windows-seven-cs.sh",
     "build:win:shikshanation": "./build-windows-shikshanation.sh",
+    "build:win:m1": "./build-windows-m1.sh",
+    "build:mas:m1": "./build-mas-m1.sh",
     "build:mas:shikshanation": "npm run build && electron-builder build --mac mas -c ./electron-builder.shikshanation-mas.json --publish never"
   },
   "dependencies": {
@@ -50,6 +52,46 @@
     "electron-builder": "~23.6.0",
     "electron-rebuild": "^3.2.9",
     "typescript": "^5.0.4"
+  },
+  "overrides": {
+    "@xmldom/xmldom@0.8": "0.8.15",
+    "brace-expansion@1": "1.1.21",
+    "brace-expansion@2": "2.1.7",
+    "cross-spawn@7": "7.1.1",
+    "form-data@4": "4.0.6",
+    "glob@11": "11.1.0",
+    "js-yaml@4": "4.3.2",
+    "lodash@4": "4.18.1",
+    "minimatch@3": "3.1.4",
+    "minimatch@5": "5.1.8",
+    "minimatch@10": "10.2.3",
+    "tmp@0.2": "0.2.7",
+    "@tootallnate/once@2": "2.0.1",
+    "semver@7": "7.8.6",
+    "builder-util-runtime@9": "9.7.0",
+    "tar@6": "7.5.24"
+  },
+  "pnpm": {
+    "overrides": {
+      "@xmldom/xmldom@0.8": "0.8.15",
+      "brace-expansion@1": "1.1.21",
+      "brace-expansion@2": "2.1.7",
+      "cross-spawn@7": "7.1.1",
+      "form-data@4": "4.0.6",
+      "glob@11": "11.1.0",
+      "js-yaml@4": "4.3.2",
+      "lodash@4": "4.18.1",
+      "minimatch@3": "3.1.4",
+      "minimatch@5": "5.1.8",
+      "minimatch@10": "10.2.3",
+      "tmp@0.2": "0.2.7",
+      "@isaacs/brace-expansion@5": "5.0.1",
+      "ip-address@10": "10.3.1",
+      "@tootallnate/once@2": "2.0.1",
+      "semver@7": "7.8.6",
+      "builder-util-runtime@9": "9.7.0",
+      "tar@6": "7.5.24"
+    }
   },
   "keywords": [
     "capacitor",

@@ -1,0 +1,25 @@
+{
+    "header": {
+        "progress_one": "Статус внедрения · выполнено {{count}}%",
+        "progress_few": "Статус внедрения · выполнено {{count}}%",
+        "progress_many": "Статус внедрения · выполнено {{count}}%",
+        "progress_other": "Статус внедрения · выполнено {{count}}%"
+    },
+    "empty": {
+        "message": "Этапов пока нет."
+    },
+    "status": {
+        "done": "Готово",
+        "inProgress": "В процессе",
+        "blocked": "Заблокировано",
+        "notStarted": "Не начато"
+    },
+    "milestone": {
+        "eta": "Ожидается: {{date}}",
+        "confirmButton": "Подтвердить"
+    },
+    "comment": {
+        "placeholder": "Добавьте комментарий для команды…",
+        "sendButton": "Отправить"
+    }
+}

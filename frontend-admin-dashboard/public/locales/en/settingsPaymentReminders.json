@@ -1,0 +1,115 @@
+{
+    "saved": "Payment reminder settings saved.",
+    "saveFailed": "Could not save the settings.",
+    "loadFailed": "Could not load these settings.",
+    "retry": "Try again",
+    "save": "Save",
+    "saving": "Saving…",
+    "reminders": {
+        "title": "Payment reminders",
+        "description": "Remind members before and after each payment is due. Reminders are sent by your workflow, so you choose the WhatsApp or email template.",
+        "toggle": "Send payment reminders",
+        "daysBefore": "Days before the due date",
+        "daysBeforeHint": "One or more, separated by commas, e.g. 7 or 7, 3",
+        "onDueDate": "Also on the due date",
+        "every": "Then every N days after",
+        "everyHint": "0 = no reminders after the due date",
+        "stopAfter": "Stop after N days overdue",
+        "stopAfterHint": "Leave empty to keep reminding until paid",
+        "redList": "Red list after N days unpaid",
+        "redListHint": "Fires a one-off staff alert; leave empty for none",
+        "sendHour": "Send at (hour, 0–23)",
+        "sendHourHint": "In the institute's time zone",
+        "includeAutopay": "Also remind members on autopay",
+        "workflowNote": "Reminders are sent by an automation. Switch on \"Send fee reminders by email and WhatsApp\" under Settings → Automations (Payments & Fees), or build your own workflow on the event \"Membership Payment Reminder\". Until one is on, nothing is sent and no reminder is used up. Use \"Membership Payment Red List\" for staff alerts. Students on a hold or pause are skipped."
+    },
+    "summary": {
+        "title": "What members get",
+        "due": "on the due date",
+        "after": "every {{every}} days after until paid",
+        "afterUntil": "every {{every}} days after, for up to {{until}} days",
+        "none": "No reminders with these settings.",
+        "before_one": "1 day before",
+        "before_other": "{{count}} days before",
+        "redList_one": "Red list after {{count}} day unpaid.",
+        "redList_other": "Red list after {{count}} days unpaid."
+    },
+    "calendar": {
+        "title": "Calendar-month billing",
+        "description": "Monthly, 3, 6 and 12-month plans renew on each member's own due day every month, and paying a few days late does not move it. Off: plans count in days (30, 90, 180, 365) and a late payment starts the next period on the payment day.",
+        "toggle": "Bill by calendar month on each member's due day"
+    },
+    "more": {
+        "title": "Invoices, pause and pop-up",
+        "description": "Optional. All of these are off until you switch them on."
+    },
+    "invoices": {
+        "toggle": "Create each month's invoice before the due date",
+        "daysBefore": "Days before the due date",
+        "daysBeforeHint": "0 to 60. 0 = on the due date itself.",
+        "hintProforma": "These invoices are proformas. The real invoice number is given when the student pays.",
+        "hintPerMonth": "A student who misses a month gets one open invoice for each month.",
+        "hintOneMessage": "Reminders then go as one message per student, listing all their open invoices."
+    },
+    "pause": {
+        "label": "Pause all reminders until",
+        "clear": "Clear",
+        "hint": "No reminder goes to anyone before this day. On that day, only the reminder due that day is sent.",
+        "active": "Reminders are paused until {{date}}."
+    },
+    "popup": {
+        "toggle": "Show a pop-up on the student dashboard when a fee is due today or overdue"
+    },
+    "wording": {
+        "title": "Message wording",
+        "description": "What each reminder says. Leave a message as it is to use the default; your changes are saved with the settings below.",
+        "loadFailed": "Could not load the message wording.",
+        "placeholdersTitle": "Words in double brackets are filled in for each student:",
+        "boldHint": "Text between *stars* shows in bold on WhatsApp and in the email.",
+        "groups": {
+            "before": "Before the due date",
+            "due": "On the due date",
+            "overdue": "Overdue",
+            "popup": "Dashboard pop-up"
+        },
+        "single": "One invoice",
+        "multi": "Several invoices",
+        "popupDue": "Due today",
+        "popupOverdue": "Overdue",
+        "reset": "Reset to default",
+        "edited": "Edited",
+        "emptyUsesDefault": "Empty: the default wording will be used."
+    },
+    "whatsapp": {
+        "title": "WhatsApp templates",
+        "description": "WhatsApp only sends messages from templates Meta has approved. Register these six once in your WhatsApp Business account.",
+        "stepRegister": "Create each template below in your WhatsApp Business account (Meta reviews and approves them, usually within a day).",
+        "stepExactName": "Use exactly the name shown. The reminders pick the template by its name.",
+        "stepCategory": "Choose the category Utility and the language English.",
+        "stepReregister": "The templates follow your saved wording. If you change the wording, register the changed templates again.",
+        "unsaved": "You have changed the wording. Save first; the templates below still show the saved wording.",
+        "name": "Name",
+        "body": "Message",
+        "params": "What each number stands for",
+        "copyName": "Copy name",
+        "copyBody": "Copy message",
+        "copied": "Copied.",
+        "copyFailed": "Could not copy. Select the text and copy it yourself."
+    },
+    "automation": {
+        "note": "Reminders are only sent once the automation \"Send fee reminders by email and WhatsApp\" is switched on (Settings → Automations → Payments & Fees).",
+        "open": "Open Automations"
+    },
+    "placeholders": {
+        "name": "Student's name",
+        "due_date": "Due date (the oldest one, if several)",
+        "invoice_number": "Invoice number",
+        "payment_link": "Link to pay",
+        "total_due": "Total amount due",
+        "amount": "Amount of the oldest invoice",
+        "days_overdue": "Days overdue",
+        "max_days_overdue": "Days the oldest invoice is overdue",
+        "invoice_list": "List of open invoices",
+        "invoice_count": "Number of open invoices"
+    }
+}

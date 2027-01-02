@@ -1,0 +1,13 @@
+{
+    "emptyState": "Agregue una pregunta para mostrar sus detalles",
+    "popover": {
+        "title": "Configuración de preguntas",
+        "questionTypeLabel": "Tipo de pregunta"
+    },
+    "comprehensionText": "Texto de comprensión",
+    "questionLabel": "Pregunta {{number}}",
+    "answerLabel": "Respuesta:",
+    "removeOptionTitle": "Quitar opción",
+    "addOptionButton": "Agregar opción",
+    "explanationLabel": "Explicación:"
+}

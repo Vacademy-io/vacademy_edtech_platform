@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useTranslation } from 'react-i18next';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -11,8 +11,10 @@ import {
     useUserIdentifierSetting,
     userIdentifierQueryKey,
 } from '@/services/user-identifier-setting';
+import { SectionCard } from '@/components/design-system/section-card';
 
 export default function UserIdentifierSettings() {
+    const { t } = useTranslation('settingsUserIdentifier');
     const queryClient = useQueryClient();
 
     const { data: savedIdentifier, isLoading } = useUserIdentifierSetting();
@@ -26,26 +28,22 @@ export default function UserIdentifierSettings() {
     const mutation = useMutation({
         mutationFn: saveUserIdentifierSetting,
         onSuccess: () => {
-            toast.success('User identifier setting saved successfully');
+            toast.success(t('toasts.saveSuccess'));
             queryClient.invalidateQueries({ queryKey: userIdentifierQueryKey() });
         },
         onError: (error: any) => {
-            toast.error(error?.response?.data?.message || 'Failed to save setting');
+            toast.error(error?.response?.data?.message || t('toasts.saveError'));
         },
     });
 
-    if (isLoading) return <div className="p-4">Loading...</div>;
+    if (isLoading) return <div className="p-4">{t('loading')}</div>;
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="text-lg">User Identifier Setting</CardTitle>
-                <CardDescription>
-                    Choose how users are uniquely identified when registering or logging in to your
-                    institute. This affects how duplicate accounts are detected during enrollment.
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
+        <SectionCard
+            title={t('header.title')}
+            description={t('header.description')}
+            bodyClassName="space-y-6"
+        >
                 <RadioGroup
                     value={selected}
                     onValueChange={(val) => setSelected(val as UserIdentifier)}
@@ -55,11 +53,10 @@ export default function UserIdentifierSettings() {
                         <RadioGroupItem value="EMAIL" id="identifier-email" className="mt-0.5" />
                         <div className="space-y-1">
                             <Label htmlFor="identifier-email" className="cursor-pointer font-semibold">
-                                Email Address
+                                {t('options.email.label')}
                             </Label>
                             <p className="text-sm text-muted-foreground">
-                                Users are identified by their email. Two users with the same email are
-                                treated as the same person across enrollments.
+                                {t('options.email.description')}
                             </p>
                         </div>
                     </div>
@@ -67,12 +64,10 @@ export default function UserIdentifierSettings() {
                         <RadioGroupItem value="PHONE" id="identifier-phone" className="mt-0.5" />
                         <div className="space-y-1">
                             <Label htmlFor="identifier-phone" className="cursor-pointer font-semibold">
-                                Phone Number
+                                {t('options.phone.label')}
                             </Label>
                             <p className="text-sm text-muted-foreground">
-                                Users are identified by their mobile number. Use this when learners
-                                register without email or when phone is the primary login method for your
-                                institute.
+                                {t('options.phone.description')}
                             </p>
                         </div>
                     </div>
@@ -84,10 +79,9 @@ export default function UserIdentifierSettings() {
                         onClick={() => mutation.mutate(selected)}
                         disabled={mutation.isPending}
                     >
-                        {mutation.isPending ? 'Saving...' : 'Save Changes'}
+                        {mutation.isPending ? t('saveButton.saving') : t('saveButton.save')}
                     </MyButton>
                 </div>
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }

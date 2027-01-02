@@ -1,0 +1,73 @@
+{
+    "trigger": {
+        "editInstitute": "Институтты өңдеу",
+        "addDetails": "Мәліметтерді қосу"
+    },
+    "dialog": {
+        "title": "Институтты өңдеу"
+    },
+    "logoAlt": "логотип",
+    "fields": {
+        "instituteName": {
+            "label": "Институт атауы",
+            "placeholder": "Институт атауы"
+        },
+        "instituteType": {
+            "label": "Институт түрі"
+        },
+        "instituteEmail": {
+            "label": "Институттың электрондық поштасы",
+            "placeholder": "Институттың электрондық поштасы"
+        },
+        "institutePhoneNumber": {
+            "label": "Институттың телефон нөмірі",
+            "placeholder": "123 456 7890"
+        },
+        "instituteWebsite": {
+            "label": "Институттың веб-сайты",
+            "placeholder": "Институттың веб-сайты"
+        },
+        "instituteAddress": {
+            "label": "Мекенжай",
+            "placeholder": "Мекенжай, 1-жол"
+        },
+        "instituteCity": {
+            "label": "Қала/Ауыл",
+            "placeholder": "Қала/Ауылды таңдаңыз"
+        },
+        "instituteState": {
+            "label": "Штат",
+            "placeholder": "Штатты таңдаңыз"
+        },
+        "instituteCountry": {
+            "label": "Ел",
+            "placeholder": "Елді таңдаңыз"
+        },
+        "institutePinCode": {
+            "label": "Пошта индексі",
+            "placeholder": "Пошта индексін енгізіңіз"
+        }
+    },
+    "sections": {
+        "contactInformation": "Байланыс ақпараты",
+        "locationDetails": "Орналасу мәліметтері",
+        "instituteTheme": "Институт тақырыбы"
+    },
+    "theme": {
+        "current": "Қазіргі",
+        "changeTheme": "Тақырыпты өзгерту"
+    },
+    "actions": {
+        "saveChanges": "Өзгерістерді сақтау",
+        "cancel": "Бас тарту"
+    },
+    "toast": {
+        "updateSuccess": "Деректеріңіз сәтті жаңартылды!"
+    },
+    "validation": {
+        "instituteNameRequired": "Институт атауы міндетті",
+        "instituteTypeRequired": "Институт түрін таңдаңыз",
+        "invalidEmail": "Электрондық пошта мекенжайы жарамсыз",
+        "invalidWebsite": "Веб-сайт URL мекенжайы жарамсыз"
+    }
+}

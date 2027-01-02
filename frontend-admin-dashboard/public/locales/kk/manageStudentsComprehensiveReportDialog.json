@@ -1,0 +1,194 @@
+{
+    "unavailable": {
+        "noDataForPeriod": "Бұл кезең үшін деректер жоқ.",
+        "reportNotAvailable": "Есеп деректері қолжетімсіз."
+    },
+    "common": {
+        "notAvailable": "Қолжетімсіз",
+        "stats": {
+            "present": "Қатысты",
+            "absent": "Қатыспады",
+            "late": "Кешікті",
+            "unmarked": "Белгіленбеген",
+            "notMarked": "Белгіленбеген",
+            "attended": "Қатысты",
+            "missed": "Жіберілді"
+        },
+        "headings": {
+            "strengths": "Күшті жақтары",
+            "areasToImprove": "Жақсартуға болатын тұстар",
+            "liveClasses": "Тікелей сабақтар",
+            "assignments": "Тапсырмалар"
+        }
+    },
+    "overview": {
+        "studentDetailsHeading": "Студент деректері",
+        "stats": {
+            "batch": "Топ",
+            "enrollmentNo": "Тіркеу №",
+            "status": "Мәртебе",
+            "enrolled": "Тіркелген",
+            "reportPeriod": "Есеп кезеңі",
+            "generated": "Жасалған"
+        },
+        "loginActivityHeading": "Кіру белсенділігі",
+        "loginStats": {
+            "totalLogins": "Барлық кірулер",
+            "lastLogin": "Соңғы кіру",
+            "avgSession": "Орташа сессия",
+            "totalActiveTime": "Жалпы белсенді уақыт"
+        },
+        "avgSessionValue": "{{minutes}} мин",
+        "totalActiveTimeValue": "{{hours}} сағ"
+    },
+    "attendance": {
+        "overallHeading": "Жалпы қатысу",
+        "attendanceRate": "Қатысу көрсеткіші",
+        "recentSessionsHeading": "Соңғы сессиялар",
+        "sessionFallbackTitle": "Сессия"
+    },
+    "academics": {
+        "summary": {
+            "assessments": "Бағалаулар",
+            "avgScore": "Орташа балл",
+            "best": "Үздік",
+            "needsWork": "Жетілдіру керек"
+        },
+        "assessmentScoresHeading": "Бағалау балдары",
+        "chart": {
+            "marks": "Балдар",
+            "total": "Барлығы"
+        },
+        "allAssessmentsHeading": "Барлық бағалаулар",
+        "assessmentFallbackName": "Бағалау"
+    },
+    "activity": {
+        "totalTime": "Жалпы уақыт",
+        "avgConcentration": "Орташа зейін",
+        "dailyActivityHeading": "Күнделікті белсенділік",
+        "chart": {
+            "timeMinutes": "Уақыт (мин)"
+        },
+        "contentEngagementHeading": "Мазмұнмен жұмыс",
+        "minutesValue": "{{minutes}} мин"
+    },
+    "progress": {
+        "courseCompletionHeading": "Курсты аяқтау",
+        "overallProgress": "Жалпы прогресс",
+        "subjectProgressHeading": "Пәндер бойынша прогресс"
+    },
+    "liveClasses": {
+        "summaryHeading": "Тікелей сабақтар қорытындысы",
+        "totalClasses": "Барлық сабақтар:",
+        "attendanceSuffix": "{{value}} қатысу"
+    },
+    "certificates": {
+        "completion": "Аяқтау"
+    },
+    "assignments": {
+        "summary": {
+            "submitted": "Тапсырылды",
+            "graded": "Бағаланды",
+            "late": "Кешікті"
+        },
+        "notGraded": "Бағаланбаған",
+        "lateBadge": "Кешікті",
+        "doubtsHeading": "Сұрақтар",
+        "doubtsStats": {
+            "raised": "Қойылған",
+            "resolved": "Шешілген",
+            "avgResolution": "Орташа шешу уақыты"
+        }
+    },
+    "insights": {
+        "summaryHeading": "Қорытынды",
+        "keyInsightsHeading": "Негізгі тұжырымдар",
+        "recommendationsHeading": "Ұсыныстар"
+    },
+    "adminSections": {
+        "attendance": "Қатысу",
+        "academicPerformance": "Үлгерім",
+        "marksBySubject": "Пәндер бойынша балдар",
+        "studyHabits": "Оқу әдеттері және күнделікті белсенділік",
+        "courseProgress": "Курс прогресі — {{percentage}}% аяқталды"
+    },
+    "adminReport": {
+        "title": "Студенттің прогресс есебі",
+        "periodGenerated": "{{period}} · Жасалған күні: {{date}}",
+        "statusGrade": "{{status}} · Баға {{grade}}",
+        "studentLabels": {
+            "student": "Студент",
+            "class": "Сынып",
+            "enrollmentNo": "Тіркеу №",
+            "rollNo": "Тізім №"
+        },
+        "atAGlanceHeading": "Қысқаша шолу",
+        "summaryForParentsHeading": "Ата-аналарға арналған қорытынды",
+        "weeklyTrend": "Апталық үрдіс",
+        "averagePrefix": "Орташа",
+        "vsClassAverage": "сынып орташасы {{percentage}}% -ға қарсы",
+        "bestSubjectLabel": "Үздік:",
+        "weakestSubjectLabel": "Жетілдіру керек:",
+        "subjectPerformanceVsClass": "Пәндер бойынша үлгерім және сынып көрсеткіші",
+        "marksAggregationNote": "Бағалаулар, тапсырмалар, викториналар және жаттығу сұрақтары бойынша жиынтық.",
+        "needsWorkBadge": "Жетілдіру керек",
+        "studyHabitsStats": {
+            "activeDays": "Белсенді күндер",
+            "longestStreak": "Ең ұзақ тізбек",
+            "focusScore": "Зейін балы",
+            "mostActive": "Ең белсенді"
+        },
+        "dailyStudyTimeDays_one": "Күнделікті оқу уақыты (минут) · {{count}} күн",
+        "dailyStudyTimeDays_other": "Күнделікті оқу уақыты (минут) · {{count}} күн",
+        "dayLabel": "{{count}}-күн",
+        "contentExplored": "Қаралған мазмұн:",
+        "videosWatched": "бейне",
+        "documentsRead": "құжат",
+        "quizzesAttempted": "викторина",
+        "liveClassesStats": {
+            "totalClasses": "Барлық сабақтар",
+            "attended": "Қатысты",
+            "missed": "Жіберілді",
+            "notMarked": "Белгіленбеген",
+            "attendance": "Қатысу"
+        },
+        "assignmentsStats": {
+            "assigned": "Берілген",
+            "submitted": "Тапсырылған",
+            "onTime": "Уақтылы",
+            "late": "Кешіккен",
+            "pending": "Күтуде",
+            "avgScore": "Орташа балл"
+        },
+        "achievementsHeading": "Жетістіктер",
+        "whatWeNoticedHeading": "Біз байқағандар",
+        "recommendedNextStepsHeading": "Ұсынылатын келесі қадамдар",
+        "footer": "{{instituteName}} · Vacademy жасады, күні: {{date}} · {{period}}"
+    },
+    "dialog": {
+        "headingWithName": "{{reportName}} — {{studentName}}",
+        "headingDefault": "Толық есеп — {{studentName}}",
+        "headingWithPeriod": "Толық есеп — {{studentName}} ({{periodLabel}})",
+        "studentFallbackName": "Студент",
+        "reportNotAvailable": "Есеп деректері қолжетімсіз.",
+        "tabs": {
+            "overview": "Шолу",
+            "attendance": "Қатысу",
+            "academics": "Үлгерім",
+            "activity": "Белсенділік",
+            "progress": "Прогресс",
+            "liveClasses": "Тікелей сабақтар",
+            "certificates": "Сертификаттар",
+            "assignments": "Тапсырмалар",
+            "insights": "AI тұжырымдары"
+        },
+        "actions": {
+            "downloading": "Жүктелуде…",
+            "downloadPdf": "PDF жүктеу",
+            "close": "Жабу"
+        },
+        "toast": {
+            "downloadFailed": "PDF жүктеу мүмкін болмады"
+        }
+    }
+}

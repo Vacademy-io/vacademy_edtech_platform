@@ -15,6 +15,8 @@ public class AuthServiceRoutes {
     public static final String GET_USER_BY_ID_WITH_PASSWORD = "/auth-service/internal/user/user-by-id-with-password";
     public static final String GENERATE_TOKEN_FOR_LEARNER = "/auth-service/v1/internal/generate-token-for-learner";
     public static final String SEND_CRED_TO_USERS = "/auth-service/internal/v1/user-operation/send-passwords";
+    /** One user's current login details, branded for an institute, linking to a given portal. */
+    public static final String RESEND_LOGIN_DETAILS = "/auth-service/internal/v1/user-operation/resend-login-details";
     public static final String CREATE_OR_GET_EXISTING_BY_ID = "/auth-service/internal/user/create-or-get-existing-by-id";
     public static final String GET_STUDENT_LOGIN_STATS = "/auth-service/analytics/student-login-stats";
     public static final String CREATE_MULTIPLE_USERS = "/auth-service/v1/user/internal/create-multiple-users";
@@ -30,6 +32,8 @@ public class AuthServiceRoutes {
      * against ar.user_id in its own audience_response query.
      */
     public static final String SEARCH_USER_IDS = "/auth-service/internal/user/search-ids";
+    public static final String MOBILES_BY_LAST10 = "/auth-service/internal/user/v1/mobiles/by-last10";
+    public static final String MOBILES_BY_USER_IDS = "/auth-service/internal/user/v1/mobiles/by-user-ids";
 
     /**
      * Returns users with a given role for a specific institute.
@@ -66,6 +70,15 @@ public class AuthServiceRoutes {
 
     public static final String GET_USER_BY_EMAIL = "/auth-service/internal/user/by-email";
 
+    /** Every (institute, role, status) row of one user. Query param: userId. */
+    public static final String USER_ROLE_MEMBERSHIPS = "/auth-service/internal/v1/user-roles/memberships";
+
+    /**
+     * Pause (DISABLED) / restore (ACTIVE) only the named roles of one user in one institute.
+     * Query params: instituteId, userId, status; body: JSON array of role names.
+     */
+    public static final String USER_ROLE_STATUS_INTERNAL = "/auth-service/internal/v1/user-roles/role-status";
+
     // ── Organization teams (hybrid: flat teams + user-to-user inside) ──────
     // organization_team is the team list. organization_team_member has
     // one row per (team, user) PLUS parent_user_id which captures who that
@@ -87,4 +100,6 @@ public class AuthServiceRoutes {
     public static final String BACKFILL_PARENTS = "/auth-service/v1/user/internal/backfill-parents";
     /** Bulk username/password lookup — used to re-share an existing guardian's credentials. */
     public static final String USERS_CREDENTIALS = "/auth-service/v1/user/internal/users-credential";
+    /** The same lookup in the name of a signed-in person ({@code viewerUserId}): only the logins that person may see. */
+    public static final String USERS_CREDENTIALS_FOR_VIEWER = USERS_CREDENTIALS + "/for-viewer";
 }

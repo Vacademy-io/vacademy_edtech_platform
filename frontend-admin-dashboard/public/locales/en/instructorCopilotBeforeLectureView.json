@@ -1,0 +1,19 @@
+{
+    "backButton": "Back to Lecture Modes",
+    "heading": "Before Lecture",
+    "subtitle": "Preparation tools and planning",
+    "cards": {
+        "planner": {
+            "title": "Plan a lecture",
+            "description": "A timed plan for your class. You edit it before you teach."
+        },
+        "attendance": {
+            "title": "Take Attendance",
+            "description": "Manage live sessions and track student attendance."
+        },
+        "presentation": {
+            "title": "Create Lecture Presentation",
+            "description": "Design interactive slides and presentations with Volt."
+        }
+    }
+}

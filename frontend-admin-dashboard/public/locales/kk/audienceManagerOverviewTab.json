@@ -1,0 +1,46 @@
+{
+    "kpi": {
+        "totalLeads": {
+            "label": "Барлық лидтер",
+            "sub": "{{active}} белсенді · {{lost}} жоғалған"
+        },
+        "conversionRate": {
+            "label": "Конверсия деңгейі",
+            "sub": "{{converted}} қабылдау · {{total}} жаңа лид"
+        },
+        "avgResponseTime": {
+            "label": "Орташа жауап уақыты",
+            "sub_one": "{{count}} лид жауап берді",
+            "sub_other": "{{count}} лид жауап берді",
+            "median": "Медиана {{value}}"
+        },
+        "tatMet": {
+            "label": "TAT сақталды",
+            "subCount": "{{count}} TAT ішінде",
+            "subDisabled": "TAT баптауларда өшірілген"
+        }
+    },
+    "status": {
+        "title": "Күйлер бөлінісі",
+        "donutAriaLabel": "Күйлер бөлінісінің дөңгелек диаграммасы",
+        "totalUnit": "лид",
+        "noStatus": "Күйі жоқ"
+    },
+    "trend": {
+        "title": "Күнделікті динамика",
+        "submittedLegend": "Жаңа лидтер",
+        "convertedLegend": "Қабылдаулар",
+        "noData": "Деректер жоқ",
+        "ariaLabel": "Күн сайынғы жаңа лидтер мен қабылдаулар",
+        "empty": "Осы күндері жаңа лидтер де, қабылдаулар да жоқ."
+    },
+    "breakdown": {
+        "bySource": "Көз бойынша",
+        "byTier": "Деңгей бойынша"
+    },
+    "tier": {
+        "hot": "Ыстық",
+        "warm": "Жылы",
+        "cold": "Салқын"
+    }
+}

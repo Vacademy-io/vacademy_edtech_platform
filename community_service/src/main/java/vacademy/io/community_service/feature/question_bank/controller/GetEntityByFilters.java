@@ -17,10 +17,14 @@ public class GetEntityByFilters {
     @Autowired
     private FilterEntityService entityTagsService;
 
+    @Autowired
+    private QuestionBankAccess access;
+
     @PostMapping("/get-entity")
     public ResponseEntity<FilteredEntityResponseDto> getFilteredEntityTags(@RequestAttribute("user") CustomUserDetails user, @RequestBody RequestDto filterRequest,
                                                                            @RequestParam(value = "pageNo", defaultValue = DEFAULT_PAGE_NUMBER, required = false) int pageNo,
                                                                            @RequestParam(value = "pageSize", defaultValue = DEFAULT_PAGE_SIZE, required = false) int pageSize) {
+        access.check("get-entity");
         FilteredEntityResponseDto filteredTags = entityTagsService.getFilteredEntityTags(filterRequest, pageNo, pageSize);
         return ResponseEntity.ok(filteredTags);
     }

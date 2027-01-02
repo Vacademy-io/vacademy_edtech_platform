@@ -2,6 +2,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { fetchLearnerSetting, updateLearnersReportSetting } from '../../-services/utils';
 import { convertCommaSeparatedToArray } from '../../-services/helper';
 import {
@@ -13,8 +14,7 @@ import {
     ReportTypeEnum,
     commaSeperatedType,
 } from '../../-types/types';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getInstituteId } from '@/constants/helper';
 import { useMutation } from '@tanstack/react-query';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { toast } from 'sonner';
@@ -29,6 +29,7 @@ const reportTypes = [
 ] as const;
 
 export default function ReportRecipientsDialogBox({ userId }: { userId: string }) {
+    const { t } = useTranslation('studyLibraryStudentReportRecipientsDialogBox');
     const [reportRecipientsState, setReportRecipientsState] = useState(false);
     const [settingDetails, setSettingDetails] = useState<InstituteSettingResponse>();
     const settingsMutation = useMutation({ mutationFn: fetchLearnerSetting });
@@ -119,12 +120,13 @@ export default function ReportRecipientsDialogBox({ userId }: { userId: string }
                 {reportTypes.map((type) => (
                     <div key={type} className="flex flex-row items-center gap-2">
                         <Checkbox
+                            aria-label={t('generateTypeReports', { type })}
                             checked={!!settingDetails?.[roleKey]?.[settingKey]?.[type]}
                             onCheckedChange={(checked) =>
                                 toggleReportSetting(roleKey, settingKey, type, !!checked)
                             }
                         />
-                        <div className="text-body">Generate {type} reports</div>
+                        <div className="text-body">{t('generateTypeReports', { type })}</div>
                     </div>
                 ))}
             </div>
@@ -139,17 +141,16 @@ export default function ReportRecipientsDialogBox({ userId }: { userId: string }
         updateSettingsMutation.mutate(
             { userId, data: settingDetails },
             {
-                onSuccess: () => toast.success('Settings updated!'),
-                onError: () => toast.error('Failed to update'),
+                onSuccess: () => toast.success(t('toast.settingsUpdated')),
+                onError: () => toast.error(t('toast.updateFailed')),
             }
         );
     };
 
     useEffect(() => {
         if (reportRecipientsState) {
-            const accessToken = getTokenFromCookie(TokenKey.accessToken);
-            const tokenData = getTokenDecodedData(accessToken);
-            const INSTITUTE_ID = tokenData && Object.keys(tokenData.authorities)[0];
+            // Current (selected) institute, not the token's first.
+            const INSTITUTE_ID = getInstituteId();
 
             settingsMutation.mutate(
                 { userId: userId, instituteId: INSTITUTE_ID || '' },
@@ -173,10 +174,10 @@ export default function ReportRecipientsDialogBox({ userId }: { userId: string }
                     setReportRecipientsState(!reportRecipientsState);
                 }}
             >
-                Report Recipients
+                {t('reportRecipients')}
             </MyButton>
             <MyDialog
-                heading="Report Recipients"
+                heading={t('reportRecipients')}
                 open={reportRecipientsState}
                 onOpenChange={setReportRecipientsState}
                 dialogWidth="w-[800px]"
@@ -189,6 +190,7 @@ export default function ReportRecipientsDialogBox({ userId }: { userId: string }
                                 <div className="flex flex-col gap-6">
                                     <div className="flex flex-row items-center gap-4">
                                         <Checkbox
+                                            aria-label={t('sendReportsToStudentViaMail')}
                                             checked={isCommTypeEnabled(
                                                 settingDetails?.learner_setting,
                                                 CommunicationTypeEnum.EMAIL
@@ -202,11 +204,11 @@ export default function ReportRecipientsDialogBox({ userId }: { userId: string }
                                             }
                                         />
                                         <div className="text-subtitle font-[600]">
-                                            Send Reports to Student via mail
+                                            {t('sendReportsToStudentViaMail')}
                                         </div>
                                     </div>
                                     <div>
-                                        <div>Student&apos;s Email</div>
+                                        <div>{t('studentsEmail')}</div>
                                         <MultipleInput
                                             itemsList={convertCommaSeparatedToArray(
                                                 settingDetails?.learner_setting
@@ -221,6 +223,7 @@ export default function ReportRecipientsDialogBox({ userId }: { userId: string }
                                 </div>
                                 <div className="flex flex-row items-center gap-4">
                                     <Checkbox
+                                        aria-label={t('sendReportsToStudentViaWhatsapp')}
                                         checked={isCommTypeEnabled(
                                             settingDetails?.learner_setting,
                                             CommunicationTypeEnum.WHATSAPP
@@ -234,16 +237,17 @@ export default function ReportRecipientsDialogBox({ userId }: { userId: string }
                                         }
                                     />
                                     <div className="text-subtitle font-[600]">
-                                        Send Reports to Student via whatsapp
+                                        {t('sendReportsToStudentViaWhatsapp')}
                                     </div>
                                 </div>
                                 <div>
                                     <div>
-                                        {getTerminology(
-                                            RoleTerms.Learner,
-                                            SystemTerms.Learner
-                                        ).toLocaleLowerCase()}
-                                        s&apos;s Mobile Number
+                                        {t('learnerMobileNumberLabel', {
+                                            term: getTerminology(
+                                                RoleTerms.Learner,
+                                                SystemTerms.Learner
+                                            ).toLocaleLowerCase(),
+                                        })}
                                     </div>
                                     <MultipleInput
                                         itemsList={convertCommaSeparatedToArray(
@@ -259,18 +263,19 @@ export default function ReportRecipientsDialogBox({ userId }: { userId: string }
                                 {renderProgressReportSection(
                                     RoleSettingEnum.LEARNER,
                                     ReportTypeEnum.LEARNER_PROGRESS,
-                                    'Student Learning Progress Report'
+                                    t('studentLearningProgressReport')
                                 )}
                                 {renderProgressReportSection(
                                     RoleSettingEnum.LEARNER,
                                     ReportTypeEnum.BATCH_PROGRESS,
-                                    'Batch Learning Progress Report'
+                                    t('batchLearningProgressReport')
                                 )}
                             </div>
                             <div className="border"></div>
                             <div className="flex flex-col gap-10">
                                 <div className="flex flex-row items-center gap-4">
                                     <Checkbox
+                                        aria-label={t('sendReportsToParentViaMail')}
                                         checked={isCommTypeEnabled(
                                             settingDetails?.parent_setting,
                                             CommunicationTypeEnum.EMAIL
@@ -284,11 +289,11 @@ export default function ReportRecipientsDialogBox({ userId }: { userId: string }
                                         }
                                     />
                                     <div className="text-subtitle font-[600]">
-                                        Send Reports to Parent/Guardian via mail
+                                        {t('sendReportsToParentViaMail')}
                                     </div>
                                 </div>
                                 <div>
-                                    <div>Parent/Guardian&apos;s Email</div>
+                                    <div>{t('parentGuardianEmail')}</div>
                                     <MultipleInput
                                         itemsList={convertCommaSeparatedToArray(
                                             settingDetails?.parent_setting
@@ -302,6 +307,7 @@ export default function ReportRecipientsDialogBox({ userId }: { userId: string }
                                 </div>
                                 <div className="flex flex-row items-center gap-4">
                                     <Checkbox
+                                        aria-label={t('sendReportsToParentViaWhatsapp')}
                                         checked={isCommTypeEnabled(
                                             settingDetails?.parent_setting,
                                             CommunicationTypeEnum.WHATSAPP
@@ -315,11 +321,11 @@ export default function ReportRecipientsDialogBox({ userId }: { userId: string }
                                         }
                                     />
                                     <div className="text-subtitle font-[600]">
-                                        Send Reports to Parent/Guardian via whatsapp
+                                        {t('sendReportsToParentViaWhatsapp')}
                                     </div>
                                 </div>
                                 <div>
-                                    <div>Parent/Guardian&apos;s Mobile Number</div>
+                                    <div>{t('parentGuardianMobileNumber')}</div>
                                     <MultipleInput
                                         itemsList={convertCommaSeparatedToArray(
                                             settingDetails?.parent_setting
@@ -334,17 +340,17 @@ export default function ReportRecipientsDialogBox({ userId }: { userId: string }
                                 {renderProgressReportSection(
                                     RoleSettingEnum.PARENT,
                                     ReportTypeEnum.LEARNER_PROGRESS,
-                                    'Student Learning Progress Report'
+                                    t('studentLearningProgressReport')
                                 )}
                                 {renderProgressReportSection(
                                     RoleSettingEnum.PARENT,
                                     ReportTypeEnum.BATCH_PROGRESS,
-                                    'Batch Learning Progress Report'
+                                    t('batchLearningProgressReport')
                                 )}
                             </div>
                         </div>
                         <div className="flex w-full items-center justify-center">
-                            <MyButton onClick={handleSave}>Save Changes</MyButton>
+                            <MyButton onClick={handleSave}>{t('saveChanges')}</MyButton>
                         </div>
                     </div>
                 )}

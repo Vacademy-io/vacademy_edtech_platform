@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { toast } from 'sonner';
-import { MagnifyingGlass } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 
 import { MyButton } from '@/components/design-system/button';
 import { DialogFooter } from '@/components/ui/dialog';
@@ -22,6 +22,7 @@ import {
     generateUniqueSlideTitle,
     getNextSlideOrder,
 } from '../../-helper/slide-naming-utils';
+import { SearchField } from '@/components/design-system/search-field';
 
 interface AssessmentRow {
     assessment_id: string;
@@ -56,6 +57,7 @@ const AssessmentSlideRow = ({
     onSelect: () => void;
     fallbackName: string;
 }) => {
+    const { t } = useTranslation('studyLibraryAddAssessmentSlideDialog');
     const isDraft = row.status === 'DRAFT';
     const displayName = row.name?.trim() || fallbackName;
     return (
@@ -64,7 +66,7 @@ const AssessmentSlideRow = ({
             onClick={onSelect}
             className={`flex w-full flex-col gap-1 rounded-lg border p-3 text-left transition-colors ${
                 isSelected
-                    ? 'border-primary-500 bg-primary-50'
+                    ? 'border-primary-300 bg-primary-50'
                     : 'border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50'
             }`}
         >
@@ -74,19 +76,19 @@ const AssessmentSlideRow = ({
                 </span>
                 <div className="flex shrink-0 items-center gap-1">
                     {row.play_mode && (
-                        <span className="rounded bg-neutral-100 px-2 py-0.5 text-2xs font-semibold uppercase tracking-wide text-neutral-600">
+                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium capitalize text-neutral-700">
                             {row.play_mode}
                         </span>
                     )}
                     <span
-                        className={`rounded px-2 py-0.5 text-2xs font-semibold uppercase ${
+                        className={`rounded-full px-2 py-0.5 text-caption font-medium capitalize ${
                             isDraft
-                                ? 'bg-amber-100 text-amber-700'
-                                : 'bg-emerald-100 text-emerald-700'
+                                ? 'bg-warning-50 text-warning-700'
+                                : 'bg-success-50 text-success-700'
                         }`}
                         title={
                             isDraft
-                                ? 'Draft assessments cannot be taken until published'
+                                ? t('tooltips.draftAssessmentTooltip')
                                 : undefined
                         }
                     >
@@ -96,12 +98,12 @@ const AssessmentSlideRow = ({
             </div>
             <div className="flex flex-wrap gap-x-3 text-xs text-neutral-500">
                 {typeof row.duration === 'number' && row.duration > 0 ? (
-                    <span>{row.duration} min</span>
+                    <span>{t('labels.durationMinutes', { count: row.duration })}</span>
                 ) : null}
                 {row.evaluation_type ? <span>{row.evaluation_type}</span> : null}
                 {row.bound_end_time && new Date(`${row.bound_end_time.replace(" ", "T")}Z`).getFullYear() !== 9999 ? (
                     <span>
-                        Ends {convertToLocalDateTime(row.bound_end_time)}
+                        {t('labels.ends', { date: convertToLocalDateTime(row.bound_end_time) })}
                     </span>
                 ) : null}
             </div>
@@ -114,6 +116,7 @@ export const AddAssessmentSlideDialog = ({
 }: {
     openState?: ((open: boolean) => void) | undefined;
 }) => {
+    const { t } = useTranslation('studyLibraryAddAssessmentSlideDialog');
     const router = useRouter();
     const { courseId, levelId, chapterId, moduleId, subjectId, sessionId } =
         router.state.location.search;
@@ -193,14 +196,14 @@ export const AddAssessmentSlideDialog = ({
     // Build a stable per-row fallback "Assessment N" label using the page-
     // global page offset so it doesn't reset on each re-render.
     const fallbackNameFor = (index: number) =>
-        `Assessment ${pageNo * PAGE_SIZE + index + 1}`;
+        t('fallbackAssessmentName', { number: pageNo * PAGE_SIZE + index + 1 });
 
     // Shared: create the ASSESSMENT slide for a given assessment, append it, and
     // activate it. Used by both "link existing" and "quick create".
     const linkAssessmentAsSlide = async (assessmentId: string, assessmentName: string) => {
         const slideId = crypto.randomUUID();
         const assessmentSlideId = crypto.randomUUID();
-        const title = `Assessment: ${assessmentName}`;
+        const title = t('assessmentSlideTitle', { name: assessmentName });
 
         const payload: AssessmentSlidePayload = {
             id: slideId,
@@ -222,9 +225,9 @@ export const AddAssessmentSlideDialog = ({
         };
 
         const response = await addUpdateAssessmentSlide(payload);
-        if (!response) throw new Error('Failed to link assessment');
+        if (!response) throw new Error(t('errors.linkFailed'));
 
-        // Reorder so the new slide appears at the bottom
+        // Reorder so the new slide sits at the bottom or top, per the institute's setting
         const currentSlides = (items as Slide[]) || [];
         const reordered = buildAppendReorderPayload(slideId, currentSlides);
         await updateSlideOrder({
@@ -270,47 +273,43 @@ export const AddAssessmentSlideDialog = ({
             const fallback =
                 selectedIndex >= 0
                     ? fallbackNameFor(selectedIndex)
-                    : generateUniqueSlideTitle((items as Slide[]) || [], 'Assessment');
+                    : generateUniqueSlideTitle((items as Slide[]) || [], t('assessmentFallbackBaseName'));
             const assessmentName = selectedRow.name?.trim() || fallback;
 
             await linkAssessmentAsSlide(selectedRow.assessment_id, assessmentName);
 
-            toast.success('Assessment linked as a slide');
+            toast.success(t('toasts.linkedAsSlide'));
             openState?.(false);
         } catch (err) {
             console.error('Failed to link assessment slide', err);
-            toast.error((err as Error)?.message || 'Failed to link assessment');
+            toast.error((err as Error)?.message || t('errors.linkFailed'));
         }
     };
 
     return (
         <div className="flex flex-col gap-3">
-            <div className="relative">
-                <MagnifyingGlass className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-                <input
-                    type="text"
-                    value={searchInput}
-                    onChange={(e) => setSearchInput(e.target.value)}
-                    placeholder="Search assessments by name..."
-                    className="w-full rounded-md border border-neutral-200 bg-white py-2 pl-9 pr-3 text-sm text-neutral-800 placeholder:text-neutral-400 focus:border-primary-400 focus:outline-none focus:ring-1 focus:ring-primary-400"
-                    autoFocus
-                />
-            </div>
+            <SearchField
+                fill
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder={t('search.placeholder')}
+                autoFocus
+            />
 
             <div className="max-h-96 min-h-52 overflow-y-auto rounded-md border border-neutral-200 p-2">
                 {isLoading ? (
                     <div className="py-10 text-center text-sm text-neutral-500">
-                        Loading assessments...
+                        {t('states.loading')}
                     </div>
                 ) : isError ? (
                     <div className="py-10 text-center text-sm text-red-500">
-                        Failed to load assessments. Please retry.
+                        {t('states.loadFailed')}
                     </div>
                 ) : rows.length === 0 ? (
                     <div className="py-10 text-center text-sm text-neutral-500">
                         {debouncedSearch
-                            ? 'No assessments matched your search.'
-                            : 'No assessments available for this institute.'}
+                            ? t('states.noSearchMatches')
+                            : t('states.noAssessmentsAvailable')}
                     </div>
                 ) : (
                     <div className="flex flex-col gap-2">
@@ -330,7 +329,7 @@ export const AddAssessmentSlideDialog = ({
             {totalPages > 1 && (
                 <div className="flex items-center justify-between text-xs text-neutral-500">
                     <span>
-                        Page {pageNo + 1} of {totalPages}
+                        {t('pagination.pageOf', { page: pageNo + 1, totalPages })}
                     </span>
                     <div className="flex gap-2">
                         <button
@@ -339,7 +338,7 @@ export const AddAssessmentSlideDialog = ({
                             onClick={() => setPageNo((p) => Math.max(0, p - 1))}
                             className="rounded border border-neutral-200 px-2 py-1 disabled:opacity-40"
                         >
-                            Prev
+                            {t('pagination.prev')}
                         </button>
                         <button
                             type="button"
@@ -347,20 +346,20 @@ export const AddAssessmentSlideDialog = ({
                             onClick={() => setPageNo((p) => p + 1)}
                             className="rounded border border-neutral-200 px-2 py-1 disabled:opacity-40"
                         >
-                            Next
+                            {t('pagination.next')}
                         </button>
                     </div>
                 </div>
             )}
 
-            <DialogFooter className="mt-1 flex justify-end gap-2">
+            <DialogFooter className="mt-1">
                 <MyButton
                     buttonType="secondary"
                     scale="medium"
                     onClick={() => openState?.(false)}
                     disable={isUpdating}
                 >
-                    Cancel
+                    {t('actions.cancel')}
                 </MyButton>
                 <MyButton
                     buttonType="primary"
@@ -368,7 +367,7 @@ export const AddAssessmentSlideDialog = ({
                     onClick={handleLink}
                     disable={!selectedRow || isUpdating}
                 >
-                    {isUpdating ? 'Linking...' : 'Link as slide'}
+                    {isUpdating ? t('actions.linking') : t('actions.linkAsSlide')}
                 </MyButton>
             </DialogFooter>
         </div>

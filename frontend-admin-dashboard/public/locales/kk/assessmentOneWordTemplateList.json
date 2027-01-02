@@ -1,0 +1,16 @@
+{
+    "popover": {
+        "title": "Сұрақ параметрлері",
+        "questionTypeLabel": "Сұрақ түрі"
+    },
+    "comprehensionText": "Түсіну мәтіні",
+    "question": {
+        "labelWithNumber": "{{number}}-сұрақ"
+    },
+    "answer": {
+        "label": "Жауап"
+    },
+    "explanation": {
+        "label": "Түсіндірме:"
+    }
+}

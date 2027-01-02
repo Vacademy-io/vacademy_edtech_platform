@@ -9,6 +9,14 @@ import java.util.List;
 import java.util.Optional;
 
 public interface NotificationSettingRepository extends JpaRepository<NotificationSetting, String> {
+
+    List<NotificationSetting> findBySourceAndTypeInAndStatusIn(
+            String source, java.util.Collection<String> types, java.util.Collection<String> statuses);
+
+    List<NotificationSetting> findBySourceAndSourceIdInAndTypeInAndStatusIn(
+            String source, java.util.Collection<String> sourceIds, java.util.Collection<String> types,
+            java.util.Collection<String> statuses);
+
     Optional<NotificationSetting> findBySourceAndSourceIdAndTypeAndStatusIn(
             String source,
             String sourceId,
@@ -57,6 +65,7 @@ public interface NotificationSettingRepository extends JpaRepository<Notificatio
                                         SELECT json_agg(json_build_object(
                                             'userId', st.user_id,
                                             'fullName', st.full_name,
+                                            'email', st.email,
                                             'parentEmail', st.parents_email,
                                             'parentsMobileNumber', st.parents_mobile_number,
                                             'notificationSettings', (

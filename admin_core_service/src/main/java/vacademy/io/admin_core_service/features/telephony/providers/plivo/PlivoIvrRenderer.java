@@ -2,6 +2,7 @@ package vacademy.io.admin_core_service.features.telephony.providers.plivo;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import vacademy.io.admin_core_service.features.telephony.core.CallbackAgentResolver;
 import vacademy.io.admin_core_service.features.telephony.core.UserMobileResolver;
 import vacademy.io.admin_core_service.features.telephony.enums.IvrNodeType;
 import vacademy.io.admin_core_service.features.telephony.ivr.IvrMenuService;
@@ -28,21 +29,23 @@ public class PlivoIvrRenderer {
     private final IvrMenuService ivrMenuService;
     private final UserMobileResolver userMobileResolver;
     private final VacademyAiAnswerUrls aiAnswerUrls;
+    private final CallbackAgentResolver callbackAgents;
 
     @Value("${telephony.webhook.callback-base:}")
     private String webhookBase;
 
     public PlivoIvrRenderer(IvrMenuService ivrMenuService, UserMobileResolver userMobileResolver,
-                            VacademyAiAnswerUrls aiAnswerUrls) {
+                            VacademyAiAnswerUrls aiAnswerUrls, CallbackAgentResolver callbackAgents) {
         this.ivrMenuService = ivrMenuService;
         this.userMobileResolver = userMobileResolver;
         this.aiAnswerUrls = aiAnswerUrls;
+        this.callbackAgents = callbackAgents;
     }
 
-    /** Full {@code <Response>} for an inbound call positioned at {@code start}. */
-    public String render(IvrNode start, String callLogId, String instituteId,
+    /** Full {@code <Response>} for an inbound call from {@code caller} positioned at {@code start}. */
+    public String render(IvrNode start, String callLogId, String instituteId, String caller,
                          boolean record, String webhookToken) {
-        return render(start, callLogId, instituteId, record, webhookToken, 0);
+        return render(start, callLogId, instituteId, caller, record, webhookToken, 0);
     }
 
     /**
@@ -50,14 +53,14 @@ public class PlivoIvrRenderer {
      * fresh render). It rides the {@code /dial-next} URL so a mis-configured DIAL cycle
      * (A→B→A via next_node_id) can't ring forever — the endpoint bails after a few hops.
      */
-    public String render(IvrNode start, String callLogId, String instituteId,
+    public String render(IvrNode start, String callLogId, String instituteId, String caller,
                          boolean record, String webhookToken, int dialHop) {
         StringBuilder body = new StringBuilder();
-        appendNode(body, start, callLogId, instituteId, record, webhookToken, 0, dialHop);
+        appendNode(body, start, callLogId, instituteId, caller, record, webhookToken, 0, dialHop);
         return "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response>" + body + "</Response>";
     }
 
-    private void appendNode(StringBuilder b, IvrNode node, String corr, String instituteId,
+    private void appendNode(StringBuilder b, IvrNode node, String corr, String instituteId, String caller,
                             boolean record, String token, int depth, int dialHop) {
         if (node == null || depth > 12) {
             b.append("<Hangup/>");
@@ -73,7 +76,7 @@ public class PlivoIvrRenderer {
                 speak(b, node);
                 IvrNode next = node.getNextNodeId() == null ? null
                         : ivrMenuService.getNode(node.getNextNodeId()).orElse(null);
-                if (next != null) appendNode(b, next, corr, instituteId, record, token, depth + 1, dialHop);
+                if (next != null) appendNode(b, next, corr, instituteId, caller, record, token, depth + 1, dialHop);
                 else b.append("<Hangup/>");
             }
             case GATHER -> {
@@ -116,18 +119,21 @@ public class PlivoIvrRenderer {
                 if (record) b.append(PlivoRecordXml.bridgeRecord(statusBase));
                 // Ring the number(s), then hand control to /plivo/dial-next: if nobody
                 // answered it follows this node's fallback (next_node_id → another DIAL or a
-                // Voicemail), else it ends the call. callbackUrl keeps live status events.
+                // Voicemail), else it ends the call. The callbackUrl carries the live status
+                // events and, on its hangup, the conversation's length (DialBLegDuration):
+                // Plivo never sends that to the action, so without it an answered call here
+                // had no duration and was never billed. inbound_dial_callback, the same event
+                // as the no-IVR inbound Dial; an IVR only ever answers inbound calls.
                 // Ring time = the node's timeout, floored to 20s so a person can actually pick
                 // up (timeout_seconds is NOT NULL DEFAULT 6, so legacy DIAL nodes ring 20s).
                 int ring = node.getTimeoutSeconds() != null && node.getTimeoutSeconds() > 0
                         ? Math.max(20, node.getTimeoutSeconds()) : 30;
                 b.append("<Dial action=\"").append(esc(dialNextUrl(node.getId(), corr, token, dialHop)))
-                        .append("\" method=\"POST\" callbackUrl=\"").append(esc(statusBase + "&plivoEvent=dial_callback"))
+                        .append("\" method=\"POST\" callbackUrl=\"").append(esc(statusBase + "&plivoEvent=inbound_dial_callback"))
                         .append("\" callbackMethod=\"POST\" timeout=\"").append(ring).append("\"")
                         .append(">");
                 for (String t : targets) {
-                    // Plivo/carrier rejects '+'-prefixed numbers.
-                    b.append("<Number>").append(esc(stripPlus(t))).append("</Number>");
+                    b.append("<Number>").append(esc(PlivoNumbers.dial(t))).append("</Number>");
                 }
                 b.append("</Dial>");
             }
@@ -161,7 +167,7 @@ public class PlivoIvrRenderer {
                 }
                 speak(b, node); // optional bridge prompt ("Connecting you to our assistant…")
                 String answerUrl = aiAnswerUrls.answerUrl(
-                        corr, node.getAiAgentId(), instituteId, token, record);
+                        corr, callbackAgents.agentFor(node, instituteId, caller), instituteId, token, record);
                 b.append("<Redirect method=\"POST\">").append(esc(answerUrl)).append("</Redirect>");
             }
         }
@@ -248,9 +254,5 @@ public class PlivoIvrRenderer {
                 .replace(">", "&gt;")
                 .replace("\"", "&quot;")
                 .replace("'", "&apos;");
-    }
-
-    private static String stripPlus(String s) {
-        return s != null && s.startsWith("+") ? s.substring(1) : s;
     }
 }

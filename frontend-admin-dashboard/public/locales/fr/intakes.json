@@ -1,0 +1,121 @@
+{
+    "title": "Rentrées",
+    "subtitle": "Une rentrée est une session pour laquelle vous accueillez de nouvelles personnes. Ajoutez les dates, les {{courses}} proposés et les places, puis reliez les listes de prospects qui la concernent.",
+    "intake": "Rentrée",
+    "loading": "Chargement…",
+    "loadError": "Impossible de charger les rentrées.",
+    "retry": "Réessayer",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "edit": "Modifier",
+    "copyNext": "Copier pour l'an prochain",
+    "archive": "Archiver",
+    "restore": "Restaurer",
+    "showArchived": "Afficher les archives",
+    "hideArchived": "Masquer les archives",
+    "undecided": "Pas encore décidé",
+    "everyone": "Tout le monde",
+    "peopleInterested": "Personnes intéressées",
+    "leadLists": "Listes de prospects :",
+    "noLeadLists": "Aucune pour l'instant. Reliez-en une pour que ses prospects soient comptés ici.",
+    "connectList": "Relier une liste de prospects",
+    "state": {
+        "open": "Ouverte",
+        "upcoming": "Ouvre plus tard",
+        "closed": "Fermée",
+        "archived": "Archivée"
+    },
+    "dates": {
+        "both": "Du {{from}} au {{to}}",
+        "from": "À partir du {{from}}",
+        "until": "Jusqu'au {{to}}",
+        "always": "Aucune date fixée"
+    },
+    "empty": {
+        "title": "Aucune rentrée pour l'instant",
+        "hint": "Créez-en une pour la prochaine session à remplir, par exemple 2027-28. Vous verrez ensuite combien de personnes s'intéressent à chacun de vos {{courses}}."
+    },
+    "form": {
+        "new": "Nouvelle rentrée",
+        "edit": "Modifier la rentrée",
+        "name": "Nom",
+        "namePlaceholder": "Admissions 2027-28",
+        "opens": "Ouvre le",
+        "closes": "Ferme le",
+        "datesWrong": "La date de fermeture précède la date d'ouverture.",
+        "noSession": "Pas encore de {{session}}",
+        "everywhere": "Tout l'établissement",
+        "programmes": "{{courses}} proposés",
+        "seats": "Places",
+        "seatsFor": "Places pour {{name}}",
+        "saved": "Rentrée enregistrée",
+        "saveError": "Impossible d'enregistrer la rentrée. Réessayez."
+    },
+    "choice": {
+        "interestedIn": "{{courses}} qui les intéressent",
+        "pick": "Choisir des {{courses}}",
+        "remove": "Retirer {{name}}",
+        "undecidedHint": "Laissez vide si la personne n'a pas décidé. Choisissez-en plusieurs par ordre de préférence.",
+        "noIntake": "Aucune rentrée",
+        "notSure": "Pas encore décidé",
+        "toAskHint": "Vous pouvez enregistrer sans. Le prospect sera marqué « À demander » pour être complété plus tard."
+    },
+    "interest": {
+        "title": "Intéressé par",
+        "column": "Intéressé par",
+        "none": "Rien de choisi pour l'instant.",
+        "add": "Ajouter",
+        "change": "Modifier",
+        "saved": "Enregistré",
+        "saveError": "Impossible d'enregistrer. Réessayez.",
+        "toAsk": "À demander",
+        "moveWarningOne": "Ce prospect n'a pas encore de rentrée ni de cours.",
+        "moveWarningMany": "Prospects sans rentrée ni cours : {{count}}."
+    },
+    "filter": {
+        "any": "Toutes les rentrées",
+        "none": "Sans rentrée ni cours"
+    },
+    "list": {
+        "title": "Rentrée de cette liste de prospects",
+        "leadList": "Liste de prospects",
+        "pickList": "Choisir une liste de prospects",
+        "noIntake": "Aucune rentrée",
+        "collectsFor": "Collecte pour {{name}}",
+        "choose": "Choisir une rentrée",
+        "ask": {
+            "title": "Demander dans le formulaire",
+            "hint": "Le formulaire affiche les {{courses}} et chacun choisit."
+        },
+        "same": {
+            "title": "Identique pour chaque prospect",
+            "hint": "Rien n'est demandé. À utiliser pour une liste consacrée à certains {{courses}}, comme une publicité."
+        },
+        "offered": "{{courses}} affichés dans le formulaire",
+        "given": "{{courses}} pour chaque prospect",
+        "all": "Tous les {{courses}} de la rentrée",
+        "howMany": "Combien de {{courses}} peut-on choisir ?",
+        "existing": "Ajouter aussi aux prospects déjà dans la liste qui n'ont pas de rentrée",
+        "saved": "Liste de prospects enregistrée",
+        "saveError": "Impossible d'enregistrer la liste. Réessayez."
+    },
+    "applications": {
+        "flow": "Comment postuler",
+        "off": "Pas de candidatures",
+        "flowHint": "Les étapes suivies par les candidats : formulaires, documents, frais, examens, entretiens, offre et inscription. À créer dans Étapes.",
+        "max": "Nombre maximal de {{courses}} par candidature",
+        "online": "Les candidats remplissent eux-mêmes",
+        "onlineHint": "Ils reçoivent leurs identifiants par e-mail au début de la candidature.",
+        "open": "Voir les candidatures"
+    },
+    "rollOver": {
+        "text": "{{name}} a fermé le {{date}} et rien ne lui succède. Copiez-la sur l'an prochain pour continuer à recevoir demandes et candidatures."
+    },
+    "import": {
+        "title": "Pour quelle session sont ces prospects ?",
+        "hint": "Facultatif. S'applique à chaque ligne du fichier.",
+        "columnsFound": "Pris ligne par ligne dans le fichier : {{columns}}. Une ligne dont la valeur est vide ou non proposée est importée sans session.",
+        "columnsHint": "Pour le définir ligne par ligne, ajoutez une colonne nommée Course, et une colonne nommée Session si le fichier couvre plusieurs sessions.",
+        "toAsk": "{{n}} lignes n'ont ni session ni cours. Elles sont quand même importées et marquées « À demander »."
+    }
+}

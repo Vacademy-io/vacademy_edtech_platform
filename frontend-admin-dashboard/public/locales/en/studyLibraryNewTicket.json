@@ -1,0 +1,16 @@
+{
+    "button": "New ticket",
+    "heading": "New internal ticket",
+    "hint": "An internal ticket for your team. Learners never see it. Only the teammate you pick is notified.",
+    "description": "What needs doing?",
+    "descriptionPlaceholder": "Describe the task or issue",
+    "category": "Category",
+    "assignee": "Assign to",
+    "assigneeHint": "They get the usual new-ticket notification. You are never notified about your own ticket.",
+    "unassigned": "Unassigned",
+    "cancel": "Cancel",
+    "create": "Create ticket",
+    "creating": "Creating…",
+    "created": "Ticket created.",
+    "failed": "Could not create the ticket."
+}

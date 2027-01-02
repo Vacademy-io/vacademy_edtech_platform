@@ -1,7 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import ReactDOM from 'react-dom';
 import mermaid from 'mermaid';
+import { useTranslation } from 'react-i18next';
 import { sanitizeMermaidCode } from '../utils/mermaidSanitizer';
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
+import { X } from '@phosphor-icons/react';
 
 // Use a window flag so all mermaid instances coordinate.
 // Always re-initialize if suppressErrorRendering wasn't applied yet.
@@ -39,6 +42,7 @@ interface MermaidDiagramProps {
 
 /** Portal-based zoom modal — renders at document.body so it's never clipped */
 function MermaidZoomModal({ svg, onClose }: { svg: string; onClose: () => void }) {
+    const { t } = useTranslation('studyLibraryMermaidDiagram');
     useEffect(() => {
         const handler = (e: KeyboardEvent) => {
             if (e.key === 'Escape') onClose();
@@ -89,9 +93,9 @@ function MermaidZoomModal({ svg, onClose }: { svg: string; onClose: () => void }
                     backdropFilter: 'blur(4px)',
                     zIndex: 100000,
                 }}
-                title="Close (Esc)"
+                title={t('closeEsc')}
             >
-                ✕
+                <X size={18} />
             </button>
 
             {/* Diagram card */}
@@ -140,6 +144,7 @@ export const MermaidDiagram: React.FC<MermaidDiagramProps> = ({
     className = '',
     id,
 }) => {
+    const { t } = useTranslation('studyLibraryMermaidDiagram');
     const diagramIdRef = useRef<string>(
         id || `mermaid-${Math.random().toString(36).substr(2, 9)}`
     );
@@ -181,7 +186,7 @@ export const MermaidDiagram: React.FC<MermaidDiagramProps> = ({
                 try {
                     const result = await mermaid.render(renderId, cleanCode);
                     if (result && result.svg) {
-                        setSvgContent(result.svg);
+                        setSvgContent(sanitizeContentHtml(result.svg));
                         renderedCodeRef.current = cleanCode;
                     }
                 } catch (_renderError) {
@@ -221,7 +226,7 @@ export const MermaidDiagram: React.FC<MermaidDiagramProps> = ({
                     maxWidth: '100%',
                 }}
                 onClick={() => setIsZoomed(true)}
-                title="Click to zoom"
+                title={t('clickToZoom')}
             >
                 {/* Zoom hint badge */}
                 <div
@@ -239,7 +244,7 @@ export const MermaidDiagram: React.FC<MermaidDiagramProps> = ({
                         letterSpacing: '0.02em',
                     }}
                 >
-                    🔍 Click to zoom
+                    {t('clickToZoom')}
                 </div>
 
                 <div

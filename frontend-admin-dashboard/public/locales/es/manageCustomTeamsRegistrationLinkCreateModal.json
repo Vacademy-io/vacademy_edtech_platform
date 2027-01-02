@@ -1,0 +1,200 @@
+{
+    "title": {
+        "create": "Crear enlace de registro",
+        "edit": "Editar enlace de registro"
+    },
+    "fields": {
+        "name": {
+            "label": "Nombre *",
+            "placeholder": "p. ej., Incorporación de escuelas aliadas"
+        },
+        "courses": {
+            "label": "{{label}} *",
+            "hint": "Cada {{subOrg}} registrado mediante este enlace recibe exactamente estos lotes.",
+            "loading": "Cargando lotes...",
+            "empty": "No se encontraron lotes.",
+            "selectedCount_one": "{{count}} seleccionado",
+            "selectedCount_many": "{{count}} seleccionados",
+            "selectedCount_other": "{{count}} seleccionados"
+        },
+        "seatLimit": {
+            "label": "Límite de cupos",
+            "placeholder": "p. ej., 10",
+            "hint": "Máximo de miembros por {{subOrg}} creado."
+        },
+        "validity": {
+            "label": "Vigencia (días)",
+            "placeholder": "p. ej., 365",
+            "hint": "Duración del acceso de cada {{subOrg}} creado."
+        }
+    },
+    "payment": {
+        "label": "Pago",
+        "typeLabelPrefix": "Tipo: ",
+        "optionLabelPrefix": "Opción de pago: ",
+        "vendorLabelPrefix": "Proveedor: ",
+        "currencyLabelPrefix": "Moneda: ",
+        "immutableNote": "La configuración de pago no se puede cambiar después de la creación; cree un nuevo enlace.",
+        "typeSelect": {
+            "label": "Tipo de pago",
+            "hint": "Lo que paga cada organización al registrarse mediante este enlace."
+        },
+        "option": {
+            "label": "Opción de pago *",
+            "hint": "El administrador que se registra paga mediante esta opción de pago existente del instituto. El precio y la moneda provienen del plan de la opción.",
+            "loading": "Cargando opciones de pago...",
+            "loadingShort": "Cargando...",
+            "noneFound": "No se encontró ninguna opción activa",
+            "placeholder": "Seleccionar una opción de pago",
+            "noActiveOfType": "No hay ninguna opción {{type}} activa: cree una en Configuración de pagos."
+        },
+        "vendor": {
+            "label": "Proveedor de pagos",
+            "noneFound": "No se encontró ningún proveedor de pagos: configure primero una pasarela de pago en Configuración.",
+            "placeholder": "Seleccionar proveedor de pagos"
+        }
+    },
+    "paymentTypeLabel": {
+        "free": "Gratis",
+        "oneTime": "Pago único",
+        "subscription": "Suscripción"
+    },
+    "roles": {
+        "admin": {
+            "label": "Roles de administrador (servicio de autenticación)",
+            "hint": "Roles asignados al administrador que se registra mediante este enlace."
+        },
+        "team": {
+            "label": "Roles de equipo permitidos",
+            "hint": "Roles que el administrador de {{subOrg}} puede asignar a su propio equipo. Déjelo vacío para permitir cualquier rol personalizado."
+        },
+        "permissions": {
+            "label": "Permisos de administrador",
+            "hint": "Lo que puede hacer el administrador de {{subOrg}}. Déjelo vacío para otorgar acceso TOTAL.",
+            "createCourse": "Crear {{course}}"
+        },
+        "noneFound": "No se encontraron roles"
+    },
+    "customFields": {
+        "label": "Campos del formulario de registro",
+        "hint": "Preguntas adicionales que responde quien se registra. El orden sigue esta lista.",
+        "addField": "Agregar campo",
+        "empty": "No hay campos adicionales: el formulario solo solicita los datos de la organización y del administrador.",
+        "namePlaceholder": "Nombre del campo",
+        "removeAria": "Quitar campo",
+        "optionsPlaceholder": "Opciones separadas por comas (p. ej., Pequeño, Mediano, Grande)",
+        "mandatory": "Obligatorio"
+    },
+    "wizard": {
+        "label": "Contenido del asistente",
+        "hint": "Ajuste lo que ven los usuarios mientras completan el formulario.",
+        "orgNameHint": {
+            "label": "Sugerencia para el nombre de la organización",
+            "placeholder": "p. ej., Si no tiene una organización registrada, escriba su nombre completo",
+            "hint": "Se muestra como texto de ayuda debajo del campo Nombre de la organización en el formulario de registro. Déjelo vacío para no mostrar nada."
+        },
+        "collectAddress": {
+            "label": "Solicitar dirección completa",
+            "hint": "Agrega Dirección línea 1/2, Ciudad, Estado y Código postal al formulario de registro y los guarda en la nueva organización."
+        }
+    },
+    "tnc": {
+        "label": "Términos y condiciones",
+        "hint": "Exija que quienes se registran acepten un PDF de términos y condiciones o declaraciones de consentimiento antes de finalizar.",
+        "existingFileLabel": "PDF de términos y condiciones existente",
+        "defaultFileLabel": "PDF de términos y condiciones subido",
+        "removeFile": "Quitar",
+        "acceptFormat": "Formato admitido: PDF (opcional)",
+        "uploading": "Subiendo PDF...",
+        "consent": {
+            "label": "Declaraciones de consentimiento",
+            "hint": "Cada declaración se convierte en una casilla obligatoria. Agregue enlaces con [etiqueta](url), p. ej., Hemos leído el [Código de conducta](https://example.com/coc) y aceptamos cumplirlo.",
+            "itemPlaceholder": "p. ej., Al enviar, acepta recibir comunicaciones. Consulte nuestra [Política de privacidad](https://example.com/privacy).",
+            "addStatement": "Agregar declaración"
+        }
+    },
+    "kyc": {
+        "label": "Verificación de identidad (DigiLocker)",
+        "hint": "Exigir verificación de identidad mediante DigiLocker.",
+        "aadhaarOnly": "Solo Aadhaar",
+        "aadhaarPan": "Aadhaar + PAN",
+        "scopeHint": "El administrador de la organización que se registra debe verificar su identidad mediante DigiLocker antes de completar el registro.",
+        "instructions": {
+            "label": "Instrucciones de DigiLocker",
+            "placeholder": "p. ej., Tenga a mano el móvil vinculado a su Aadhaar. ¿Tiene problemas? Consulte nuestra [guía de DigiLocker](https://example.com/digilocker-help).",
+            "hint": "Se muestra en el paso de verificación de identidad. Déjelo vacío para usar la nota predeterminada (que ya indica marcar Aadhaar y PAN cuando se requiere PAN). Admite enlaces [etiqueta](url)."
+        }
+    },
+    "maxRegistrations": {
+        "label": "Máximo de registros",
+        "placeholder": "Ilimitado",
+        "hint": "Máximo de registros completados mediante este enlace. Déjelo en blanco para ilimitado."
+    },
+    "completion": {
+        "label": "Después del registro",
+        "hint": "Lo que ve quien se registra cuando completa su registro.",
+        "mode": {
+            "default": {
+                "title": "Predeterminado",
+                "desc": "Pantalla de éxito estándar con un botón \"Go to Admin Portal\"."
+            },
+            "message": {
+                "title": "Mensaje personalizado",
+                "desc": "Muestre su propio mensaje de éxito, opcionalmente con un botón."
+            },
+            "redirect": {
+                "title": "Redirigir a una URL",
+                "desc": "Envíe directamente a quien se registra a su propia página."
+            }
+        },
+        "message": {
+            "label": "Mensaje de finalización *",
+            "placeholder": "p. ej., ¡Gracias por registrarse! Nuestro equipo se comunicará con usted en un plazo de 24 horas. Mientras tanto, lea la [guía de inicio](https://example.com/start).",
+            "linksHint": "Admite enlaces [etiqueta](url).",
+            "buttonLabel": {
+                "label": "Etiqueta del botón",
+                "placeholder": "p. ej., Abrir su portal"
+            },
+            "buttonUrl": {
+                "label": "URL del botón",
+                "placeholder": "https://..."
+            },
+            "buttonHint": "Botón opcional: la etiqueta y la URL son obligatorias juntas, y la URL debe comenzar con https://."
+        },
+        "redirect": {
+            "label": "URL de redirección *",
+            "placeholder": "https://yourdomain.com/welcome",
+            "hint": "Quienes se registran son redirigidos aquí automáticamente al finalizar. Debe comenzar con https://."
+        }
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "save": "Guardar cambios"
+    },
+    "toast": {
+        "createSuccess": "Enlace de registro creado",
+        "createCode": "Código de registro: {{code}}",
+        "createError": "No se pudo crear el enlace de registro",
+        "updateSuccess": "Enlace de registro actualizado",
+        "updateError": "No se pudo actualizar el enlace de registro",
+        "pdfOnly": "Solo se admiten archivos PDF",
+        "pdfUploaded": "PDF de términos y condiciones subido",
+        "uploadNoFileId": "La carga no devolvió un ID de archivo",
+        "pdfUploadFailed": "No se pudo subir el PDF de términos y condiciones",
+        "selectBatch": "Seleccione al menos un lote",
+        "tncRequired": "Agregue un PDF de términos y condiciones o al menos una declaración de consentimiento, o desactive el paso de términos y condiciones",
+        "dropdownOptionRequired": "Agregue al menos una opción para el campo desplegable \"{{field}}\"",
+        "completionMessageRequired": "Agregue un mensaje de finalización o un botón, o vuelva a establecer \"Después del registro\" en Predeterminado",
+        "completionButtonPairRequired": "La etiqueta y la URL del botón de finalización son obligatorias juntas",
+        "completionButtonUrlHttps": "La URL del botón de finalización debe comenzar con https://",
+        "redirectUrlRequired": "Ingrese la URL a la que redirigir después del registro",
+        "redirectUrlHttps": "La URL de redirección debe comenzar con https://"
+    },
+    "validation": {
+        "nameRequired": "El nombre es obligatorio",
+        "minOne": "Debe ser al menos 1",
+        "minOneDay": "Debe ser al menos 1 día",
+        "selectPaymentOption": "Seleccione una opción de pago",
+        "vendorRequired": "Se requiere un proveedor de pagos para los enlaces de pago"
+    }
+}

@@ -1,0 +1,17 @@
+{
+    "pageHeading": "Панель аналитики челленджей",
+    "pageTitle": "Панель аналитики челленджей | Vacademy",
+    "metaDescription": "Отслеживайте вовлечённость родителей в программах-челленджах с полезными выводами",
+    "loadingTemplates": "Загрузка шаблонов аналитики...",
+    "centerFilterLabel": "Центр",
+    "tabs": {
+        "overview": "Обзор",
+        "centers": "Центры",
+        "participation": "Участие",
+        "churn": "Отток",
+        "referrals": "Рефералы",
+        "leaderboard": "Рейтинг",
+        "completions": "Завершения",
+        "templates": "Шаблоны"
+    }
+}

@@ -1,0 +1,67 @@
+{
+    "carousel": {
+        "roleCarousel": "карусель",
+        "roleSlide": "слайд",
+        "label": "Таңдаулы",
+        "play": "Слайдтарды ойнату",
+        "pause": "Слайдтарды кідірту",
+        "slideOf": "{{n}} / {{count}}",
+        "previous": "Алдыңғы слайд",
+        "next": "Келесі слайд",
+        "chooseSlide": "Слайдты таңдаңыз",
+        "showSlide": "{{count}} слайдтың {{n}}-слайдын көрсету",
+        "openSlide": "{{count}} баннердің {{n}}-баннерін ашу"
+    },
+    "shortcuts": {
+        "label": "Жылдам сілтемелер"
+    },
+    "shelf": {
+        "seeAll": "Барлығын көру",
+        "enrolled": "Тіркелген",
+        "free": "Тегін"
+    },
+    "notice": {
+        "dismiss": "Хабарламаны жабу",
+        "readOn": "{{date}} күні оқылды",
+        "read": "Оқылды",
+        "ackDefault": "Мен мұны оқыдым",
+        "dismissFailed": "Хабарламаны жасыру мүмкін болмады. Қайталап көріңіз.",
+        "ackFailed": "Оқығаныңызды сақтау мүмкін болмады. Қайталап көріңіз."
+    },
+    "event": {
+        "liveNow": "Қазір тікелей эфирде",
+        "startsOn": "Басталуы: {{when}}",
+        "startsInDays": "{{days}} күн {{hours}} сағ кейін басталады",
+        "startsInHours": "{{hours}} сағ {{minutes}} мин кейін басталады",
+        "startsInMinutes": "{{minutes}} мин кейін басталады",
+        "startsInSeconds": "{{seconds}} с кейін басталады",
+        "register": "Тіркелу",
+        "join": "Қосылу"
+    },
+    "builtin": {
+        "HERO": "Сәлемдесу және тікелей сабақ",
+        "PINS": "Хабарландырулар",
+        "NOTEBOOK_REVIEW": "Дәптерді тексеру",
+        "COMPANIONS": "Оқу серіктері",
+        "TODAY_TASKS": "Бүгінгі тапсырмалар",
+        "CONTINUE_LEARNING": "Оқуды жалғастыру",
+        "ENROLLED_COURSES": "Менің курстарым",
+        "STATS_ROW": "Курс, сабақ және тест саны",
+        "LEARNING_ANALYTICS": "Оқу үлгерімі",
+        "MY_MEMBERSHIP": "Менің мүшелігім",
+        "MY_BOOKS": "Менің кітаптарым",
+        "MY_ORDERS": "Менің тапсырыстарым",
+        "UPCOMING_LIVE_CLASSES": "Алдағы тікелей сабақтар",
+        "THIS_WEEK_ATTENDANCE": "Осы аптадағы қатысу",
+        "MY_MENTORS": "Менің тәлімгерлерім",
+        "GET_APP": "Қолданбаны жүктеп алу",
+        "GAMIFICATION": "Ұпайлар мен белгілер",
+        "RAISE_QUERY": "Сұрау жіберу",
+        "EXPLORE_BUTTONS": "Шолу түймелері",
+        "placeholderNote": "Әр білім алушының өз ақпаратын көрсетеді"
+    },
+    "preview": {
+        "header": "Сәлемдесу және күн",
+        "waiting": "Редактордан жоба күтілуде…"
+    }
+}

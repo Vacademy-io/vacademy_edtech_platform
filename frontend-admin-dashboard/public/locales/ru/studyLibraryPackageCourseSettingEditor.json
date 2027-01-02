@@ -1,0 +1,36 @@
+{
+    "advancedSettingsTitle": "Расширенные настройки (JSON)",
+    "actions": {
+        "format": "Форматировать",
+        "reset": "Сбросить",
+        "save": "Сохранить",
+        "saving": "Сохранение..."
+    },
+    "description": "Эти настройки хранятся в данном курсе и используются сценариями (конфигурация LMS, удержание, пороги завершения и т. д.). Редактируйте JSON ниже — он должен оставаться внутри оболочки <1>{ \"setting\": { ... } }</1>.",
+    "insertTemplate": "Вставить шаблон",
+    "loading": "Загрузка…",
+    "invalidJson": "Недопустимый JSON: {{message}}",
+    "validJson": "JSON корректен",
+    "saveSuccess": "JSON настроек курса сохранён",
+    "errors": {
+        "loadFailed": "Не удалось загрузить настройки курса",
+        "invalidJson": "Недопустимый JSON",
+        "formatFailed": "Невозможно отформатировать — сначала исправьте ошибку JSON",
+        "saveFailed": "Не удалось сохранить настройки курса"
+    },
+    "confirmDialog": {
+        "title": "Перезаписать JSON настроек курса?",
+        "description": "Это заменит JSON настроек, используемый сценариями этого курса (LMS, удержание, завершение и т. д.). Убедитесь, что ключи указаны верно, — изменения вступают в силу немедленно.",
+        "cancel": "Отмена",
+        "confirm": "Да, сохранить",
+        "saving": "Сохранение…"
+    },
+    "snippets": {
+        "moodleLabel": "Moodle (MOODLE_SETTING)",
+        "moodleName": "Настройки интеграции с Moodle",
+        "learnDashLabel": "LearnDash (LMS_SETTING)",
+        "learnDashName": "Настройки LMS",
+        "courseSettingsLabel": "Настройки курса (COURSE_SETTING)",
+        "courseSettingsName": "Настройки курса"
+    }
+}

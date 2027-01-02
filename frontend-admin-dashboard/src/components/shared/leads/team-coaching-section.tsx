@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { Sparkle, Star, Lightbulb, Warning, ChartBar } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
+import { Star, Lightbulb, Warning, ChartBar } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { cn } from '@/lib/utils';
 import { fetchTeamCoaching } from './services/call-intelligence';
 import { useCallIntelligenceEnabled } from './use-call-intelligence-enabled';
@@ -30,6 +32,7 @@ const prettify = (s: string) => s.replace(/_/g, ' ').replace(/\b\w/g, (m) => m.t
 
 export function TeamCoachingSection({ instituteId, fromMillis, toMillis, className }: Props) {
     const featureEnabled = useCallIntelligenceEnabled();
+    const { t } = useTranslation('crmPages');
     const { data } = useQuery({
         queryKey: ['team-coaching', instituteId, fromMillis, toMillis],
         queryFn: () => fetchTeamCoaching(instituteId, fromMillis, toMillis),
@@ -48,10 +51,10 @@ export function TeamCoachingSection({ instituteId, fromMillis, toMillis, classNa
             className={cn('rounded-lg border border-primary-100 bg-primary-50/40 p-4', className)}
         >
             <div className="mb-3 flex items-center gap-1.5 text-body font-medium text-primary-700">
-                <Sparkle className="size-4" weight="fill" />
-                Team coaching
+                <AiMark className="size-4" />
+                {t('teamCoaching.title')}
                 <span className="text-caption font-normal text-neutral-500">
-                    · {data.totalAnalyzed} calls analyzed across the team
+                    {t('teamCoaching.analyzedAcrossTeam', { count: data.totalAnalyzed })}
                 </span>
             </div>
 
@@ -59,20 +62,20 @@ export function TeamCoachingSection({ instituteId, fromMillis, toMillis, classNa
             <div className="flex flex-wrap gap-2">
                 <span
                     className={cn(
-                        'flex items-center gap-1 rounded-md bg-white px-2 py-1 text-caption',
+                        'flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-caption font-medium',
                         scoreTone(data.avgCallerSelfGoalRating).text
                     )}
                 >
-                    <Star className="size-3.5" weight="fill" /> Avg caller{' '}
+                    <Star className="size-3.5" weight="fill" /> {t('teamCoaching.avgCaller')}{' '}
                     {fmt(data.avgCallerSelfGoalRating)}
                 </span>
                 <span
                     className={cn(
-                        'flex items-center gap-1 rounded-md bg-white px-2 py-1 text-caption',
+                        'flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-caption font-medium',
                         scoreTone(data.avgCallOutputRating).text
                     )}
                 >
-                    <Star className="size-3.5" weight="fill" /> Avg outcome{' '}
+                    <Star className="size-3.5" weight="fill" /> {t('teamCoaching.avgOutcome')}{' '}
                     {fmt(data.avgCallOutputRating)}
                 </span>
             </div>
@@ -81,8 +84,8 @@ export function TeamCoachingSection({ instituteId, fromMillis, toMillis, classNa
                 {/* Team skill breakdown — weakest first */}
                 {qualities.length > 0 && (
                     <div>
-                        <p className="mb-2 flex items-center gap-1.5 text-caption font-semibold uppercase tracking-wide text-neutral-500">
-                            <ChartBar size={13} /> Where the team can improve
+                        <p className="mb-2 flex items-center gap-1.5 text-caption font-medium text-neutral-500">
+                            <ChartBar size={13} /> {t('teamCoaching.whereToImprove')}
                         </p>
                         <div className="space-y-2">
                             {qualities.map((q) => {
@@ -115,7 +118,7 @@ export function TeamCoachingSection({ instituteId, fromMillis, toMillis, classNa
                                         </div>
                                         {weak.length > 0 && (
                                             <div className="flex flex-wrap items-center gap-1 pl-36 text-caption text-neutral-500">
-                                                <span>Can improve:</span>
+                                                <span>{t('teamCoaching.canImprove')}</span>
                                                 {weak.map((w) => (
                                                     <span
                                                         key={w.counsellorUserId}
@@ -123,7 +126,7 @@ export function TeamCoachingSection({ instituteId, fromMillis, toMillis, classNa
                                                     >
                                                         {w.name ?? w.counsellorUserId}
                                                         {w.avgScore != null && (
-                                                            <span className="text-neutral-400">
+                                                            <span className="text-neutral-500">
                                                                 {' '}
                                                                 · {w.avgScore.toFixed(1)}
                                                             </span>
@@ -142,20 +145,20 @@ export function TeamCoachingSection({ instituteId, fromMillis, toMillis, classNa
                 <div className="space-y-4">
                     {tips.length > 0 && (
                         <div>
-                            <p className="mb-2 flex items-center gap-1.5 text-caption font-semibold uppercase tracking-wide text-neutral-500">
-                                <Lightbulb size={13} /> Recurring coaching themes
+                            <p className="mb-2 flex items-center gap-1.5 text-caption font-medium text-neutral-500">
+                                <Lightbulb size={13} /> {t('teamCoaching.coachingThemes')}
                             </p>
                             <ul className="space-y-1.5">
-                                {tips.slice(0, 5).map((t, i) => (
+                                {tips.slice(0, 5).map((tip, i) => (
                                     <li
                                         key={i}
                                         className="flex items-start gap-2 text-body text-neutral-700"
                                     >
                                         <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary-400" />
-                                        <span className="flex-1">{t.text}</span>
-                                        {t.count > 1 && (
+                                        <span className="flex-1">{tip.text}</span>
+                                        {tip.count > 1 && (
                                             <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-caption text-neutral-500">
-                                                {t.count}×
+                                                {tip.count}×
                                             </span>
                                         )}
                                     </li>
@@ -165,8 +168,8 @@ export function TeamCoachingSection({ instituteId, fromMillis, toMillis, classNa
                     )}
                     {objections.length > 0 && (
                         <div>
-                            <p className="mb-2 flex items-center gap-1.5 text-caption font-semibold uppercase tracking-wide text-neutral-500">
-                                <Warning size={13} /> Objections the team hits most
+                            <p className="mb-2 flex items-center gap-1.5 text-caption font-medium text-neutral-500">
+                                <Warning size={13} /> {t('teamCoaching.topObjections')}
                             </p>
                             <ul className="space-y-1.5">
                                 {objections.slice(0, 5).map((o, i) => (
@@ -177,7 +180,7 @@ export function TeamCoachingSection({ instituteId, fromMillis, toMillis, classNa
                                         <span className="mt-2 size-1.5 shrink-0 rounded-full bg-warning-400" />
                                         <span className="flex-1">{o.objection}</span>
                                         <span className="shrink-0 text-caption text-neutral-500">
-                                            handled {o.handledCount}/{o.count}
+                                            {t('teamCoaching.handled', { handled: o.handledCount, total: o.count })}
                                         </span>
                                     </li>
                                 ))}

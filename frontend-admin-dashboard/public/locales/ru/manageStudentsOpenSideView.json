@@ -1,0 +1,25 @@
+{
+    "header": {
+        "subtitle": "Данные регистрации",
+        "close": "Закрыть"
+    },
+    "states": {
+        "loadError": "Не удалось загрузить данные регистрации.",
+        "noParticipantSelected": "Выберите участника, чтобы увидеть данные его регистрации."
+    },
+    "contact": {
+        "sectionTitle": "Контактная информация",
+        "email": "Эл. почта",
+        "mobileNumber": "Мобильный номер",
+        "registeredOn": "Дата регистрации"
+    },
+    "formResponses": {
+        "sectionTitle": "Ответы в форме",
+        "fieldFallback": "Поле",
+        "empty": "Дополнительные поля формы не заполнены."
+    },
+    "common": {
+        "notProvided": "Не указано",
+        "participantFallback": "Участник"
+    }
+}

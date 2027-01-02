@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.PropertyNamingStrategy;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
 import lombok.Builder;
 import lombok.Data;
+import vacademy.io.admin_core_service.features.learner_reports.dto.AutoReportSettingConfig;
 
 @Data
 @JsonNaming(PropertyNamingStrategy.SnakeCaseStrategy.class)
@@ -12,6 +13,9 @@ public class LmsReportNotificationSettingDTO {
     // Notification settings for student and parent
     private ReportNotificationSetting learnerSetting;
     private ReportNotificationSetting parentSetting;
+
+    /** Institute settings only: when and how the reports go out automatically. */
+    private AutoReportSettingConfig schedule;
 
     @Data
     @Builder

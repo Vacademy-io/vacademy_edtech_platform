@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useTranslation } from 'react-i18next';
+import { roleDisplayName } from '@/utils/roleUtils';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import {
@@ -8,11 +9,15 @@ import {
     type CustomRole,
 } from '@/routes/manage-custom-teams/-services/custom-team-services';
 import { defaultReceivesResultNotification } from '@/types/assessment-settings';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface Props {
     /** roleKey -> receives result notification. Absent role => resolved default. */
     roles: Record<string, boolean>;
     onChange: (roles: Record<string, boolean>) => void;
+    /** The learners' parents get the result (parent templates below). Independent of the roles. */
+    parents: boolean;
+    onParentsChange: (on: boolean) => void;
 }
 
 /**
@@ -21,7 +26,13 @@ interface Props {
  * stored name as the key (so the backend can resolve their users). Editing here
  * updates the parent AssessmentSettings state; the parent's Save persists it.
  */
-export default function ResultNotificationRecipientsCard({ roles, onChange }: Props) {
+export default function ResultNotificationRecipientsCard({
+    roles,
+    onChange,
+    parents,
+    onParentsChange,
+}: Props) {
+    const { t } = useTranslation('settingsResultNotificationRecipientsCard');
     const { data: allRoles } = useQuery({
         queryKey: ['all-roles'],
         queryFn: getAllRoles,
@@ -42,13 +53,14 @@ export default function ResultNotificationRecipientsCard({ roles, onChange }: Pr
             seen.add(u);
             list.push({ key: k, label });
         };
-        add('ADMIN', 'Admin');
+        add('ADMIN', t('roles.admin'));
         for (const r of (allRoles as CustomRole[] | undefined) ?? []) {
-            if (r?.name) add(r.name, r.name); // exact stored name → auth resolves its users
+            // Key = exact stored name, so auth resolves its users; label = a readable name.
+            if (r?.name) add(r.name, roleDisplayName(r.name));
         }
-        if (!seen.has('STUDENT') && !seen.has('LEARNER')) add('STUDENT', 'Learner');
+        if (!seen.has('STUDENT') && !seen.has('LEARNER')) add('STUDENT', t('roles.learner'));
         return list;
-    }, [allRoles]);
+    }, [allRoles, t]);
 
     const isOn = (key: string): boolean => {
         const stored = roles?.[key];
@@ -60,35 +72,42 @@ export default function ResultNotificationRecipientsCard({ roles, onChange }: Pr
     };
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="text-base">Result Notification Recipients</CardTitle>
-                <CardDescription>
-                    Choose which roles receive assessment result and re-evaluation notifications
-                    (result-release emails, and learner report emails). By default only learners are
-                    notified; admins and other roles are off.
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-                {roleList.map((role) => {
-                    const id = `result-notif-${role.key}`;
-                    return (
-                        <div
-                            key={role.key}
-                            className="flex items-center justify-between rounded-lg border p-4"
-                        >
-                            <Label htmlFor={id} className="cursor-pointer text-sm font-medium">
-                                {role.label}
-                            </Label>
-                            <Switch
-                                id={id}
-                                checked={isOn(role.key)}
-                                onCheckedChange={() => toggle(role.key)}
-                            />
-                        </div>
-                    );
-                })}
-            </CardContent>
-        </Card>
+        <SectionCard title={t('title')} description={t('description')} bodyClassName="space-y-3">
+            {roleList.map((role) => {
+                const id = `result-notif-${role.key}`;
+                return (
+                    <div
+                        key={role.key}
+                        className="flex items-center justify-between rounded-lg border p-4"
+                    >
+                        <Label htmlFor={id} className="cursor-pointer text-sm font-medium">
+                            {role.label}
+                        </Label>
+                        <Switch
+                            id={id}
+                            checked={isOn(role.key)}
+                            onCheckedChange={() => toggle(role.key)}
+                        />
+                    </div>
+                );
+            })}
+            {/* Not a role: the father, mother and guardian on each learner's profile. */}
+            <div className="flex items-center justify-between gap-4 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
+                <div className="flex flex-col gap-1">
+                    <Label
+                        htmlFor="result-notif-parents"
+                        className="cursor-pointer text-sm font-medium"
+                    >
+                        {t('parents.label')}
+                    </Label>
+                    <p className="text-caption text-neutral-500">{t('parents.description')}</p>
+                </div>
+                <Switch
+                    id="result-notif-parents"
+                    checked={parents}
+                    onCheckedChange={(on) => onParentsChange(on === true)}
+                />
+            </div>
+        </SectionCard>
     );
 }

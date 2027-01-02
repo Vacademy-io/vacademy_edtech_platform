@@ -1,57 +1,85 @@
 import { useNavigate } from '@tanstack/react-router';
-import { useQuery } from '@tanstack/react-query';
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CaretRight, CheckCircle, CurrencyDollar, Stamp, Bell } from '@phosphor-icons/react';
+import { Bell, CaretRight, Stamp, Wallet, type Icon } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import {
-    getPendingActionsQuery,
+    buildPendingActions,
     type PendingAction,
     type PendingActionType,
 } from '../-services/pending-actions-service';
+import { toSourceState } from '../-services/dashboard-sources';
+import {
+    useInstituteFeeCollection,
+    usePendingAdjustments,
+    useSystemAlertsPreview,
+} from '../-hooks/useDashboardSources';
+import SourceErrorNotice from './SourceErrorNotice';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface MyPendingActionsWidgetProps {
     instituteId: string;
     userId: string;
+    /** Admin of the CURRENT institute — only admins get the institute-wide overdue-fees row. */
+    isAdmin: boolean;
     onOpenAllAlerts?: () => void;
 }
 
-const TYPE_META: Record<
-    PendingActionType,
-    { Icon: typeof CurrencyDollar; iconClass: string; label: string }
-> = {
-    OVERDUE_PAYMENT: {
-        Icon: CurrencyDollar,
-        iconClass: 'text-red-600',
-        label: 'Overdue payment',
-    },
-    PENDING_APPROVAL: {
-        Icon: Stamp,
-        iconClass: 'text-amber-600',
-        label: 'Pending approval',
-    },
-    UNREAD_ALERT: {
-        Icon: Bell,
-        iconClass: 'text-neutral-600',
-        label: 'Unread alert',
-    },
-};
+// Translated factory (instead of a static module-level constant) so icon labels update with
+// the active locale. Not exported — nothing outside this file references the metadata.
+const buildTypeMeta = (
+    t: TFunction
+): Record<PendingActionType, { Icon: Icon; label: string }> => ({
+    OVERDUE_PAYMENT: { Icon: Wallet, label: t('actionType.overduePayment') },
+    PENDING_APPROVAL: { Icon: Stamp, label: t('actionType.pendingApproval') },
+    UNREAD_ALERT: { Icon: Bell, label: t('actionType.unreadAlert') },
+});
 
-const formatAge = (hours: number): string => {
-    if (hours <= 0) return 'now';
-    if (hours < 1) return '<1h';
-    if (hours < 24) return `${hours}h`;
-    const days = Math.round(hours / 24);
-    return `${days}d`;
-};
+const buildFormatAge =
+    (t: TFunction) =>
+    (hours: number): string => {
+        if (hours <= 0) return t('age.now');
+        if (hours < 1) return t('age.lessThanHour');
+        if (hours < 24) return t('age.hoursFormat', { hours });
+        const days = Math.round(hours / 24);
+        return t('age.daysFormat', { days });
+    };
 
 export default function MyPendingActionsWidget({
     instituteId,
     userId,
+    isAdmin,
     onOpenAllAlerts,
 }: MyPendingActionsWidgetProps) {
+    const { t } = useTranslation([
+        'dashboardMyPendingActionsWidget',
+        'dashboardPendingActionsService',
+    ]);
     const navigate = useNavigate();
-    const { data, isLoading, isError } = useQuery(getPendingActionsQuery({ instituteId, userId }));
+    // Shared hooks — the KPI band, Finance snapshot and navbar bell read the same queries.
+    const adjustmentsQuery = usePendingAdjustments(instituteId);
+    const alertsQuery = useSystemAlertsPreview(userId);
+    const feeQuery = useInstituteFeeCollection(instituteId, isAdmin);
+    const {
+        actions: data,
+        isLoading,
+        hasFailedSource,
+    } = buildPendingActions(
+        {
+            adjustments: toSourceState(adjustmentsQuery),
+            alerts: toSourceState(alertsQuery),
+            feeCollection: isAdmin ? toSourceState(feeQuery) : undefined,
+        },
+        t
+    );
+    const retryFailed = () => {
+        if (adjustmentsQuery.isError) void adjustmentsQuery.refetch();
+        if (alertsQuery.isError || alertsQuery.data?.fetchFailed) void alertsQuery.refetch();
+        if (isAdmin && feeQuery.isError) void feeQuery.refetch();
+    };
+    const typeMeta = buildTypeMeta(t);
+    const formatAge = buildFormatAge(t);
 
     const handleClick = (action: PendingAction) => {
         if (action.type === 'UNREAD_ALERT' && onOpenAllAlerts) {
@@ -62,25 +90,19 @@ export default function MyPendingActionsWidget({
     };
 
     return (
-        <Card className="grow bg-white shadow-none">
-            <CardHeader className="p-4 pb-2">
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                        <CardTitle className="text-sm font-semibold">Pending Actions</CardTitle>
-                        {!isLoading && data && data.length > 0 && (
-                            <Badge className="rounded-full border border-primary-200 bg-primary-50 px-1.5 py-0 text-[10px] font-medium text-primary-700 shadow-none">
-                                {data.length}
-                            </Badge>
-                        )}
-                    </div>
-                </div>
-                <CardDescription className="mt-0.5 text-[11px] text-neutral-500 sm:text-xs">
-                    Items waiting on you right now
-                </CardDescription>
-            </CardHeader>
-
-            <div className="px-2 pb-3">
-                {isLoading ? (
+        <SectionCard
+            title={
+                <>
+                    {t('heading.title')}
+                    {!isLoading && data.length > 0 && (
+                        <span className="ms-2 font-normal text-neutral-500">{data.length}</span>
+                    )}
+                </>
+            }
+            description={t('heading.description')}
+            className="grow"
+        >
+                {isLoading && data.length === 0 ? (
                     <ul className="space-y-1">
                         {[0, 1, 2].map((i) => (
                             <li key={i} className="flex items-center gap-2 rounded p-2">
@@ -92,51 +114,51 @@ export default function MyPendingActionsWidget({
                             </li>
                         ))}
                     </ul>
-                ) : isError ? (
-                    <div className="px-2 py-3 text-xs text-neutral-500">
-                        Couldn&apos;t load pending actions.
-                    </div>
-                ) : !data || data.length === 0 ? (
-                    <div className="flex flex-col items-center gap-1.5 py-6 text-center">
-                        <CheckCircle size={28} weight="duotone" className="text-emerald-500" />
-                        <div className="text-xs font-medium text-neutral-700">All clear</div>
-                        <div className="text-[11px] text-neutral-500">
-                            Nothing needs your attention right now.
-                        </div>
-                    </div>
+                ) : data.length === 0 && hasFailedSource ? (
+                    // Never "All clear" when a source failed: an empty list proves nothing.
+                    <SourceErrorNotice
+                        className="py-3"
+                        message={t('error')}
+                        onRetry={retryFailed}
+                    />
+                ) : data.length === 0 ? (
+                    <EmptyState
+                        compact
+                        title={t('empty.title')}
+                        description={t('empty.description')}
+                    />
                 ) : (
-                    <ul className="space-y-0.5">
+                    <ul className="-mx-2">
                         {data.map((action) => {
-                            const meta = TYPE_META[action.type];
-                            const Icon = meta.Icon;
+                            const { Icon, label } = typeMeta[action.type];
                             return (
                                 <li key={action.id}>
                                     <button
                                         type="button"
                                         onClick={() => handleClick(action)}
-                                        className="group flex w-full items-center gap-2.5 rounded-md p-2 text-left transition-colors hover:bg-neutral-50"
+                                        className="flex w-full items-center gap-3 rounded-md p-2 text-start transition-colors hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                     >
-                                        <span
-                                            className={`flex size-7 shrink-0 items-center justify-center rounded-full bg-neutral-100 ${meta.iconClass}`}
-                                        >
-                                            <Icon size={14} weight="bold" />
-                                        </span>
-                                        <span className="flex flex-1 flex-col items-start overflow-hidden">
-                                            <span className="line-clamp-1 w-full text-xs font-medium text-neutral-800">
+                                        <Icon
+                                            size={18}
+                                            aria-label={label}
+                                            className="shrink-0 text-neutral-500"
+                                        />
+                                        <span className="min-w-0 flex-1">
+                                            <span className="line-clamp-1 text-body font-medium text-neutral-900">
                                                 {action.title}
                                             </span>
                                             {action.subtitle && (
-                                                <span className="line-clamp-1 w-full text-[11px] text-neutral-500">
+                                                <span className="line-clamp-1 text-caption text-neutral-600">
                                                     {action.subtitle}
                                                 </span>
                                             )}
                                         </span>
-                                        <span className="shrink-0 text-[10px] tabular-nums text-neutral-400">
+                                        <span className="shrink-0 text-caption tabular-nums text-neutral-500">
                                             {formatAge(action.ageHours)}
                                         </span>
                                         <CaretRight
-                                            size={12}
-                                            className="shrink-0 text-neutral-300 transition-colors group-hover:text-neutral-500"
+                                            size={14}
+                                            className="shrink-0 text-neutral-400 rtl:-scale-x-100"
                                         />
                                     </button>
                                 </li>
@@ -144,7 +166,13 @@ export default function MyPendingActionsWidget({
                         })}
                     </ul>
                 )}
-            </div>
-        </Card>
+                {data.length > 0 && hasFailedSource && (
+                    <SourceErrorNotice
+                        className="pt-2"
+                        message={t('partialError')}
+                        onRetry={retryFailed}
+                    />
+                )}
+            </SectionCard>
     );
 }

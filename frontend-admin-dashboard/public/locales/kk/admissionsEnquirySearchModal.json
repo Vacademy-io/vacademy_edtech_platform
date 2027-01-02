@@ -1,0 +1,43 @@
+{
+    "title": "Сұрауды іздеу",
+    "filters": {
+        "nameLabel": "Оқушының / ата-ананың аты",
+        "namePlaceholder": "мысалы, John Doe",
+        "phoneLabel": "Телефон нөмірі",
+        "phonePlaceholder": "мысалы, 9876543210",
+        "trackingIdLabel": "Бақылау ID",
+        "trackingIdPlaceholder": "мысалы, A9KQ2"
+    },
+    "actions": {
+        "searching": "Ізделуде...",
+        "searchEnquiries": "Сұраулардан іздеу",
+        "apply": "Өтініш беру",
+        "applied": "Өтініш берілген",
+        "admit": "Қабылдау",
+        "admitted": "Қабылданған"
+    },
+    "table": {
+        "headers": {
+            "trackingId": "Бақылау ID",
+            "studentName": "Оқушының аты",
+            "parentName": "Ата-ананың аты",
+            "phone": "Телефон",
+            "status": "Күйі",
+            "application": "Өтініш-анкета",
+            "admission": "Қабылдау"
+        },
+        "empty": {
+            "noResults": "Іздеуіңізге сәйкес сұраулар табылмады.",
+            "prompt": "Сұрауларды табу үшін іздеу шарттарын енгізіп, «Іздеу» түймесін басыңыз."
+        }
+    },
+    "statusBadge": {
+        "enquiry": "Сұрау",
+        "applied": "Өтініш берілген",
+        "admitted": "Қабылданған"
+    },
+    "toast": {
+        "enterAtLeastOneCriteria": "Кемінде бір іздеу шартын енгізіңіз",
+        "searchFailed": "Сұрауларды іздеу сәтсіз аяқталды. Қайталап көріңіз."
+    }
+}

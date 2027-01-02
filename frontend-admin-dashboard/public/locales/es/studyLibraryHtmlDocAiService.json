@@ -1,0 +1,6 @@
+{
+    "errors": {
+        "emptyDocument": "La IA devolvió un documento vacío. Intenta reformular tu prompt.",
+        "requestFailed": "Falló la solicitud ({{status}})"
+    }
+}

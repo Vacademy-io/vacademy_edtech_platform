@@ -1,0 +1,23 @@
+{
+    "sessionSelector": {
+        "allOption": "Todos: {{term}}"
+    },
+    "filterOptions": {
+        "sessionExpiryDays_one": "{{count}} día",
+        "sessionExpiryDays_many": "{{count}} días",
+        "sessionExpiryDays_other": "{{count}} días",
+        "paymentStatus": {
+            "paid": "Pagado",
+            "failed": "Fallido",
+            "pending": "Pendiente"
+        },
+        "approvalStatus": {
+            "pending": "Pendiente de aprobación",
+            "invited": "Invitado"
+        },
+        "learnerType": {
+            "abandonedCart": "Carrito abandonado",
+            "paymentFailed": "Pago fallido"
+        }
+    }
+}

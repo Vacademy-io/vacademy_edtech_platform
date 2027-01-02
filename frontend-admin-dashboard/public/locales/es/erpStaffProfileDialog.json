@@ -1,0 +1,23 @@
+{
+    "heading": "Crear perfil de RR. HH.",
+    "cancel": "Cancelar",
+    "createProfile": "Crear perfil",
+    "creating": "Creando…",
+    "noDepartment": "Sin departamento",
+    "noDesignation": "Sin cargo",
+    "thisPerson": "esta persona",
+    "fields": {
+        "employeeCodeLabel": "Código de empleado",
+        "employeeCodePlaceholder": "Déjelo en blanco para que RR. HH. asigne uno",
+        "joinDateLabel": "Fecha de ingreso",
+        "departmentLabel": "Departamento",
+        "designationLabel": "Cargo"
+    },
+    "toasts": {
+        "created": "Perfil de RR. HH. creado para {{name}}"
+    },
+    "errors": {
+        "joinDateRequired": "Elija la fecha de ingreso",
+        "createFailed": "No se pudo crear un perfil de RR. HH. para {{name}}"
+    }
+}

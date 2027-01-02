@@ -9,7 +9,7 @@ const Progress = React.forwardRef<
 >(({ className, value, ...props }, ref) => (
     <ProgressPrimitive.Root
         ref={ref}
-        className={cn('relative h-4 w-full overflow-hidden rounded-full !bg-white', className)}
+        className={cn('relative h-2 w-full overflow-hidden rounded-full bg-neutral-100', className)}
         {...props}
     >
         <ProgressPrimitive.Indicator
@@ -27,7 +27,7 @@ const ReverseProgressBar = React.forwardRef<
     <ProgressPrimitive.Root
         ref={ref}
         className={cn(
-            'bg-primary relative h-4 w-full overflow-hidden rounded-full border',
+            'relative h-2 w-full overflow-hidden rounded-full bg-primary-solid',
             className
         )}
         {...props}

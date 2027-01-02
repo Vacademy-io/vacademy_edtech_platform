@@ -3,8 +3,10 @@ import { useEffect } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { handleOAuthCallback } from '@/hooks/signup/oauth-signup';
+import { useTranslation } from 'react-i18next';
 
 function OAuthCallbackPage() {
+    const { t } = useTranslation('signupOauthCallback');
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -12,7 +14,7 @@ function OAuthCallbackPage() {
             const result = await handleOAuthCallback();
 
             if (result.success) {
-                toast.success('Authentication successful');
+                toast.success(t('authSuccess'));
 
                 if (result.signupData) {
                     navigate({
@@ -27,16 +29,17 @@ function OAuthCallbackPage() {
                     navigate({ to: '/dashboard' });
                 }
             } else {
-                toast.error('OAuth authentication failed');
+                toast.error(t('authFailed'));
                 navigate({ to: '/signup' });
             }
         };
 
         processOAuth();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [navigate]);
 
     return (
-        <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4 dark:bg-gray-900">
+        <div className="flex min-h-screen w-full items-center justify-center bg-gray-50 px-4 dark:bg-gray-900">
             {/* <div className="space-y-4 text-center">
                 <div className="relative flex justify-center">
                     <div className="size-12 animate-spin rounded-full border-4 border-primary-500 border-t-transparent"></div>

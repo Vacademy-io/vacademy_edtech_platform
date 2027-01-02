@@ -29,4 +29,10 @@ public class LiveSessionRegistrationPaymentResponseDTO {
     private Double price;           // configured base price
     private String currency;
     private String instituteId;
+    /**
+     * Masked email or phone of the registration ("ra•••@gmail.com"), filled only when it was
+     * looked up by registration id (the personal join link). Lets the page say who the seat
+     * belongs to without handing the full contact to whoever holds the link.
+     */
+    private String maskedIdentity;
 }

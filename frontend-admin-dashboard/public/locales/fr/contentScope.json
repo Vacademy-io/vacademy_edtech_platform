@@ -1,0 +1,15 @@
+{
+    "tag": {
+        "shared": "Partagé",
+        "onlyThisBatch": "Ce groupe uniquement",
+        "onlyBatches_one": "{{count}} groupe uniquement",
+        "onlyBatches_other": "{{count}} groupes uniquement"
+    },
+    "sharedHint": "{{term}} partagé. Ajoutez votre propre {{term}} pour y mettre vos contenus.",
+    "addTo": {
+        "label": "Qui voit ce contenu ({{term}})",
+        "thisBatch": "Ce groupe",
+        "allMyBatches": "Tous mes groupes ({{count}})",
+        "notYourBatch": "Vous pouvez ajouter un contenu ({{term}}) uniquement dans vos groupes. Ouvrez l'un de vos groupes et réessayez."
+    }
+}

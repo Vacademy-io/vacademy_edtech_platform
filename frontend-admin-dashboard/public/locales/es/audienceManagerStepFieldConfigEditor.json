@@ -1,0 +1,13 @@
+{
+    "untitledField": "Campo sin título",
+    "newFieldBadge": "(nuevo)",
+    "mandatoryLabel": "Obligatorio",
+    "hiddenLabel": "Oculto",
+    "accessButton": "Acceso",
+    "emptyState": "Aún no hay campos adjuntos. Adjunte un campo personalizado existente o cree uno nuevo.",
+    "pickerPlaceholderEmpty": "No hay más campos para adjuntar",
+    "pickerPlaceholderDefault": "Adjuntar campo(s) existente(s)…",
+    "attachButton": "Adjuntar",
+    "attachButtonWithCount": "Adjuntar ({{count}})",
+    "createNewFieldButton": "Crear campo nuevo"
+}

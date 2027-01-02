@@ -43,6 +43,7 @@ import {
     findCatalogEntry,
     getInitials,
 } from '../avatars/catalog';
+import { SearchField } from '@/components/design-system/search-field';
 
 const avatarSchema = z
     .object({
@@ -515,11 +516,13 @@ function BuiltInPicker({ form }: BuiltInPickerProps) {
                         {p === 'argil' ? 'Argil' : 'VEED'}
                     </button>
                 ))}
-                <Input
+                <SearchField
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
+                    onClear={() => setSearch('')}
                     placeholder="Search avatars…"
-                    className="ml-auto h-8 w-44"
+                    size="sm"
+                    className="ms-auto sm:w-44"
                 />
             </div>
 

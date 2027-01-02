@@ -1,0 +1,26 @@
+{
+    "columns": {
+        "fullName": "Толық аты-жөні",
+        "username": "Пайдаланушы аты",
+        "enrollmentNumber": "Тіркеу нөмірі",
+        "mobileNumber": "Ұялы телефон нөмірі",
+        "email": "Email",
+        "status": "Күйі",
+        "error": "Қате"
+    },
+    "summary": {
+        "successCount_one": "{{count}} сәтті",
+        "successCount_other": "{{count}} сәтті",
+        "failedCount_one": "{{count}} сәтсіз",
+        "failedCount_other": "{{count}} сәтсіз",
+        "warningMessage": "Кейбір жазбалар сәтті жүктелмеді. Мәліметтерді {{column}} бағанынан қараңыз."
+    },
+    "error": {
+        "none": "Қате жоқ",
+        "detailsLabel": "Қате мәліметтері:"
+    },
+    "actions": {
+        "view": "Көру",
+        "downloadResponse": "Жауапты жүктеп алу"
+    }
+}

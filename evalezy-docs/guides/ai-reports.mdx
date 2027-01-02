@@ -1,0 +1,161 @@
+---
+title: "AI reports"
+description: "One AI report for each child, the reports of a whole class in one call, and one report for the class."
+icon: "chart-line"
+---
+
+An AI report explains how a child did: strengths, weak topics, mistakes and what to do next. There are two kinds:
+
+- **A report for each child**, as a PDF.
+- **One report for the whole class**, as a PDF: where the class is strong or weak, common mistakes, a plan.
+
+Both are made after the copies are graded. Making a report **uses AI credits**, the same as on the Evalezy dashboard. Checking whether a report exists, and downloading one that exists, is free.
+
+<Steps>
+  <Step title="Grade the copies">
+    A copy can have a report once its `status` is `graded` or `partially_graded`.
+  </Step>
+  <Step title="Make the children's reports">
+    One call for the whole exam, or one call for one child.
+  </Step>
+  <Step title="Make the class report">
+    Best after the children's reports, so the class report can use them.
+  </Step>
+  <Step title="Poll, then download">
+    Each report is made in the background. Poll its status, download when it is `ready`.
+  </Step>
+</Steps>
+
+## Scopes and cost
+
+- Starting a report needs `evaluation:write` and uses credits. If your balance does not cover it, the call answers `402 insufficient_credits` and nothing is started. At zero credits no report is made.
+- Status calls and PDF downloads need `evaluation:read` and are free.
+- A report that is already made, or already being made, is never started or charged a second time.
+
+## Statuses
+
+| `status` | Meaning |
+| --- | --- |
+| `not_generated` | No report yet. Start it. |
+| `generating` | Being made. Poll again in 15 to 30 seconds. |
+| `ready` | Made. `download_path` is where to download it. |
+| `failed` | It could not be made. `error.code` says why: `insufficient_credits` (add credits and start it again) or `report_failed` (start it again). |
+
+## The reports of every child, in one call
+
+`POST /exams/{id}/ai-reports` starts the report of every graded copy that has none. Each copy at most once, however often you call.
+
+```bash
+curl -X POST https://api.evalezy.com/v1/exams/$EXAM_ID/ai-reports \
+  -H "X-API-Key: $EVALEZY_API_KEY"
+```
+
+```json Response (202)
+{
+  "exam_id": "6f1c8a3e-2d4b-4c9f-a1e7-3b5d7f9a1c2e",
+  "student_reports": { "graded_copies": 40, "reports_waiting": 12, "reports_ready": 28 },
+  "class_report": { "status": "not_generated", "credits_required": 10, "balance": 962.5, "sufficient": true },
+  "started": { "queued": 12, "resent": 0, "more_to_resend": false }
+}
+```
+
+If `started.more_to_resend` is `true`, call it once more. Then watch progress, until `reports_waiting` is `0`:
+
+```bash
+curl https://api.evalezy.com/v1/exams/$EXAM_ID/ai-reports \
+  -H "X-API-Key: $EVALEZY_API_KEY"
+```
+
+## One child's report
+
+```bash
+# start (uses credits)
+curl -X POST https://api.evalezy.com/v1/submissions/$SUBMISSION_ID/ai-report \
+  -H "X-API-Key: $EVALEZY_API_KEY"
+
+# status (free): repeat until "status": "ready"
+curl https://api.evalezy.com/v1/submissions/$SUBMISSION_ID/ai-report \
+  -H "X-API-Key: $EVALEZY_API_KEY"
+
+# download (free)
+curl https://api.evalezy.com/v1/submissions/$SUBMISSION_ID/ai-report/pdf \
+  -H "X-API-Key: $EVALEZY_API_KEY" -o STU-001-ai-report.pdf
+```
+
+The start call answers `202` with `status: "generating"` while the report is made, and `200` when it was already `ready`. Downloading before it is ready answers `409 ai_report_not_ready` with `details.status`.
+
+## The class report
+
+```bash
+# price, balance, and how many children still have no report
+curl https://api.evalezy.com/v1/exams/$EXAM_ID/class-ai-report \
+  -H "X-API-Key: $EVALEZY_API_KEY"
+
+# start (uses credits once; later downloads are free)
+curl -X POST https://api.evalezy.com/v1/exams/$EXAM_ID/class-ai-report \
+  -H "X-API-Key: $EVALEZY_API_KEY"
+
+# download when ready
+curl https://api.evalezy.com/v1/exams/$EXAM_ID/class-ai-report/pdf \
+  -H "X-API-Key: $EVALEZY_API_KEY" -o class-ai-report.pdf
+```
+
+The class report is made once and stored. If the marks change afterwards, `stale` turns `true`; it is never refreshed on its own because a refresh uses credits. To make a new one on purpose, send `POST …/class-ai-report?regenerate=true`.
+
+<Tip>
+`students_without_report` tells you how many graded children have no report yet. Make those first (the bulk call above), then the class report, so the class report can use every child's analysis.
+</Tip>
+
+## A worker that does it all
+
+```python Python
+import time, requests
+
+API = "https://api.evalezy.com/v1"
+H = {"X-API-Key": "YOUR_API_KEY"}
+
+def wait(url, done=("ready",), failed=("failed",), every=20, limit=60):
+    for _ in range(limit):
+        body = requests.get(API + url, headers=H, timeout=60).json()
+        node = body.get("class_report", body)
+        if node["status"] in done:
+            return body
+        if node["status"] in failed:
+            raise RuntimeError(node.get("error"))
+        time.sleep(every)
+    raise TimeoutError(url)
+
+# 1. every child's report
+r = requests.post(f"{API}/exams/{exam_id}/ai-reports", headers=H, timeout=120)
+if r.status_code == 402:
+    raise SystemExit("top up credits: " + str(r.json()["error"]["details"]))
+r.raise_for_status()
+while True:
+    s = requests.get(f"{API}/exams/{exam_id}/ai-reports", headers=H, timeout=60).json()
+    if s["student_reports"]["reports_waiting"] == 0:
+        break
+    time.sleep(20)
+
+# 2. the class report
+requests.post(f"{API}/exams/{exam_id}/class-ai-report", headers=H, timeout=120).raise_for_status()
+wait(f"/exams/{exam_id}/class-ai-report")
+pdf = requests.get(f"{API}/exams/{exam_id}/class-ai-report/pdf", headers=H, timeout=120)
+open("class-ai-report.pdf", "wb").write(pdf.content)
+
+# 3. one child's PDF
+pdf = requests.get(f"{API}/submissions/{submission_id}/ai-report/pdf", headers=H, timeout=120)
+open("STU-001-ai-report.pdf", "wb").write(pdf.content)
+```
+
+## Errors
+
+| Code | When | What to do |
+| --- | --- | --- |
+| `402 insufficient_credits` | Your balance does not cover the report. `details` has `required` and `available`. Nothing was started. | Add credits, then start again. |
+| `409 evaluation_in_progress` | The copy is still being checked. | Wait until it is graded. |
+| `422 ai_report_unavailable` | The copy failed, was cancelled or has no graded result. | Re-send or re-evaluate the copy first. |
+| `409 ai_report_not_ready` | You asked for the PDF before it was ready. `details.status` says where it is. | Poll the status, download when `ready`. |
+| `404 submission_not_found` / `exam_not_found` | Wrong id, or it belongs to another institute. | Check the id. |
+| `503 engine_unavailable` | The analysis engine could not be reached. Nothing was charged. | Retry after `Retry-After`. |
+
+See [Errors](/platform/errors) for the shape of every error.

@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { DotsThree } from '@phosphor-icons/react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -13,6 +14,7 @@ import 'react-quill/dist/quill.snow.css';
 import { PPTViewQuillEditor } from '@/components/quill/PPTViewQuillEditor';
 import { SectionQuestionPaperFormProps } from '../../../-utils/assessment-question-paper';
 import { formatStructure } from '@/routes/assessment/question-papers/-utils/helper';
+import { actionName } from '@/lib/action-names';
 
 interface ImageDetail {
     imageId: string;
@@ -34,6 +36,7 @@ export const ComprehensiveMultipleCorrectQuestionPaperTemplatePPTView = ({
     className,
     selectedSectionIndex,
 }: SectionQuestionPaperFormProps) => {
+    const { t } = useTranslation('assessmentComprehensiveMultipleCorrectPPTList');
     const { control, getValues, setValue } = form;
 
     const [isDropdownVisible, setIsDropdownVisible] = useState(false); // State to track dropdown visibility
@@ -105,7 +108,7 @@ export const ComprehensiveMultipleCorrectQuestionPaperTemplatePPTView = ({
                         <div className="flex w-full items-center gap-4">
                             <div className="flex size-10 items-center justify-center rounded-full bg-white px-3">
                                 <span className="!p-0 text-sm">
-                                    {optionsType ? formatStructure(optionsType, 'a') : '(a.)'}
+                                    {optionsType ? formatStructure(optionsType, 'a') : t('optionLabels.a')}
                                 </span>
                             </div>
                         </div>
@@ -140,7 +143,7 @@ export const ComprehensiveMultipleCorrectQuestionPaperTemplatePPTView = ({
                         <div className="flex w-full items-center gap-4">
                             <div className="flex size-10 items-center justify-center rounded-full bg-white px-3">
                                 <span className="!p-0 text-sm">
-                                    {optionsType ? formatStructure(optionsType, 'b') : '(b.)'}
+                                    {optionsType ? formatStructure(optionsType, 'b') : t('optionLabels.b')}
                                 </span>
                             </div>
                         </div>
@@ -177,7 +180,7 @@ export const ComprehensiveMultipleCorrectQuestionPaperTemplatePPTView = ({
                         <div className="flex w-full items-center gap-4">
                             <div className="flex size-10 items-center justify-center rounded-full bg-white px-3">
                                 <span className="!p-0 text-sm">
-                                    {optionsType ? formatStructure(optionsType, 'c') : '(c.)'}
+                                    {optionsType ? formatStructure(optionsType, 'c') : t('optionLabels.c')}
                                 </span>
                             </div>
                         </div>
@@ -212,7 +215,7 @@ export const ComprehensiveMultipleCorrectQuestionPaperTemplatePPTView = ({
                         <div className="flex w-full items-center gap-4">
                             <div className="flex size-10 items-center justify-center rounded-full bg-white px-3">
                                 <span className="!p-0 text-sm">
-                                    {optionsType ? formatStructure(optionsType, 'd') : '(d.)'}
+                                    {optionsType ? formatStructure(optionsType, 'd') : t('optionLabels.d')}
                                 </span>
                             </div>
                         </div>
@@ -250,21 +253,21 @@ export const ComprehensiveMultipleCorrectQuestionPaperTemplatePPTView = ({
                             if (!open) setIsDropdownVisible(false); // Reset visibility when closed
                         }}
                     >
-                        <DropdownMenuTrigger>
-                            <Button
+                        <DropdownMenuTrigger title={actionName('more')}>
+                            <Button title={actionName('more')}
                                 type="button"
                                 variant="outline"
-                                className="scale-[2] border-2 border-primary-300 px-3 font-bold"
+                                className="scale-[2] border-2 border-primary-300 px-3 font-semibold"
                             >
-                                <DotsThree size="32" className="font-bold" />
+                                <DotsThree size="32" className="font-semibold" />
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent className="mt-1">
                             <DropdownMenuItem onClick={handleDuplicateSlide}>
-                                Duplicate Slide
+                                {t('menu.duplicateSlide')}
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={handleDeleteSlide}>
-                                Delete Slide
+                                {t('menu.deleteSlide')}
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>

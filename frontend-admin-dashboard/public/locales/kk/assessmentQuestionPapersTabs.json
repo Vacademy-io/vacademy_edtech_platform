@@ -1,0 +1,15 @@
+{
+    "filters": {
+        "yearClass": "Жыл/Сынып",
+        "tags": "Тегтер"
+    },
+    "actions": {
+        "filter": "Сүзу",
+        "reset": "Қалпына келтіру",
+        "tryAgain": "Қайталау"
+    },
+    "emptyStates": {
+        "noQuestionPapers": "Қолжетімді сұрақ қағаздары жоқ",
+        "noFavouriteQuestionPapers": "Ешбір сұрақ қағазы әлі таңдаулы деп белгіленбеген"
+    }
+}

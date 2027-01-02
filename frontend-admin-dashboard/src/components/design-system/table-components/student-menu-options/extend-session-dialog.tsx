@@ -96,7 +96,7 @@ const ExtendSessionDialogContent = () => {
                 onChangeFunction={handleInputChange}
                 required={true}
                 label="Extend till"
-                className="w-fit text-neutral-600"
+                className="w-48"
             />
             <MyButton
                 buttonType="primary"

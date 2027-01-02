@@ -8,8 +8,10 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { MyButton } from '@/components/design-system/button';
-import { Badge } from '@/components/ui/badge';
-import { CheckCircle, X, Plus, FileText, Spinner } from '@phosphor-icons/react';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { StatusPill } from '@/components/design-system/status-chips';
+import { ErrorState } from '@/components/design-system/empty-state';
+import { codeToWords } from '@/lib/formatters';
 import { useStudyLibraryStore } from '@/stores/study-library/use-study-library-store';
 import { useContentStore } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-stores/chapter-sidebar-store';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
@@ -18,6 +20,12 @@ import { GET_SLIDES } from '@/constants/urls';
 import { fetchModulesWithChapters } from '@/routes/study-library/courses/-services/getModulesWithChapters';
 import { fetchCourseStudyLibraryDetails } from '@/routes/study-library/courses/-services/getStudyLibraryDetails';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
+import {
+    getTerminology,
+    getTerminologyPlural,
+} from '@/components/common/layout-container/sidebar/utils';
+import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 interface ChangesPreviewModalProps {
     isOpen: boolean;
@@ -25,6 +33,8 @@ interface ChangesPreviewModalProps {
     courseId: string;
     onSubmitForApproval: () => void;
     isSubmitting: boolean;
+    // false = the role publishes directly (no admin review); copy adapts.
+    requireApproval?: boolean;
 }
 
 interface ChangesSummary {
@@ -46,10 +56,15 @@ export function ChangesPreviewModal({
     courseId,
     onSubmitForApproval,
     isSubmitting,
+    requireApproval = true,
 }: ChangesPreviewModalProps) {
     const { studyLibraryData } = useStudyLibraryStore();
     const { items: chapterSlides } = useContentStore();
     const { getPackageSessionId } = useInstituteDetailsStore();
+    const courseTerm = getTerminology(ContentTerms.Course, SystemTerms.Course);
+    const coursesTerm = getTerminologyPlural(ContentTerms.Course, SystemTerms.Course);
+    const chapterTerm = getTerminology(ContentTerms.Chapters, SystemTerms.Chapters);
+    const chaptersTerm = getTerminologyPlural(ContentTerms.Chapters, SystemTerms.Chapters);
     const [changesSummary, setChangesSummary] = useState<ChangesSummary | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -209,7 +224,7 @@ export function ChangesPreviewModal({
                     if (c?.chapter?.id) {
                         chapters.push({
                             id: c.chapter.id,
-                            name: c.chapter.chapter_name || 'Untitled Chapter',
+                            name: c.chapter.chapter_name || `Untitled ${chapterTerm}`,
                         });
                     }
                 });
@@ -255,7 +270,7 @@ export function ChangesPreviewModal({
             if (newCount + updatedCount > 0) {
                 byChapter.push({
                     chapterId: id,
-                    chapterName: chaptersMap.get(id) || 'Untitled Chapter',
+                    chapterName: chaptersMap.get(id) || `Untitled ${chapterTerm}`,
                     newCount,
                     updatedCount,
                 });
@@ -335,251 +350,205 @@ export function ChangesPreviewModal({
 
     if (!isOpen) return null;
 
+    const found = changesSummary?.changesDetected;
+    const changeLines = found
+        ? [
+              [found.newSlides, 'new slides'] as const,
+              [found.updatedSlides, 'updated slides'] as const,
+              [found.newSubjects, 'new subjects'] as const,
+              [found.newModules, 'new modules'] as const,
+              [found.newChapters, `new ${chaptersTerm.toLocaleLowerCase()}`] as const,
+          ]
+              .filter(([count]) => count > 0)
+              .map(([count, what]) => `${count} ${what}`)
+        : [];
+
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
             <DialogContent className="max-w-2xl">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <FileText size={20} className="text-blue-600" />
-                        Review Changes Before Submission
+                    <DialogTitle>
+                        {requireApproval ? 'Check before you send it' : 'Check before you publish'}
                     </DialogTitle>
                     <DialogDescription>
-                        Review the changes you've made before submitting this course for approval.
+                        What changed in this {courseTerm.toLocaleLowerCase()} since it was last
+                        published.
                     </DialogDescription>
                 </DialogHeader>
 
                 <div className="max-h-96 overflow-y-auto">
                     {loading ? (
-                        <div className="flex items-center justify-center py-8">
+                        <div className="flex items-center justify-center gap-3 py-8">
                             <DashboardLoader size={24} />
-                            <span className="ml-3 text-sm text-gray-600">Analyzing changes...</span>
+                            <span className="text-body text-neutral-600">Looking for changes…</span>
                         </div>
                     ) : error ? (
-                        <div className="rounded-lg border border-red-200 bg-red-50 p-4">
-                            <div className="flex items-center gap-2 text-red-800">
-                                <X size={16} />
-                                <span className="font-medium">Error</span>
-                            </div>
-                            <p className="mt-1 text-sm text-red-700">{error}</p>
-                        </div>
+                        <ErrorState title={error} onRetry={fetchChangesData} />
                     ) : changesSummary ? (
-                        <div className="space-y-4">
-                            {/* Course Type Badge */}
-                            <div className="flex items-center gap-2">
-                                <Badge
-                                    variant={changesSummary.isNewCourse ? 'default' : 'secondary'}
-                                    className="text-xs"
-                                >
-                                    {changesSummary.isNewCourse ? 'New Course' : 'Course Update'}
-                                </Badge>
-                                {!changesSummary.isNewCourse && (
-                                    <span className="text-xs text-gray-500">
-                                        Based on original course: {changesSummary.originalCourseId}
-                                    </span>
-                                )}
-                            </div>
-
-                            {/* Changes Summary */}
-                            <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
-                                <h4 className="mb-3 font-medium text-gray-900">Changes Summary</h4>
-
+                        <div className="flex flex-col gap-5">
+                            <section className="flex flex-col gap-2">
+                                <h3 className="text-title text-neutral-900">
+                                    {changesSummary.isNewCourse
+                                        ? `New ${courseTerm.toLocaleLowerCase()}, all of it is new`
+                                        : `Changes to a published ${courseTerm.toLocaleLowerCase()}`}
+                                </h3>
                                 {changesSummary.isNewCourse ? (
-                                    <div className="space-y-2">
-                                        <div className="flex items-center gap-2 text-sm">
-                                            <Plus size={14} className="text-green-600" />
-                                            <span>New course with all content</span>
-                                        </div>
-                                        <div className="ml-6 space-y-1 text-xs text-gray-600">
-                                            <div>
-                                                • {changesSummary.changesDetected.newSubjects}{' '}
-                                                subjects
-                                            </div>
-                                            <div>
-                                                • {changesSummary.changesDetected.newModules}{' '}
-                                                modules
-                                            </div>
-                                            <div>
-                                                • {changesSummary.changesDetected.newChapters}{' '}
-                                                chapters
-                                            </div>
-                                            <div>
-                                                • {changesSummary.changesDetected.totalSlides}{' '}
-                                                slides
-                                            </div>
-                                        </div>
-                                    </div>
+                                    <StatStrip columns={4}>
+                                        <Stat
+                                            label="Subjects"
+                                            value={changesSummary.changesDetected.newSubjects}
+                                        />
+                                        <Stat
+                                            label="Modules"
+                                            value={changesSummary.changesDetected.newModules}
+                                        />
+                                        <Stat
+                                            label={chaptersTerm}
+                                            value={changesSummary.changesDetected.newChapters}
+                                        />
+                                        <Stat
+                                            label="Slides"
+                                            value={changesSummary.changesDetected.totalSlides}
+                                        />
+                                    </StatStrip>
                                 ) : (
-                                    <div className="space-y-2">
-                                        {changesSummary.changesDetected.newSlides > 0 && (
-                                            <div className="flex items-center gap-2 text-sm">
-                                                <Plus size={14} className="text-green-600" />
-                                                <span>
-                                                    {changesSummary.changesDetected.newSlides} new
-                                                    slides
-                                                </span>
-                                            </div>
-                                        )}
-                                        {changesSummary.changesDetected.updatedSlides > 0 && (
-                                            <div className="flex items-center gap-2 text-sm">
-                                                <FileText size={14} className="text-blue-600" />
-                                                <span>
-                                                    {changesSummary.changesDetected.updatedSlides}{' '}
-                                                    updated slides
-                                                </span>
-                                            </div>
-                                        )}
-                                        {changesSummary.changesDetected.newSubjects > 0 && (
-                                            <div className="flex items-center gap-2 text-sm">
-                                                <Plus size={14} className="text-green-600" />
-                                                <span>
-                                                    {changesSummary.changesDetected.newSubjects} new
-                                                    subjects
-                                                </span>
-                                            </div>
-                                        )}
-                                        {changesSummary.changesDetected.newModules > 0 && (
-                                            <div className="flex items-center gap-2 text-sm">
-                                                <Plus size={14} className="text-green-600" />
-                                                <span>
-                                                    {changesSummary.changesDetected.newModules} new
-                                                    modules
-                                                </span>
-                                            </div>
-                                        )}
-                                        {changesSummary.changesDetected.newChapters > 0 && (
-                                            <div className="flex items-center gap-2 text-sm">
-                                                <Plus size={14} className="text-green-600" />
-                                                <span>
-                                                    {changesSummary.changesDetected.newChapters} new
-                                                    chapters
-                                                </span>
-                                            </div>
-                                        )}
-                                    </div>
+                                    changeLines.length > 0 && (
+                                        <ul className="flex flex-col gap-1 text-body text-neutral-800">
+                                            {changeLines.map((line) => (
+                                                <li key={line}>{line}</li>
+                                            ))}
+                                        </ul>
+                                    )
                                 )}
-                            </div>
-
-                            {/* Chapter Slides You Changed (Teacher view) */}
-                            {chapterSlideChanges.hasAny && (
-                                <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
-                                    <h4 className="mb-2 font-medium text-amber-900">
-                                        Slides you modified in this chapter
-                                    </h4>
-                                    <p className="mb-3 text-sm text-amber-800">
-                                        This is what will be sent for admin review from your current
-                                        chapter.
+                                {!changesSummary.isNewCourse && (
+                                    <p className="text-caption text-neutral-600">
+                                        Based on the original {courseTerm.toLocaleLowerCase()}{' '}
+                                        {changesSummary.originalCourseId}
                                     </p>
-                                    <div className="mb-3 flex gap-3 text-xs text-amber-900">
-                                        <span className="rounded bg-white/70 px-2 py-1">
-                                            New: {chapterSlideChanges.newCount}
-                                        </span>
-                                        <span className="rounded bg-white/70 px-2 py-1">
-                                            Updated: {chapterSlideChanges.updatedCount}
-                                        </span>
+                                )}
+                            </section>
+
+                            {chapterSlideChanges.hasAny && (
+                                <section className="flex flex-col gap-2">
+                                    <div>
+                                        <h3 className="text-title text-neutral-900">
+                                            Slides you changed in this{' '}
+                                            {chapterTerm.toLocaleLowerCase()}
+                                        </h3>
+                                        <p className="text-body text-neutral-600">
+                                            {chapterSlideChanges.newCount} new,{' '}
+                                            {chapterSlideChanges.updatedCount} updated.{' '}
+                                            {requireApproval
+                                                ? 'This is what the admin will review.'
+                                                : 'This is what goes live.'}
+                                        </p>
                                     </div>
-                                    <ul className="max-h-40 space-y-2 overflow-y-auto pr-1">
+                                    <ul className="max-h-40 divide-y divide-neutral-100 overflow-y-auto rounded-xl border border-neutral-200 bg-card">
                                         {chapterSlideChanges.changedSlides.map((s) => (
                                             <li
                                                 key={s.id}
-                                                className="flex items-center justify-between rounded-md bg-white p-2 text-sm"
+                                                className="flex items-center justify-between gap-3 px-4 py-2.5"
                                             >
                                                 <div className="min-w-0">
-                                                    <p className="truncate font-medium text-gray-800">
+                                                    <p className="truncate text-body text-neutral-900">
                                                         {s.title}
                                                     </p>
-                                                    <p className="truncate text-xs text-gray-500">
-                                                        {s.type}
+                                                    <p className="truncate text-caption text-neutral-600">
+                                                        {codeToWords(s.type)}
                                                     </p>
                                                 </div>
-                                                <Badge
-                                                    variant={s.isNew ? 'default' : 'secondary'}
-                                                    className="ml-3 shrink-0"
-                                                >
+                                                <StatusPill tone={s.isNew ? 'success' : 'info'}>
                                                     {s.isNew
                                                         ? 'New'
                                                         : s.status === 'UNSYNC'
                                                           ? 'Updated'
                                                           : 'Changed'}
-                                                </Badge>
+                                                </StatusPill>
                                             </li>
                                         ))}
                                     </ul>
-                                </div>
+                                </section>
                             )}
 
-                            {/* Course-wide Changes (All Chapters) */}
                             {courseWide && (
-                                <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-4">
-                                    <h4 className="mb-2 font-medium text-indigo-900">
-                                        Course-wide changes (all chapters)
-                                    </h4>
-                                    <div className="mb-3 flex gap-3 text-xs text-indigo-900">
-                                        <span className="rounded bg-white/70 px-2 py-1">
-                                            New: {courseWide.totals.newSlides}
-                                        </span>
-                                        <span className="rounded bg-white/70 px-2 py-1">
-                                            Updated: {courseWide.totals.updatedSlides}
-                                        </span>
-                                        <span className="rounded bg-white/70 px-2 py-1">
-                                            Chapters affected:{' '}
+                                <section className="flex flex-col gap-2">
+                                    <div>
+                                        <h3 className="text-title text-neutral-900">
+                                            In all {chaptersTerm.toLocaleLowerCase()} of the{' '}
+                                            {courseTerm.toLocaleLowerCase()}
+                                        </h3>
+                                        <p className="text-body text-neutral-600">
+                                            {courseWide.totals.newSlides} new,{' '}
+                                            {courseWide.totals.updatedSlides} updated,{' '}
+                                            {chaptersTerm.toLocaleLowerCase()} with changes:{' '}
                                             {courseWide.totals.chaptersWithChanges}
-                                        </span>
+                                        </p>
                                     </div>
                                     {courseWide.byChapter.length > 0 ? (
-                                        <div className="max-h-48 overflow-y-auto pr-1">
-                                            <table className="w-full text-left text-sm">
-                                                <thead className="sticky top-0 bg-indigo-100 text-xs text-indigo-900">
-                                                    <tr>
-                                                        <th className="px-2 py-1">Chapter</th>
-                                                        <th className="px-2 py-1">New</th>
-                                                        <th className="px-2 py-1">Updated</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody className="bg-white/60">
+                                        <div className="max-h-48 overflow-y-auto rounded-xl border border-neutral-200">
+                                            <Table bare compact>
+                                                <TableHeader className="sticky top-0 bg-neutral-50 shadow-baseline">
+                                                    <TableRow>
+                                                        <TableHead>{chapterTerm}</TableHead>
+                                                        <TableHead className="text-end">New</TableHead>
+                                                        <TableHead className="text-end">
+                                                            Updated
+                                                        </TableHead>
+                                                    </TableRow>
+                                                </TableHeader>
+                                                <TableBody>
                                                     {courseWide.byChapter.map((c) => (
-                                                        <tr
-                                                            key={c.chapterId}
-                                                            className="border-b last:border-0"
-                                                        >
-                                                            <td className="max-w-[280px] truncate px-2 py-1">
+                                                        <TableRow key={c.chapterId}>
+                                                            <TableCell className="max-w-72 truncate">
                                                                 {c.chapterName}
-                                                            </td>
-                                                            <td className="px-2 py-1">
+                                                            </TableCell>
+                                                            <TableCell className="text-end">
                                                                 {c.newCount}
-                                                            </td>
-                                                            <td className="px-2 py-1">
+                                                            </TableCell>
+                                                            <TableCell className="text-end">
                                                                 {c.updatedCount}
-                                                            </td>
-                                                        </tr>
+                                                            </TableCell>
+                                                        </TableRow>
                                                     ))}
-                                                </tbody>
-                                            </table>
+                                                </TableBody>
+                                            </Table>
                                         </div>
                                     ) : (
-                                        <p className="text-sm text-indigo-800">
-                                            No changes detected across other chapters.
+                                        <p className="text-body text-neutral-600">
+                                            Nothing changed in the other{' '}
+                                            {chaptersTerm.toLocaleLowerCase()}.
                                         </p>
                                     )}
-                                </div>
+                                </section>
                             )}
 
-                            {/* Next Steps */}
-                            <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
-                                <h4 className="mb-2 font-medium text-blue-900">
-                                    What happens next?
-                                </h4>
-                                <ul className="space-y-1 text-sm text-blue-800">
-                                    <li>• Your course will be submitted for admin review</li>
-                                    <li>• You'll receive notifications about the review status</li>
-                                    <li>• You can track progress in "Courses In Review"</li>
-                                    <li>• You can withdraw and make changes if needed</li>
+                            <section className="rounded-lg border border-neutral-200 bg-neutral-50 p-4">
+                                <h3 className="text-body font-semibold text-neutral-900">
+                                    What happens next
+                                </h3>
+                                <ul className="mt-1.5 flex list-disc flex-col gap-1 ps-5 text-body text-neutral-700">
+                                    {(requireApproval
+                                        ? [
+                                              `An admin reviews your ${courseTerm.toLocaleLowerCase()}`,
+                                              'You get a message when the review is done',
+                                              `You can follow it under "${coursesTerm} In Review"`,
+                                              'You can take it back and change it',
+                                          ]
+                                        : [
+                                              `Your ${courseTerm.toLocaleLowerCase()} is published at once`,
+                                              'Learners can be enrolled as soon as it is live',
+                                              `It shows as Published under "Authored ${coursesTerm}"`,
+                                          ]
+                                    ).map((line) => (
+                                        <li key={line}>{line}</li>
+                                    ))}
                                 </ul>
-                            </div>
+                            </section>
                         </div>
                     ) : null}
                 </div>
 
-                <DialogFooter className="gap-2">
+                <DialogFooter>
                     <MyButton buttonType="secondary" onClick={onClose} disabled={isSubmitting}>
                         Cancel
                     </MyButton>
@@ -587,19 +556,14 @@ export function ChangesPreviewModal({
                         buttonType="primary"
                         onClick={handleSubmit}
                         disabled={isSubmitting || loading || !!error}
-                        className="bg-green-600 hover:bg-green-700"
                     >
-                        {isSubmitting ? (
-                            <>
-                                <Spinner size={16} className="mr-2 animate-spin" />
-                                Submitting...
-                            </>
-                        ) : (
-                            <>
-                                <CheckCircle size={16} className="mr-2" />
-                                Submit for Approval
-                            </>
-                        )}
+                        {isSubmitting
+                            ? requireApproval
+                                ? 'Sending…'
+                                : 'Publishing…'
+                            : requireApproval
+                              ? 'Send for approval'
+                              : 'Publish'}
                     </MyButton>
                 </DialogFooter>
             </DialogContent>

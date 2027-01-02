@@ -7,13 +7,13 @@ import {
     Image,
     Loader2,
     Trash2,
-    Wand2,
     Check,
     X,
     AlertTriangle,
     Download,
     Zap,
 } from 'lucide-react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { Button } from '@/components/ui/button';
 import { useVideoEditorStore, DEFAULT_TRANSFORM } from './stores/video-editor-store';
 import {
@@ -54,6 +54,8 @@ import { ShotCaptionOverride } from './ShotCaptionOverride';
 import { AdvancedSection } from './AdvancedSection';
 import { friendlyEntryName } from './registry/friendly-labels';
 import { downloadShotHtml } from './utils/download-shot';
+import { cn } from '@/lib/utils';
+import { CaretDown } from '@phosphor-icons/react';
 
 // ── Shared helpers ─────────────────────────────────────────────────────────
 
@@ -93,7 +95,7 @@ function OutsidePlayheadBadge({
             type="button"
             onClick={onJump}
             title="The playhead is outside this entry. Click to jump to its start."
-            className="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-amber-700 transition hover:bg-amber-200"
+            className="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-semibold text-amber-700 transition hover:bg-amber-200"
         >
             Outside playhead
         </button>
@@ -114,7 +116,7 @@ interface TransformTabProps {
 // task-first Edit / Animate tabs.
 function SectionLabel({ label }: { label: string }) {
     return (
-        <div className="border-b border-gray-100 bg-gray-50 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+        <div className="border-b border-gray-100 bg-gray-50 px-3 py-1.5 text-[10px] font-semibold text-gray-400">
             {label}
         </div>
     );
@@ -413,7 +415,7 @@ function MotionTab({ entryId, inTime, exitTime }: MotionTabProps) {
 
                 <AdvancedSection label="Custom easing per side">
                     <div className="space-y-1">
-                        <label className="text-[10px] font-medium text-gray-500">In</label>
+                        <label className="text-caption font-medium text-neutral-600">In</label>
                         <input
                             type="text"
                             value={transitions?.in?.easing ?? ''}
@@ -424,7 +426,7 @@ function MotionTab({ entryId, inTime, exitTime }: MotionTabProps) {
                         />
                     </div>
                     <div className="space-y-1">
-                        <label className="text-[10px] font-medium text-gray-500">Out</label>
+                        <label className="text-caption font-medium text-neutral-600">Out</label>
                         <input
                             type="text"
                             value={transitions?.out?.easing ?? ''}
@@ -535,7 +537,13 @@ function TextItem({ el, canvasW, canvasH, onPatch, onDelete }: TextItemProps) {
                         {el.tagName.toLowerCase()}
                     </span>
                     <span className="flex-1 truncate text-[11px] text-gray-700">{el.text}</span>
-                    <span className="text-[10px] text-gray-400">{open ? '▲' : '▼'}</span>
+                    <CaretDown
+                        aria-hidden
+                        className={cn(
+                            'size-4 shrink-0 text-neutral-500 transition-transform',
+                            open && 'rotate-180'
+                        )}
+                    />
                 </button>
                 <button
                     className="p-2 text-gray-300 transition-colors hover:text-red-500"
@@ -550,8 +558,9 @@ function TextItem({ el, canvasW, canvasH, onPatch, onDelete }: TextItemProps) {
                 <div className="space-y-2 bg-gray-50 px-3 pb-3 pt-1">
                     {/* Text content */}
                     <div className="space-y-1">
-                        <label className="text-[10px] font-medium text-gray-500">Text</label>
+                        <label className="text-caption font-medium text-neutral-600">Text</label>
                         <textarea
+                            aria-label="Text"
                             rows={3}
                             value={localText}
                             onChange={(e) => setLocalText(e.target.value)}
@@ -657,6 +666,7 @@ function TextItem({ el, canvasW, canvasH, onPatch, onDelete }: TextItemProps) {
                     <div className="flex items-center gap-2">
                         <label className="text-[10px] font-medium text-gray-500">Color</label>
                         <input
+                            aria-label="Color"
                             type="color"
                             value={el.color || '#000000'}
                             onChange={(e) => onPatch(el.index, { color: e.target.value })}
@@ -669,7 +679,7 @@ function TextItem({ el, canvasW, canvasH, onPatch, onDelete }: TextItemProps) {
 
                     {/* Font weight */}
                     <div className="space-y-1">
-                        <label className="text-[10px] font-medium text-gray-500">Weight</label>
+                        <label className="text-caption font-medium text-neutral-600">Weight</label>
                         <select
                             value={el.fontWeight || ''}
                             onChange={(e) => onPatch(el.index, { fontWeight: e.target.value })}
@@ -1332,14 +1342,14 @@ export function PropertiesPanel({ variant = 'column' }: PropertiesPanelProps) {
                             data-tour="editor-remake"
                             onClick={handleRemakeOpen}
                             className={[
-                                'inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide transition',
+                                'inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-semibold transition',
                                 remakeOpen
                                     ? 'bg-indigo-600 text-white shadow-sm'
                                     : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100',
                             ].join(' ')}
                             title="Remake this shot with AI"
                         >
-                            <Wand2 className="size-3" />
+                            <AiMark className="size-3" />
                             Remake
                         </button>
                     )}
@@ -1375,7 +1385,7 @@ export function PropertiesPanel({ variant = 'column' }: PropertiesPanelProps) {
                             (that mixes narration with instruction in
                             user_prompt and confuses the LLM). */}
                         {sentenceContext && (
-                            <div className="rounded border border-gray-200 bg-gray-50 px-2 py-1 text-[10px] leading-snug text-gray-500">
+                            <div className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium leading-snug text-neutral-700">
                                 <span className="font-medium text-gray-400">Scene: </span>
                                 &ldquo;{sentenceContext}&rdquo;
                             </div>
@@ -1405,7 +1415,7 @@ export function PropertiesPanel({ variant = 'column' }: PropertiesPanelProps) {
                                 Advanced
                             </summary>
                             <div className="px-2 pb-1.5 pt-0.5">
-                                <label className="mb-0.5 block text-[10px] text-gray-500">
+                                <label className="mb-0.5 block text-caption font-medium text-neutral-600">
                                     Model
                                 </label>
                                 <select
@@ -1469,7 +1479,7 @@ export function PropertiesPanel({ variant = 'column' }: PropertiesPanelProps) {
                                     </>
                                 ) : (
                                     <>
-                                        <Wand2 className="size-3" />
+                                        <AiMark className="size-3" />
                                         Generate
                                     </>
                                 )}

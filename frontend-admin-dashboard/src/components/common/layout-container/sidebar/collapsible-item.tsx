@@ -1,16 +1,14 @@
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
-import { ChevronDown } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import React from 'react';
 import { SidebarItemProps } from '../../../../types/layout-container/layout-container-types';
-import { Link } from '@tanstack/react-router';
-import { useRouter } from '@tanstack/react-router';
+import { Link, useLocation, useNavigate } from '@tanstack/react-router';
 import { cn } from '@/lib/utils';
-import { LockKey } from '@phosphor-icons/react';
-import { useNavigate } from '@tanstack/react-router';
-import { getCategoryColors } from './sidebar-colors';
+import { CaretDown, LockKey } from '@phosphor-icons/react';
 import { recordRecentTab } from './recent-tabs-store';
 import { parseSidebarLink } from './helper';
+import { NavMark, navRowClass } from './nav-row';
+import { useOpenAmong } from './open-link';
 
 export const CollapsibleItem = ({
     icon,
@@ -20,28 +18,18 @@ export const CollapsibleItem = ({
     locked,
     category,
 }: SidebarItemProps) => {
-    const [hover, setHover] = useState<boolean>(false);
-    const [isOpen, setIsOpen] = useState(false);
     const navigate = useNavigate();
-    const router = useRouter();
-    const colors = getCategoryColors(category as 'CRM' | 'LMS' | 'AI');
 
-    const currentRoute = router.state.location.pathname;
+    // useLocation, not router.state: a filter change only rewrites the query, and
+    // the highlight has to follow it.
+    const { pathname: currentRoute } = useLocation();
 
-    const isSubLinkActive = (link: string) =>
-        currentRoute === link || currentRoute.startsWith(link + '/');
-
-    // Most-specific match wins: pick the subItem whose link is the longest prefix of currentRoute
-    const activeSubLink = (() => {
-        const matches =
-            subItems?.filter((item) => item.subItemLink && isSubLinkActive(item.subItemLink)) ?? [];
-        if (!matches.length) return null;
-        return matches.reduce((a, b) =>
-            (a.subItemLink?.length ?? 0) >= (b.subItemLink?.length ?? 0) ? a : b
-        ).subItemLink;
-    })();
+    // Most-specific match wins; see pickActiveSidebarLink for pinned (`lock=`) sub-tabs.
+    const activeSubLink = useOpenAmong(subItems?.map((item) => item.subItemLink) ?? []);
 
     const routeMatches = !!activeSubLink || currentRoute === to;
+    // Open from the first frame on its own pages: the menu is drawn again with every page.
+    const [isOpen, setIsOpen] = useState(routeMatches);
 
     const handleLockedClick = (e: React.MouseEvent, featureName: string) => {
         if (locked) {
@@ -69,7 +57,7 @@ export const CollapsibleItem = ({
                 id: `${title}-${subItem.subItem}`,
                 label: subItem.subItem,
                 route: subItem.subItemLink,
-                category: (category as 'CRM' | 'LMS' | 'AI') || 'CRM',
+                category: category || 'CRM',
                 parentId: title,
                 parentLabel: title,
             });
@@ -86,11 +74,11 @@ export const CollapsibleItem = ({
     if (locked) {
         return (
             <div
-                className="flex w-full cursor-pointer items-center gap-2.5 rounded-full px-3 py-1.5 transition-colors hover:bg-neutral-100"
+                className={cn(navRowClass(), 'text-neutral-500')}
                 onClick={(e) => handleLockedClick(e, title)}
             >
-                <LockKey className="size-[18px] text-neutral-400" weight="duotone" />
-                <span className="text-[13px] text-neutral-400">{title}</span>
+                <LockKey size={18} className="shrink-0" />
+                <span className="truncate">{title}</span>
             </div>
         );
     }
@@ -98,68 +86,31 @@ export const CollapsibleItem = ({
     // Normal expanded panel rendering
     return (
         <Collapsible className="group/collapsible" open={isOpen} onOpenChange={setIsOpen}>
-            <CollapsibleTrigger
-                className="flex w-full items-center"
-                onClick={() => setIsOpen((prev) => !prev)}
-            >
-                <div
+            <CollapsibleTrigger className={navRowClass({ within: routeMatches })}>
+                {icon &&
+                    React.createElement(icon, {
+                        size: 18,
+                        weight: routeMatches ? 'fill' : 'regular',
+                        className: cn(
+                            'shrink-0',
+                            routeMatches ? 'text-primary-600' : 'text-neutral-500'
+                        ),
+                    })}
+                <span className="flex-1 truncate">{title}</span>
+                <CaretDown
                     className={cn(
-                        'flex w-full cursor-pointer items-center gap-2.5 rounded-full px-3 py-1.5 transition-all duration-150',
-                        routeMatches
-                            ? cn(colors.pillBg, colors.pillText)
-                            : 'text-neutral-600 hover:bg-neutral-100'
+                        'size-3 shrink-0 text-neutral-500 transition-transform duration-200',
+                        isOpen && 'rotate-180'
                     )}
-                    onMouseEnter={() => setHover(true)}
-                    onMouseLeave={() => setHover(false)}
-                >
-                    {/* Icon */}
-                    {icon &&
-                        React.createElement(icon, {
-                            size: 18,
-                            weight: hover || routeMatches ? 'fill' : 'regular',
-                            className: cn(
-                                'flex-shrink-0 transition-colors duration-150',
-                                hover || routeMatches
-                                    ? routeMatches
-                                        ? colors.pillText
-                                        : colors.text
-                                    : 'text-neutral-500'
-                            ),
-                        })}
-
-                    {/* Title */}
-                    <span
-                        className={cn(
-                            'flex-1 truncate text-left text-[13px] transition-colors duration-150',
-                            routeMatches
-                                ? cn(colors.pillText, 'font-medium')
-                                : hover
-                                  ? cn(colors.text, 'font-medium')
-                                  : 'text-neutral-600'
-                        )}
-                    >
-                        {title}
-                    </span>
-
-                    {/* Chevron */}
-                    <ChevronDown
-                        className={cn(
-                            'size-3.5 flex-shrink-0 transition-transform duration-200',
-                            isOpen && 'rotate-180',
-                            hover || routeMatches
-                                ? routeMatches
-                                    ? colors.pillText
-                                    : colors.text
-                                : 'text-neutral-400'
-                        )}
-                    />
-                </div>
+                    weight="bold"
+                />
             </CollapsibleTrigger>
 
             <CollapsibleContent className="data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down overflow-hidden transition-all">
-                <div className="ml-5 flex flex-col gap-0.5 border-l border-neutral-200 py-1 pl-4">
+                {/* The side padding keeps the open line's shadow from being cut off. */}
+                <div className="ms-5 flex flex-col gap-0.5 border-s border-neutral-200 px-1.5 py-1">
                     {subItems?.map((obj, key) => {
-                        const isSubActive = obj.subItemLink && obj.subItemLink === activeSubLink;
+                        const isSubActive = !!obj.subItemLink && obj.subItemLink === activeSubLink;
                         // Links can carry a query ("/settings?selectedTab=…"); the
                         // router needs that half in `search`, not in `to`.
                         const { to: subTo, search: subSearch } = parseSidebarLink(obj.subItemLink);
@@ -168,31 +119,18 @@ export const CollapsibleItem = ({
                                 to={subTo}
                                 search={subSearch}
                                 key={key}
+                                className={navRowClass({ active: isSubActive, nested: true })}
+                                aria-current={isSubActive ? 'page' : undefined}
                                 onClick={(e) => {
                                     handleLockedSubItemClick(e, obj.subItem || '', obj.locked);
                                     handleSubItemClick(obj);
                                 }}
                             >
-                                <div
-                                    className={cn(
-                                        'flex cursor-pointer items-center gap-2 rounded-full px-3 py-1 text-[13px] transition-all duration-150',
-                                        isSubActive
-                                            ? cn(colors.pillText, 'font-medium', colors.pillBg)
-                                            : cn(
-                                                  'text-neutral-500',
-                                                  colors.hoverText,
-                                                  'hover:bg-neutral-50'
-                                              )
-                                    )}
-                                >
-                                    <span className="truncate">{obj.subItem}</span>
-                                    {obj.locked && (
-                                        <LockKey
-                                            size={12}
-                                            className="ml-auto shrink-0 text-neutral-400"
-                                        />
-                                    )}
-                                </div>
+                                {isSubActive && <NavMark />}
+                                <span className="truncate">{obj.subItem}</span>
+                                {obj.locked && (
+                                    <LockKey className="ms-auto size-3 shrink-0 text-neutral-500" />
+                                )}
                             </Link>
                         );
                     })}

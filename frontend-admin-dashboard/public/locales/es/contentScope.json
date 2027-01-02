@@ -1,0 +1,16 @@
+{
+    "tag": {
+        "shared": "Compartido",
+        "onlyThisBatch": "Solo este lote",
+        "onlyBatches_one": "Solo {{count}} lote",
+        "onlyBatches_many": "Solo {{count}} lotes",
+        "onlyBatches_other": "Solo {{count}} lotes"
+    },
+    "sharedHint": "{{term}} compartido. Añade tu propio {{term}} para poner aquí tu material.",
+    "addTo": {
+        "label": "Quién ve este {{term}}",
+        "thisBatch": "Este lote",
+        "allMyBatches": "Todos mis lotes ({{count}})",
+        "notYourBatch": "Solo puedes añadir un {{term}} en tus propios lotes. Abre uno de tus lotes e inténtalo de nuevo."
+    }
+}

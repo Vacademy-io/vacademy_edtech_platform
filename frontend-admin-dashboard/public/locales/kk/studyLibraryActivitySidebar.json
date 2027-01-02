@@ -1,0 +1,30 @@
+{
+    "activityStats": "Белсенділік статистикасы",
+    "trackEngagementSubtitle": "Оқушылардың қатысуы мен жіберілімдерін бақылаңыз",
+    "downloadAllSubmissions": "Барлық жіберілімдерді жүктеп алу (CSV)",
+    "downloading": "Жүктеп алынуда...",
+    "downloadCsv": "CSV жүктеп алу",
+    "participants": "Қатысушылар",
+    "avgTime": "Орт. уақыт",
+    "onThisPage": "Осы бетте",
+    "searchPlaceholder": "Аты, email немесе телефон бойынша іздеу...",
+    "failedToLoad": "Белсенділік деректерін жүктеу сәтсіз аяқталды",
+    "noMatchesFound": "Сәйкестіктер табылмады",
+    "noActivityYet": "Әзірге оқушы белсенділігі жоқ",
+    "tryDifferentSearch": "Басқа іздеу сөзін қолданып көріңіз",
+    "activityWillAppear": "Оқушылар қатыса бастағанда белсенділік пайда болады",
+    "lateSubmissionTooltip": "Тапсырманың аяқталу күнінен кейін жіберілген",
+    "late": "Кешіккен",
+    "checked": "Тексерілген",
+    "pendingReview": "Тексеруді күтуде",
+    "viewActivity": "Белсенділікті көру",
+    "time": {
+        "justNow": "Жаңа ғана",
+        "minutesAgo_one": "{{count}} мин бұрын",
+        "minutesAgo_other": "{{count}} мин бұрын",
+        "hoursAgo_one": "{{count}} сағ бұрын",
+        "hoursAgo_other": "{{count}} сағ бұрын",
+        "daysAgo_one": "{{count}} күн бұрын",
+        "daysAgo_other": "{{count}} күн бұрын"
+    }
+}

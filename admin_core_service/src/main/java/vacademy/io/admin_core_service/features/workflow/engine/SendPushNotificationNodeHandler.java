@@ -81,9 +81,10 @@ public class SendPushNotificationNodeHandler implements NodeHandler {
             }
 
             // TODO: Integrate with actual FCM/APNs push service
-            // For now, log the push notification details
-            log.info("SEND_PUSH_NOTIFICATION: title='{}', body='{}', tokens={}, data={}",
-                    title, body, tokens.size(), data);
+            // For now, the log line says how long the texts are, how many tokens there are and what
+            // the data fields are called
+            log.info("SEND_PUSH_NOTIFICATION: title length={}, body length={}, tokens={}, data fields={}",
+                    title.length(), body.length(), tokens.size(), data.keySet());
 
             result.put("title", title);
             result.put("body", body);

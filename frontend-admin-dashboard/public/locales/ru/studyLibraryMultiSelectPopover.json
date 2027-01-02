@@ -1,0 +1,13 @@
+{
+    "noOptions": "Нет вариантов",
+    "allLabel": "Все: {{label}}",
+    "selectedCount_one": "Выбран {{count}}",
+    "selectedCount_few": "Выбрано {{count}}",
+    "selectedCount_many": "Выбрано {{count}}",
+    "selectedCount_other": "Выбрано {{count}}",
+    "searchPlaceholder": "Поиск: {{label}}…",
+    "allSelected": "Выбраны все",
+    "clear": "Очистить",
+    "selectAll": "Выбрать все",
+    "selectAllMatching": "Выбрать все совпадения"
+}

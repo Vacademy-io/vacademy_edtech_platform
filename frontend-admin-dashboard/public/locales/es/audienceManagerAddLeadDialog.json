@@ -1,0 +1,13 @@
+{
+    "heading": "Agregar nuevo lead",
+    "description": "Elija el tipo de campaña y el/la {{audienceTerm}} al que pertenece este lead. A continuación se abrirá su formulario.",
+    "selectPlaceholder": "Seleccionar {{term}}",
+    "pickTypeFirst": "Seleccione primero: {{term}}",
+    "searchPlaceholder": "Buscar…",
+    "noResults": "No se encontró nada.",
+    "loading": "Cargando…",
+    "noCampaignType": "Sin tipo de campaña",
+    "emptyState": "No hay {{audienceTerm}} activos a los que agregar un lead.",
+    "cancel": "Cancelar",
+    "continue": "Continuar"
+}

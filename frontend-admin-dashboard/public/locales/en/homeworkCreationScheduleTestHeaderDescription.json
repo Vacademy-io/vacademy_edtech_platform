@@ -1,0 +1,9 @@
+{
+    "heading": "Homework",
+    "description": "Homework that is open, coming up or closed, with dates and results.",
+    "createHomeworkButton": "Create Homework",
+    "page": {
+        "title": "Homework",
+        "description": "All the homework you have set: open now, coming up, finished and still in draft."
+    }
+}

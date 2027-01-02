@@ -1,0 +1,22 @@
+{
+    "title": "Жұмыс",
+    "changeStatus": "Күйді өзгерту",
+    "fields": {
+        "currentStatus": "Ағымдағы күй",
+        "employmentType": "Жұмыс түрі",
+        "noticePeriod": "Ескерту мерзімі"
+    },
+    "noticePeriodDays_one": "{{count}} күн",
+    "noticePeriodDays_other": "{{count}} күн",
+    "milestones": {
+        "joined": "Жұмысқа қабылданды",
+        "probationEnds": "Сынақ мерзімінің аяқталуы",
+        "confirmed": "Расталды",
+        "resigned": "Өтініш берді",
+        "lastWorkingDay": "Соңғы жұмыс күні"
+    },
+    "notRecorded": "Жазылмаған",
+    "employmentEnded": "Жұмыс аяқталды · {{status}}",
+    "noExitReason": "Кету себебі жазылмаған.",
+    "settlementHint": "Түпкілікті есеп айырысуды ERP → Жалақы бөлімінде дайындаңыз."
+}

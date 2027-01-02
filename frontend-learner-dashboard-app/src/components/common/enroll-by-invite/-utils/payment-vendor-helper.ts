@@ -6,6 +6,7 @@ export type PaymentVendor =
   | "PAYPAL"
   | "CASHFREE"
   | "PHONEPE"
+  | "EASEBUZZ"
   | "FREE";
 
 interface InviteDataWithPayment {

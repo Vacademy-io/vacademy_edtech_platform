@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { format, subDays } from 'date-fns';
 import {
-    Sparkle,
     Star,
     Lightbulb,
     Warning,
@@ -10,10 +11,13 @@ import {
     ArrowsLeftRight,
     PhoneCall,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { cn } from '@/lib/utils';
 import { CallIntelligencePanel } from '@/components/shared/leads';
 import { fetchCounsellorCoaching } from '@/components/shared/leads/services/call-intelligence';
 import { fetchDispositions } from '@/routes/audience-manager/reports/-services/get-crm-reports';
+import { hasHierarchy, rollUpByStage, useLeadStatuses } from '@/hooks/use-lead-statuses';
+import { Stat, StatStrip, type StatTone } from '@/components/design-system/stat-strip';
 
 /**
  * CounsellorInsightsTab — the team-head coaching view for one counsellor. Two
@@ -36,36 +40,28 @@ const WINDOW_DAYS = 30;
 const fmt = (n?: number | null) => (n == null ? '—' : n.toFixed(1));
 
 /** 0–10 → tone for text/bar. */
-function scoreTone(v?: number | null): { text: string; bar: string } {
-    if (v == null) return { text: 'text-neutral-500', bar: 'bg-neutral-300' };
-    if (v >= 7) return { text: 'text-success-600', bar: 'bg-success-500' };
-    if (v >= 4) return { text: 'text-warning-600', bar: 'bg-warning-500' };
-    return { text: 'text-danger-600', bar: 'bg-danger-500' };
+function scoreTone(v?: number | null): { tone: StatTone; text: string; bar: string } {
+    if (v == null) return { tone: 'neutral', text: 'text-neutral-500', bar: 'bg-neutral-300' };
+    if (v >= 7) return { tone: 'success', text: 'text-success-600', bar: 'bg-success-500' };
+    if (v >= 4) return { tone: 'warning', text: 'text-warning-600', bar: 'bg-warning-500' };
+    return { tone: 'danger', text: 'text-danger-600', bar: 'bg-danger-500' };
 }
 
 const prettify = (s: string) => s.replace(/_/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase());
 
-function Metric({ label, value, tone }: { label: string; value: string; tone?: string }) {
-    return (
-        <div className="flex flex-col rounded-lg border border-neutral-200 bg-white px-4 py-3">
-            <span className={cn('text-h2 font-semibold', tone ?? 'text-neutral-900')}>{value}</span>
-            <span className="text-caption text-neutral-500">{label}</span>
-        </div>
-    );
-}
-
 export function CounsellorInsightsTab({ instituteId, counsellorUserId }: Props) {
+    const { t } = useTranslation('counsellorsInsightsTab');
     return (
         <div className="flex flex-col gap-5">
-            <WorkSummarySection instituteId={instituteId} counsellorUserId={counsellorUserId} />
-            <CoachingInsights instituteId={instituteId} counsellorUserId={counsellorUserId} />
+            <WorkSummarySection instituteId={instituteId} counsellorUserId={counsellorUserId} t={t} />
+            <CoachingInsights instituteId={instituteId} counsellorUserId={counsellorUserId} t={t} />
         </div>
     );
 }
 
 // ── Work summary: what the counsellor DID (dispositions + call reach) ──────────
 
-function WorkSummarySection({ instituteId, counsellorUserId }: Props) {
+function WorkSummarySection({ instituteId, counsellorUserId, t }: Props & { t: TFunction }) {
     // Stable yyyy-MM-dd strings (constant within the day) so the query key doesn't
     // churn every render.
     const toDate = format(new Date(), 'yyyy-MM-dd');
@@ -76,6 +72,8 @@ function WorkSummarySection({ instituteId, counsellorUserId }: Props) {
         enabled: !!instituteId && !!counsellorUserId,
         staleTime: 60 * 1000,
     });
+    // Catalog incl. retired rows: with grouped statuses, changes read by stage.
+    const { statuses: catalog } = useLeadStatuses({ includeInactive: true });
 
     if (!data) return null;
     const row = data.rows.find((r) => r.user_id === counsellorUserId);
@@ -88,48 +86,81 @@ function WorkSummarySection({ instituteId, counsellorUserId }: Props) {
     if (totalChanges === 0 && dials === 0) return null;
 
     const statusLabel = new Map(data.statuses.map((s) => [s.status_key, s.label]));
-    const changeRows = Object.entries(changes).sort((a, b) => b[1] - a[1]);
+    // One bar per status; with stages, one bar per stage and its sub-statuses listed under it.
+    const changeRows: Array<{
+        key: string;
+        label: string;
+        count: number;
+        subs: Array<{ key: string; label: string; count: number }>;
+    }> = hasHierarchy(catalog)
+        ? rollUpByStage(
+              Object.entries(changes),
+              catalog,
+              ([key]) => key,
+              ([, n]) => n
+          )
+              .filter((r) => r.total > 0)
+              .map((r) => {
+                  const subs = r.children
+                      .filter((c) => c.count > 0)
+                      .map((c) => ({ key: c.key, label: c.label, count: c.count }));
+                  if (subs.length > 0 && r.direct > 0) {
+                      subs.push({
+                          key: r.key,
+                          label: t('workSummary.noSubStatus', { defaultValue: 'No sub-status' }),
+                          count: r.direct,
+                      });
+                  }
+                  return {
+                      key: r.key,
+                      label: r.label === r.key ? statusLabel.get(r.key) ?? prettify(r.key) : r.label,
+                      count: r.total,
+                      subs,
+                  };
+              })
+              .sort((a, b) => b.count - a.count)
+        : Object.entries(changes)
+              .sort((a, b) => b[1] - a[1])
+              .map(([key, count]) => ({
+                  key,
+                  label: statusLabel.get(key) ?? prettify(key),
+                  count,
+                  subs: [],
+              }));
 
     return (
         <section className="rounded-lg border border-neutral-200 bg-white p-4">
             <div className="mb-3 flex items-center gap-1.5 text-body font-medium text-neutral-800">
                 <ArrowsLeftRight size={16} className="text-primary-500" />
-                Work summary
-                <span className="text-caption font-normal text-neutral-400">
-                    · last {WINDOW_DAYS} days
+                {t('workSummary.title')}
+                <span className="text-caption font-normal text-neutral-500">
+                    {t('workSummary.lastDaysSuffix', { count: WINDOW_DAYS })}
                 </span>
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <Metric label="Status changes" value={String(totalChanges)} />
-                <Metric label="Calls made" value={String(dials)} />
-                <Metric label="Connected" value={String(connected)} />
-                <Metric
-                    label="Reach"
+            <StatStrip compact>
+                <Stat label={t('metric.statusChanges')} value={String(totalChanges)} />
+                <Stat label={t('metric.callsMade')} value={String(dials)} />
+                <Stat label={t('metric.connected')} value={String(connected)} />
+                <Stat
+                    label={t('metric.reach')}
                     value={reach == null ? '—' : `${reach}%`}
-                    tone={
-                        reach == null
-                            ? undefined
-                            : reach >= 40
-                              ? 'text-success-600'
-                              : reach >= 20
-                                ? 'text-warning-600'
-                                : 'text-danger-600'
-                    }
+                    tone={reach == null ? 'neutral' : reach >= 40 ? 'success' : reach >= 20 ? 'warning' : 'danger'}
                 />
-            </div>
+            </StatStrip>
             {changeRows.length > 0 && (
                 <div className="mt-4">
-                    <p className="mb-2 flex items-center gap-1.5 text-caption font-semibold uppercase tracking-wide text-neutral-500">
-                        <PhoneCall size={13} /> Statuses moved to
+                    <p className="mb-2 flex items-center gap-1.5 text-caption font-medium text-neutral-500">
+                        <PhoneCall size={13} /> {t('workSummary.statusesMovedTo')}
                     </p>
                     <div className="space-y-2">
-                        {changeRows.map(([key, count]) => {
+                        {changeRows.map(({ key, label, count, subs }) => {
                             const pct =
                                 totalChanges > 0 ? Math.max(4, (count / totalChanges) * 100) : 0;
                             return (
-                                <div key={key} className="flex items-center gap-3">
+                                <div key={key} className="flex flex-col gap-1">
+                                <div className="flex items-center gap-3">
                                     <span className="w-40 shrink-0 truncate text-caption text-neutral-600">
-                                        {statusLabel.get(key) ?? prettify(key)}
+                                        {label}
                                     </span>
                                     <div className="h-2 flex-1 overflow-hidden rounded-full bg-neutral-100">
                                         <div
@@ -140,6 +171,12 @@ function WorkSummarySection({ instituteId, counsellorUserId }: Props) {
                                     <span className="w-8 shrink-0 text-right text-caption font-medium text-neutral-700">
                                         {count}
                                     </span>
+                                </div>
+                                {subs.length > 0 && (
+                                    <p className="ms-4 truncate text-caption text-neutral-500">
+                                        {subs.map((sub) => `${sub.label} ${sub.count}`).join(' · ')}
+                                    </p>
+                                )}
                                 </div>
                             );
                         })}
@@ -152,7 +189,7 @@ function WorkSummarySection({ instituteId, counsellorUserId }: Props) {
 
 // ── AI coaching from call transcripts ─────────────────────────────────────────
 
-function CoachingInsights({ instituteId, counsellorUserId }: Props) {
+function CoachingInsights({ instituteId, counsellorUserId, t }: Props & { t: TFunction }) {
     const { data, isLoading, isError } = useQuery({
         queryKey: ['counsellor-coaching', counsellorUserId, instituteId],
         queryFn: () => fetchCounsellorCoaching(counsellorUserId),
@@ -161,23 +198,22 @@ function CoachingInsights({ instituteId, counsellorUserId }: Props) {
     });
 
     if (isLoading) {
-        return <div className="p-4 text-subtitle text-neutral-500">Loading coaching insights…</div>;
+        return (
+            <div className="p-4 text-subtitle text-neutral-500">{t('coaching.loading')}</div>
+        );
     }
     if (isError) {
         return (
-            <div className="p-4 text-subtitle text-danger-600">
-                Couldn’t load insights. If Call Intelligence isn’t deployed on this backend, this
-                won’t be available yet.
-            </div>
+            <div className="p-4 text-subtitle text-danger-600">{t('coaching.loadError')}</div>
         );
     }
     if (!data || data.totalAnalyzed === 0) {
         return (
-            <div className="flex flex-col items-center gap-2 rounded-md border border-dashed border-neutral-300 p-8 text-center text-subtitle text-neutral-500">
-                <Sparkle size={22} className="text-neutral-400" />
-                No AI-analyzed calls yet for this counsellor.
-                <span className="text-caption text-neutral-400">
-                    Enable CRM Intelligence and analyze some calls to see call-quality coaching.
+            <div className="flex flex-col items-center gap-2 p-8 text-center text-subtitle text-neutral-500">
+                <AiMark size={22} className="text-neutral-400" />
+                {t('coaching.noAnalyzedCalls')}
+                <span className="text-caption text-neutral-500">
+                    {t('coaching.enableHint')}
                 </span>
             </div>
         );
@@ -188,32 +224,35 @@ function CoachingInsights({ instituteId, counsellorUserId }: Props) {
     return (
         <div className="flex flex-col gap-5">
             {/* Headline metrics */}
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <Metric label="Calls analyzed" value={String(data.totalAnalyzed)} />
-                <Metric
-                    label="Avg caller rating"
+            <StatStrip compact>
+                <Stat
+                    label={t('coaching.metric.callsAnalyzed')}
+                    value={String(data.totalAnalyzed)}
+                />
+                <Stat
+                    label={t('coaching.metric.avgCallerRating')}
                     value={fmt(data.avgCallerSelfGoalRating)}
-                    tone={scoreTone(data.avgCallerSelfGoalRating).text}
+                    tone={scoreTone(data.avgCallerSelfGoalRating).tone}
                 />
-                <Metric
-                    label="Avg outcome rating"
+                <Stat
+                    label={t('coaching.metric.avgOutcomeRating')}
                     value={fmt(data.avgCallOutputRating)}
-                    tone={scoreTone(data.avgCallOutputRating).text}
+                    tone={scoreTone(data.avgCallOutputRating).tone}
                 />
-                <Metric
-                    label="Focus areas"
+                <Stat
+                    label={t('coaching.metric.focusAreas')}
                     value={focusAreas.length ? String(focusAreas.length) : '—'}
                 />
-            </div>
+            </StatStrip>
 
             {/* Skill breakdown — weakest first */}
             {data.qualityAverages.length > 0 && (
                 <section className="rounded-lg border border-neutral-200 bg-white p-4">
                     <div className="mb-3 flex items-center gap-1.5 text-body font-medium text-neutral-800">
                         <ChartBar size={16} className="text-primary-500" />
-                        Skill breakdown
-                        <span className="text-caption font-normal text-neutral-400">
-                            · weakest first
+                        {t('coaching.skillBreakdown.title')}
+                        <span className="text-caption font-normal text-neutral-500">
+                            {t('coaching.skillBreakdown.weakestFirst')}
                         </span>
                     </div>
                     <div className="space-y-2.5">
@@ -251,20 +290,20 @@ function CoachingInsights({ instituteId, counsellorUserId }: Props) {
             {data.topCoachingTips.length > 0 && (
                 <section className="rounded-lg border border-primary-100 bg-primary-50/40 p-4">
                     <div className="mb-2 flex items-center gap-1.5 text-body font-medium text-primary-700">
-                        <Lightbulb size={16} weight="fill" />
-                        What to improve
+                        <Lightbulb size={16} />
+                        {t('coaching.whatToImprove')}
                     </div>
                     <ul className="space-y-1.5">
-                        {data.topCoachingTips.map((t, i) => (
+                        {data.topCoachingTips.map((tip, i) => (
                             <li
                                 key={i}
                                 className="flex items-start gap-2 text-body text-neutral-700"
                             >
                                 <Target className="mt-0.5 size-4 shrink-0 text-primary-400" />
-                                <span className="flex-1">{t.text}</span>
-                                {t.count > 1 && (
+                                <span className="flex-1">{tip.text}</span>
+                                {tip.count > 1 && (
                                     <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-caption text-neutral-500">
-                                        {t.count}× calls
+                                        {t('coaching.tipCallCount', { count: tip.count })}
                                     </span>
                                 )}
                             </li>
@@ -278,7 +317,7 @@ function CoachingInsights({ instituteId, counsellorUserId }: Props) {
                 <section className="rounded-lg border border-neutral-200 bg-white p-4">
                     <div className="mb-2 flex items-center gap-1.5 text-body font-medium text-neutral-800">
                         <Warning size={16} className="text-warning-500" />
-                        Objections they hit most
+                        {t('coaching.objections.title')}
                     </div>
                     <ul className="space-y-1.5">
                         {data.topObjections.map((o, i) => (
@@ -288,7 +327,10 @@ function CoachingInsights({ instituteId, counsellorUserId }: Props) {
                             >
                                 <span className="flex-1">{o.objection}</span>
                                 <span className="shrink-0 text-caption text-neutral-500">
-                                    handled {o.handledCount}/{o.count}
+                                    {t('coaching.objections.handled', {
+                                        handled: o.handledCount,
+                                        total: o.count,
+                                    })}
                                 </span>
                             </li>
                         ))}
@@ -301,7 +343,7 @@ function CoachingInsights({ instituteId, counsellorUserId }: Props) {
                 <section>
                     <div className="mb-2 flex items-center gap-1.5 text-body font-medium text-neutral-800">
                         <Star size={16} weight="fill" className="text-neutral-400" />
-                        Recent analyzed calls
+                        {t('coaching.recentCalls.title')}
                     </div>
                     <ul className="space-y-1.5">
                         {data.recentCalls.map((c) => (
@@ -317,7 +359,9 @@ function CoachingInsights({ instituteId, counsellorUserId }: Props) {
                                                 scoreTone(c.callerSelfGoalRating).text
                                             )}
                                         >
-                                            Caller {fmt(c.callerSelfGoalRating)}
+                                            {t('coaching.recentCalls.callerRating', {
+                                                rating: fmt(c.callerSelfGoalRating),
+                                            })}
                                         </span>
                                         <span
                                             className={cn(
@@ -325,7 +369,9 @@ function CoachingInsights({ instituteId, counsellorUserId }: Props) {
                                                 scoreTone(c.callOutputRating).text
                                             )}
                                         >
-                                            Outcome {fmt(c.callOutputRating)}
+                                            {t('coaching.recentCalls.outcomeRating', {
+                                                rating: fmt(c.callOutputRating),
+                                            })}
                                         </span>
                                         {c.genericStatus && (
                                             <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-neutral-600">
@@ -333,7 +379,7 @@ function CoachingInsights({ instituteId, counsellorUserId }: Props) {
                                             </span>
                                         )}
                                     </div>
-                                    <time className="text-caption text-neutral-400">
+                                    <time className="text-caption text-neutral-500">
                                         {c.callStartedAt
                                             ? format(new Date(c.callStartedAt), 'd MMM, h:mm a')
                                             : ''}

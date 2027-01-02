@@ -1,0 +1,17 @@
+{
+    "selectTerm": "{{term}} таңдау",
+    "expandAll": "Барлығын жаю",
+    "collapseAll": "Барлығын жию",
+    "addSlide": "Слайд қосу",
+    "noSlidesInChapter": "Бұл тарауда слайдтар жоқ.",
+    "noSubjectsAvailable": "Пәндер жоқ. Жаңа пән қосудан бастаңыз.",
+    "manageTeachers": "Мұғалімдерді басқару",
+    "viewAndManageTeachers": "Осы топқа тағайындалған мұғалімдерді көру және басқару.",
+    "selectBatchLiveSessions": "Тікелей сабақтарын көру үшін топты таңдаңыз.",
+    "selectBatchReports": "Есептерін көру үшін топты таңдаңыз.",
+    "contentStructureHeading": "Мазмұн құрылымы",
+    "navigateContentStructure": "Курс мазмұнының құрылымы бойынша шарлаңыз",
+    "contentStructureAvailableElsewhere": "Мазмұн құрылымының көрінісі курс мәліметтерінің негізгі бетінде қолжетімді.",
+    "missingInformation": "Ақпарат жетіспейді",
+    "missingIdsBody": "{{course}} ID немесе {{level}} ID жоқ. Жалғастыру үшін олардың берілгеніне көз жеткізіңіз."
+}

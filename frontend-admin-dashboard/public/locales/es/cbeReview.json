@@ -1,0 +1,35 @@
+{
+    "answer": {
+        "empty": "Sin respuesta.",
+        "noSheet": "No se ingresó nada en la hoja de cálculo.",
+        "noText": "Sin respuesta escrita.",
+        "unknownPart": "Parte {{number}}"
+    },
+    "solution": {
+        "heading": "Solución modelo y esquema de calificación",
+        "none": "No hay solución modelo guardada para esta parte.",
+        "noScheme": "Sin líneas de esquema de calificación.",
+        "gradingNotes": "Notas de calificación:"
+    },
+    "scheme": {
+        "line": "Línea",
+        "marks": "Puntos",
+        "expected": "Esperado",
+        "cell": "Celda",
+        "guidance": "Orientación"
+    },
+    "evaluation": {
+        "marks": "{{marks}} / {{max}} puntos",
+        "criteria": "Línea",
+        "reason": "Motivo",
+        "lineMarks": "Puntos",
+        "pending": "En revisión…",
+        "failed": "La revisión con IA falló para este intento.",
+        "noCredits": "Sin revisar: el instituto no tenía créditos de IA disponibles."
+    },
+    "slide": {
+        "heading": "Hoja de cálculo y respuestas escritas",
+        "attempt": "Intento {{number}}",
+        "evaluation": "Revisión con IA"
+    }
+}

@@ -11,6 +11,7 @@
 
 import { createLazyFileRoute, useSearch } from '@tanstack/react-router';
 import { AIContentPlayer } from '@/components/ai-video-player/AIContentPlayer';
+import { PageTitle } from '@/components/design-system/page-header';
 
 export const Route = createLazyFileRoute('/content/$contentId/')({
     component: ContentEmbedPage,
@@ -32,8 +33,8 @@ function ContentEmbedPage() {
         return (
             <div className="flex h-screen w-full items-center justify-center bg-black text-white">
                 <div className="text-center">
-                    <h1 className="mb-2 text-xl font-semibold">Content Not Found</h1>
-                    <p className="text-gray-400">
+                    <PageTitle className="mb-2 text-white">Content Not Found</PageTitle>
+                    <p className="text-gray-300">
                         Missing timeline URL. Please check the embed code.
                     </p>
                 </div>

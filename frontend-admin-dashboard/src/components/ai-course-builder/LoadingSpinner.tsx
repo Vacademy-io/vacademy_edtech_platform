@@ -1,5 +1,5 @@
 // src/components/LoadingSpinner.tsx
-import { Loader2 } from 'lucide-react';
+import { CircleNotch } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 
 interface LoadingSpinnerProps {
@@ -17,8 +17,8 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
 }) => {
     if (fullScreen) {
         return (
-            <div className="fixed inset-0 z-[200] flex flex-col items-center justify-center bg-background/80 backdrop-blur-sm">
-                <Loader2
+            <div className="fixed inset-0 z-[200] flex flex-col items-center justify-center bg-background/80">
+                <CircleNotch size={24}
                     className={cn('text-primary animate-spin', className)}
                     style={{ width: size, height: size }}
                 />
@@ -28,7 +28,7 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
     }
     return (
         <div className={cn('flex flex-col items-center justify-center', className)}>
-            <Loader2 className="text-primary animate-spin" style={{ width: size, height: size }} />
+            <CircleNotch size={24} className="text-primary animate-spin" style={{ width: size, height: size }} />
             {text && <p className="mt-2 text-sm text-foreground/70">{text}</p>}
         </div>
     );

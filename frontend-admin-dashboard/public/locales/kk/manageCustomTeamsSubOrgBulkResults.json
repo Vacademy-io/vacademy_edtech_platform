@@ -1,0 +1,15 @@
+{
+    "tiles": {
+        "added": "Қосылды",
+        "moved": "Ауыстырылды",
+        "alreadyMember": "Бұрыннан бар",
+        "failed": "Сәтсіз"
+    },
+    "status": {
+        "ADDED": "Қосылды",
+        "MOVED": "Ауыстырылды",
+        "ALREADY_MEMBER": "Бұрыннан бар",
+        "FAILED": "Сәтсіз"
+    },
+    "unknownLearner": "Білім алушы"
+}

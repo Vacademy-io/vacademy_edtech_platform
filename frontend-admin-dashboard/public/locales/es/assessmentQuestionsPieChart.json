@@ -1,0 +1,35 @@
+{
+    "chart": {
+        "ongoing": "En curso",
+        "pending": "Pendiente",
+        "attempted": "Intentada"
+    },
+    "info": {
+        "createdOn": "Creada el",
+        "startDateTime": "Fecha y hora de inicio",
+        "endDateTime": "Fecha y hora de finalización",
+        "duration": "Duración",
+        "totalParticipants": "Total de participantes",
+        "subjectFallback": "N/D"
+    },
+    "durationLabel": {
+        "hoursMinutes": "{{hours}} h {{minutes}} min",
+        "hoursOnly": "{{hours}} h",
+        "minutesOnly": "{{minutes}} min"
+    },
+    "stats": {
+        "avgDuration": "Duración prom.",
+        "avgDurationUnit": "min",
+        "avgMarks": "Puntaje prom."
+    },
+    "breakdown": {
+        "title": "Desglose de participación",
+        "total_one": "{{count}} en total",
+        "total_many": "{{count}} en total",
+        "total_other": "{{count}} en total"
+    },
+    "unavailable": {
+        "title": "Resumen no disponible para el instituto seleccionado",
+        "body": "Esta evaluación no está vinculada al instituto seleccionado actualmente. Cambie al instituto al que pertenece y recargue la página."
+    }
+}

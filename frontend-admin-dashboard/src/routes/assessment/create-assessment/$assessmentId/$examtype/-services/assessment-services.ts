@@ -1,13 +1,21 @@
+import { DEFAULT_PROCTORING_FORM, proctoringWireFromForm } from '@/types/assessments/proctoring';
+import { examInterfaceWireFromForm } from '@/types/assessments/exam-interface';
+import { reportOptionsWireFromForm } from '@/types/assessments/report-options';
+import { reportPagesWireFromForm } from '@/types/assessments/report-pages';
 import {
     GET_ASSESSMENT_DETAILS,
+    ASSESSMENT_LEARNER_VISIBILITY_URL,
     PUBLISH_ASSESSMENT_URL,
     STEP1_ASSESSMENT_URL,
     STEP2_ASSESSMENT_URL,
     STEP2_QUESTIONS_URL,
     STEP3_ASSESSMENT_URL,
     STEP4_ASSESSMENT_URL,
+    STEP2_QUESTIONS_FULL_URL,
+    STEP2_EDIT_QUESTIONS_URL,
 } from '@/constants/urls';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
+import type { QuestionResponse } from '@/types/assessments/question-paper-template';
 import {
     ConvertedCustomField,
     CustomFields,
@@ -65,6 +73,46 @@ export const getAssessmentDetails = ({
     };
 };
 
+/**
+ * The assessment's questions as full question-paper style DTOs (text, options,
+ * answer key, explanation) - what the question editor understands - keyed by
+ * section id. The preview shape from getQuestionsDataForStep2 drops the
+ * explanation and the key, so it cannot round-trip an edit.
+ */
+export const getFullQuestionsOfSections = async ({
+    assessmentId,
+    sectionIds,
+}: {
+    assessmentId: string;
+    sectionIds: string | undefined;
+}): Promise<Record<string, QuestionResponse[]>> => {
+    const response = await authenticatedAxiosInstance({
+        method: 'GET',
+        url: STEP2_QUESTIONS_FULL_URL,
+        params: { assessmentId, sectionIds },
+    });
+    return response?.data ?? {};
+};
+
+/** Rewrite questions of this assessment in place (same ids, so every section keeps them). */
+export const editAssessmentQuestions = async ({
+    assessmentId,
+    instituteId,
+    updatedQuestions,
+}: {
+    assessmentId: string;
+    instituteId: string | undefined;
+    updatedQuestions: unknown[];
+}): Promise<boolean> => {
+    const response = await authenticatedAxiosInstance({
+        method: 'PATCH',
+        url: STEP2_EDIT_QUESTIONS_URL,
+        params: { assessmentId, instituteId },
+        data: { updated_questions: updatedQuestions, added_questions: [], deleted_questions: [] },
+    });
+    return Boolean(response?.data);
+};
+
 export const getQuestionsDataForStep2 = async ({
     assessmentId,
     sectionIds,
@@ -100,7 +148,7 @@ export const getQuestionDataForSection = ({
     };
 };
 
-function getTestBoundation(
+export function getTestBoundation(
     testType: string | undefined,
     liveDateRange: { startDate?: string; endDate?: string }
 ) {
@@ -111,9 +159,17 @@ function getTestBoundation(
                 end_date: convertToUTC(liveDateRange.endDate || ''),
             };
         case 'SURVEY':
+            // A survey's live window is optional. Left blank it behaves like a
+            // mock or practice test — open from now until the 9999 sentinel.
+            // It must NOT be sent blank: the learner assessment list filters on
+            // `CURRENT_TIMESTAMP BETWEEN bound_start_time AND bound_end_time`,
+            // and NULL bounds make that NULL rather than true, so the survey
+            // would never appear in anyone's Live list.
             return {
-                start_date: convertToUTC(liveDateRange.startDate || ''),
-                end_date: convertToUTC(liveDateRange.endDate || ''),
+                start_date: convertToUTC(liveDateRange.startDate || '') || new Date().toISOString(),
+                end_date:
+                    convertToUTC(liveDateRange.endDate || '') ||
+                    new Date('9999-12-31T23:59:59.999Z').toISOString(),
             };
         case 'PRACTICE':
             return {
@@ -160,6 +216,33 @@ export const handlePostStep1Data = async (
         result_type: data.resultType,
         raise_reattempt_request: data.raiseReattemptRequest,
         raise_time_increase_request: data.raiseTimeIncreaseRequest,
+        // Queue an AI evaluation when a learner submits. Metered per graded
+        // question, so it is only ever sent as an explicit true/false.
+        ai_evaluation_enabled: data.aiEvaluationEnabled ?? false,
+        // OMR sheet (pen & paper) mode: answered on a printed bubble sheet, read by OMRChecker.
+        has_omr_mode: data.omrMode ?? false,
+        // Always sent as a full object: tier NONE clears the stored config, so a
+        // save from this build can never leave a stale tier behind.
+        proctoring_config: proctoringWireFromForm(data.proctoring ?? DEFAULT_PROCTORING_FORM),
+        // Always sent: the backend keeps the stored value when the key is absent,
+        // so null is how "Standard" clears it. Surveys, homework and OMR sheet exams
+        // have no exam screen and always save null; teacher-checked (MANUAL) papers
+        // need the standard screen's answer-sheet upload, so they save null too.
+        exam_interface:
+            type === 'SURVEY' || type === 'HOMEWORK'
+                ? null
+                : examInterfaceWireFromForm(data.examInterface, {
+                      omrMode: data.omrMode ?? false,
+                      manualEvaluation: data.resultType === 'MANUAL',
+                  }),
+        // Always sent: null = follow the institute's report settings (clears a
+        // stored value). Surveys have no marked report.
+        report_options:
+            type === 'SURVEY' ? null : reportOptionsWireFromForm(data.reportOptions),
+        // Only when the Report pages section was changed; absent = the saved pages stay.
+        ...(type !== 'SURVEY' && reportPagesWireFromForm(data.reportPages)
+            ? { report_pages: reportPagesWireFromForm(data.reportPages) }
+            : {}),
     };
     const response = await authenticatedAxiosInstance({
         method: 'POST',
@@ -315,6 +398,8 @@ const getParentNotificationSettings = (notifyParentData: any, showLeaderboard: b
         when_student_appears: notifyParentData.when_student_appears || false,
         when_student_finishes_test: notifyParentData.when_student_finishes_test || false,
         when_assessment_report_generated: notifyParentData.when_assessment_report_generated || false,
+        // The Notify Parents box: the parents get the result when it is released.
+        report_on_release: notifyParentData.when_assessment_report_generated !== false,
     };
 };
 
@@ -433,6 +518,27 @@ export const publishAssessment = async ({
             type,
         },
         data: {},
+    });
+    return response?.data;
+};
+
+/**
+ * Hide a published assessment from learners (`hidden: true`) or show it again. Applies at once,
+ * separately from the step save; showing it again sends no publish notifications.
+ */
+export const setAssessmentLearnerVisibility = async ({
+    assessmentId,
+    instituteId,
+    hidden,
+}: {
+    assessmentId: string;
+    instituteId: string;
+    hidden: boolean;
+}): Promise<{ assessment_id: string; assessment_status: string }> => {
+    const response = await authenticatedAxiosInstance({
+        method: 'POST',
+        url: ASSESSMENT_LEARNER_VISIBILITY_URL,
+        params: { assessmentId, instituteId, hidden },
     });
     return response?.data;
 };

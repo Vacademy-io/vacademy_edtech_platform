@@ -1,0 +1,34 @@
+{
+    "heading": {
+        "title": "Сведения о тесте"
+    },
+    "status": {
+        "live": "Идёт сейчас",
+        "upcoming": "Предстоящий",
+        "ended": "Завершён",
+        "setupIncomplete": "Настройка не завершена"
+    },
+    "helmet": {
+        "title": "Сведения о тесте",
+        "description": "На этой странице показаны все сведения о тесте."
+    },
+    "actions": {
+        "previewAssessment": "Предпросмотр теста",
+        "exportOffline": "Экспорт для офлайна",
+        "noSectionsError": "В этот тест не добавлено ни одного раздела.",
+        "preview": "Предпросмотр",
+        "editAssessment": "Редактировать этот тест"
+    },
+    "tabs": {
+        "overview": "Обзор",
+        "submissions": "Работы",
+        "individualRespondents": "Отдельные респонденты",
+        "basicInfo": "Основная информация",
+        "questions": "Вопросы",
+        "participants": "Участники",
+        "accessControl": "Управление доступом",
+        "reattemptRequests": "Запросы учащихся",
+        "omr": "OMR и варианты",
+        "settings": "Настройки"
+    }
+}

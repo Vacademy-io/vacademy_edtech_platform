@@ -1,0 +1,20 @@
+{
+    "eventLabels": {
+        "delivery": "Жеткізілген хаттар",
+        "open": "Ашылған хаттар",
+        "click": "Басылған хаттар",
+        "bounce": "Қайтарылған хаттар",
+        "complaint": "Шағымдар"
+    },
+    "window": {
+        "last24h": "соңғы 24 сағат",
+        "lastDays_one": "соңғы {{count}} күн",
+        "lastDays_other": "соңғы {{count}} күн"
+    },
+    "loadingEvents": "Оқиғалар жүктелуде ({{window}})…",
+    "eventsCount_one": "{{window}} ішінде {{formattedCount}} оқиға.",
+    "eventsCount_other": "{{window}} ішінде {{formattedCount}} оқиға.",
+    "errorLoad": "Хаттарды жүктеу мүмкін болмады. Қайталап көріңіз.",
+    "emptyState": "{{window}} ішінде {{label}} жоқ.",
+    "openedFrom": "{{ip}} мекенжайынан ашылған"
+}

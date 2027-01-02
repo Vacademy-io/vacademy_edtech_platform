@@ -1,0 +1,17 @@
+{
+    "instructorEmailInvalid": "Некорректный email.",
+    "instructorNameRequired": "Укажите имя преподавателя.",
+    "levelNameRequired": "Укажите название уровня.",
+    "durationNonNegative": "Длительность должна быть неотрицательным целым числом.",
+    "sessionNameRequired": "Укажите название сессии.",
+    "statusNameRequired": "Укажите название статуса.",
+    "startDateFormat": "Дата начала должна быть в формате YYYY-MM-DD.",
+    "levelDetailsRequired": "Для каждой сессии нужны данные хотя бы одного уровня.",
+    "titleRequired": "Укажите название.",
+    "descriptionMinLength": "Описание должно содержать не менее 10 символов.",
+    "tagsRequired": "Нужен хотя бы один тег.",
+    "imageUrlInvalid": "Укажите корректный URL изображения.",
+    "instructorsRequired": "Нужен хотя бы один преподаватель.",
+    "sessionsRequired": "Нужна хотя бы одна сессия.",
+    "mockCourseTitleRequired": "Укажите название пробного курса."
+}

@@ -1,0 +1,28 @@
+{
+    "columns": {
+        "fullName": "Nombre completo",
+        "username": "Usuario",
+        "enrollmentNumber": "Número de inscripción",
+        "mobileNumber": "Número de móvil",
+        "email": "Correo electrónico",
+        "status": "Estado",
+        "error": "Error"
+    },
+    "summary": {
+        "successCount_one": "{{count}} correcto",
+        "successCount_many": "{{count}} correctos",
+        "successCount_other": "{{count}} correctos",
+        "failedCount_one": "{{count}} fallido",
+        "failedCount_many": "{{count}} fallidos",
+        "failedCount_other": "{{count}} fallidos",
+        "warningMessage": "Algunas entradas no se cargaron correctamente. Consulta la columna {{column}} para ver los detalles."
+    },
+    "error": {
+        "none": "Sin errores",
+        "detailsLabel": "Detalles del error:"
+    },
+    "actions": {
+        "view": "Ver",
+        "downloadResponse": "Descargar respuesta"
+    }
+}

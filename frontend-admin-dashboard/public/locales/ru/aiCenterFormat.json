@@ -1,0 +1,44 @@
+{
+    "source": {
+        "pdf": "Из PDF",
+        "audio": "Из аудио",
+        "image": "Из фото",
+        "doc": "Из документа",
+        "none": "По теме"
+    },
+    "status": {
+        "completed": "Готово",
+        "failed": "Ошибка",
+        "inProgress": "В процессе"
+    },
+    "relativeTime": {
+        "justNow": "только что",
+        "minutesAgo_one": "{{count}} мин назад",
+        "minutesAgo_few": "{{count}} мин назад",
+        "minutesAgo_many": "{{count}} мин назад",
+        "minutesAgo_other": "{{count}} мин назад",
+        "hoursAgo_one": "{{count}} ч назад",
+        "hoursAgo_few": "{{count}} ч назад",
+        "hoursAgo_many": "{{count}} ч назад",
+        "hoursAgo_other": "{{count}} ч назад",
+        "daysAgo_one": "{{count}} дн. назад",
+        "daysAgo_few": "{{count}} дн. назад",
+        "daysAgo_many": "{{count}} дн. назад",
+        "daysAgo_other": "{{count}} дн. назад"
+    },
+    "taskDisplayName": {
+        "untitledDraft": "Черновик без названия"
+    },
+    "taskListTitle": {
+        "upload": "Ваши работы с вопросами",
+        "extract": "Работы, прочитанные ИИ",
+        "image": "Ваши фото",
+        "audio": "Ваши записи",
+        "prompt": "Ваши темы",
+        "chat": "Ваши чаты",
+        "organizer": "Работы, из которых вы выбирали вопросы",
+        "sorter": "Работы, разложенные по темам",
+        "lecture": "Ваши планы лекций",
+        "feedback": "Ваши разборы лекций"
+    }
+}

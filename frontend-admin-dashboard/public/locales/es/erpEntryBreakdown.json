@@ -1,0 +1,14 @@
+{
+    "groups": {
+        "earnings": "Ingresos",
+        "deductions": "Deducciones",
+        "employerContributions": "Aportes del empleador"
+    },
+    "component": "Componente",
+    "tax": "Impuesto",
+    "onHold": "En retención:",
+    "noBreakdown": "No se almacenó un desglose de componentes para este registro.",
+    "none": "Ninguno",
+    "subtotal": "Subtotal",
+    "netPay": "Pago neto"
+}

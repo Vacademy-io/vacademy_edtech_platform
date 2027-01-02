@@ -1,22 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ColumnDef } from '@tanstack/react-table';
 import dayjs from 'dayjs';
-import {
-    Star,
-    ChatText,
-    WarningCircle,
-    MagnifyingGlass,
-    X,
-    ChatCircleDots,
-    DownloadSimple,
-    Columns,
-    Rows,
-} from '@phosphor-icons/react';
+import { Star, X, DownloadSimple, Columns, Rows, UserCircle } from '@phosphor-icons/react';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { MyTable } from '@/components/design-system/table';
 import { MyPagination } from '@/components/design-system/pagination';
 import { MyButton } from '@/components/design-system/button';
+import { SidebarProvider } from '@/components/ui/sidebar';
+import { StudentSidebar } from '@/routes/manage-students/students-list/-components/students-list/student-side-view/student-side-view';
+import { useStudentSidebar } from '@/routes/manage-students/students-list/-context/selected-student-sidebar-context';
+import type { StudentTable } from '@/types/student-table-types';
 import { DateRangePresets } from './date-range-presets';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { getInstituteId } from '@/constants/helper';
@@ -40,11 +35,71 @@ import { buildCsv, downloadCsv } from '../-utils/csv';
 import { MultiSelectPopover, type MultiSelectOption } from './multi-select-popover';
 import { FeedbackDetailDialog } from './feedback-detail-dialog';
 import { FeedbackAnswers } from './feedback-answers';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { PageHeader } from '@/components/design-system/page-header';
+import { SearchField } from '@/components/design-system/search-field';
+import { Segmented } from '@/components/design-system/segmented';
 
 const PAGE_SIZE = 10;
 const stripDefault = (s: string) => s.replace(/^default\s+/i, '');
+// "Ratings Below" thresholds — every half-star step of the 5-star scale. A row
+// matches when its rating is strictly below the threshold, so picking several
+// is the union of them (i.e. below the highest one picked).
+const RATING_THRESHOLDS = ['0.5', '1', '1.5', '2', '2.5', '3', '3.5', '4', '4.5', '5'];
+
+/**
+ * Minimal StudentTable for the shared learner side-sheet, seeded from a feedback
+ * row. The sheet's tabs refetch everything else by user_id (same pattern as the
+ * attendance tracker).
+ */
+const feedbackRowToStudent = (
+    row: LiveClassFeedbackRow,
+    packageSessionId: string
+): StudentTable => ({
+    id: row.userId,
+    user_id: row.userId,
+    username: null,
+    email: row.learnerEmail ?? '',
+    full_name: row.learnerName ?? '',
+    mobile_number: row.learnerMobile ?? '',
+    institute_enrollment_id: '',
+    institute_enrollment_number: '',
+    package_session_id: packageSessionId,
+    status: 'ACTIVE',
+    face_file_id: null,
+    address_line: '',
+    attendance_percent: 0,
+    referral_count: 0,
+    region: null,
+    city: '',
+    pin_code: '',
+    date_of_birth: '',
+    gender: '',
+    fathers_name: '',
+    mothers_name: '',
+    father_mobile_number: '',
+    father_email: '',
+    mother_mobile_number: '',
+    mother_email: '',
+    linked_institute_name: null,
+    created_at: '',
+    updated_at: '',
+    session_expiry_days: 0,
+    institute_id: '',
+    expiry_date: 0,
+    parents_email: '',
+    parents_mobile_number: '',
+    parents_to_mother_email: '',
+    parents_to_mother_mobile_number: '',
+    destination_package_session_id: '',
+    enroll_invite_id: '',
+    payment_status: '',
+    custom_fields: {},
+});
 
 export default function FeedbackListPage() {
+    const { t, i18n } = useTranslation('studyLibraryFeedbackListPage');
     const instituteId = getInstituteId() ?? '';
     const { instituteDetails } = useInstituteDetailsStore();
 
@@ -70,6 +125,11 @@ export default function FeedbackListPage() {
     // Filters
     const [selectedBatchIds, setSelectedBatchIds] = useState<string[]>([]);
     const [selectedSubjects, setSelectedSubjects] = useState<string[]>([]);
+    const [selectedRatingThresholds, setSelectedRatingThresholds] = useState<string[]>([]);
+    // Effective server-side threshold: the union of "below X" picks is "below max(X)".
+    const ratingBelow = selectedRatingThresholds.length
+        ? Math.max(...selectedRatingThresholds.map(Number))
+        : null;
     const [startDate, setStartDate] = useState(() => dayjs().subtract(29, 'day').format('YYYY-MM-DD'));
     const [endDate, setEndDate] = useState(() => dayjs().format('YYYY-MM-DD'));
     const [searchInput, setSearchInput] = useState('');
@@ -86,6 +146,24 @@ export default function FeedbackListPage() {
     const [detailRow, setDetailRow] = useState<LiveClassFeedbackRow | null>(null);
     const [dialogOpen, setDialogOpen] = useState(false);
 
+    // Learner side-sheet (shared StudentSidebar): opened from the Learner cell so
+    // academic staff can call the learner and leave remarks without leaving the page.
+    const { setSelectedStudent: setSidebarStudent } = useStudentSidebar();
+    const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+    const openLearner = (row: LiveClassFeedbackRow) => {
+        if (!row.userId) return;
+        const rowBatchIds = (row.packageSessionIds ?? '')
+            .split(',')
+            .map((id) => id.trim())
+            .filter(Boolean);
+        // Prefer a batch the user has filtered on, else the session's first batch.
+        const packageSessionId =
+            rowBatchIds.find((id) => selectedBatchIds.includes(id)) ?? rowBatchIds[0] ?? '';
+        // openOverlay:false → the compact right-side sheet, not the full-screen profile.
+        setSidebarStudent(feedbackRowToStudent(row, packageSessionId), { openOverlay: false });
+        setIsSidebarOpen(true);
+    };
+
     // Debounce the free-text search.
     useEffect(() => {
         const t = setTimeout(() => {
@@ -100,6 +178,10 @@ export default function FeedbackListPage() {
         () => (subjectsQuery.data ?? []).map((s) => ({ value: s, label: s })),
         [subjectsQuery.data]
     );
+    const ratingOptions: MultiSelectOption[] = useMemo(
+        () => RATING_THRESHOLDS.map((v) => ({ value: v, label: v })),
+        []
+    );
 
     const { data, isLoading, error } = useLiveClassFeedback({
         instituteId,
@@ -108,6 +190,7 @@ export default function FeedbackListPage() {
         startDate,
         endDate,
         searchQuery,
+        ratingBelow,
         page,
         size: PAGE_SIZE,
     });
@@ -127,6 +210,7 @@ export default function FeedbackListPage() {
         startDate,
         endDate,
         searchQuery,
+        ratingBelow,
         page: 0,
         size: PAGE_SIZE,
     });
@@ -164,6 +248,7 @@ export default function FeedbackListPage() {
     const hasActiveFilters =
         selectedBatchIds.length > 0 ||
         selectedSubjects.length > 0 ||
+        selectedRatingThresholds.length > 0 ||
         searchInput.trim().length > 0 ||
         startDate !== defaultStartDate ||
         endDate !== defaultEndDate;
@@ -172,6 +257,7 @@ export default function FeedbackListPage() {
     const clearAllFilters = () => {
         setSelectedBatchIds([]);
         setSelectedSubjects([]);
+        setSelectedRatingThresholds([]);
         setSearchInput('');
         setSearchQuery('');
         setStartDate(defaultStartDate);
@@ -193,25 +279,15 @@ export default function FeedbackListPage() {
     const columns: ColumnDef<LiveClassFeedbackRow>[] = useMemo(
         () => [
             {
+                id: 'learner',
                 accessorKey: 'learnerName',
-                header: 'Learner',
+                header: t('columns.learner'),
                 size: 200,
-                cell: ({ row }) => (
-                    <div className="flex flex-col">
-                        <span className="text-sm font-medium text-neutral-800">
-                            {row.original.learnerName || 'Unknown'}
-                        </span>
-                        {row.original.learnerEmail && (
-                            <span className="text-xs text-neutral-500">
-                                {row.original.learnerEmail}
-                            </span>
-                        )}
-                    </div>
-                ),
+                cell: ({ row }) => <LearnerCell row={row.original} unknownLabel={t('unknown')} />,
             },
             {
                 accessorKey: 'sessionTitle',
-                header: 'Live Class',
+                header: t('columns.liveClass'),
                 size: 200,
                 cell: ({ row }) => (
                     <span className="text-sm text-neutral-700">
@@ -221,11 +297,11 @@ export default function FeedbackListPage() {
             },
             {
                 accessorKey: 'subject',
-                header: 'Subject',
+                header: t('columns.subject'),
                 size: 130,
                 cell: ({ row }) =>
                     row.original.subject ? (
-                        <span className="rounded-full bg-primary-50 px-2 py-0.5 text-xs font-medium text-primary-600">
+                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                             {row.original.subject}
                         </span>
                     ) : (
@@ -234,7 +310,7 @@ export default function FeedbackListPage() {
             },
             {
                 accessorKey: 'meetingDate',
-                header: 'Date',
+                header: t('columns.date'),
                 size: 120,
                 cell: ({ row }) => (
                     <span className="whitespace-nowrap text-sm text-neutral-700">
@@ -246,7 +322,7 @@ export default function FeedbackListPage() {
             },
             {
                 accessorKey: 'packageSessionIds',
-                header: 'Batch',
+                header: t('columns.batch'),
                 size: 200,
                 cell: ({ row }) => (
                     <span
@@ -275,7 +351,7 @@ export default function FeedbackListPage() {
                                     <span className="flex items-center gap-1 text-sm font-medium text-neutral-800">
                                         <Star weight="fill" className="size-4 text-warning-500" />
                                         {num}
-                                        <span className="text-xs text-neutral-400">
+                                        <span className="text-xs text-neutral-500">
                                             /{maxStarsFor(q)}
                                         </span>
                                     </span>
@@ -295,7 +371,7 @@ export default function FeedbackListPage() {
             ),
             {
                 accessorKey: 'submittedAt',
-                header: 'Submitted',
+                header: t('columns.submitted'),
                 size: 140,
                 cell: ({ row }) => (
                     <span className="whitespace-nowrap text-xs text-neutral-500">
@@ -313,25 +389,15 @@ export default function FeedbackListPage() {
     const simpleColumns: ColumnDef<LiveClassFeedbackRow>[] = useMemo(
         () => [
             {
+                id: 'learner',
                 accessorKey: 'learnerName',
-                header: 'Learner',
+                header: t('columns.learner'),
                 size: 200,
-                cell: ({ row }) => (
-                    <div className="flex flex-col">
-                        <span className="text-sm font-medium text-neutral-800">
-                            {row.original.learnerName || 'Unknown'}
-                        </span>
-                        {row.original.learnerEmail && (
-                            <span className="text-xs text-neutral-500">
-                                {row.original.learnerEmail}
-                            </span>
-                        )}
-                    </div>
-                ),
+                cell: ({ row }) => <LearnerCell row={row.original} unknownLabel={t('unknown')} />,
             },
             {
                 accessorKey: 'packageSessionIds',
-                header: 'Batch',
+                header: t('columns.batch'),
                 size: 180,
                 cell: ({ row }) => (
                     <span
@@ -344,7 +410,7 @@ export default function FeedbackListPage() {
             },
             {
                 id: 'rating',
-                header: 'Rating',
+                header: t('columns.rating'),
                 size: 100,
                 cell: ({ row }) => {
                     const rating = primaryRating(row.original);
@@ -360,7 +426,7 @@ export default function FeedbackListPage() {
             },
             {
                 id: 'feedback',
-                header: 'Feedback',
+                header: t('columns.feedback'),
                 size: 440,
                 cell: ({ row }) => (
                     <div className="max-w-md py-1">
@@ -370,7 +436,7 @@ export default function FeedbackListPage() {
             },
             {
                 accessorKey: 'submittedAt',
-                header: 'Submitted',
+                header: t('columns.submitted'),
                 size: 140,
                 cell: ({ row }) => (
                     <span className="whitespace-nowrap text-xs text-neutral-500">
@@ -419,26 +485,44 @@ export default function FeedbackListPage() {
     // Export every feedback row matching the current filters (all pages) to CSV.
     const handleExport = async () => {
         try {
-            const { rows: allRows, truncated } = await fetchAllLiveClassFeedback({
+            const { rows: fetchedRows, truncated } = await fetchAllLiveClassFeedback({
                 instituteId,
                 batchIds: selectedBatchIds,
                 subjects: selectedSubjects,
                 startDate,
                 endDate,
                 searchQuery,
+                ratingBelow,
                 page: 0,
                 size: PAGE_SIZE,
             });
-            if (!allRows.length) {
-                toast.info('No feedback to export for the current filters.');
+            if (!fetchedRows.length) {
+                toast.info(t('toast.noFeedbackToExport'));
                 return;
             }
+            // Ratings-wise download: with a rating filter on, order lowest rating
+            // first (then newest class) so the file reads as a call list.
+            const allRows =
+                ratingBelow == null
+                    ? fetchedRows
+                    : [...fetchedRows].sort((a, b) => {
+                          const ra = primaryRating(a) ?? Number.POSITIVE_INFINITY;
+                          const rb = primaryRating(b) ?? Number.POSITIVE_INFINITY;
+                          if (ra !== rb) return ra - rb;
+                          return (b.meetingDate ?? '').localeCompare(a.meetingDate ?? '');
+                      });
             let headers: string[];
             let csvRows: Array<Array<string | number>>;
 
             if (viewMode === 'simple') {
                 // Match the Simple view's columns: learner, batch, rating, feedback, submitted.
-                headers = ['Learner', 'Batch', 'Rating', 'Feedback', 'Submitted'];
+                headers = [
+                    t('csv.learner'),
+                    t('csv.batch'),
+                    t('csv.rating'),
+                    t('csv.feedback'),
+                    t('csv.submitted'),
+                ];
                 csvRows = allRows.map((r) => {
                     const rating = primaryRating(r);
                     return [
@@ -453,14 +537,14 @@ export default function FeedbackListPage() {
                 // Detailed view: one column per feedback question.
                 const exportQuestions = collectQuestions(allRows);
                 headers = [
-                    'Learner',
-                    'Email',
-                    'Mobile',
-                    'Live Class',
-                    'Subject',
-                    'Meeting Date',
-                    'Batch',
-                    'Submitted At',
+                    t('csv.learner'),
+                    t('csv.email'),
+                    t('csv.mobile'),
+                    t('csv.liveClass'),
+                    t('csv.subject'),
+                    t('csv.meetingDate'),
+                    t('csv.batch'),
+                    t('csv.submittedAt'),
                     ...exportQuestions.map((q) => q.label),
                 ];
                 csvRows = allRows.map((r) => {
@@ -481,95 +565,81 @@ export default function FeedbackListPage() {
                     ];
                 });
             }
+            const ratingSuffix = ratingBelow == null ? '' : `_below-${ratingBelow}`;
             downloadCsv(
-                `live-class-feedback_${viewMode}_${startDate}_to_${endDate}.csv`,
+                `live-class-feedback_${viewMode}${ratingSuffix}_${startDate}_to_${endDate}.csv`,
                 buildCsv(headers, csvRows)
             );
-            toast.success(
-                `Exported ${allRows.length} feedback ${allRows.length === 1 ? 'response' : 'responses'}.`
-            );
+            toast.success(t('toast.exported', { count: allRows.length }));
             if (truncated) {
-                toast.warning('Export was capped — narrow the filters to export the remaining rows.');
+                toast.warning(t('toast.exportCapped'));
             }
         } catch {
-            toast.error('Could not export feedback. Please try again.');
+            toast.error(t('toast.exportFailed'));
         }
     };
 
     return (
         <div className="flex flex-col gap-5">
             {/* Header */}
-            <div className="flex items-start justify-between gap-3">
-                <div className="flex items-start gap-3">
-                    <span className="mt-0.5 inline-flex size-10 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                        <ChatCircleDots className="size-5" weight="fill" />
-                    </span>
-                    <div>
-                        <h1 className="text-lg font-semibold text-neutral-800">
-                            Live Class Feedback
-                        </h1>
-                        <p className="text-sm text-neutral-500">
-                            Review learner feedback across all live classes, filtered by batch,
-                            subject and date.
-                        </p>
-                    </div>
-                </div>
-                <MyButton
+            <PageHeader title={t('header.title')} description={t('header.description')} actions={<MyButton
                     buttonType="secondary"
                     scale="small"
                     onAsyncClick={handleExport}
-                    loadingText="Exporting…"
+                    loadingText={t('exporting')}
                     disable={(data?.total_elements ?? 0) === 0}
                 >
                     <span className="flex items-center gap-2">
                         <DownloadSimple className="size-4" />
-                        Export CSV
+                        {t('exportCsv')}
                     </span>
-                </MyButton>
-            </div>
+                </MyButton>} />
 
             {/* Filters */}
             <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4">
                 <div className="flex flex-wrap items-center gap-3">
-                    <div className="relative min-w-60 flex-1">
-                        <MagnifyingGlass className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-                        <input
-                            type="text"
-                            value={searchInput}
-                            onChange={(e) => setSearchInput(e.target.value)}
-                            placeholder="Search by learner or class title…"
-                            className="h-9 w-full rounded-md border border-neutral-300 bg-white pl-9 pr-8 text-sm text-neutral-800 placeholder:text-neutral-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
-                        />
-                        {searchInput && (
-                            <button
-                                type="button"
-                                onClick={() => setSearchInput('')}
-                                className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600"
-                                aria-label="Clear search"
-                            >
-                                <X size={14} />
-                            </button>
-                        )}
-                    </div>
+                    <SearchField
+                        value={searchInput}
+                        onChange={(e) => setSearchInput(e.target.value)}
+                        placeholder={t('filters.searchPlaceholder')}
+                        onClear={() => setSearchInput('')}
+                        clearLabel={t('filters.clearSearchAriaLabel')}
+                    />
                     <MultiSelectPopover
-                        label="Batch"
+                        label={t('filters.batch')}
                         options={batchOptions}
                         selected={selectedBatchIds}
                         onChange={(next) => {
                             setSelectedBatchIds(next);
                             setPage(0);
                         }}
-                        emptyText="No batches"
+                        emptyText={t('filters.noBatches')}
                     />
                     <MultiSelectPopover
-                        label="Subject"
+                        label={t('filters.subject')}
                         options={subjectOptions}
                         selected={selectedSubjects}
                         onChange={(next) => {
                             setSelectedSubjects(next);
                             setPage(0);
                         }}
-                        emptyText={subjectsQuery.isLoading ? 'Loading…' : 'No subjects'}
+                        emptyText={subjectsQuery.isLoading ? t('loading') : t('filters.noSubjects')}
+                    />
+                    <MultiSelectPopover
+                        label={t('filters.ratingsBelow')}
+                        options={ratingOptions}
+                        selected={selectedRatingThresholds}
+                        onChange={(next) => {
+                            // Keep numeric order so the trigger reads "2, 3", not "3, 2".
+                            setSelectedRatingThresholds(
+                                [...next].sort((a, b) => Number(a) - Number(b))
+                            );
+                            setPage(0);
+                        }}
+                        searchable={false}
+                        allText={t('filters.anyRating')}
+                        summary="labels"
+                        listClassName="max-h-80"
                     />
                     {hasActiveFilters && (
                         <button
@@ -578,7 +648,7 @@ export default function FeedbackListPage() {
                             className="flex h-9 items-center gap-1.5 rounded-md border border-danger-200 bg-danger-50 px-3 text-sm font-medium text-danger-600 transition-colors hover:bg-danger-100"
                         >
                             <X size={14} />
-                            Clear all
+                            {t('filters.clearAll')}
                         </button>
                     )}
                 </div>
@@ -595,22 +665,18 @@ export default function FeedbackListPage() {
             </div>
 
             {/* Summary strip */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <SummaryCard
-                    icon={<ChatText weight="fill" className="size-5 text-primary-500" />}
-                    label="Total responses"
-                    value={summary.isLoading ? '…' : summary.total.toLocaleString()}
+            <StatStrip columns={3} compact>
+                <Stat
+                    label={t('summary.totalResponses')}
+                    value={summary.isLoading ? '…' : summary.total.toLocaleString(i18n.language)}
                 />
-                <SummaryCard
-                    icon={<Star weight="fill" className="size-5 text-warning-500" />}
-                    label="Avg rating"
-                    value={
+                <Stat label={t('summary.avgRating')} value={
                         summary.isLoading ? (
                             '…'
                         ) : summary.avg ? (
                             <>
                                 {summary.avg}
-                                <span className="text-sm font-normal text-neutral-400">
+                                <span className="text-sm font-normal text-neutral-500">
                                     {' '}
                                     / {summary.maxStars}
                                 </span>
@@ -618,57 +684,39 @@ export default function FeedbackListPage() {
                         ) : (
                             '—'
                         )
-                    }
-                />
-                <SummaryCard
-                    icon={<WarningCircle weight="fill" className="size-5 text-danger-500" />}
-                    label="Low ratings"
+                    } />
+                <Stat
+                    label={t('summary.lowRatings')}
                     value={summary.isLoading ? '…' : `${summary.lowCount}`}
-                    hint="rated below 3"
+                    hint={t('summary.ratedBelow3')}
                 />
-            </div>
+            </StatStrip>
 
             {/* View toggle */}
             <div className="flex items-center justify-end">
-                <div className="inline-flex rounded-md border border-neutral-200 p-0.5">
-                    {(
+                <Segmented
+                    value={viewMode}
+                    onChange={setViewMode}
+                    options={(
                         [
-                            { mode: 'detailed' as const, label: 'Detailed', icon: Columns },
-                            { mode: 'simple' as const, label: 'Simple', icon: Rows },
+                            { mode: 'detailed' as const, label: t('viewMode.detailed'), icon: Columns },
+                            { mode: 'simple' as const, label: t('viewMode.simple'), icon: Rows },
                         ]
-                    ).map(({ mode, label, icon: Icon }) => (
-                        <button
-                            key={mode}
-                            type="button"
-                            onClick={() => setViewMode(mode)}
-                            className={cn(
-                                'flex items-center gap-1.5 rounded px-2.5 py-1 text-sm font-medium transition-colors',
-                                viewMode === mode
-                                    ? 'bg-primary-50 text-primary-700'
-                                    : 'text-neutral-600 hover:bg-neutral-50'
-                            )}
-                        >
-                            <Icon className="size-4" />
-                            {label}
-                        </button>
-                    ))}
-                </div>
+                    ).map(({ mode, label, icon: Icon }) => ({ value: mode, label: label, icon: Icon }))}
+                />
             </div>
 
             {/* Table / states */}
             {error ? (
-                <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-lg border border-neutral-200 bg-white text-center">
-                    <WarningCircle className="size-8 text-danger-500" />
-                    <p className="text-sm text-neutral-600">Could not load feedback. Please retry.</p>
-                </div>
+                <EmptyState
+                    tone="danger"
+                    title={t('states.loadError')}
+                />
             ) : isEmpty ? (
-                <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-lg border border-neutral-200 bg-white text-center">
-                    <ChatCircleDots className="size-10 text-neutral-300" />
-                    <h2 className="text-base font-semibold text-neutral-600">No feedback found</h2>
-                    <p className="max-w-xs text-sm text-neutral-500">
-                        No learners submitted feedback for the selected batch, subject and date range.
-                    </p>
-                </div>
+                <EmptyState
+                    title={t('states.emptyTitle')}
+                    description={t('states.emptyDescription')}
+                />
             ) : (
                 <>
                     <MyTable<LiveClassFeedbackRow>
@@ -678,7 +726,13 @@ export default function FeedbackListPage() {
                         error={error}
                         currentPage={page}
                         scrollable
-                        onCellClick={(row) => {
+                        onCellClick={(row, column) => {
+                            // Learner cell → learner sheet (call + remarks); any other cell —
+                            // or a row with no user to open — → feedback detail, as before.
+                            if (column.id === 'learner' && row.userId) {
+                                openLearner(row);
+                                return;
+                            }
                             setDetailRow(row);
                             setDialogOpen(true);
                         }}
@@ -694,32 +748,43 @@ export default function FeedbackListPage() {
             )}
 
             <FeedbackDetailDialog row={detailRow} open={dialogOpen} onOpenChange={setDialogOpen} />
+
+            {/* Shared learner side-sheet (Overview tab: call button + remarks). */}
+            <SidebarProvider
+                style={{ ['--sidebar-width' as string]: '565px' }}
+                defaultOpen={false}
+                open={isSidebarOpen}
+                onOpenChange={setIsSidebarOpen}
+            >
+                <StudentSidebar isStudentList />
+            </SidebarProvider>
         </div>
     );
 }
 
-function SummaryCard({
-    icon,
-    label,
-    value,
-    hint,
-}: {
-    icon: React.ReactNode;
-    label: string;
-    value: React.ReactNode;
-    hint?: string;
-}) {
+/** Learner name + email, styled as a link — the cell opens the learner side-sheet. */
+function LearnerCell({ row, unknownLabel }: { row: LiveClassFeedbackRow; unknownLabel: string }) {
+    const clickable = !!row.userId;
     return (
-        <div className="flex items-center gap-3 rounded-lg border border-neutral-200 bg-white p-4">
-            <span className="inline-flex size-10 items-center justify-center rounded-lg bg-neutral-50">
-                {icon}
-            </span>
-            <div>
-                <p className="text-xs text-neutral-500">{label}</p>
-                <p className="text-lg font-semibold text-neutral-800">
-                    {value}
-                    {hint && <span className="ml-1 text-xs font-normal text-neutral-400">{hint}</span>}
-                </p>
+        <div className={cn('group flex items-center gap-2', clickable && 'cursor-pointer')}>
+            <UserCircle
+                className={cn(
+                    'size-6 shrink-0 text-neutral-300',
+                    clickable && 'group-hover:text-primary-500'
+                )}
+            />
+            <div className="flex min-w-0 flex-col">
+                <span
+                    className={cn(
+                        'truncate text-sm font-medium text-neutral-800',
+                        clickable && 'group-hover:text-primary-600 group-hover:underline'
+                    )}
+                >
+                    {row.learnerName || unknownLabel}
+                </span>
+                {row.learnerEmail && (
+                    <span className="truncate text-xs text-neutral-500">{row.learnerEmail}</span>
+                )}
             </div>
         </div>
     );

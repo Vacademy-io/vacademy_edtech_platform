@@ -1,0 +1,53 @@
+{
+    "meta": {
+        "helmetTitle": "Тесттерді жоспарлау",
+        "helmetDescription": "Бұл бетте барлық жоспарланған тесттердің тізімі көрсетіледі, сондай-ақ осы жерде бағалауды жоспарлауға болады."
+    },
+    "header": {
+        "navHeading": "Бағалаулар тізімі"
+    },
+    "tabs": {
+        "liveTests": {
+            "emptyMessage": "Қазір өтіп жатқан тест жоқ",
+            "see": "Өтіп жатқан тесттерді көру ({{total, number}})"
+        },
+        "upcomingTests": {
+            "emptyMessage": "Алдағы тест жоқ",
+            "see": "Алдағы тесттерді көру ({{total, number}})"
+        },
+        "previousTests": {
+            "emptyMessage": "Әзірге аяқталған тест жоқ",
+            "see": "Өткен тесттерді көру ({{total, number}})"
+        },
+        "draftTests": {
+            "emptyMessage": "Жобалар жоқ",
+            "see": "Жобаларды көру ({{total, number}})"
+        }
+    },
+    "filters": {
+        "filterBy": "Сүзу",
+        "mode": "Режим",
+        "type": "Түрі",
+        "evaluation": "Бағалау",
+        "unapplied": {
+            "countLabel_one": "{{count}} сүзгі таңдалды",
+            "countLabel_other": "{{count}} сүзгі таңдалды",
+            "instructionPrefix": "— тізімді жаңарту үшін",
+            "applyLabel": "Қолдану",
+            "instructionSuffix": "түймесін басыңыз."
+        },
+        "source": {
+            "label": "Көзі",
+            "options": {
+                "DASHBOARD": "Басқару тақтасы",
+                "API": "API"
+            },
+            "emptyOnPage": "Бұл бетте осы көзден бағалаулар жоқ. Басқа бетті көріңіз немесе Көзі сүзгісін тазалаңыз."
+        }
+    },
+    "dialogs": {
+        "noCourse": {
+            "type": "Бағалау жасалуда"
+        }
+    }
+}

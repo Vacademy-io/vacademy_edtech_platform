@@ -50,6 +50,14 @@ public class ChatbotFlowSession {
     @Column(name = "context", columnDefinition = "TEXT")
     private String context;
 
+    /** Who started it when it was not the contact, e.g. ZOHO_CRM; null for every inbound chat. */
+    @Column(name = "source", length = 40)
+    private String source;
+
+    /** The starter's own key, unique per institute. */
+    @Column(name = "external_ref", length = 191)
+    private String externalRef;
+
     @CreationTimestamp
     @Column(name = "started_at")
     private Timestamp startedAt;

@@ -44,7 +44,7 @@ public class PlaceholderEmailService {
      *   <li>name + random — last resort when neither phone nor platform id exists;
      *       guarantees two distinct leads never merge.</li>
      * </ol>
-     * e.g. "Raj Singh" + "917999873846" -&gt; rajsingh917999873846@vacademy.com
+     * e.g. "Raj Singh" + "919000010166" -&gt; rajsingh919000010166@vacademy.com
      *
      * <p>The address is never emailed — every send path treats {@link #isPlaceholder}
      * addresses as "no email".

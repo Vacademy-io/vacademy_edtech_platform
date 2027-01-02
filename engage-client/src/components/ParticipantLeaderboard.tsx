@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Loader2, Trophy, Medal, Crown } from 'lucide-react';
 import { BASE_URL } from '@/config/baseUrl';
+import { readErrorMessage } from '@/services/engageApi';
 
 interface LeaderboardEntry {
   rank: number;
@@ -29,6 +30,10 @@ const formatTime = (millis: number): string => {
   const remainingSecs = (secs % 60).toFixed(0);
   return `${mins}m ${remainingSecs}s`;
 };
+
+// Scores can carry float artefacts (9.700000000000001): show at most 2 decimals
+const formatScore = (score: number | null | undefined): number =>
+  typeof score === 'number' && Number.isFinite(score) ? Math.round(score * 100) / 100 : 0;
 
 const getRankIcon = (rank: number) => {
   if (rank === 1) return <Crown className="w-6 h-6 text-yellow-400 drop-shadow-lg" />;
@@ -57,17 +62,24 @@ export const ParticipantLeaderboard: React.FC<ParticipantLeaderboardProps> = ({
       const response = await fetch(
         `${BASE_URL}/community-service/engage/learner/${sessionId}/leaderboard`
       );
-      if (!response.ok) throw new Error('Failed to load leaderboard');
+      if (!response.ok) {
+        setError(await readErrorMessage(response, 'Could not load the results.'));
+        return;
+      }
       const data = await response.json();
-      setLeaderboard(data || []);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load leaderboard');
+      setLeaderboard(Array.isArray(data) ? data : []);
+    } catch {
+      setError('Could not load the results. Please check your connection.');
     } finally {
       setLoading(false);
     }
   };
 
-  const myEntry = leaderboard.find(e => e.username === username);
+  // The server shows email usernames as their local part only, and names compare case-insensitively
+  const myNames = new Set([username.trim().toLowerCase()]);
+  if (username.includes('@')) myNames.add(username.trim().split('@')[0].toLowerCase());
+  const isMe = (entryName: string) => myNames.has((entryName || '').trim().toLowerCase());
+  const myEntry = leaderboard.find(e => isMe(e.username));
 
   if (loading) {
     return (
@@ -119,7 +131,7 @@ export const ParticipantLeaderboard: React.FC<ParticipantLeaderboardProps> = ({
                 </div>
               </div>
               <div className="text-right">
-                <p className="text-2xl font-bold text-orange-400">{myEntry.total_score}</p>
+                <p className="text-2xl font-bold text-orange-400">{formatScore(myEntry.total_score)}</p>
                 <p className="text-white/50 text-xs">points</p>
               </div>
             </div>
@@ -150,9 +162,9 @@ export const ParticipantLeaderboard: React.FC<ParticipantLeaderboardProps> = ({
         {/* Top 3 podium */}
         {leaderboard.slice(0, 3).map((entry) => (
           <div
-            key={entry.username}
+            key={`${entry.rank}-${entry.username}`}
             className={`flex items-center gap-3 p-3 rounded-xl transition-all duration-300 ${
-              entry.username === username
+              isMe(entry.username)
                 ? 'bg-orange-500/20 border border-orange-400/40 ring-1 ring-orange-400/20'
                 : 'bg-white/5 border border-white/10 hover:bg-white/10'
             }`}
@@ -161,17 +173,17 @@ export const ParticipantLeaderboard: React.FC<ParticipantLeaderboardProps> = ({
               {getRankIcon(entry.rank)}
             </div>
             <div className="flex-1 min-w-0">
-              <p className={`text-sm font-semibold truncate ${entry.username === username ? 'text-orange-300' : 'text-white'}`}>
+              <p className={`text-sm font-semibold truncate ${isMe(entry.username) ? 'text-orange-300' : 'text-white'}`}>
                 {entry.username}
-                {entry.username === username && <span className="text-xs ml-1 text-orange-400">(You)</span>}
+                {isMe(entry.username) && <span className="text-xs ml-1 text-orange-400">(You)</span>}
               </p>
               <p className="text-xs text-white/40">
                 {entry.correct_count}/{entry.total_mcq_questions} correct · {formatTime(entry.total_time_millis)}
               </p>
             </div>
             <div className="text-right">
-              <p className={`text-sm font-bold ${entry.username === username ? 'text-orange-400' : 'text-white'}`}>
-                {entry.total_score}
+              <p className={`text-sm font-bold ${isMe(entry.username) ? 'text-orange-400' : 'text-white'}`}>
+                {formatScore(entry.total_score)}
               </p>
               <p className="text-xs text-white/40">pts</p>
             </div>
@@ -190,9 +202,9 @@ export const ParticipantLeaderboard: React.FC<ParticipantLeaderboardProps> = ({
         {/* Rest of leaderboard */}
         {leaderboard.slice(3).map((entry) => (
           <div
-            key={entry.username}
+            key={`${entry.rank}-${entry.username}`}
             className={`flex items-center gap-3 p-2.5 rounded-lg transition-all duration-300 ${
-              entry.username === username
+              isMe(entry.username)
                 ? 'bg-orange-500/20 border border-orange-400/40'
                 : 'bg-white/[0.03] hover:bg-white/[0.06]'
             }`}
@@ -201,14 +213,14 @@ export const ParticipantLeaderboard: React.FC<ParticipantLeaderboardProps> = ({
               <span className="text-xs font-bold text-white/40">#{entry.rank}</span>
             </div>
             <div className="flex-1 min-w-0">
-              <p className={`text-sm truncate ${entry.username === username ? 'text-orange-300 font-semibold' : 'text-white/80'}`}>
+              <p className={`text-sm truncate ${isMe(entry.username) ? 'text-orange-300 font-semibold' : 'text-white/80'}`}>
                 {entry.username}
-                {entry.username === username && <span className="text-xs ml-1 text-orange-400">(You)</span>}
+                {isMe(entry.username) && <span className="text-xs ml-1 text-orange-400">(You)</span>}
               </p>
             </div>
             <div className="text-right">
-              <p className={`text-sm font-medium ${entry.username === username ? 'text-orange-400' : 'text-white/60'}`}>
-                {entry.total_score} pts
+              <p className={`text-sm font-medium ${isMe(entry.username) ? 'text-orange-400' : 'text-white/60'}`}>
+                {formatScore(entry.total_score)} pts
               </p>
             </div>
           </div>

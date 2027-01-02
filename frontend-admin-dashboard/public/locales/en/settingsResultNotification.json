@@ -1,0 +1,39 @@
+{
+    "title": "Result email & WhatsApp",
+    "description": "What learners receive when you release results. The report PDF is attached to both.",
+    "email": {
+        "label": "Result email",
+        "description": "Leave empty to send the default result email.",
+        "placeholder": "Default result email"
+    },
+    "whatsapp": {
+        "label": "Result WhatsApp",
+        "description": "Sent only when a template is chosen. It must be approved by WhatsApp with a Document header, which carries the report PDF.",
+        "placeholder": "No WhatsApp message",
+        "empty": "No approved WhatsApp template with a Document header yet. Create one in WhatsApp Templates; it appears here once WhatsApp approves it.",
+        "loadFailed": "Could not load your WhatsApp templates."
+    },
+    "variablesHelp": "Values you can use in templates:",
+    "loading": "Loading…",
+    "toasts": {
+        "updated": "{{label}} updated",
+        "updateFailed": "Could not update the {{label}}"
+    },
+    "variablesProfile": "Also any value from the assessment's report profile, for example:",
+    "parents": {
+        "title": "Parents",
+        "description": "The same result sent to the learner's father, mother and guardian, using the mobile and email on the learner's profile. Nothing goes to parents until you choose a template here.",
+        "email": {
+            "label": "Parent email",
+            "description": "Sent with the report PDF attached. The values below work here, plus parent_name.",
+            "placeholder": "No email to parents"
+        },
+        "whatsapp": {
+            "label": "Parent WhatsApp",
+            "description": "A template with a Document header carries the report PDF; a text-only template sends just the text (marks, total_marks and percentage carry the score).",
+            "placeholder": "No WhatsApp to parents",
+            "empty": "No approved WhatsApp template yet. Create one in WhatsApp Templates; it appears here once WhatsApp approves it.",
+            "loadFailed": "Could not load your WhatsApp templates."
+        }
+    }
+}

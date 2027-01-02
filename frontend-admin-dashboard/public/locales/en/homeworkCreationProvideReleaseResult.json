@@ -1,0 +1,10 @@
+{
+    "dialog": {
+        "heading": "Release Result",
+        "confirmMessage": "Are you sure you want to release result for selected <highlight>{{name}}</highlight>?"
+    },
+    "doneButton": "Done",
+    "toasts": {
+        "releaseSuccess": "Results released to the selected students. They will get an email."
+    }
+}

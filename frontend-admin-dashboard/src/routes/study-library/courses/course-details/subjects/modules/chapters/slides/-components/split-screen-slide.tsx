@@ -1,6 +1,6 @@
 import React, { useState, useRef, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useIsMobile, useIsTablet } from '@/hooks/use-mobile';
-import { Card } from '@/components/ui/card';
 import { JupyterNotebookSlide } from './jupyter-notebook-slide';
 import { ScratchProjectSlide } from './scratch-project-slide';
 import { CodeEditorSlide } from './code-editor-slide';
@@ -8,8 +8,9 @@ import type { CodeEditorData as CanonicalCodeEditorData } from './utils/code-edi
 import VideoSlidePreview from './video-slide-preview';
 import { Slide } from '../-hooks/use-slides';
 
-import { AlertCircle, Split, GripVertical } from 'lucide-react';
+import { WarningCircle, ArrowsSplit, DotsSixVertical } from '@phosphor-icons/react';
 import { ExitSplitScreenDialog } from './exit-split-screen-dialog';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 interface NotebookData {
     contentUrl?: string;
@@ -88,6 +89,7 @@ export const SplitScreenSlide: React.FC<SplitScreenSlideProps> = ({
     onDataChange,
     currentSlideId,
 }) => {
+    const { t } = useTranslation('studyLibrarySplitScreenSlide');
     // Determine layout direction from splitScreenData (for code editor config)
     const layout = (splitScreenData as any).layout || 'split-right';
     const isCodeOnRight = layout === 'split-right';
@@ -146,7 +148,7 @@ export const SplitScreenSlide: React.FC<SplitScreenSlideProps> = ({
         ? {
               id: splitScreenData.videoSlideId,
               source_id: splitScreenData.videoSlideId,
-              title: splitScreenData.originalVideoData.title || 'Video',
+              title: splitScreenData.originalVideoData.title || t('videoFallbackTitle'),
               description: splitScreenData.originalVideoData.description || '',
               source_type: (splitScreenData.originalVideoData.source_type as any) || 'VIDEO',
               status: 'DRAFT',
@@ -157,7 +159,7 @@ export const SplitScreenSlide: React.FC<SplitScreenSlideProps> = ({
                       ? undefined
                       : {
                             id: crypto.randomUUID(),
-                            title: splitScreenData.originalVideoData.title || 'Video',
+                            title: splitScreenData.originalVideoData.title || t('videoFallbackTitle'),
                             description: splitScreenData.originalVideoData.description || '',
                             url: splitScreenData.originalVideoData.url || '',
                             published_url: splitScreenData.originalVideoData.url || '',
@@ -257,8 +259,8 @@ export const SplitScreenSlide: React.FC<SplitScreenSlideProps> = ({
                 return (
                     <div className="flex h-full items-center justify-center">
                         <div className="text-center">
-                            <AlertCircle className="mx-auto mb-2 size-8 text-red-500" />
-                            <p className="text-red-600">Unknown split screen type</p>
+                            <WarningCircle className="mx-auto mb-2 size-8 text-red-500" />
+                            <p className="text-red-600">{t('unknownSplitScreenType')}</p>
                         </div>
                     </div>
                 );
@@ -268,21 +270,15 @@ export const SplitScreenSlide: React.FC<SplitScreenSlideProps> = ({
     if (!videoSlide) {
         return (
             <div className="flex h-full items-center justify-center p-6">
-                <Card className="w-full max-w-md text-center">
-                    <div className="p-6">
-                        <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-red-100">
-                            <AlertCircle className="size-8 text-red-600" />
-                        </div>
-                        <h3 className="mb-2 text-lg font-semibold">Video Not Found</h3>
-                        <p className="text-gray-600">
-                            The video slide for this split screen could not be found. Please check
-                            if the video slide still exists.
-                        </p>
-                        <p className="mt-2 text-sm text-gray-500">
-                            Video ID: {splitScreenData.videoSlideId}
-                        </p>
-                    </div>
-                </Card>
+                <EmptyState
+                    tone="danger"
+                    title={t('videoNotFoundTitle')}
+                    description={t('videoNotFoundDescription')}
+                >
+                    <p className="mt-2 text-sm text-gray-500">
+                        {t('videoIdLabel', { videoId: splitScreenData.videoSlideId })}
+                    </p>
+                </EmptyState>
             </div>
         );
     }
@@ -292,11 +288,9 @@ export const SplitScreenSlide: React.FC<SplitScreenSlideProps> = ({
             {/* Header */}
             <div className="flex items-center justify-between border-b bg-gray-50 p-2">
                 <div className="flex items-center gap-3">
-                    <div className="flex size-8 items-center justify-center rounded-lg bg-blue-100">
-                        <Split className="size-4 text-blue-600" />
-                    </div>
+                    <ArrowsSplit className="size-5 shrink-0 text-neutral-500" />
                     <div>
-                        <h3 className="font-semibold">Split Screen Mode</h3>
+                        <h3 className="font-semibold">{t('splitScreenModeTitle')}</h3>
                     </div>
                 </div>
                 <div className="flex items-center space-x-2">
@@ -325,7 +319,7 @@ export const SplitScreenSlide: React.FC<SplitScreenSlideProps> = ({
                         >
                             <div className="border-b bg-gray-50 p-2">
                                 <h4 className="font-medium text-gray-700">
-                                    {videoSlide.title || 'Untitled Video'}
+                                    {videoSlide.title || t('untitledVideo')}
                                 </h4>
                             </div>
                             <div className="flex-1 overflow-hidden p-2 sm:p-4">
@@ -337,11 +331,10 @@ export const SplitScreenSlide: React.FC<SplitScreenSlideProps> = ({
                                         <div className="flex flex-col items-center gap-3">
                                             <div className="size-12 animate-spin rounded-full border-y-2 border-primary-500"></div>
                                             <p className="text-sm text-gray-600">
-                                                Video is being generated...
+                                                {t('videoBeingGenerated')}
                                             </p>
                                             <p className="text-xs text-gray-500">
-                                                This may take a few minutes. Please check back
-                                                later.
+                                                {t('videoBeingGeneratedHint')}
                                             </p>
                                         </div>
                                     </div>
@@ -359,11 +352,11 @@ export const SplitScreenSlide: React.FC<SplitScreenSlideProps> = ({
                             <div
                                 className={`
                                     flex w-1 cursor-col-resize items-center justify-center bg-gray-200 transition-colors hover:bg-gray-300
-                                    ${isResizing ? 'bg-blue-400' : ''}
+                                    ${isResizing ? 'bg-primary-500' : ''}
                                 `}
                                 onMouseDown={handleMouseDown}
                             >
-                                <GripVertical className="size-4 text-gray-400" />
+                                <DotsSixVertical className="size-4 text-gray-400" />
                             </div>
                         )}
 
@@ -394,11 +387,11 @@ export const SplitScreenSlide: React.FC<SplitScreenSlideProps> = ({
                             <div
                                 className={`
                                     flex w-1 cursor-col-resize items-center justify-center bg-gray-200 transition-colors hover:bg-gray-300
-                                    ${isResizing ? 'bg-blue-400' : ''}
+                                    ${isResizing ? 'bg-primary-500' : ''}
                                 `}
                                 onMouseDown={handleMouseDown}
                             >
-                                <GripVertical className="size-4 text-gray-400" />
+                                <DotsSixVertical className="size-4 text-gray-400" />
                             </div>
                         )}
 
@@ -411,7 +404,7 @@ export const SplitScreenSlide: React.FC<SplitScreenSlideProps> = ({
                         >
                             <div className="border-b bg-gray-50 p-2">
                                 <h4 className="font-medium text-gray-700">
-                                    {videoSlide.title || 'Untitled Video'}
+                                    {videoSlide.title || t('untitledVideo')}
                                 </h4>
                             </div>
                             <div className="flex-1 overflow-hidden p-2 sm:p-4">
@@ -423,11 +416,10 @@ export const SplitScreenSlide: React.FC<SplitScreenSlideProps> = ({
                                         <div className="flex flex-col items-center gap-3">
                                             <div className="size-12 animate-spin rounded-full border-y-2 border-primary-500"></div>
                                             <p className="text-sm text-gray-600">
-                                                Video is being generated...
+                                                {t('videoBeingGenerated')}
                                             </p>
                                             <p className="text-xs text-gray-500">
-                                                This may take a few minutes. Please check back
-                                                later.
+                                                {t('videoBeingGeneratedHint')}
                                             </p>
                                         </div>
                                     </div>

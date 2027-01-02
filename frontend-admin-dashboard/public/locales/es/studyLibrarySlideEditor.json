@@ -1,0 +1,6 @@
+{
+    "loadingSlideData": "Cargando datos de la diapositiva...",
+    "errorLoadingSlideData": "Error al cargar los datos de la diapositiva:",
+    "retry": "Reintentar",
+    "unknownError": "Se produjo un error desconocido"
+}

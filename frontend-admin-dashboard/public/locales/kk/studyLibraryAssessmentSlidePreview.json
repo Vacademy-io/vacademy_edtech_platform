@@ -1,0 +1,30 @@
+{
+    "noAssessmentLinked": "Бұл слайдқа бағалау байланыстырылмаған.",
+    "status": {
+        "scheduled": "Жоспарланған",
+        "closed": "Жабық",
+        "open": "Ашық"
+    },
+    "availability": {
+        "range": "{{opens}} → {{closes}}",
+        "from": "{{opens}} бастап",
+        "until": "{{closes}} дейін",
+        "anytime": "Кез келген уақытта"
+    },
+    "linkedAssessment": "Байланыстырылған бағалау",
+    "loadingEllipsis": "Жүктелуде…",
+    "viewSubmissions": "Жіберілген жұмыстарды көру",
+    "manageInAssessments": "Бағалаулар бөлімінде басқару",
+    "couldNotLoadDetails": "Бағалау мәліметтерін жүктеу мүмкін болмады. Сілтеме білім алушылар үшін бәрібір жұмыс істеуі мүмкін.",
+    "totalMarks": "Жалпы балл",
+    "availableToLearners": "Білім алушыларға қолжетімді",
+    "lockedUntil": "Бұл слайд білім алушылар үшін {{date}} дейін құлыптаулы.",
+    "itOpens": "ашылғанға",
+    "closedOnDate": "Бұл слайд {{date}} күні жабылды — білім алушылар енді оны тапсыра алмайды.",
+    "closedNoDate": "Бұл слайд жабылды — білім алушылар енді оны тапсыра алмайды.",
+    "instructions": "Нұсқаулар",
+    "loadingInstructions": "Нұсқаулар жүктелуде…",
+    "noInstructionsProvided": "Нұсқаулар берілмеген.",
+    "submitted": "тапсырды",
+    "enrolled": "тіркелген"
+}

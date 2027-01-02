@@ -1,0 +1,16 @@
+{
+    "buttons": {
+        "email": "Correo",
+        "whatsapp": "WhatsApp",
+        "copyCredentials": "Copiar credenciales"
+    },
+    "toasts": {
+        "noCredentials": "No hay credenciales disponibles para este estudiante",
+        "copySuccess": "Usuario y contraseña copiados",
+        "copyFailure": "No se pudo copiar al portapapeles"
+    },
+    "credentialsText": {
+        "username": "Usuario",
+        "password": "Contraseña"
+    }
+}

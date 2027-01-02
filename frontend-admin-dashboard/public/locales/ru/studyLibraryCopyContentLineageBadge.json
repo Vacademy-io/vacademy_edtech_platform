@@ -1,0 +1,18 @@
+{
+    "copyHistory": "История копирования",
+    "copiedContent": "Скопированный контент",
+    "usedByBatches_one": "Используется {{count}} группой",
+    "usedByBatches_few": "Используется {{count}} группами",
+    "usedByBatches_many": "Используется {{count}} группами",
+    "usedByBatches_other": "Используется {{count}} группами",
+    "showCopyHistory": "Показать историю копирования",
+    "contentBroughtInFrom": "Контент перенесён из",
+    "usedAsSourceBy": "Используется как источник в",
+    "batchCount_one": "{{count}} группа",
+    "batchCount_few": "{{count}} группы",
+    "batchCount_many": "{{count}} групп",
+    "batchCount_other": "{{count}} групп",
+    "linkedCopy": "Связанная копия",
+    "separateCopy": "Отдельная копия",
+    "unknownBatch": "Неизвестная группа"
+}

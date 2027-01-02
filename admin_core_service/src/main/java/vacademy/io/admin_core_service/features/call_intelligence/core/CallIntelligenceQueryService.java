@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.call_intelligence.core;
 
+import vacademy.io.admin_core_service.core.external.ExternalCallLog;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
@@ -9,6 +10,7 @@ import vacademy.io.admin_core_service.features.call_intelligence.dto.CallIntelli
 import vacademy.io.admin_core_service.features.call_intelligence.dto.CallTranscriptDto;
 import vacademy.io.admin_core_service.features.call_intelligence.persistence.entity.CallIntelligence;
 import vacademy.io.admin_core_service.features.call_intelligence.persistence.repository.CallIntelligenceRepository;
+import vacademy.io.admin_core_service.features.telephony.persistence.repository.TelephonyCallLogRepository;
 import vacademy.io.admin_core_service.features.counsellor_workbench.service.CounsellorScopeService;
 import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
 import vacademy.io.common.auth.dto.UserDTO;
@@ -39,10 +41,35 @@ public class CallIntelligenceQueryService {
 
     private final CallIntelligenceRepository repo;
     private final CounsellorScopeService counsellorScopeService;
+    private final vacademy.io.admin_core_service.features.audience.service.ReportScopeResolver reportScopeResolver;
     private final AuthService authService;
+    private final TelephonyCallLogRepository callLogRepo;
 
     /** For fetching transcript artifacts from their stored S3 URLs. */
-    private final RestTemplate transcriptFetcher = new RestTemplate();
+    private final RestTemplate transcriptFetcher = ExternalCallLog.attach(new RestTemplate());
+
+    /** The institute a call belongs to — its intelligence row, else its call log —
+     *  so the per-call routes can require staff of THAT institute. */
+    public Optional<String> instituteOfCall(String callLogId) {
+        if (callLogId == null || callLogId.isBlank()) return Optional.empty();
+        Optional<String> fromRow = repo.findByCallLogId(callLogId)
+                .map(CallIntelligence::getInstituteId)
+                .filter(i -> !i.isBlank());
+        if (fromRow.isPresent()) return fromRow;
+        return callLogRepo.findById(callLogId)
+                .map(r -> r.getInstituteId())
+                .filter(i -> i != null && !i.isBlank());
+    }
+
+    /** May {@code callerUserId} (in {@code instituteId}) see {@code targetUserId}'s
+     *  call analytics? Themselves always; anyone else only inside the same cohort
+     *  the team views use: their reporting line when scoped, else the institute's
+     *  counsellors plus everyone with analyzed calls here. */
+    public boolean mayViewCounsellor(String instituteId, String callerUserId, String targetUserId) {
+        if (targetUserId == null || targetUserId.isBlank()) return false;
+        if (targetUserId.equals(callerUserId)) return true;
+        return teamScopeIds(instituteId, callerUserId).contains(targetUserId);
+    }
 
     public Optional<CallIntelligenceDto> getByCallLogId(String callLogId) {
         return repo.findByCallLogId(callLogId).map(CallIntelligenceDto::from);
@@ -58,9 +85,24 @@ public class CallIntelligenceQueryService {
         return repo.findByCallLogId(callLogId).map(row -> CallTranscriptDto.builder()
                 .callLogId(callLogId)
                 .detectedLanguage(row.getDetectedLanguage())
-                .sourceText(fetchText(row.getSourceTextKey()))
+                .sourceText(firstNonBlank(fetchText(row.getSourceTextKey()), inlineTranscript(row)))
                 .englishText(fetchText(row.getEnglishTextKey()))
                 .build());
+    }
+
+    /**
+     * Since 2026-09-11 the pipeline transcribes through OpenRouter, which returns
+     * text rather than a file: the transcript then lives in analysis_json
+     * ("transcript") and there is no S3 artifact to fetch.
+     */
+    private static String inlineTranscript(CallIntelligence row) {
+        Map<String, Object> a = row.getAnalysisJson();
+        Object t = a == null ? null : a.get("transcript");
+        return t == null ? null : String.valueOf(t);
+    }
+
+    private static String firstNonBlank(String a, String b) {
+        return (a != null && !a.isBlank()) ? a : b;
     }
 
     private String fetchText(String url) {
@@ -73,8 +115,10 @@ public class CallIntelligenceQueryService {
         }
     }
 
-    public List<CallIntelligenceDto> getByResponseId(String responseId) {
+    /** A lead's analyzed calls in ONE institute (the caller's). */
+    public List<CallIntelligenceDto> getByResponseId(String responseId, String instituteId) {
         return repo.findByResponseIdOrderByCallStartedAtDesc(responseId).stream()
+                .filter(r -> instituteId != null && instituteId.equals(r.getInstituteId()))
                 .map(CallIntelligenceDto::from).toList();
     }
 
@@ -277,6 +321,8 @@ public class CallIntelligenceQueryService {
      * <ul>
      *   <li><b>Scoped caller</b> (non-admin COUNSELLOR): their reporting line
      *       (self + reports) — unchanged.</li>
+     *   <li><b>Centre staff</b> (not an admin): of the admin cohort below, the people of
+     *       their own centres.</li>
      *   <li><b>Pure admin</b>: the counsellor roster UNION everyone who actually has
      *       analyzed calls in the institute.</li>
      * </ul>
@@ -295,6 +341,8 @@ public class CallIntelligenceQueryService {
         LinkedHashSet<String> ids = new LinkedHashSet<>(
                 counsellorScopeService.allCounsellorUserIds(instituteId));
         ids.addAll(repo.findDistinctCounsellorUserIdsByInstituteId(instituteId));
+        java.util.Set<String> visible = reportScopeResolver.visibleUserIds(instituteId, callerUserId);
+        if (visible != null) ids.retainAll(visible);
         return new ArrayList<>(ids);
     }
 

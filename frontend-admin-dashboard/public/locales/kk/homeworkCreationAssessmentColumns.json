@@ -1,0 +1,17 @@
+{
+    "columns": {
+        "name": "Аты",
+        "batch": "Топ",
+        "enrollmentNumber": "Тіркелу нөмірі",
+        "collegeSchool": "Колледж/Мектеп",
+        "gender": "Жынысы",
+        "mobileNumber": "Мобильді нөмір",
+        "emailId": "Электрондық пошта",
+        "city": "Қала",
+        "state": "Өңір"
+    },
+    "sort": {
+        "ascending": "Өсу бойынша",
+        "descending": "Кему бойынша"
+    }
+}

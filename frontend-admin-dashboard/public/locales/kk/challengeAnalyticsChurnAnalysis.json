@@ -1,0 +1,33 @@
+{
+    "title": "Шығып қалу және кету талдауы",
+    "noData": "Кету талдауы үшін деректер жоқ",
+    "subtitle": "Шығып қалу нүктелерін анықтап, белсенділікті оңтайландырыңыз",
+    "churnRate": "Кету деңгейі",
+    "retention": "Сақталу",
+    "funnelHeading": "Пайдаланушылардың шығып қалу воронкасы",
+    "funnelInsufficientData": "Воронканы көрсету үшін деректер жеткіліксіз",
+    "usersTooltip_one": "{{count}} пайдаланушы",
+    "usersTooltip_other": "{{count}} пайдаланушы",
+    "critical": "Сыни",
+    "urgent": "Шұғыл",
+    "warning": "Ескерту",
+    "noCriticalIssues": "Сыни мәселелер анықталмады! Белсенділік қалыпты.",
+    "recommendationsHeading": "Ұсынымдар",
+    "alerts": {
+        "noOutgoingMessages": "{{dayNumber}}-күні шығыс хабарламалар жоқ",
+        "lowResponseRate": "{{dayNumber}}-күні жауап деңгейі {{rate}}%",
+        "suddenDrop": "{{previousDay}}-күннен {{dayNumber}}-күнге дейін {{dropPercentage}}% төмендеу"
+    },
+    "actions": {
+        "scheduleContentImmediately": "Контентті дереу жоспарлау",
+        "reviewAndOptimizeContent": "Контентті қарап шығып, оңтайландыру",
+        "investigateContentChange": "Контент өзгерісін зерттеу"
+    },
+    "recommendations": {
+        "scheduleAutomatedMessages": "Контенті жоқ күндерге автоматты хабарламаларды жоспарлаңыз",
+        "reviewContentStrategy": "Контент стратегиясын қарап шығыңыз — белсенділіктің айтарлықтай төмендеуі анықталды",
+        "addIncentives": "Челлендждің ортасында ынталандыру немесе қызықтыру тетіктерін қосуды қарастырыңыз",
+        "abTestFormats": "Жауап деңгейін арттыру үшін хабарлама форматтарын A/B тесттен өткізіңіз",
+        "healthyEngagement": "Тамаша! Белсенділік деңгейі қалыпты. Ұсыныстар үшін белсенді пайдаланушыларды нысанаға алуды қарастырыңыз."
+    }
+}

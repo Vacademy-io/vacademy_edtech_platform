@@ -1,0 +1,13 @@
+{
+    "button": {
+        "exporting": "Exportando...",
+        "export": "Exportar {{format}}",
+        "setSuffix": " (Juego {{letter}})"
+    },
+    "dialog": {
+        "generatingPdf": "Generando PDF",
+        "pleaseWait": "Esto puede tardar un poco",
+        "cancelAriaLabel": "Cancelar generación de PDF",
+        "progressComplete": "{{progress}}% completado"
+    }
+}

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import * as Sentry from '@sentry/react';
 import { useLocation } from '@tanstack/react-router';
 import { toast } from 'sonner';
-import { Loader2, Send } from 'lucide-react';
+import { CircleNotch, PaperPlaneTilt } from '@phosphor-icons/react';
 import {
     Sheet,
     SheetContent,
@@ -18,6 +18,7 @@ import { getCachedInstituteBranding } from '@/services/domain-routing';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
+import { getComponentStack } from '@/lib/error-component-stack';
 import { MyButton } from '../design-system/button';
 
 interface ErrorFeedbackDialogProps {
@@ -88,6 +89,36 @@ async function completeSlackUploads(
     });
 }
 
+// Top frames are what locate the bug; Slack also rejects section text over 3000 chars.
+const MAX_TRACE_LINES = 12;
+const MAX_TRACE_CHARS = 1500;
+
+/** A stack trimmed to its top frames, as a Slack code-block section (null when absent). */
+function traceSection(title: string, trace: string | undefined) {
+    if (!trace) return null;
+    const text = trace
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .slice(0, MAX_TRACE_LINES)
+        .join('\n')
+        // Same-origin URLs are noise — the chunk name and line:col are what find the code.
+        .split(window.location.origin)
+        .join('')
+        .replace(/```/g, "'''")
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        // Cap AFTER escaping (entities lengthen the text); an over-long section makes
+        // Slack reject the whole report. Drop an entity the cut split in half.
+        .slice(0, MAX_TRACE_CHARS)
+        .replace(/&[a-z]*$/, '');
+    return {
+        type: 'section',
+        text: { type: 'mrkdwn', text: `*${title}:*\n\`\`\`${text}\`\`\`` },
+    };
+}
+
 async function sendToSlack({
     instituteName,
     timezone,
@@ -142,6 +173,10 @@ async function sendToSlack({
                 },
             ],
         },
+        ...[
+            traceSection('Stack', error instanceof Error ? error.stack : undefined),
+            traceSection('Component stack', getComponentStack(error)),
+        ].filter((block) => block !== null),
     ];
 
     const msgRes = await fetch(`${SLACK_API}/chat.postMessage`, {
@@ -224,7 +259,7 @@ export function ErrorFeedbackDialog({
                 });
             }
 
-            toast.success('Thank you! Your report has been sent.');
+            toast.success('Thank you. Your report has been sent.');
             setIsOpen(false);
             setDescription('');
             setFiles(null);
@@ -243,7 +278,7 @@ export function ErrorFeedbackDialog({
             </SheetTrigger>
             <SheetContent className="sm:max-w-md w-[90vw] overflow-y-auto bg-white border-l border-gray-200 p-6">
                 <SheetHeader className="mb-6">
-                    <SheetTitle className="text-xl font-bold text-gray-900">Report an Issue</SheetTitle>
+                    <SheetTitle>Report an Issue</SheetTitle>
                     <SheetDescription className="text-gray-500">
                         Help us improve by providing details. Context is automatically included.
                     </SheetDescription>
@@ -251,7 +286,7 @@ export function ErrorFeedbackDialog({
 
                 <form onSubmit={handleSubmit} className="flex flex-col gap-5">
                     <div className="grid gap-2">
-                        <Label htmlFor="name" className="text-sm font-medium text-gray-700">
+                        <Label htmlFor="name">
                             Name (Optional)
                         </Label>
                         <Input
@@ -264,7 +299,7 @@ export function ErrorFeedbackDialog({
                     </div>
 
                     <div className="grid gap-2">
-                        <Label htmlFor="email" className="text-sm font-medium text-gray-700">
+                        <Label htmlFor="email">
                             Email (Optional)
                         </Label>
                         <Input
@@ -278,8 +313,8 @@ export function ErrorFeedbackDialog({
                     </div>
 
                     <div className="grid gap-2">
-                        <Label htmlFor="description" className="text-sm font-medium text-gray-700">
-                            What went wrong? <span className="text-red-500">*</span>
+                        <Label htmlFor="description">
+                            What went wrong? <span className="ms-0.5 text-danger-600">*</span>
                         </Label>
                         <Textarea
                             id="description"
@@ -292,7 +327,7 @@ export function ErrorFeedbackDialog({
                     </div>
 
                     <div className="grid gap-2">
-                        <Label className="text-sm font-medium text-gray-700">
+                        <Label>
                             Attachments
                         </Label>
                         <Input
@@ -326,12 +361,12 @@ export function ErrorFeedbackDialog({
                         >
                             {isSubmitting ? (
                                 <>
-                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                    <CircleNotch className="me-2 h-4 w-4 animate-spin" />
                                     Sending...
                                 </>
                             ) : (
                                 <>
-                                    <Send className="mr-2 h-4 w-4" />
+                                    <PaperPlaneTilt className="me-2 h-4 w-4" />
                                     Send Report
                                 </>
                             )}

@@ -1,0 +1,4 @@
+{
+    "tooltip": "Рубрика обновлена до v{{currentVersion}} после этой оценки (v{{evaluationVersion}})",
+    "badgeLabel": "Рубрика обновлена после этой оценки"
+}

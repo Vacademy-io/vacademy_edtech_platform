@@ -1,0 +1,6 @@
+{
+    "validation": {
+        "nameRequired": "El nombre es obligatorio",
+        "invalidEmail": "Dirección de correo electrónico no válida"
+    }
+}

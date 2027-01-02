@@ -9,12 +9,17 @@ import SelectField from '@/components/design-system/select-field';
 import CustomInput from '@/components/design-system/custom-input';
 import { MainViewQuillEditor } from '@/components/quill/MainViewQuillEditor';
 import { QUESTION_TYPES, NUMERIC_TYPES } from '@/constants/dummy-data';
-import { MyInput } from '@/components/design-system/input';
 import { useState, useEffect } from 'react';
 import { useWatch } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { SectionQuestionPaperFormProps } from '../../../-utils/assessment-question-paper';
 import { CollapsibleQuillEditor } from '@/routes/assessment/question-papers/-components/QuestionPaperTemplatesTypes/CollapsibleQuillEditor';
 import { formatStructure } from '@/routes/assessment/question-papers/-utils/helper';
+import {
+    NumericAnswerInput,
+    answerSlots,
+} from '@/routes/assessment/question-papers/-components/NumericAnswerInput';
+import { actionName } from '@/lib/action-names';
 
 export const NumericQuestionPaperTemplateMainView = ({
     form,
@@ -22,6 +27,7 @@ export const NumericQuestionPaperTemplateMainView = ({
     className,
     selectedSectionIndex,
 }: SectionQuestionPaperFormProps) => {
+    const { t } = useTranslation('assessmentNumericTemplateList');
     const { control, getValues, trigger, watch } = form;
 
     const numericType = watch(
@@ -37,41 +43,34 @@ export const NumericQuestionPaperTemplateMainView = ({
     useEffect(() => {
         console.log('Form data changed: ', formValues);
     }, [formValues]);
-    const answersType = 'Answer:';
-    const explanationsType = 'Explanation:';
+    const answersType = t('defaults.answer');
+    const explanationsType = t('defaults.explanation');
     const questionsType = '';
-
-    useEffect(() => {
-        const validAnswrs = form.getValues(
-            `sections.${selectedSectionIndex}.questions.${currentQuestionIndex}.validAnswers`
-        );
-        if (!validAnswrs) {
-            form.setValue(
-                `sections.${selectedSectionIndex}.questions.${currentQuestionIndex}.validAnswers`,
-                [0]
-            );
-        }
-    }, []);
 
     return (
         <div className={className}>
             <div className="-mb-8 flex justify-end">
                 <Popover>
-                    <PopoverTrigger>
-                        <Button variant="outline" type="button" className="cursor-pointer px-3">
+                    <PopoverTrigger title={actionName('options')}>
+                        <Button
+                            title={actionName('options')}
+                            variant="outline"
+                            type="button"
+                            className="cursor-pointer px-3"
+                        >
                             <Sliders size={32} />
                         </Button>
                     </PopoverTrigger>
                     <PopoverContent>
                         <div className="mb-2 flex flex-col gap-4">
                             <div className="flex w-full items-center justify-between">
-                                <h1 className="text-primary-500">Questions Settings</h1>
+                                <p className="text-neutral-900">{t('settings.title')}</p>
                                 <PopoverClose>
                                     <X size={16} />
                                 </PopoverClose>
                             </div>
                             <SelectField
-                                label="Question Type"
+                                label={t('settings.questionType')}
                                 name={`sections.${selectedSectionIndex}.questions.${currentQuestionIndex}.questionType`}
                                 options={QUESTION_TYPES.map((option, index) => ({
                                     value: option.code,
@@ -83,7 +82,7 @@ export const NumericQuestionPaperTemplateMainView = ({
                                 required
                             />
                             <SelectField
-                                label="Numerical Type"
+                                label={t('settings.numericalType')}
                                 name={`sections.${selectedSectionIndex}.questions.${currentQuestionIndex}.numericType`}
                                 options={NUMERIC_TYPES.map((option, index) => ({
                                     value: option,
@@ -97,7 +96,7 @@ export const NumericQuestionPaperTemplateMainView = ({
                             <CustomInput
                                 control={form.control}
                                 name={`sections.${selectedSectionIndex}.questions.${currentQuestionIndex}.decimals`}
-                                label="Decimal Precision"
+                                label={t('settings.decimalPrecision')}
                                 required
                             />
                         </div>
@@ -108,7 +107,7 @@ export const NumericQuestionPaperTemplateMainView = ({
                 `sections.${selectedSectionIndex}.questions.${currentQuestionIndex}.parentRichTextContent`
             ) && (
                 <div className="flex w-full flex-col !flex-nowrap items-start gap-1">
-                    <span>Comprehension Text</span>
+                    <span>{t('comprehensionText')}</span>
                     <FormField
                         control={control}
                         name={`sections.${selectedSectionIndex}.questions.${currentQuestionIndex}.parentRichTextContent`}
@@ -129,7 +128,7 @@ export const NumericQuestionPaperTemplateMainView = ({
             )}
             <div className="flex w-full flex-col !flex-nowrap items-start gap-1">
                 <span>
-                    Question&nbsp;
+                    {t('question.label')}&nbsp;
                     {questionsType
                         ? formatStructure(questionsType, currentQuestionIndex + 1)
                         : currentQuestionIndex + 1}
@@ -175,44 +174,39 @@ export const NumericQuestionPaperTemplateMainView = ({
                         <FormItem className="w-full">
                             <FormControl>
                                 <div className="flex flex-row flex-wrap items-center gap-4">
-                                    {Array.isArray(field.value) &&
-                                        field.value.map((answer, index) => (
-                                            <div key={index} className="flex items-center gap-2">
-                                                {/* Input for each validAnswer */}
-                                                <MyInput
-                                                    input={answer.toString()}
-                                                    onChangeFunction={(e) => {
-                                                        const updatedAnswers = [
-                                                            ...(field.value ?? []),
-                                                        ];
-                                                        updatedAnswers[index] =
-                                                            parseFloat(e.target.value) || 0; // Ensure number
-                                                        field.onChange(updatedAnswers);
-                                                    }}
-                                                    inputType="number"
-                                                />
-                                                {/* Remove button for each answer */}
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        field.onChange(
-                                                            field.value?.filter(
-                                                                (_, i) => i !== index
-                                                            )
-                                                        );
-                                                    }}
-                                                >
-                                                    <X />
-                                                </button>
-                                            </div>
-                                        ))}
+                                    {answerSlots(field.value).map((answer, index) => (
+                                        <div key={index} className="flex items-center gap-2">
+                                            {/* Input for each validAnswer */}
+                                            <NumericAnswerInput
+                                                value={answer}
+                                                onChange={(value) => {
+                                                    const updatedAnswers = [...(field.value ?? [])];
+                                                    updatedAnswers[index] = value as number;
+                                                    field.onChange(updatedAnswers);
+                                                }}
+                                            />
+                                            {/* Remove button for each answer */}
+                                            <button
+                                                title={actionName('remove')}
+                                                type="button"
+                                                onClick={() => {
+                                                    field.onChange(
+                                                        field.value?.filter((_, i) => i !== index)
+                                                    );
+                                                }}
+                                            >
+                                                <X />
+                                            </button>
+                                        </div>
+                                    ))}
                                     {/* Add new answer */}
                                     <Button
+                                        title={actionName('add')}
                                         variant="outline"
                                         type="button"
                                         className="cursor-pointer"
                                         onClick={() => {
-                                            field.onChange([...(field.value || []), 0]);
+                                            field.onChange([...answerSlots(field.value), null]);
                                         }}
                                     >
                                         <Plus size={20} />

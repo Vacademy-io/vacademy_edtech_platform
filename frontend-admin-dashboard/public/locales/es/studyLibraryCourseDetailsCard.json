@@ -1,0 +1,5 @@
+{
+    "duration_one": "Duración: {{count}} día",
+    "duration_many": "Duración: {{count}} días",
+    "duration_other": "Duración: {{count}} días"
+}

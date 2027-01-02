@@ -46,13 +46,13 @@ export default function ShiftBlockEditor({
         <div
             className={
                 'rounded border p-3 ' +
-                (error ? 'border-red-300 bg-red-50' : 'border-neutral-200 bg-neutral-50')
+                (error ? 'border-danger-300 bg-danger-50' : 'border-neutral-200 bg-neutral-50')
             }
         >
             <div className="flex flex-wrap items-end gap-3">
                 <div className="space-y-1">
-                    <Label className="text-xs">Start</Label>
-                    <Input
+                    <Label className="text-caption text-neutral-600">Start</Label>
+                    <Input aria-label="Start"
                         type="time"
                         step={60}
                         value={trimToHM(shift.startTime)}
@@ -63,7 +63,7 @@ export default function ShiftBlockEditor({
                     />
                 </div>
                 <div className="space-y-1">
-                    <Label className="text-xs">End{endLabel ? ` (${endLabel})` : ''}</Label>
+                    <Label className="text-caption text-neutral-600">End{endLabel ? ` (${endLabel})` : ''}</Label>
                     <Input
                         type="time"
                         step={60}
@@ -85,7 +85,7 @@ export default function ShiftBlockEditor({
                 {canRemove && (
                     <button
                         type="button"
-                        className="self-end pb-2 text-xs text-red-600 hover:underline"
+                        className="self-end pb-2 text-xs text-danger-600 hover:underline"
                         onClick={onRemove}
                     >
                         Remove
@@ -104,7 +104,7 @@ export default function ShiftBlockEditor({
                     {shift.counselorUserIds.map((id) => (
                         <Badge
                             key={id}
-                            className="cursor-pointer bg-blue-100 text-blue-700 hover:bg-red-100 hover:text-red-700"
+                            className="cursor-pointer bg-primary-50 text-primary-700 hover:bg-danger-100 hover:text-danger-700"
                             onClick={() =>
                                 onUpdate({
                                     counselorUserIds: shift.counselorUserIds.filter(
@@ -124,7 +124,7 @@ export default function ShiftBlockEditor({
                             onUpdate({ counselorUserIds: [...shift.counselorUserIds, v] })
                         }
                     >
-                        <SelectTrigger className="w-64">
+                        <SelectTrigger aria-label="Counsellors on this shift" className="w-64">
                             <SelectValue placeholder="+ Add counsellor" />
                         </SelectTrigger>
                         <SelectContent>
@@ -138,7 +138,7 @@ export default function ShiftBlockEditor({
                 )}
             </div>
 
-            {error && <p className="mt-2 text-xs text-red-700">{error}</p>}
+            {error && <p className="mt-2 text-xs text-danger-700">{error}</p>}
         </div>
     );
 }

@@ -1,0 +1,15 @@
+{
+    "actions": {
+        "close": "Жабу"
+    },
+    "viewer": {
+        "allQuestions": "Барлық сұрақтар",
+        "selectedQuestions": "Таңдалған сұрақтар"
+    },
+    "copyConfirm": {
+        "title": "Ескерту",
+        "message": "Таңдалған мәтінді көшіруге сенімдісіз бе?",
+        "no": "Жоқ",
+        "yes": "Иә"
+    }
+}

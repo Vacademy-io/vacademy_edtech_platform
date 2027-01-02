@@ -1,0 +1,18 @@
+{
+    "header": {
+        "title": "Топ пен {{subjectPlural}} таңдау"
+    },
+    "search": {
+        "placeholder": "Топтарды іздеу..."
+    },
+    "subjects": {
+        "selectLabel": "Пәндерді таңдау",
+        "selectPlaceholder": "Пәндерді таңдаңыз",
+        "description": "Бұл топ үшін бірнеше пән таңдауға болады",
+        "requiredError": "Кемінде бір пән қажет"
+    },
+    "emptyState": {
+        "noMatchingBatches": "Сәйкес топтар жоқ",
+        "noBatchesAvailable": "Топтар жоқ"
+    }
+}

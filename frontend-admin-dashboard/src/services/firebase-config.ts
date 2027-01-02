@@ -37,16 +37,20 @@ let messaging: Messaging | null = null;
 // "messaging/unsupported-browser" inside the Capacitor WebView (no SW/Push API), which
 // surfaced as an unhandled rejection on every native launch. So: never init web messaging
 // on native, and gate it behind Firebase's async isSupported() check on the web.
-if (typeof window !== 'undefined' && !Capacitor.isNativePlatform()) {
-    isSupported()
-        .then((supported) => {
-            if (supported) messaging = getMessaging(app);
-        })
-        .catch((e) => {
-            // eslint-disable-next-line no-console
-            console.warn('Firebase messaging unavailable in this environment:', e);
-        });
-}
+/** Settles once we know; false where web push cannot work. Wait for it before using messaging. */
+export const messagingReady: Promise<boolean> =
+    typeof window !== 'undefined' && !Capacitor.isNativePlatform()
+        ? isSupported()
+              .then((supported) => {
+                  if (supported) messaging = getMessaging(app);
+                  return supported;
+              })
+              .catch((e) => {
+                  // eslint-disable-next-line no-console
+                  console.warn('Firebase messaging unavailable in this environment:', e);
+                  return false;
+              })
+        : Promise.resolve(false);
 
 /**
  * Returns an FCM registration token for the current browser, or null if the browser doesn't

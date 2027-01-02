@@ -1,3 +1,5 @@
+import type { ExamInterface } from "./exam-theme";
+
 export type Assessment = {
   assessment_id: string;
   name: string;
@@ -51,6 +53,17 @@ export interface AssessmentPreviewData {
   section_dtos: SectionDto[];
   attempt_id: string;
   assessment_user_registration_id: string;
+  /**
+   * The assessment this paper (and its attempt) belongs to, stamped by the
+   * start and resume flows; the server's preview does not carry it. Absent on
+   * a paper loaded before the stamp existed.
+   */
+  assessment_id?: string;
+  /**
+   * Exam screen chosen for this assessment (start and resume previews).
+   * null or absent = the default screen; see `types/exam-theme.ts`.
+   */
+  exam_interface?: ExamInterface | null;
 }
 export enum distribution_duration_types {
   ASSESSMENT = "ASSESSMENT",
@@ -103,6 +116,8 @@ export enum QUESTION_TYPES {
   FILL_IN_THE_BLANK = "FILL_IN_THE_BLANK",
   NUMERIC = "NUMERIC",
   CODING = "CODING",
+  /** Spreadsheet & Written Response (docs/CBE_RESPONSE_QUESTION.md). */
+  CBE_RESPONSE = "CBE_RESPONSE",
 };
 
 export interface RichText {

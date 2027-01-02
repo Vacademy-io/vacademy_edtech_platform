@@ -1,0 +1,23 @@
+{
+    "tiles": {
+        "overdue": {
+            "label": "Overdue",
+            "caption": "Not done on time"
+        },
+        "today": {
+            "label": "Today",
+            "caption": "Due by end of day"
+        },
+        "upcoming": {
+            "label": "Upcoming",
+            "caption": "Due after today"
+        },
+        "all": {
+            "label": "All open",
+            "caption": "Everything not yet done"
+        },
+        "completed": {
+            "label": "Completed"
+        }
+    }
+}

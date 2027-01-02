@@ -1,0 +1,73 @@
+{
+    "trigger": {
+        "editInstitute": "Editar institución",
+        "addDetails": "Agregar detalles"
+    },
+    "dialog": {
+        "title": "Editar institución"
+    },
+    "logoAlt": "logotipo",
+    "fields": {
+        "instituteName": {
+            "label": "Nombre de la institución",
+            "placeholder": "Nombre de la institución"
+        },
+        "instituteType": {
+            "label": "Tipo de institución"
+        },
+        "instituteEmail": {
+            "label": "Correo electrónico de la institución",
+            "placeholder": "Correo electrónico de la institución"
+        },
+        "institutePhoneNumber": {
+            "label": "Teléfono de la institución",
+            "placeholder": "123 456 7890"
+        },
+        "instituteWebsite": {
+            "label": "Sitio web de la institución",
+            "placeholder": "Sitio web de la institución"
+        },
+        "instituteAddress": {
+            "label": "Dirección",
+            "placeholder": "Línea de dirección 1"
+        },
+        "instituteCity": {
+            "label": "Ciudad/Localidad",
+            "placeholder": "Seleccionar ciudad/localidad"
+        },
+        "instituteState": {
+            "label": "Estado/Provincia",
+            "placeholder": "Seleccionar estado/provincia"
+        },
+        "instituteCountry": {
+            "label": "País",
+            "placeholder": "Seleccionar país"
+        },
+        "institutePinCode": {
+            "label": "Código postal",
+            "placeholder": "Ingrese el código postal"
+        }
+    },
+    "sections": {
+        "contactInformation": "Información de contacto",
+        "locationDetails": "Detalles de ubicación",
+        "instituteTheme": "Tema de la institución"
+    },
+    "theme": {
+        "current": "Actual",
+        "changeTheme": "Cambiar tema"
+    },
+    "actions": {
+        "saveChanges": "Guardar cambios",
+        "cancel": "Cancelar"
+    },
+    "toast": {
+        "updateSuccess": "¡Sus datos se han actualizado correctamente!"
+    },
+    "validation": {
+        "instituteNameRequired": "El nombre de la institución es obligatorio",
+        "instituteTypeRequired": "Seleccione el tipo de institución",
+        "invalidEmail": "Dirección de correo electrónico no válida",
+        "invalidWebsite": "URL del sitio web no válida"
+    }
+}

@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 
 import org.springframework.transaction.annotation.Transactional;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
+import vacademy.io.admin_core_service.features.institute.util.PublicSettingRedactor;
 import vacademy.io.admin_core_service.features.institute.service.InstituteModuleService;
 import vacademy.io.admin_core_service.features.institute_learner.entity.StudentSessionInstituteGroupMapping;
 import vacademy.io.admin_core_service.features.institute_learner.entity.StudentSubOrg;
@@ -14,6 +15,7 @@ import vacademy.io.admin_core_service.features.institute_learner.repository.Stud
 import vacademy.io.admin_core_service.features.institute_learner.repository.StudentSubOrgRepository;
 import vacademy.io.admin_core_service.features.learner.dto.LearnerSubOrgDTO;
 import vacademy.io.admin_core_service.features.learner.dto.StudentInstituteInfoDTO;
+import vacademy.io.admin_core_service.features.packages.enums.ChargePackageType;
 import vacademy.io.admin_core_service.features.packages.enums.PackageSessionStatusEnum;
 import vacademy.io.admin_core_service.features.packages.repository.PackageSessionRepository;
 import vacademy.io.admin_core_service.features.slide.service.SlideService;
@@ -28,6 +30,9 @@ import java.util.*;
 
 @Component
 public class LearnerInstituteManager {
+
+    @Autowired
+    private vacademy.io.admin_core_service.features.elective.service.Electives electives;
 
     @Autowired
     StudentSessionRepository studentSessionRepository;
@@ -75,7 +80,10 @@ public class LearnerInstituteManager {
         if (includeBatches) {
             instituteInfoDTO.setBatchesForSessions(
                     packageSessionRepository.findPackageSessionsByInstituteId(institute.get().getId(),
-                            List.of(PackageSessionStatusEnum.ACTIVE.name())).stream().map((obj) -> {
+                            List.of(PackageSessionStatusEnum.ACTIVE.name())).stream()
+                            // Charge packages are never a course a learner picks or filters by.
+                            .filter(obj -> !ChargePackageType.isCharge(obj.getPackageEntity().getPackageType()))
+                            .map((obj) -> {
                                 return new PackageSessionDTO(obj, getReadTimeOfPackageSession(obj.getId()));
                             }).toList());
 
@@ -88,19 +96,20 @@ public class LearnerInstituteManager {
                     packageSessions.add(studentSession.getPackageSession());
             }
             if (!packageSessions.isEmpty()) {
+                List<String> batchIds = packageSessions.stream().map(PackageSession::getId).toList();
+                java.util.Set<String> notTaken = electives == null ? java.util.Set.of() : electives.notTaken(userId, batchIds);
                 instituteInfoDTO.setSubjects(subjectRepository
-                        .findDistinctSubjectsOfPackageSessions(
-                                packageSessions.stream().map(PackageSession::getId).toList())
-                        .stream().map(SubjectDTO::new).toList());
+                        .findDistinctSubjectsOfPackageSessions(batchIds)
+                        .stream().filter(s -> !notTaken.contains(s.getId())).map(SubjectDTO::new).toList());
             }
         } else {
             instituteInfoDTO.setBatchesForSessions(new ArrayList<>());
             instituteInfoDTO.setSubjects(new ArrayList<>());
         }
 
-        if (institute.get().getSetting() != null) {
-            instituteInfoDTO.setInstituteSettingsJson(institute.get().getSetting());
-        }
+        // Goes to the learner's browser or phone: display settings only, no login and no key.
+        instituteInfoDTO.setInstituteSettingsJson(
+                PublicSettingRedactor.redactForPublic(institute.get().getSetting()));
 
         // Populate sub-orgs for the user
         List<StudentSubOrg> userSubOrgs = studentSubOrgRepository.findByUserIdAndStatus(userId, "ACTIVE");

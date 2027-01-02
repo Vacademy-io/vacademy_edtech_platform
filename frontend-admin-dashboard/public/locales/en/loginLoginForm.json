@@ -1,0 +1,31 @@
+{
+    "instituteLogoAlt": "institute logo",
+    "continueWithGoogle": "Continue with Google",
+    "continueWithGithub": "Continue with GitHub",
+    "orContinueWith": "or continue with",
+    "usernamePlaceholder": "Enter your username",
+    "usernameLabel": "Username",
+    "passwordLabel": "Password",
+    "forgotPassword": "Forgot password?",
+    "useEmailOtp": "Use an email code",
+    "usePhoneOtp": "Use a WhatsApp code",
+    "loggingIn": "Signing in…",
+    "login": "Sign in",
+    "noAccount": "Don't have an account?",
+    "createOne": "Create one",
+    "termsAndConditions": "Terms and conditions",
+    "privacyPolicy": "Privacy policy",
+    "errors": {
+        "accessDeniedTitle": "Access denied",
+        "studentAccessDenied": "Students are not allowed to access the admin portal. Please contact your administrator.",
+        "adminRoleRequired": "Your role can't sign in to this portal. Please contact your administrator.",
+        "notAllowedPortal": "You are not allowed to access this portal. Please contact your administrator.",
+        "loginFailedRetry": "Couldn't sign you in. Please try again.",
+        "loginErrorTitle": "Couldn't sign you in",
+        "invalidCredentials": "Wrong username or password",
+        "tooManyAttempts": "Too many tries with a wrong password. Please wait 15 minutes, then try again.",
+        "invalidUsernamePassword": "Wrong username or password"
+    },
+    "title": "Sign in",
+    "whoFor": "For admins, teachers and staff."
+}

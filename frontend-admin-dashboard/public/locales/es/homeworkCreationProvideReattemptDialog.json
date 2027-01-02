@@ -1,0 +1,10 @@
+{
+    "dialog": {
+        "heading": "Conceder reintento",
+        "confirmMessage": "¿Está seguro de que desea conceder un reintento a los <highlight>{{name}}</highlight> seleccionados?"
+    },
+    "doneButton": "Listo",
+    "toasts": {
+        "reattemptSuccess": "Se concedió el reintento a los participantes seleccionados."
+    }
+}

@@ -1,0 +1,61 @@
+{
+  "appId": "com.m1world.app",
+  "productName": "M1 World",
+  "directories": {
+    "buildResources": "resources-m1",
+    "output": "dist-store"
+  },
+  "files": [
+    "assets/**/*",
+    "build/**/*",
+    "app/**/*",
+    "capacitor.config.*",
+    "electron-flavor.json",
+    "package.json"
+  ],
+  "asar": true,
+  "asarUnpack": [
+    "**/*.node",
+    "node_modules/node-notifier/**/*"
+  ],
+  "compression": "normal",
+  "nodeGypRebuild": false,
+  "buildDependenciesFromSource": false,
+  "npmRebuild": false,
+  "extraMetadata": {
+    "version": "1.0.0"
+  },
+  "win": {
+    "target": [
+      {
+        "target": "appx",
+        "arch": [
+          "x64",
+          "ia32"
+        ]
+      }
+    ],
+    "icon": "assets/m1.ico"
+  },
+  "appx": {
+    "identityName": "ShikshaNation.M1World",
+    "publisher": "CN=86D745F8-F119-414C-B1CF-5361E8FE4A25",
+    "publisherDisplayName": "Shiksha Nation",
+    "applicationId": "M1World",
+    "displayName": "M1 World",
+    "backgroundColor": "#FFFFFF",
+    "showNameOnTiles": true,
+    "setBuildNumber": false,
+    "languages": [
+      "en-US"
+    ]
+  },
+  "mac": {
+    "entitlements": "entitlements.mac.plist",
+    "entitlementsInherit": "entitlements.mac.plist",
+    "extendInfo": {
+      "NSCameraUsageDescription": "Used to show your video in live classes when you turn your camera on.",
+      "NSMicrophoneUsageDescription": "Used to speak in live classes and to ask the AI assistant questions by voice."
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+    "buildSection": {
+        "title": "Crear un informe",
+        "groupByLabel": "Agrupar por (dimensiones)",
+        "measuresLabel": "Medidas",
+        "filtersHeading": "Filtros",
+        "runButton": "Ejecutar informe",
+        "pickHint": "Elija al menos una dimensión y una medida."
+    },
+    "resultSection": {
+        "title": "Resultado",
+        "matrixViewLabel": "Vista de matriz",
+        "emptyHint": "Ninguna fila coincide con esta especificación.",
+        "totalColumn": "Total",
+        "matrixCaption": "{{measure}} por {{rowDim}} (filas) × {{colDim}} (columnas).",
+        "truncatedMatrix_one": "Creado a partir de la primera fila ({{count}}): refine sus filtros para acotar el resultado.",
+        "truncatedMatrix_many": "Creado a partir de las primeras {{count}} filas: refine sus filtros para acotar el resultado.",
+        "truncatedMatrix_other": "Creado a partir de las primeras {{count}} filas: refine sus filtros para acotar el resultado.",
+        "truncatedTable_one": "Se muestra la primera fila ({{count}}): refine sus filtros para acotar el resultado.",
+        "truncatedTable_many": "Se muestran las primeras {{count}} filas: refine sus filtros para acotar el resultado.",
+        "truncatedTable_other": "Se muestran las primeras {{count}} filas: refine sus filtros para acotar el resultado."
+    }
+}

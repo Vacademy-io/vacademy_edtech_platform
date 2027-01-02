@@ -1,0 +1,35 @@
+{
+    "title": "Индекстеу үшін бейне жүктеп салу",
+    "fileSize": "{{size}} MB",
+    "filePicker": {
+        "selectPrompt": "Бейне файлын таңдау үшін басыңыз",
+        "sizeHint": "MP4, WebM, MOV, {{maxSize}}MB дейін"
+    },
+    "name": {
+        "label": "Атауы",
+        "placeholder": "мысалы, Өнім демосының жазбасы"
+    },
+    "videoType": {
+        "label": "Бейне түрі",
+        "podcast": "Подкаст",
+        "demo": "Бағдарлама демосы"
+    },
+    "progress": {
+        "uploading": "Бейне жүктеп салынуда...",
+        "indexing": "Индекстеу басталуда..."
+    },
+    "actions": {
+        "cancel": "Бас тарту",
+        "processing": "Өңделуде...",
+        "upload": "Жүктеп салу және индекстеу"
+    },
+    "errors": {
+        "unsupportedFormat": "Қолдау көрсетілмейтін формат. MP4, WebM немесе MOV пайдаланыңыз.",
+        "fileTooLarge": "Файл тым үлкен. Ең көбі {{maxSize}}MB.",
+        "uploadFailed": "Жүктеп салу сәтсіз аяқталды",
+        "publicUrlFailed": "Жалпыға ашық URL алу мүмкін болмады"
+    },
+    "success": {
+        "uploadStarted": "Бейне жүктеп салынды және индекстеу басталды"
+    }
+}

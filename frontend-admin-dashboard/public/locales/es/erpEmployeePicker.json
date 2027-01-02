@@ -1,0 +1,14 @@
+{
+    "unnamedEmployee": "Empleado sin nombre",
+    "placeholder": {
+        "default": "Seleccionar empleado",
+        "loading": "Cargando empleados…",
+        "unavailable": "Empleados no disponibles"
+    },
+    "searchPlaceholder": "Buscar por código, nombre o cargo",
+    "emptyText": "Ningún empleado coincide",
+    "errorHint": "No se pudieron cargar los empleados. Recargue la página e inténtelo de nuevo.",
+    "noneForStatus": "Aún no hay empleados con estado {{status}}; agréguelos primero en ERP → Personal.",
+    "noneAtAll": "Aún no hay empleados; agréguelos primero en ERP → Personal.",
+    "truncatedHint": "Se muestran los primeros {{loadedCount}} de {{totalCount}} empleados. La búsqueda solo coincide con estos."
+}

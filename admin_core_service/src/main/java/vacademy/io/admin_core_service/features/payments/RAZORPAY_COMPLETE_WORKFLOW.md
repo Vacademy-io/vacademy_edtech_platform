@@ -115,7 +115,7 @@ PHASE 4: FRONTEND RAZORPAY CHECKOUT (Card Entry!)
       prefill: {
         name: "Test User",
         email: "test@example.com",
-        contact: "+916263442911"
+        contact: "+919000010179"
       },
       handler: function(response) {
         // Called after successful payment

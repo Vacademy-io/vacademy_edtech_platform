@@ -1,5 +1,6 @@
 package vacademy.io.media_service.presentation.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -7,6 +8,7 @@ import vacademy.io.common.media.dto.FileDetailsDTO;
 import vacademy.io.media_service.presentation.dto.ExcalidrawScene;
 import vacademy.io.media_service.presentation.dto.FileDto;
 import vacademy.io.media_service.presentation.service.PptConversionService;
+import vacademy.io.media_service.security.FileAccessCheck;
 import vacademy.io.media_service.service.FileService;
 
 import java.io.InputStream;
@@ -25,9 +27,13 @@ class PptConversionController {
 
     private final FileService fileService;
 
-    public PptConversionController(PptConversionService conversionService, FileService fileService) {
+    private final FileAccessCheck fileAccessCheck;
+
+    public PptConversionController(PptConversionService conversionService, FileService fileService,
+                                   FileAccessCheck fileAccessCheck) {
         this.conversionService = conversionService;
         this.fileService = fileService;
+        this.fileAccessCheck = fileAccessCheck;
     }
 
     /**
@@ -36,10 +42,11 @@ class PptConversionController {
      * @return A ResponseEntity containing a list of Excalidraw scene objects.
      */
     @PostMapping("/import-ppt")
-    public ResponseEntity<List<ExcalidrawScene>> importPpt(@RequestBody FileDto file) {
+    public ResponseEntity<List<ExcalidrawScene>> importPpt(@RequestBody FileDto file, HttpServletRequest httpRequest) {
         if (file.fileId == null) {
             return ResponseEntity.badRequest().build();
         }
+        fileAccessCheck.require("import-ppt", file.fileId, httpRequest);
 
         try {
             FileDetailsDTO fileDetails = fileService.getFileDetailsWithExpiryAndId(file.fileId, 1);

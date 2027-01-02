@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Copy, PhoneCall, ShieldCheck, Receipt, Info } from '@phosphor-icons/react';
+import { Copy, ShieldCheck, Receipt, Info } from '@phosphor-icons/react';
 import { toast } from 'sonner';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
@@ -16,6 +16,8 @@ import {
     fetchVoiceConfig,
     saveVoiceConfig,
 } from '../-services/voice-config';
+import { SectionCard } from '@/components/design-system/section-card';
+import { actionName } from '@/lib/action-names';
 
 function toDraft(view?: VoiceConfigView): VoiceCallingSettings {
     const c = view?.config ?? {};
@@ -98,29 +100,19 @@ export function VacademyVoiceConfigCard() {
     }
 
     return (
-        <Card>
-            <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
-                <div className="flex flex-col gap-1">
-                    <CardTitle className="flex items-center gap-2">
-                        <PhoneCall className="text-primary-500" />
-                        Vacademy Voice setup
-                    </CardTitle>
-                    <CardDescription>
-                        Configure your managed calling product. Enter the details we provided you (or
-                        that your setup needs) — we’ll automate more of this over time.
-                    </CardDescription>
-                </div>
-                <MyButton
+        <SectionCard
+            title="Vacademy Voice setup"
+            description="Configure your managed calling product. Enter the details we provided you (or that your setup needs) — we’ll automate more of this over time."
+            actions={<MyButton
                     buttonType="primary"
                     scale="medium"
                     onClick={() => saveMutation.mutate(draft)}
                     disable={saveMutation.isPending}
                 >
                     {saveMutation.isPending ? 'Saving…' : 'Save changes'}
-                </MyButton>
-            </CardHeader>
-
-            <CardContent className="flex flex-col gap-6">
+                </MyButton>}
+            bodyClassName="flex flex-col gap-6"
+        >
                 {/* General */}
                 <section className="flex flex-col gap-4">
                     <ToggleRow
@@ -224,7 +216,7 @@ export function VacademyVoiceConfigCard() {
                         />
                     </div>
                     <div className="flex flex-col gap-1">
-                        <Label className="text-subtitle font-regular">Notes</Label>
+                        <Label>Notes</Label>
                         <Textarea
                             value={draft.billing?.notes ?? ''}
                             onChange={(e) => patchBilling({ notes: e.target.value })}
@@ -245,14 +237,13 @@ export function VacademyVoiceConfigCard() {
                     {answerUrl ? (
                         <CopyableUrl label="Answer URL" url={answerUrl} />
                     ) : (
-                        <div className="rounded-lg border border-warning-200 bg-warning-50 p-3 text-caption text-warning-800">
+                        <div className="rounded-lg border border-warning-200 bg-warning-50 p-3 text-caption text-warning-700">
                             The server hasn’t advertised its public webhook URL
                             (telephony.webhook.callback-base). Ask your server admin to set it.
                         </div>
                     )}
                 </section>
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }
 
@@ -260,7 +251,7 @@ function SectionHeading({ icon, title }: { icon: React.ReactNode; title: string 
     return (
         <div className="flex items-center gap-2">
             {icon}
-            <h3 className="text-subtitle font-semibold text-neutral-700">{title}</h3>
+            <h3 className="text-title text-neutral-900">{title}</h3>
         </div>
     );
 }
@@ -282,7 +273,7 @@ function ToggleRow({
                 <Label className="text-subtitle font-regular text-neutral-700">{label}</Label>
                 {description && <span className="text-caption text-neutral-500">{description}</span>}
             </div>
-            <Switch checked={checked} onCheckedChange={onChange} />
+            <Switch aria-label={label} checked={checked} onCheckedChange={onChange} />
         </div>
     );
 }
@@ -301,7 +292,7 @@ function CopyableUrl({ label, url }: { label: string; url: string }) {
             <code className="min-w-0 flex-1 break-all px-2 py-1 text-caption text-neutral-700">
                 {url}
             </code>
-            <MyButton buttonType="secondary" layoutVariant="icon" scale="small" onClick={onCopy}>
+            <MyButton title={actionName('copy')} buttonType="secondary" layoutVariant="icon" scale="small" onClick={onCopy}>
                 <Copy />
             </MyButton>
         </div>

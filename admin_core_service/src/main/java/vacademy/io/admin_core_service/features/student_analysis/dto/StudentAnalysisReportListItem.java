@@ -27,4 +27,6 @@ public class StudentAnalysisReportListItem {
         private LocalDateTime createdAt;
         private LocalDateTime updatedAt;
         private StudentReportData report;
+        /** The batch the report was run for. Null when it covers all of the learner's batches. */
+        private String batchId;
 }

@@ -1,0 +1,19 @@
+{
+    "chips": {
+        "defaultTooltip": "País seleccionado por defecto en los campos de teléfono",
+        "moveUp": "Subir (antes en el orden)",
+        "moveDown": "Bajar (después en el orden)",
+        "remove": "Quitar"
+    },
+    "emptyState": "No hay países preferidos seleccionados: los campos de teléfono usarán el orden predeterminado de la plataforma.",
+    "trigger": {
+        "selectPlaceholder": "Selecciona países…",
+        "addOrRemove_one": "Añadir o quitar ({{count}} seleccionado)",
+        "addOrRemove_many": "Añadir o quitar ({{count}} seleccionados)",
+        "addOrRemove_other": "Añadir o quitar ({{count}} seleccionados)"
+    },
+    "search": {
+        "placeholder": "Buscar países…",
+        "empty": "No se encontró ningún país."
+    }
+}

@@ -1,18 +1,18 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { cn } from '@/lib/utils';
 import {
     FileText,
     Video,
     Code,
-    FileQuestion,
-    Loader2,
+    CircleNotch,
     CheckCircle,
     Clock,
-    Sparkles,
     Play,
-    ChevronLeft,
-    ChevronRight,
-} from 'lucide-react';
+    CaretLeft,
+    CaretRight,
+} from '@phosphor-icons/react';
 import { SlideGeneration, SlideType, QuizQuestion } from '../../../shared/types';
 import { HtmlDocField } from '@/components/html-slide/html-doc-field';
 import { HtmlSlidePreview } from '@/components/html-slide/html-slide-preview';
@@ -21,6 +21,8 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 
 import { isYouTubeUrl, getYouTubeEmbedUrl } from '../../../shared/utils/youtube';
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
+import { actionName } from '@/lib/action-names';
 
 /**
  * Extracts the user-facing text from video/ai-video slide content.
@@ -31,11 +33,12 @@ import { isYouTubeUrl, getYouTubeEmbedUrl } from '../../../shared/utils/youtube'
  * - VIDEO_CODE: JSON { video: {...}, code: { content: "markdown" }, layout }
  * - AI_VIDEO_CODE: JSON { video: { videoId, scriptUrl, message, ... }, code: { content }, layout }
  *
- * Returns { label, html } where html is safe to render via dangerouslySetInnerHTML.
+ * Returns { label, html }; html is sanitised where it is rendered.
  */
 function extractVideoDisplayContent(
     content: string,
-    slideType: string
+    slideType: string,
+    t: TFunction
 ): { label: string; html: string } {
     if (!content) return { label: '', html: '' };
 
@@ -64,7 +67,7 @@ function extractVideoDisplayContent(
                         (_: string, lang: string, code: string) =>
                             `<pre><code class="language-${lang || 'text'}">${code.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code></pre>`
                     );
-                return { label: 'Script', html };
+                return { label: t('video.scriptLabel'), html };
             }
 
             // Fallback: show status info
@@ -72,12 +75,12 @@ function extractVideoDisplayContent(
             const stage = parsed?.video?.currentStage || parsed?.currentStage || '';
             if (status) {
                 return {
-                    label: 'Script',
-                    html: `<p>Video generation status: <strong>${status}</strong>${stage ? ` (${stage})` : ''}</p><p>The script will appear once generation completes.</p>`,
+                    label: t('video.scriptLabel'),
+                    html: `<p>${t('video.generationStatusLabel')} <strong>${status}</strong>${stage ? ` (${stage})` : ''}</p><p>${t('video.scriptWillAppear')}</p>`,
                 };
             }
 
-            return { label: 'Script', html: '' };
+            return { label: t('video.scriptLabel'), html: '' };
         } else {
             // YouTube video types: description is in video.description or video.title
             const title = parsed?.video?.title || '';
@@ -85,7 +88,7 @@ function extractVideoDisplayContent(
             let html = '';
             if (title) html += `<h3>${title}</h3>`;
             if (description) html += `<p>${description}</p>`;
-            return { label: 'Description', html };
+            return { label: t('video.descriptionLabel'), html };
         }
     } catch {
         // Not JSON — it's HTML (VIDEO type stores content as HTML)
@@ -94,7 +97,7 @@ function extractVideoDisplayContent(
             .replace(/<p[^>]*>YouTube URL:.*?<\/p>/gi, '')
             .replace(/<a[^>]*href="[^"]*(?:youtube\.com|youtu\.be)[^"]*"[^>]*>.*?<\/a>/gi, '')
             .replace(/<p[^>]*>\s*<\/p>/gi, '');
-        return { label: isAiVideo ? 'Script' : 'Description', html: html.trim() };
+        return { label: isAiVideo ? t('video.scriptLabel') : t('video.descriptionLabel'), html: html.trim() };
     }
 }
 
@@ -181,23 +184,33 @@ interface ContentEditorPanelProps {
     onSave: (slideId: string) => void;
 }
 
-const DEFAULT_QUIZ_QUESTIONS: QuizQuestion[] = [
-    {
-        question: 'What is the main concept covered in this section?',
-        options: ['Option A', 'Option B', 'Option C', 'Option D'],
-        correctAnswerIndex: 0,
-        explanation: 'This is the explanation for the correct answer.',
-    },
-];
+function buildDefaultQuizQuestions(t: TFunction): QuizQuestion[] {
+    return [
+        {
+            question: t('quiz.defaultQuestion'),
+            options: [
+                t('quiz.defaultOptionA'),
+                t('quiz.defaultOptionB'),
+                t('quiz.defaultOptionC'),
+                t('quiz.defaultOptionD'),
+            ],
+            correctAnswerIndex: 0,
+            explanation: t('quiz.defaultExplanation'),
+        },
+    ];
+}
 
 export const ContentEditorPanel: React.FC<ContentEditorPanelProps> = ({
     slide,
     onContentChange,
     onSave,
 }) => {
+    const { t } = useTranslation('studyLibraryContentEditorPanel');
     const [documentContent, setDocumentContent] = useState<string>('');
     const [codeContent, setCodeContent] = useState<string>('');
-    const [quizQuestions, setQuizQuestions] = useState<QuizQuestion[]>(DEFAULT_QUIZ_QUESTIONS);
+    const [quizQuestions, setQuizQuestions] = useState<QuizQuestion[]>(() =>
+        buildDefaultQuizQuestions(t)
+    );
     const [currentQuizIndex, setCurrentQuizIndex] = useState(0);
     const [selectedAnswers, setSelectedAnswers] = useState<Record<number, string>>({});
     const [isEditing, setIsEditing] = useState(true);
@@ -216,14 +229,14 @@ export const ContentEditorPanel: React.FC<ContentEditorPanelProps> = ({
             slide.slideType === 'code-editor' ||
             slide.slideType === 'solution'
         ) {
-            setCodeContent(slide.content || '// Start writing your code here');
+            setCodeContent(slide.content || t('code.defaultComment'));
         } else if (
             slide.slideType === 'quiz' ||
             slide.slideType === 'assessment' ||
             slide.slideType === 'ASSESSMENT'
         ) {
             const { questions, answers } = parseQuizContent(slide.content || '');
-            setQuizQuestions(questions.length > 0 ? questions : DEFAULT_QUIZ_QUESTIONS);
+            setQuizQuestions(questions.length > 0 ? questions : buildDefaultQuizQuestions(t));
             setSelectedAnswers(answers);
             setCurrentQuizIndex(0);
         }
@@ -269,10 +282,10 @@ export const ContentEditorPanel: React.FC<ContentEditorPanelProps> = ({
     if (!slide) {
         return (
             <div className="flex h-full w-full min-w-0 flex-1 flex-col overflow-hidden rounded-xl bg-white shadow-md">
-                <div className="flex flex-1 items-center justify-center text-neutral-400">
+                <div className="flex flex-1 items-center justify-center text-neutral-500">
                     <div className="text-center">
                         <FileText className="mx-auto mb-3 size-10 opacity-50 sm:size-12" />
-                        <p className="text-xs sm:text-sm">Select a page to view its content</p>
+                        <p className="text-xs sm:text-sm">{t('emptyState.selectPage')}</p>
                     </div>
                 </div>
             </div>
@@ -286,12 +299,12 @@ export const ContentEditorPanel: React.FC<ContentEditorPanelProps> = ({
                 {/* Header */}
                 <div className="shrink-0 border-b border-neutral-200 bg-neutral-50 px-4 py-3">
                     <div className="flex items-center justify-between">
-                        <h3 className="truncate text-sm font-semibold text-neutral-900">
+                        <h3 className="truncate text-body font-semibold text-neutral-900">
                             {slide.slideTitle}
                         </h3>
                         <span className="flex items-center gap-1 text-xs text-neutral-500">
                             <Clock className="size-3.5" />
-                            Pending
+                            {t('status.pending')}
                         </span>
                     </div>
                 </div>
@@ -299,17 +312,14 @@ export const ContentEditorPanel: React.FC<ContentEditorPanelProps> = ({
                 {/* Prompt Display */}
                 <div className="flex flex-1 items-center justify-center p-4 sm:p-6">
                     <div className="w-full max-w-2xl text-center">
-                        <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-amber-100">
-                            <Sparkles className="size-6 text-amber-600" />
-                        </div>
-                        <h4 className="mb-2 text-lg font-medium text-neutral-900">
-                            AI Generation Prompt
+                        <h4 className="mb-2 text-title text-neutral-900">
+                            {t('prompt.heading')}
                         </h4>
                         <p className="rounded-lg border border-neutral-200 bg-neutral-50 p-4 text-sm text-neutral-600">
-                            {slide.prompt || 'No prompt available for this slide.'}
+                            {slide.prompt || t('prompt.noPromptAvailable')}
                         </p>
-                        <p className="mt-4 text-xs text-neutral-400">
-                            Content will be generated when you click "Generate Page Content"
+                        <p className="mt-4 text-xs text-neutral-500">
+                            {t('prompt.contentWillGenerate')}
                         </p>
                     </div>
                 </div>
@@ -324,12 +334,12 @@ export const ContentEditorPanel: React.FC<ContentEditorPanelProps> = ({
                 {/* Header */}
                 <div className="shrink-0 border-b border-neutral-200 bg-neutral-50 px-4 py-3">
                     <div className="flex items-center justify-between">
-                        <h3 className="truncate text-sm font-semibold text-neutral-900">
+                        <h3 className="truncate text-body font-semibold text-neutral-900">
                             {slide.slideTitle}
                         </h3>
-                        <span className="flex items-center gap-1 text-xs text-indigo-600">
-                            <Loader2 className="size-3.5 animate-spin" />
-                            Generating...
+                        <span className="flex items-center gap-1 text-xs text-primary-600">
+                            <CircleNotch className="size-3.5 animate-spin" />
+                            {t('status.generating')}
                         </span>
                     </div>
                 </div>
@@ -337,18 +347,18 @@ export const ContentEditorPanel: React.FC<ContentEditorPanelProps> = ({
                 {/* Loading Animation */}
                 <div className="flex flex-1 items-center justify-center p-4 sm:p-6">
                     <div className="text-center">
-                        <div className="mx-auto mb-4 flex size-16 animate-pulse items-center justify-center rounded-full bg-indigo-100">
-                            <Loader2 className="size-8 animate-spin text-indigo-600" />
+                        <div className="mx-auto mb-4 flex size-16 animate-pulse items-center justify-center rounded-full bg-neutral-100 text-neutral-600">
+                            <CircleNotch className="size-8 animate-spin" />
                         </div>
-                        <h4 className="mb-2 text-lg font-medium text-neutral-900">
-                            Generating Content
+                        <h4 className="mb-2 text-title text-neutral-900">
+                            {t('generating.heading')}
                         </h4>
                         <p className="text-sm text-neutral-500">
-                            AI is creating content for this page...
+                            {t('generating.subtext')}
                         </p>
                         {slide.prompt && (
-                            <p className="mx-auto mt-4 max-w-sm text-xs text-neutral-400">
-                                Prompt: {slide.prompt.substring(0, 100)}...
+                            <p className="mx-auto mt-4 max-w-sm text-xs text-neutral-500">
+                                {t('generating.promptPreview', { prompt: slide.prompt.substring(0, 100) })}
                             </p>
                         )}
                     </div>
@@ -365,7 +375,7 @@ export const ContentEditorPanel: React.FC<ContentEditorPanelProps> = ({
                 <div className="flex items-center justify-between">
                     <div className="flex min-w-0 items-center gap-2">
                         <CheckCircle className="size-4 shrink-0 text-green-500" />
-                        <h3 className="truncate text-sm font-semibold text-neutral-900">
+                        <h3 className="truncate text-body font-semibold text-neutral-900">
                             {slide.slideTitle}
                         </h3>
                     </div>
@@ -396,16 +406,18 @@ export const ContentEditorPanel: React.FC<ContentEditorPanelProps> = ({
                     slide.slideType === 'ai-video' ||
                     slide.slideType === 'video-code' ||
                     slide.slideType === 'ai-video-code') && (() => {
-                    const { label, html } = extractVideoDisplayContent(slide.content || '', slide.slideType);
+                    const { label, html } = extractVideoDisplayContent(slide.content || '', slide.slideType, t);
                     return (
                         <div className="h-full overflow-y-auto px-6 py-4 sm:px-8 sm:py-6">
-                            <h4 className="mb-4 text-sm font-medium uppercase tracking-wide text-neutral-500">
+                            <h4 className="mb-4 text-body font-semibold text-neutral-900">
                                 {label}
                             </h4>
                             <div
                                 className="prose prose-base max-w-none prose-headings:text-neutral-900 prose-h3:text-lg prose-h3:font-semibold prose-p:text-neutral-700 prose-p:leading-relaxed"
                                 dangerouslySetInnerHTML={{
-                                    __html: html || '<p class="text-neutral-400">No content available</p>',
+                                    __html: sanitizeContentHtml(
+                                        html || `<p class="text-neutral-400">${t('video.noContentAvailable')}</p>`
+                                    ),
                                 }}
                             />
                         </div>
@@ -445,10 +457,13 @@ export const ContentEditorPanel: React.FC<ContentEditorPanelProps> = ({
                                     {/* Question Navigation */}
                                     <div className="mb-6 flex items-center justify-between">
                                         <span className="text-sm font-medium text-neutral-600">
-                                            Question {currentQuizIndex + 1} of {quizQuestions.length}
+                                            {t('quiz.questionOf', {
+                                                current: currentQuizIndex + 1,
+                                                total: quizQuestions.length,
+                                            })}
                                         </span>
                                         <div className="flex items-center gap-2">
-                                            <button
+                                            <button title={actionName('previous')}
                                                 onClick={() =>
                                                     setCurrentQuizIndex(
                                                         Math.max(0, currentQuizIndex - 1)
@@ -457,9 +472,9 @@ export const ContentEditorPanel: React.FC<ContentEditorPanelProps> = ({
                                                 disabled={currentQuizIndex === 0}
                                                 className="rounded p-1 hover:bg-neutral-100 disabled:opacity-50"
                                             >
-                                                <ChevronLeft className="size-5" />
+                                                <CaretLeft className="size-5" />
                                             </button>
-                                            <button
+                                            <button title={actionName('next')}
                                                 onClick={() =>
                                                     setCurrentQuizIndex(
                                                         Math.min(
@@ -471,14 +486,14 @@ export const ContentEditorPanel: React.FC<ContentEditorPanelProps> = ({
                                                 disabled={currentQuizIndex === quizQuestions.length - 1}
                                                 className="rounded p-1 hover:bg-neutral-100 disabled:opacity-50"
                                             >
-                                                <ChevronRight className="size-5" />
+                                                <CaretRight className="size-5" />
                                             </button>
                                         </div>
                                     </div>
 
                                     {/* Question */}
                                     <div className="mb-4 rounded-lg bg-neutral-50 p-4 sm:mb-6 sm:p-6">
-                                        <h4 className="mb-4 text-lg font-medium text-neutral-900">
+                                        <h4 className="mb-4 text-title text-neutral-900">
                                             {quizQuestions[currentQuizIndex]?.question}
                                         </h4>
                                         <RadioGroup
@@ -519,7 +534,7 @@ export const ContentEditorPanel: React.FC<ContentEditorPanelProps> = ({
                                     {quizQuestions[currentQuizIndex]?.explanation && (
                                         <div className="rounded-lg border border-green-200 bg-green-50 p-4">
                                             <p className="text-sm text-green-800">
-                                                <span className="font-medium">Explanation: </span>
+                                                <span className="font-medium">{t('quiz.explanationLabel')} </span>
                                                 {quizQuestions[currentQuizIndex]?.explanation}
                                             </p>
                                         </div>
@@ -533,9 +548,11 @@ export const ContentEditorPanel: React.FC<ContentEditorPanelProps> = ({
                 {(slide.slideType === 'homework' || slide.slideType === 'assignment') && (
                     <div className="h-full overflow-y-auto px-6 py-4 sm:px-8 sm:py-6">
                         <div
-                            className="prose prose-base max-w-none prose-headings:text-neutral-900 prose-h1:text-2xl prose-h1:font-bold prose-h2:text-xl prose-h2:font-semibold prose-h3:text-lg prose-h3:font-semibold prose-p:text-neutral-700 prose-p:leading-relaxed"
+                            className="prose prose-base max-w-none prose-headings:text-neutral-900 prose-h1:text-2xl prose-h1:font-semibold prose-h2:text-xl prose-h2:font-semibold prose-h3:text-lg prose-h3:font-semibold prose-p:text-neutral-700 prose-p:leading-relaxed"
                             dangerouslySetInnerHTML={{
-                                __html: slide.content || '<p>No assignment content</p>',
+                                __html: sanitizeContentHtml(
+                                    slide.content || `<p>${t('assignment.noContent')}</p>`
+                                ),
                             }}
                         />
                     </div>

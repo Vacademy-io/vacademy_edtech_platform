@@ -80,10 +80,10 @@ export function SendRemindersModal({
                         Recipients
                     </div>
                     <div className="flex flex-wrap gap-2">
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-warning-100 px-3 py-1 text-caption font-medium text-warning-700">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                             {pendingCount} pending
                         </span>
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-danger-100 px-3 py-1 text-caption font-medium text-danger-700">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-700">
                             {failedCount} failed
                         </span>
                     </div>
@@ -102,7 +102,7 @@ export function SendRemindersModal({
                                     className={cn(
                                         'rounded-full border px-3 py-1 text-caption font-medium transition-colors',
                                         on
-                                            ? 'border-primary-500 bg-primary-50 text-primary-600'
+                                            ? 'border-primary-300 bg-primary-50 text-primary-700'
                                             : 'border-neutral-300 text-neutral-600 hover:bg-neutral-50'
                                     )}
                                 >
@@ -121,7 +121,7 @@ export function SendRemindersModal({
                         rows={3}
                         className="text-body"
                     />
-                    <p className="mt-1.5 text-caption text-neutral-400">
+                    <p className="mt-1.5 text-caption text-neutral-500">
                         Placeholders like {'{{name}}'} and {'{{amount}}'} are filled per student.
                         Reminders respect a 24-hour cooldown.
                     </p>

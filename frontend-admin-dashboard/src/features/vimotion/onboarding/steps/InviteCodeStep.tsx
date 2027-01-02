@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/form';
 import { useVimotionOnboardingStore } from '../store';
 import { inviteCodeSchema, type InviteCodeValues } from '../schema';
-import { validateInviteCode } from '../../api/signup';
+import { validateInviteCode, vimotionErrorMessage } from '../../api/signup';
 
 export function InviteCodeStep() {
     const { inviteCode, setInviteCode, setContact, setStep } = useVimotionOnboardingStore();
@@ -46,7 +46,7 @@ export function InviteCodeStep() {
             setStep('contact');
         },
         onError: (err: unknown) => {
-            const msg = err instanceof Error ? err.message : 'Invalid invite code';
+            const msg = vimotionErrorMessage(err, 'Invalid invite code');
             toast.error(msg);
         },
     });

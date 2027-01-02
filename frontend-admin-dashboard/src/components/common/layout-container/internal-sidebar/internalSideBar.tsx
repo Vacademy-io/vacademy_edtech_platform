@@ -1,5 +1,6 @@
 'use client';
 import { useNavigate, useRouter } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
 import { Collapsible, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Folder, X } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
@@ -17,6 +18,7 @@ export const InternalSideBar = ({
 }) => {
     const router = useRouter();
     const navigate = useNavigate();
+    const { t } = useTranslation('internalSidebar');
     const { search } = router.state.location;
     const isMobile = useIsMobile();
     const isTablet = useIsTablet();
@@ -65,7 +67,7 @@ export const InternalSideBar = ({
                                 >
                                     <Folder
                                         size={18}
-                                        weight={course.id === courseId ? 'fill' : 'duotone'}
+                                        weight={course.id === courseId ? 'fill' : 'regular'}
                                         className={cn(course.id === courseId && 'text-neutral-900')}
                                     />
                                     <span className="flex-1 truncate text-left">
@@ -92,8 +94,8 @@ export const InternalSideBar = ({
                             size="sm"
                             className="fixed bottom-4 left-4 z-50 shadow-lg md:bottom-6 md:left-6"
                         >
-                            <Folder className="mr-2 size-4" />
-                            {sideBarData?.title || 'Courses'}
+                            <Folder className="size-4" />
+                            {sideBarData?.title || t('coursesFallback')}
                         </Button>
                     </SheetTrigger>
                     <SheetContent
@@ -101,7 +103,7 @@ export const InternalSideBar = ({
                         className="w-[280px] p-0 bg-white"
                     >
                         <SheetHeader className="px-3 pt-6">
-                            <SheetTitle className="text-lg font-semibold text-gray-800">
+                            <SheetTitle>
                                 {sideBarData?.title}
                             </SheetTitle>
                         </SheetHeader>
@@ -128,7 +130,7 @@ export const InternalSideBar = ({
                                                 >
                                                     <Folder
                                                         size={18}
-                                                        weight={course.id === courseId ? 'fill' : 'duotone'}
+                                                        weight={course.id === courseId ? 'fill' : 'regular'}
                                                         className={cn(course.id === courseId && 'text-neutral-900')}
                                                     />
                                                     <span className="flex-1 truncate text-left">

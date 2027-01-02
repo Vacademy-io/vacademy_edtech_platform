@@ -84,7 +84,7 @@ export function TagSelectorDialog({
                         </Label>
                         <div className="flex min-h-[44px] flex-wrap gap-1.5 rounded-md border border-neutral-200 bg-neutral-50 p-2">
                             {draft.length === 0 ? (
-                                <span className="text-xs text-neutral-400">
+                                <span className="text-xs text-neutral-500">
                                     No tags selected yet
                                 </span>
                             ) : (
@@ -133,7 +133,7 @@ export function TagSelectorDialog({
                                 onClick={handleAddCustom}
                                 disabled={!newTag.trim()}
                             >
-                                <Plus className="mr-1 size-3.5" />
+                                <Plus className="size-3.5" />
                                 Add
                             </Button>
                         </div>
@@ -144,14 +144,14 @@ export function TagSelectorDialog({
                         <Label className="text-xs text-neutral-600">
                             Available Tags{' '}
                             {!isLoading && (
-                                <span className="text-neutral-400">({availableTags.length})</span>
+                                <span className="text-neutral-500">({availableTags.length})</span>
                             )}
                         </Label>
                         <div className="max-h-48 overflow-y-auto rounded-md border border-neutral-200 p-2">
                             {isLoading ? (
-                                <span className="text-xs text-neutral-400">Loading tags...</span>
+                                <span className="text-xs text-neutral-500">Loading tags...</span>
                             ) : availableTags.length === 0 ? (
-                                <span className="text-xs text-neutral-400">
+                                <span className="text-xs text-neutral-500">
                                     {instituteTags.length === 0
                                         ? 'No institute tags found'
                                         : 'All available tags have been selected'}

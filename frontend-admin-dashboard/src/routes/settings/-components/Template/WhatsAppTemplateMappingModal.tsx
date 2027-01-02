@@ -1,5 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { useTranslation } from 'react-i18next';
+import {
+    Dialog,
+    DialogContent,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
@@ -9,9 +16,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
-import { RefreshCw, AlertTriangle, CheckCircle, X, FileText, Settings } from 'lucide-react';
-import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
+import { Label } from '@/components/ui/label';
+import { CheckCircle, CircleNotch, Warning } from '@phosphor-icons/react';
 import {
     MetaWhatsAppTemplate,
     WhatsAppTemplateMapping,
@@ -20,6 +26,7 @@ import {
     PlaceholderMapping,
 } from '@/types/message-template-types';
 import { whatsappTemplateService } from '@/services/whatsapp-template-service';
+import { codeWords } from '@/lib/code-words';
 
 interface WhatsAppTemplateMappingModalProps {
     isOpen: boolean;
@@ -34,6 +41,7 @@ export const WhatsAppTemplateMappingModal: React.FC<WhatsAppTemplateMappingModal
     template,
     onMappingSaved,
 }) => {
+    const { t } = useTranslation('settingsWhatsAppTemplateMapping');
     const [mappings, setMappings] = useState<PlaceholderMapping[]>([]);
     const [vacademyFields, setVacademyFields] = useState<VacademyDataField[]>([]);
     const [saving, setSaving] = useState(false);
@@ -47,9 +55,9 @@ export const WhatsAppTemplateMappingModal: React.FC<WhatsAppTemplateMappingModal
             setVacademyFields(fields);
         } catch (err) {
             console.error('Error loading Vacademy fields:', err);
-            setError('Failed to load available fields');
+            setError(t('errors.loadFields'));
         }
-    }, []);
+    }, [t]);
 
     const loadExistingMapping = useCallback(async () => {
         if (!template) return;
@@ -189,7 +197,7 @@ export const WhatsAppTemplateMappingModal: React.FC<WhatsAppTemplateMappingModal
             onClose();
         } catch (err) {
             console.error('Error saving mapping:', err);
-            setError('Failed to save template mapping. Please try again.');
+            setError(t('errors.saveMapping'));
         } finally {
             setSaving(false);
         }
@@ -231,311 +239,178 @@ export const WhatsAppTemplateMappingModal: React.FC<WhatsAppTemplateMappingModal
 
     if (!template) return null;
 
+    const body = template.components.find((c) => c.type === 'BODY')?.text;
+    const mappedCount = mappings.filter((mapping) => mapping.vacademyField).length;
+
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="flex h-[95vh] w-[95vw] max-w-7xl flex-col overflow-hidden bg-gradient-to-br from-slate-50 to-gray-100 p-0">
-                <DialogHeader className="shrink-0 border-b border-gray-200/60 bg-white/80 px-8 py-6 backdrop-blur-sm">
-                    <DialogTitle className="flex items-center gap-3 text-2xl font-bold text-gray-900">
-                        <div className="flex size-10 items-center justify-center rounded-xl bg-gradient-to-br from-green-500 to-green-600 shadow-lg shadow-green-500/25">
-                            <WhatsAppIcon className="size-5 text-white" />
-                        </div>
-                        Template Mapping
-                    </DialogTitle>
-                    <div className="mt-6">
-                        <div className="rounded-xl border border-gray-200/60 bg-gradient-to-r from-gray-50 to-gray-100 p-6 shadow-sm">
-                            <h3 className="mb-4 flex items-center gap-2 text-lg font-semibold text-gray-800">
-                                <div className="flex size-6 items-center justify-center rounded-lg bg-blue-500">
-                                    <FileText className="size-3 text-white" />
-                                </div>
-                                {template.name}
-                            </h3>
-                            <h4 className="mb-3 text-sm font-medium text-gray-600">
-                                Template Body
-                            </h4>
-                            <div className="whitespace-pre-wrap font-mono text-sm leading-relaxed text-gray-800">
-                                {template.components.find((c) => c.type === 'BODY')?.text ||
-                                    'No body content'}
-                            </div>
-                        </div>
-                    </div>
+            <DialogContent className="flex max-h-[90vh] w-[95vw] max-w-4xl flex-col gap-0 overflow-hidden p-0">
+                <DialogHeader className="shrink-0 border-b border-neutral-200 px-5 py-4">
+                    <DialogTitle>{t('header.title')}</DialogTitle>
+                    <p className="truncate pe-6 text-caption text-neutral-600">{template.name}</p>
                 </DialogHeader>
 
-                <div className="flex min-h-0 flex-1">
-                    {/* Main Content Area */}
-                    <div className="flex-1 overflow-y-auto p-8">
-                        <div className="space-y-8">
-                            {/* Error Alert */}
-                            {error && (
-                                <Alert
-                                    variant="destructive"
-                                    className="border-red-200/60 bg-red-50/80 shadow-sm backdrop-blur-sm"
-                                >
-                                    <AlertTriangle className="size-4" />
-                                    <AlertDescription className="font-medium text-red-700">
-                                        {error}
-                                    </AlertDescription>
-                                </Alert>
-                            )}
-
-                            {/* Mappings Section */}
-                            <div className="space-y-6">
-                                <h3 className="flex items-center gap-2 text-lg font-medium text-gray-600">
-                                    <div className="flex size-6 items-center justify-center rounded-lg bg-gray-500">
-                                        <Settings className="size-3 text-white" />
-                                    </div>
-                                    Map Dynamic Values
-                                </h3>
-                                <div className="space-y-6">
-                                    {mappings.map((mapping) => (
-                                        <div
-                                            key={mapping.metaPlaceholder}
-                                            className="group rounded-2xl border border-gray-200/60 bg-white/80 p-6 shadow-sm backdrop-blur-sm transition-all duration-200 hover:border-blue-200/60 hover:shadow-md"
-                                        >
-                                            <div className="space-y-6">
-                                                {/* Placeholder Header */}
-                                                <div className="mb-6 flex items-center gap-4">
-                                                    <div className="flex items-center gap-3">
-                                                        <Badge className="border-blue-200 bg-blue-50 px-4 py-2 font-mono text-sm font-semibold text-blue-700">
-                                                            {`{{${mapping.metaPlaceholder}}}`}
-                                                        </Badge>
-                                                    </div>
-                                                    <div className="flex items-center gap-2 text-gray-400">
-                                                        <div className="h-px w-8 bg-gradient-to-r from-gray-300 to-transparent"></div>
-                                                        <span className="text-lg">→</span>
-                                                        <div className="h-px w-8 bg-gradient-to-l from-gray-300 to-transparent"></div>
-                                                    </div>
-                                                    <span className="rounded-lg bg-gray-50 px-3 py-1 text-sm font-medium text-gray-600">
-                                                        Vacademy Data Field
-                                                    </span>
-                                                </div>
-
-                                                {/* Data Category Selection */}
-                                                <div className="space-y-3">
-                                                    <label className="text-sm font-semibold text-gray-700">
-                                                        Data Category
-                                                    </label>
-                                                    <Select
-                                                        value={
-                                                            selectedCategories[
-                                                                mapping.metaPlaceholder
-                                                            ] || ''
-                                                        }
-                                                        onValueChange={(category) =>
-                                                            handleCategoryChange(
-                                                                mapping.metaPlaceholder,
-                                                                category
-                                                            )
-                                                        }
-                                                    >
-                                                        <SelectTrigger className="h-12 w-full rounded-xl border-neutral-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
-                                                            <SelectValue placeholder="Select data category..." />
-                                                        </SelectTrigger>
-                                                        <SelectContent>
-                                                            {getAvailableCategories().map(
-                                                                (category) => (
-                                                                    <SelectItem
-                                                                        key={category}
-                                                                        value={category}
-                                                                    >
-                                                                        <div className="flex items-center gap-3">
-                                                                            <span className="font-medium">
-                                                                                {category
-                                                                                    .charAt(0)
-                                                                                    .toUpperCase() +
-                                                                                    category.slice(
-                                                                                        1
-                                                                                    )}
-                                                                            </span>
-                                                                        </div>
-                                                                    </SelectItem>
-                                                                )
-                                                            )}
-                                                        </SelectContent>
-                                                    </Select>
-                                                </div>
-
-                                                {/* Field Selection */}
-                                                {selectedCategories[mapping.metaPlaceholder] && (
-                                                    <div className="space-y-3">
-                                                        <label className="text-sm font-semibold text-gray-700">
-                                                            Field
-                                                        </label>
-                                                        <Select
-                                                            value={mapping.vacademyField}
-                                                            onValueChange={(value) =>
-                                                                handleMappingChange(
-                                                                    mapping.metaPlaceholder,
-                                                                    value
-                                                                )
-                                                            }
-                                                        >
-                                                            <SelectTrigger className="h-12 w-full rounded-xl border-neutral-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
-                                                                <SelectValue placeholder="Select field..." />
-                                                            </SelectTrigger>
-                                                            <SelectContent>
-                                                                {getFieldsByCategory(
-                                                                    selectedCategories[
-                                                                        mapping.metaPlaceholder
-                                                                    ] || ''
-                                                                ).map((field) => (
-                                                                    <SelectItem
-                                                                        key={field.value}
-                                                                        value={field.value}
-                                                                    >
-                                                                        <div className="flex flex-col py-1">
-                                                                            <span className="font-medium text-gray-900">
-                                                                                {field.label}
-                                                                            </span>
-                                                                            {field.description && (
-                                                                                <span className="mt-1 text-xs text-gray-500">
-                                                                                    {
-                                                                                        field.description
-                                                                                    }
-                                                                                </span>
-                                                                            )}
-                                                                        </div>
-                                                                    </SelectItem>
-                                                                ))}
-                                                            </SelectContent>
-                                                        </Select>
-                                                    </div>
-                                                )}
-
-                                                {/* Mapping Status */}
-                                                {mapping.fieldLabel && (
-                                                    <div className="flex items-center gap-3 rounded-xl border border-green-200/60 bg-gradient-to-r from-green-50 to-emerald-50 p-4 shadow-sm">
-                                                        <div className="flex size-8 items-center justify-center rounded-full bg-green-500">
-                                                            <CheckCircle className="size-4 text-white" />
-                                                        </div>
-                                                        <div>
-                                                            <span className="text-sm font-medium text-green-800">
-                                                                Mapped to:
-                                                            </span>
-                                                            <span className="ml-1 text-sm font-bold text-green-900">
-                                                                {
-                                                                    selectedCategories[
-                                                                        mapping.metaPlaceholder
-                                                                    ]
-                                                                }
-                                                                .
-                                                                {mapping.vacademyField
-                                                                    .split('.')
-                                                                    .pop()}
-                                                            </span>
-                                                        </div>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Preview Sidebar */}
-                    <div className="w-96 overflow-y-auto border-l border-gray-200/60 bg-gradient-to-b from-white/90 to-gray-50/90 p-8 backdrop-blur-sm">
-                        <div className="space-y-8">
-                            {/* WhatsApp Message Preview */}
-                            <div className="space-y-4">
-                                <h4 className="flex items-center gap-2 text-sm font-semibold text-gray-700">
-                                    <div className="flex size-6 items-center justify-center rounded-full bg-green-500">
-                                        <WhatsAppIcon className="size-3 text-white" />
-                                    </div>
-                                    WhatsApp Message Preview
-                                </h4>
-                                <div className="rounded-2xl border border-green-200/60 bg-gradient-to-br from-green-50 to-emerald-50 p-6 shadow-lg">
-                                    <div className="whitespace-pre-wrap text-sm font-medium leading-relaxed text-green-800">
-                                        {isMappingComplete()
-                                            ? getTemplatePreview()
-                                            : template.components.find((c) => c.type === 'BODY')
-                                                  ?.text ||
-                                              'Complete all mappings to see the full preview'}
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Completion Status */}
-                            <div className="space-y-4">
-                                <h4 className="text-sm font-semibold text-gray-700">
-                                    Completion Status
-                                </h4>
-                                <div className="space-y-3">
-                                    {mappings.map((mapping) => (
-                                        <div
-                                            key={mapping.metaPlaceholder}
-                                            className="flex items-center gap-3 rounded-xl border border-gray-200/60 bg-white/60 p-3"
-                                        >
-                                            <div
-                                                className={`flex size-6 items-center justify-center rounded-full ${
-                                                    mapping.vacademyField
-                                                        ? 'bg-green-500'
-                                                        : 'bg-gray-300'
-                                                }`}
-                                            >
-                                                {mapping.vacademyField ? (
-                                                    <CheckCircle className="size-3 text-white" />
-                                                ) : (
-                                                    <X className="size-3 text-white" />
-                                                )}
-                                            </div>
-                                            <span
-                                                className={`text-sm font-medium ${
-                                                    mapping.vacademyField
-                                                        ? 'text-green-700'
-                                                        : 'text-gray-500'
-                                                }`}
-                                            >
-                                                {`{{${mapping.metaPlaceholder}}}`}{' '}
-                                                {mapping.vacademyField ? 'mapped' : 'pending'}
-                                            </span>
-                                        </div>
-                                    ))}
-                                </div>
-
-                                {isMappingComplete() && (
-                                    <div className="rounded-xl border border-green-200/60 bg-gradient-to-r from-green-50 to-emerald-50 p-4 shadow-sm">
-                                        <div className="flex items-center gap-3">
-                                            <div className="flex size-8 items-center justify-center rounded-full bg-green-500">
-                                                <CheckCircle className="size-4 text-white" />
-                                            </div>
-                                            <span className="text-sm font-bold text-green-700">
-                                                All mappings complete!
-                                            </span>
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Footer Actions */}
-                <div className="flex shrink-0 flex-col justify-end gap-4 border-t border-gray-200/60 bg-white/80 px-8 py-6 backdrop-blur-sm sm:flex-row">
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={onClose}
-                        disabled={saving}
-                        className="h-12 w-full rounded-xl border-neutral-300 px-8 py-3 font-semibold text-neutral-700 shadow-sm transition-all duration-200 hover:border-neutral-400 hover:bg-neutral-50 sm:w-auto"
-                    >
-                        Cancel
-                    </Button>
-                    <Button
-                        onClick={handleSaveMapping}
-                        disabled={saving || !isMappingComplete()}
-                        className="h-12 w-full rounded-xl bg-primary-500 px-8 py-3 font-semibold text-white shadow-lg transition-all duration-200 hover:bg-primary-600 hover:shadow-xl focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-primary-300 sm:w-auto"
-                    >
-                        {saving ? (
-                            <>
-                                <RefreshCw className="mr-2 size-4 animate-spin" />
-                                Saving...
-                            </>
-                        ) : (
-                            'Save Mapping'
+                <div className="min-h-0 flex-1 overflow-y-auto md:grid md:grid-cols-3 md:overflow-hidden">
+                    <div className="space-y-6 p-5 md:col-span-2 md:overflow-y-auto">
+                        {error && (
+                            <Alert variant="destructive">
+                                <Warning className="size-4" />
+                                <AlertDescription>{error}</AlertDescription>
+                            </Alert>
                         )}
-                    </Button>
+
+                        <section>
+                            <h3 className="text-body font-semibold text-neutral-900">
+                                {t('header.templateBody')}
+                            </h3>
+                            <p className="mt-1 whitespace-pre-wrap text-body text-neutral-700">
+                                {body || t('header.noBodyContent')}
+                            </p>
+                        </section>
+
+                        <section>
+                            <h3 className="text-body font-semibold text-neutral-900">
+                                {t('mappings.sectionTitle')}
+                            </h3>
+                            <ul className="mt-2 divide-y divide-neutral-100 border-y border-neutral-100">
+                                {mappings.map((mapping) => {
+                                    const key = mapping.metaPlaceholder;
+                                    const category = selectedCategories[key] || '';
+                                    return (
+                                        <li
+                                            key={key}
+                                            className="flex flex-col gap-3 py-3 sm:flex-row sm:items-end"
+                                        >
+                                            <span className="w-14 shrink-0 text-body font-semibold text-neutral-900 sm:pb-2">
+                                                {`{{${key}}}`}
+                                            </span>
+                                            <div className="min-w-0 flex-1 space-y-1">
+                                                <Label htmlFor={`category-${key}`}>
+                                                    {t('mappings.dataCategory')}
+                                                </Label>
+                                                <Select
+                                                    value={category}
+                                                    onValueChange={(next) =>
+                                                        handleCategoryChange(key, next)
+                                                    }
+                                                >
+                                                    <SelectTrigger aria-label={t('mappings.dataCategory')} id={`category-${key}`}>
+                                                        <SelectValue
+                                                            placeholder={t(
+                                                                'mappings.selectCategoryPlaceholder'
+                                                            )}
+                                                        />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        {getAvailableCategories().map((option) => (
+                                                            <SelectItem key={option} value={option}>
+                                                                {codeWords(option)}
+                                                            </SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+                                            <div className="min-w-0 flex-1 space-y-1">
+                                                <Label htmlFor={`field-${key}`}>
+                                                    {t('mappings.field')}
+                                                </Label>
+                                                <Select
+                                                    value={mapping.vacademyField}
+                                                    onValueChange={(value) =>
+                                                        handleMappingChange(key, value)
+                                                    }
+                                                    disabled={!category}
+                                                >
+                                                    <SelectTrigger aria-label={t('mappings.field')} id={`field-${key}`}>
+                                                        <SelectValue
+                                                            placeholder={t(
+                                                                'mappings.selectFieldPlaceholder'
+                                                            )}
+                                                        />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        {getFieldsByCategory(category).map((field) => (
+                                                            <SelectItem
+                                                                key={field.value}
+                                                                value={field.value}
+                                                            >
+                                                                {field.label}
+                                                                {field.description && (
+                                                                    <span className="block text-caption text-neutral-600">
+                                                                        {field.description}
+                                                                    </span>
+                                                                )}
+                                                            </SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        </section>
+                    </div>
+
+                    <aside className="space-y-6 border-t border-neutral-200 bg-neutral-50 p-5 md:overflow-y-auto md:border-s md:border-t-0">
+                        <section>
+                            <h3 className="text-body font-semibold text-neutral-900">
+                                {t('preview.title')}
+                            </h3>
+                            <p className="mt-2 whitespace-pre-wrap rounded-lg rounded-ss-none border border-neutral-200 bg-white p-3 text-body text-neutral-800">
+                                {isMappingComplete()
+                                    ? getTemplatePreview()
+                                    : body || t('preview.completeAllToSeePreview')}
+                            </p>
+                        </section>
+
+                        <section>
+                            <h3 className="flex items-baseline justify-between gap-3 text-body font-semibold text-neutral-900">
+                                {t('completionStatus.title')}
+                                <span className="font-normal tabular-nums text-neutral-600">
+                                    {mappedCount} / {mappings.length}
+                                </span>
+                            </h3>
+                            <ul className="mt-2 divide-y divide-neutral-200 text-caption">
+                                {mappings.map((mapping) => (
+                                    <li
+                                        key={mapping.metaPlaceholder}
+                                        className="flex items-center justify-between py-1.5 text-neutral-700"
+                                    >
+                                        {`{{${mapping.metaPlaceholder}}}`}
+                                        <span
+                                            className={
+                                                mapping.vacademyField
+                                                    ? 'text-success-700'
+                                                    : 'text-neutral-600'
+                                            }
+                                        >
+                                            {mapping.vacademyField
+                                                ? t('completionStatus.mapped')
+                                                : t('completionStatus.pending')}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                            {isMappingComplete() && (
+                                <p className="mt-3 flex items-center gap-1.5 text-caption font-medium text-success-700">
+                                    <CheckCircle size={16} weight="fill" aria-hidden />
+                                    {t('completionStatus.allComplete')}
+                                </p>
+                            )}
+                        </section>
+                    </aside>
                 </div>
+
+                <DialogFooter className="shrink-0 border-t border-neutral-200 px-5 py-3">
+                    <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
+                        {t('footer.cancel')}
+                    </Button>
+                    <Button onClick={handleSaveMapping} disabled={saving || !isMappingComplete()}>
+                        {saving && <CircleNotch size={16} className="animate-spin" aria-hidden />}
+                        {saving ? t('footer.saving') : t('footer.saveMapping')}
+                    </Button>
+                </DialogFooter>
             </DialogContent>
         </Dialog>
     );

@@ -1,0 +1,22 @@
+{
+    "dropdown": {
+        "increaseSubmissionTime": "Увеличить время сдачи",
+        "closeSubmission": "Закрыть приём работ"
+    },
+    "dialogs": {
+        "attentionLabel": "Внимание",
+        "closeButton": "Закрыть",
+        "closeSubmission": {
+            "title": "Закрыть приём работ",
+            "confirmMessagePrefix": "Вы уверены, что хотите закрыть приём работ по заданию для"
+        },
+        "increaseAssessmentTime": {
+            "title": "Увеличить время задания",
+            "entireAssessment": "Всё задание",
+            "increaseBy": "Увеличить на",
+            "selectSectionPlaceholder": "Выберите раздел",
+            "sectionNumber": "Раздел {{number}}",
+            "questionNumber": "Вопрос {{number}}"
+        }
+    }
+}

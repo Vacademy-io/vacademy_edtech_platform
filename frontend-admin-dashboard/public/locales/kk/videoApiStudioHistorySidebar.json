@@ -1,0 +1,38 @@
+{
+    "collapsed": {
+        "expandHistory": "Тарихты жаю",
+        "newVideo": "Жаңа бейне"
+    },
+    "header": {
+        "title": "Тарих",
+        "collapseHistory": "Тарихты жию"
+    },
+    "newVideoButton": "Жаңа бейне",
+    "empty": {
+        "title": "Әзірге бейне жоқ",
+        "subtitle": "Жасалған бейнелеріңіз осында көрсетіледі"
+    },
+    "item": {
+        "retry": "Қайталау"
+    },
+    "deleteDialog": {
+        "title": "Бейнені жою керек пе?",
+        "description": "Бұл «{{name}}» бейнесін тарихыңыздан біржола жояды.",
+        "cancel": "Бас тарту",
+        "confirm": "Жою"
+    },
+    "pagination": {
+        "prev": "Алдыңғы",
+        "next": "Келесі",
+        "pageIndicator": "{{current}} / {{total}}"
+    },
+    "relativeTime": {
+        "justNow": "Жаңа ғана",
+        "minutesAgo_one": "{{count}} мин бұрын",
+        "minutesAgo_other": "{{count}} мин бұрын",
+        "hoursAgo_one": "{{count}} сағ бұрын",
+        "hoursAgo_other": "{{count}} сағ бұрын",
+        "daysAgo_one": "{{count}} күн бұрын",
+        "daysAgo_other": "{{count}} күн бұрын"
+    }
+}

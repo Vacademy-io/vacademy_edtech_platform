@@ -1,0 +1,43 @@
+{
+    "schema": {
+        "titleRequired": "Укажите название",
+        "dateRequired": "Укажите дату",
+        "startTimeRequired": "Укажите время начала",
+        "durationRequired": "Укажите длительность",
+        "emailInvalid": "Введите корректный адрес эл. почты",
+        "nameLooksLikeEmail": "Это похоже на адрес эл. почты — введите его в поле «Эл. почта приглашённого»",
+        "inviteeContactRequired": "Добавьте эл. почту или телефон приглашённого, чтобы он получил приглашение"
+    },
+    "durationOption_one": "{{count}} минута",
+    "durationOption_few": "{{count}} минуты",
+    "durationOption_many": "{{count}} минут",
+    "durationOption_other": "{{count}} минуты",
+    "toast": {
+        "missingInstitute": "Отсутствует контекст учебного заведения",
+        "scheduled": "Встреча запланирована",
+        "scheduleFailed": "Не удалось запланировать встречу. Повторите попытку."
+    },
+    "heading": "Новая встреча",
+    "titleLabel": "Название",
+    "titlePlaceholder": "Название встречи",
+    "dateLabel": "Дата",
+    "startTimeLabel": "Время начала",
+    "durationLabel": "Длительность",
+    "participantsLabel": "Участники",
+    "inviteeFromLead": "Приглашённый (из лида)",
+    "inviteeExternal": "Внешний приглашённый (необязательно)",
+    "prefilledFromLead": "Заполнено из данных лида — изменяйте, только если данные неверны.",
+    "inviteeNameLabel": "Имя приглашённого",
+    "inviteeNamePlaceholder": "Полное имя",
+    "inviteeEmailLabel": "Эл. почта приглашённого",
+    "inviteeEmailPlaceholder": "name@example.com",
+    "inviteePhoneLabel": "Телефон приглашённого",
+    "inviteePhonePlaceholder": "Номер телефона",
+    "allocateMeetTitle": "Выделить ссылку Google Meet",
+    "allocateMeetDescription": "Автоматически прикрепить ссылку Meet к этой встрече",
+    "actions": {
+        "cancel": "Отмена",
+        "scheduling": "Планирование...",
+        "scheduleMeeting": "Запланировать встречу"
+    }
+}

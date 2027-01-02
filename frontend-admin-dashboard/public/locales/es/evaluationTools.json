@@ -1,0 +1,10 @@
+{
+    "select": "Seleccionar",
+    "pen": "Lápiz",
+    "tick": "Marca",
+    "cross": "Cruz",
+    "text": "Texto",
+    "box": "Recuadro",
+    "circle": "Círculo",
+    "delete": "Eliminar"
+}

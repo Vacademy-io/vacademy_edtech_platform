@@ -1,0 +1,51 @@
+{
+    "backToAll": "Барлық білім қорлары",
+    "suggestions": {
+        "whatTopics": "{{title}} қандай тақырыптарды қамтиды?",
+        "mainFormulas": "Осы материалдағы негізгі формулаларды тізіп бер.",
+        "suggestExamQuestions": "Осы материалдан бес емтихан сұрағын ұсын."
+    },
+    "pageTitleWithName": "{{name}} — Білім қоры",
+    "pageTitleDefault": "Білім қоры",
+    "navHeadingDefault": "Білім қоры",
+    "loadError": "Бұл білім қорын жүктеу мүмкін болмады.",
+    "tryAgainButton": "Қайталау",
+    "sharedLibraryBadge": "Ортақ кітапхана — тек оқуға арналған",
+    "whatItCoversButton": "Не қамтиды",
+    "createQuestionPaperButton": "Сұрақ қағазын жасау",
+    "createCourseButton": "Курс жасау",
+    "addMaterialButton": "Материал қосу",
+    "stats": {
+        "sources": "Дереккөздер",
+        "pages": "Беттер",
+        "searchablePassages": "Іздеуге болатын үзінділер",
+        "diagramsAndTables": "Диаграммалар және кестелер"
+    },
+    "processingSources_one": "{{count}} дереккөз оқылуда — бұл беттен шыға аласыз, процесс жалғасады.",
+    "processingSources_other": "{{count}} дереккөз оқылуда — бұл беттен шыға аласыз, процесс жалғасады.",
+    "reviewPagesWarning_one": "{{formatted}} бет дәл болмауы мүмкін",
+    "reviewPagesWarning_other": "{{formatted}} бет дәл болмауы мүмкін",
+    "materialHeading": "Материал",
+    "checkItWorksHeading": "Жұмысын тексеру",
+    "madeFromHeading": "Осы білім қорынан жасалған",
+    "purpose": {
+        "instituteInfo": "Институт туралы ақпарат",
+        "generalReference": "Жалпы анықтамалық"
+    },
+    "reviewDialog": {
+        "heading": "Дәл болмауы мүмкін беттер",
+        "description": "Бұл беттер цифрлық емес, сканерленген болғандықтан, оқығанда сенімсіз шықты. Осы білім қорындағы басқа материалға әсер етпейді. Әдетте бұл беттердің анығырақ сканерін бөлек құжат ретінде қайта жүктеу көмектеседі.",
+        "empty": "Қазір ештеңені тексерудің қажеті жоқ.",
+        "pageLabel": "{{number}}-бет",
+        "noTextRead": "мәтін оқылмады",
+        "charsRead": "тек {{formatted}} таңба оқылды",
+        "confidence": "{{percent}}% сенімділік"
+    },
+    "outlineDialog": {
+        "heading": "Бұл білім қоры нені қамтиды",
+        "description": "Материалыңызды оқу кезінде жасалды. AI курстар мен сұрақ қағаздарын жоспарлағанда осыны пайдаланады, сондықтан көз жүгіртіп шыққан жөн — мұнда тарау жоқ болса, кейін жасалатын ештеңеде де болмайды.",
+        "empty": "Қысқаша мазмұны әлі жоқ. Құжат өңделіп біткен соң жасалады.",
+        "untitled": "Атаусыз",
+        "pagePrefix": "{{start}}-б."
+    }
+}

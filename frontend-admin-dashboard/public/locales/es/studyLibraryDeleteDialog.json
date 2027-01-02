@@ -1,0 +1,15 @@
+{
+    "delete": "Eliminar",
+    "deletingEllipsis": "Eliminando…",
+    "confirmDelete": "¿Seguro que quieres eliminar esto?",
+    "alsoDeleteAssessmentPrefix": "Eliminar también esta evaluación de la",
+    "assessmentsTab": "pestaña Evaluaciones",
+    "otherSlidesWarning_one": "Esta evaluación también respalda {{count}} diapositiva más (de un capítulo o curso copiado). Al eliminarla, esa diapositiva también dejará de funcionar.",
+    "otherSlidesWarning_many": "Esta evaluación también respalda {{count}} diapositivas más (de un capítulo o curso copiado). Al eliminarla, esas diapositivas también dejarán de funcionar.",
+    "otherSlidesWarning_other": "Esta evaluación también respalda {{count}} diapositivas más (de un capítulo o curso copiado). Al eliminarla, esas diapositivas también dejarán de funcionar.",
+    "assessmentStaysLive": "La evaluación sigue activa para los estudiantes en la pestaña Evaluaciones.",
+    "slideAndAssessmentDeleted": "¡Diapositiva y evaluación eliminadas correctamente!",
+    "assessmentDeleteFailed": "Se eliminó la diapositiva, pero no se pudo quitar la evaluación de la pestaña Evaluaciones.",
+    "slideDeleted": "¡Diapositiva eliminada correctamente!",
+    "slideDeleteFailed": "No se pudo eliminar la diapositiva"
+}

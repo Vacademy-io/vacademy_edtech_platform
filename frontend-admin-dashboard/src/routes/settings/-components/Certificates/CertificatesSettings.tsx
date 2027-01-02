@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { AlertTriangle, CheckCircle, Loader2, FileText, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { DndContext, type DragEndEvent, useDraggable } from '@dnd-kit/core';
@@ -8,12 +9,15 @@ import {
     Upload as UploadIcon,
     PaintBrush,
     Eye,
-    Certificate,
     MagnifyingGlassPlus,
     MagnifyingGlassMinus,
     ArrowsOut,
     Plus,
     Trash,
+    Warning,
+    CheckCircle,
+    CircleNotch,
+    Download,
 } from '@phosphor-icons/react';
 import { nanoid } from 'nanoid';
 import { toast } from 'sonner';
@@ -92,6 +96,8 @@ import {
 } from '../../-utils/builtin-certificate-templates';
 import { cn } from '@/lib/utils';
 import { MyButton } from '@/components/design-system/button';
+import { PageHeader } from '@/components/design-system/page-header';
+import { Segmented } from '@/components/design-system/segmented';
 
 // Available fields the visual editor exposes as draggable chips. These map to
 // {{TOKENS}} via FIELD_NAME_TO_TOKEN in serialize-image-template-to-html.ts.
@@ -149,10 +155,14 @@ const formatCertificateNumberPreview = (opts: {
         .trim();
 };
 
-const AVAILABLE_FIELDS: AvailableField[] = [
+// Display names are resolved via i18next (see callers) since they are shown
+// to the admin as chip/field labels. Sample values stay in English: they are
+// example fixture data fed downstream to the visual/HTML editors' previews,
+// not chrome text belonging to this screen.
+const buildAvailableFields = (t: TFunction): AvailableField[] => [
     {
         name: 'student_name',
-        displayName: 'Student Name',
+        displayName: t('fields.studentName'),
         type: 'text',
         isRequired: true,
         sampleValue: 'Alex Sample',
@@ -160,7 +170,7 @@ const AVAILABLE_FIELDS: AvailableField[] = [
     },
     {
         name: 'institute_name',
-        displayName: 'Institute Name',
+        displayName: t('fields.instituteName'),
         type: 'text',
         isRequired: true,
         sampleValue: 'Vacademy Institute',
@@ -168,7 +178,7 @@ const AVAILABLE_FIELDS: AvailableField[] = [
     },
     {
         name: 'institute_logo',
-        displayName: 'Institute Logo',
+        displayName: t('fields.instituteLogo'),
         type: 'text',
         isRequired: false,
         sampleValue: '(logo image)',
@@ -176,7 +186,7 @@ const AVAILABLE_FIELDS: AvailableField[] = [
     },
     {
         name: 'course_name',
-        displayName: 'Course Name',
+        displayName: t('fields.courseName'),
         type: 'text',
         isRequired: true,
         sampleValue: 'Intro to Sample Course',
@@ -184,7 +194,7 @@ const AVAILABLE_FIELDS: AvailableField[] = [
     },
     {
         name: 'package_name',
-        displayName: 'Package Name',
+        displayName: t('fields.packageName'),
         type: 'text',
         isRequired: false,
         sampleValue: 'Foundation Package',
@@ -192,7 +202,7 @@ const AVAILABLE_FIELDS: AvailableField[] = [
     },
     {
         name: 'package_level',
-        displayName: 'Package Level',
+        displayName: t('fields.packageLevel'),
         type: 'text',
         isRequired: false,
         sampleValue: 'Beginner',
@@ -200,7 +210,7 @@ const AVAILABLE_FIELDS: AvailableField[] = [
     },
     {
         name: 'session_name',
-        displayName: 'Session Name',
+        displayName: t('fields.sessionName'),
         type: 'text',
         isRequired: false,
         sampleValue: '2025-26',
@@ -208,7 +218,7 @@ const AVAILABLE_FIELDS: AvailableField[] = [
     },
     {
         name: 'completion_date',
-        displayName: 'Completion Date',
+        displayName: t('fields.completionDate'),
         type: 'date',
         isRequired: false,
         sampleValue: '08-05-2026',
@@ -216,15 +226,48 @@ const AVAILABLE_FIELDS: AvailableField[] = [
     },
     {
         name: 'completion_percentage',
-        displayName: 'Completion %',
+        displayName: t('fields.completionPercentage'),
         type: 'number',
         isRequired: false,
         sampleValue: '92',
         source: 'system',
     },
+    // Test marks, summed over the tests the course's certificate rule counts.
+    {
+        name: 'score_percentage',
+        displayName: t('fields.scorePercentage'),
+        type: 'text',
+        isRequired: false,
+        sampleValue: '85%',
+        source: 'system',
+    },
+    {
+        name: 'score_marks',
+        displayName: t('fields.scoreMarks'),
+        type: 'text',
+        isRequired: false,
+        sampleValue: '17/20',
+        source: 'system',
+    },
+    {
+        name: 'marks_obtained',
+        displayName: t('fields.marksObtained'),
+        type: 'number',
+        isRequired: false,
+        sampleValue: '17',
+        source: 'system',
+    },
+    {
+        name: 'total_marks',
+        displayName: t('fields.totalMarks'),
+        type: 'number',
+        isRequired: false,
+        sampleValue: '20',
+        source: 'system',
+    },
     {
         name: 'date_of_completion',
-        displayName: 'Date of Completion',
+        displayName: t('fields.dateOfCompletion'),
         type: 'date',
         isRequired: false,
         sampleValue: '08-05-2026',
@@ -232,7 +275,7 @@ const AVAILABLE_FIELDS: AvailableField[] = [
     },
     {
         name: 'certificate_id',
-        displayName: 'Certificate ID',
+        displayName: t('fields.certificateId'),
         type: 'text',
         isRequired: false,
         sampleValue: 'VA-0123-2026',
@@ -240,7 +283,7 @@ const AVAILABLE_FIELDS: AvailableField[] = [
     },
     {
         name: 'certificate_qr',
-        displayName: 'QR Code',
+        displayName: t('fields.certificateQr'),
         type: 'text',
         isRequired: false,
         sampleValue: '(QR image)',
@@ -248,7 +291,7 @@ const AVAILABLE_FIELDS: AvailableField[] = [
     },
     {
         name: 'certificate_barcode',
-        displayName: 'Barcode',
+        displayName: t('fields.certificateBarcode'),
         type: 'text',
         isRequired: false,
         sampleValue: '(barcode image)',
@@ -259,7 +302,7 @@ const AVAILABLE_FIELDS: AvailableField[] = [
     // to verify the certificate.
     {
         name: 'certificate_short_code',
-        displayName: 'Verification Code',
+        displayName: t('fields.certificateShortCode'),
         type: 'text',
         isRequired: false,
         sampleValue: 'A1B2C3D4E5',
@@ -267,7 +310,7 @@ const AVAILABLE_FIELDS: AvailableField[] = [
     },
     {
         name: 'enrollment_number',
-        displayName: 'Enrollment Number',
+        displayName: t('fields.enrollmentNumber'),
         type: 'text',
         isRequired: false,
         sampleValue: 'ENR2024001',
@@ -275,7 +318,7 @@ const AVAILABLE_FIELDS: AvailableField[] = [
     },
     {
         name: 'email',
-        displayName: 'Email',
+        displayName: t('fields.email'),
         type: 'text',
         isRequired: false,
         sampleValue: 'student@example.com',
@@ -283,7 +326,7 @@ const AVAILABLE_FIELDS: AvailableField[] = [
     },
     {
         name: 'mobile_number',
-        displayName: 'Mobile Number',
+        displayName: t('fields.mobileNumber'),
         type: 'text',
         isRequired: false,
         sampleValue: '+1 555 0100',
@@ -291,7 +334,7 @@ const AVAILABLE_FIELDS: AvailableField[] = [
     },
     {
         name: 'theme_color',
-        displayName: 'Theme Color',
+        displayName: t('fields.themeColor'),
         type: 'text',
         isRequired: false,
         sampleValue: '#1e4fa1',
@@ -302,6 +345,7 @@ const AVAILABLE_FIELDS: AvailableField[] = [
 // Inline draggable chip mirrors the field-palette pattern from the wizard
 // without depending on its `session` prop.
 const DraggableFieldChip = ({ field }: { field: AvailableField }) => {
+    const { t } = useTranslation('settingsCertificates');
     const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
         id: `field-${field.name}`,
         data: { type: 'field', field },
@@ -316,8 +360,8 @@ const DraggableFieldChip = ({ field }: { field: AvailableField }) => {
             type="button"
             {...listeners}
             {...attributes}
-            className={`cursor-grab rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100 active:cursor-grabbing ${isDragging ? 'opacity-50' : ''}`}
-            title={`Drag onto template to place ${field.displayName}`}
+            className={`cursor-grab rounded-full border border-primary-200 bg-primary-50 px-3 py-1 text-xs font-medium text-primary-700 hover:bg-primary-50 active:cursor-grabbing ${isDragging ? 'opacity-50' : ''}`}
+            title={t('dragChip.title', { field: field.displayName })}
         >
             {field.displayName}
         </button>
@@ -343,6 +387,7 @@ const CustomFieldsEditor = ({
     fields: CertificateCustomField[];
     onChange: (fields: CertificateCustomField[]) => void;
 }) => {
+    const { t } = useTranslation('settingsCertificates');
     const update = (index: number, patch: Partial<CertificateCustomField>) =>
         onChange(fields.map((f, i) => (i === index ? { ...f, ...patch } : f)));
 
@@ -364,21 +409,17 @@ const CustomFieldsEditor = ({
     return (
         <div>
             <div className="flex items-center justify-between">
-                <label className="text-sm font-medium">Your own fields</label>
+                <label className="text-sm font-medium">{t('customFields.sectionLabel')}</label>
                 <Button type="button" variant="outline" size="sm" onClick={addField}>
-                    <Plus className="mr-1 size-3" />
-                    Add field
+                    <Plus className="size-3" />
+                    {t('customFields.addField')}
                 </Button>
             </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-                For anything the built-in fields don&apos;t cover — a grade, a signatory&apos;s
-                title, an accreditation line. Each one becomes a chip you can drag onto the design,
-                anywhere you like.
-            </p>
+            <p className="mt-1 text-xs text-muted-foreground">{t('customFields.description')}</p>
 
             {fields.length === 0 ? (
                 <div className="mt-2 rounded border border-dashed bg-muted/20 p-3 text-xs text-muted-foreground">
-                    No custom fields yet.
+                    {t('customFields.empty')}
                 </div>
             ) : (
                 <div className="mt-2 space-y-3">
@@ -390,13 +431,13 @@ const CustomFieldsEditor = ({
                                 <div className="flex items-start gap-2">
                                     <div className="grid flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
                                         <div>
-                                            <label className="text-xs text-muted-foreground">
-                                                Field name
+                                            <label className="text-caption font-medium text-neutral-600">
+                                                {t('customFields.fieldNameLabel')}
                                             </label>
                                             <input
                                                 type="text"
                                                 value={field.displayName}
-                                                placeholder="Grade"
+                                                placeholder={t('customFields.fieldNamePlaceholder')}
                                                 onChange={(e) => {
                                                     // Typing the label fills the key until the
                                                     // admin edits the key directly, so the common
@@ -420,8 +461,8 @@ const CustomFieldsEditor = ({
                                             />
                                         </div>
                                         <div>
-                                            <label className="text-xs text-muted-foreground">
-                                                Where the value comes from
+                                            <label className="text-caption font-medium text-neutral-600">
+                                                {t('customFields.valueSourceLabel')}
                                             </label>
                                             <select
                                                 value={field.valueType}
@@ -436,18 +477,18 @@ const CustomFieldsEditor = ({
                                                 className="mt-1 w-full rounded border px-3 py-2 text-sm"
                                             >
                                                 <option value="STATIC">
-                                                    Same text on every certificate
+                                                    {t('customFields.valueSourceStatic')}
                                                 </option>
                                                 <option value="CUSTOM_FIELD">
-                                                    The learner&apos;s own answer
+                                                    {t('customFields.valueSourceCustom')}
                                                 </option>
                                             </select>
                                         </div>
                                         <div>
-                                            <label className="text-xs text-muted-foreground">
+                                            <label className="text-caption font-medium text-neutral-600">
                                                 {field.valueType === 'CUSTOM_FIELD'
-                                                    ? 'Learner custom field key'
-                                                    : 'Text to print'}
+                                                    ? t('customFields.learnerKeyLabel')
+                                                    : t('customFields.textToPrintLabel')}
                                             </label>
                                             <input
                                                 type="text"
@@ -455,7 +496,7 @@ const CustomFieldsEditor = ({
                                                 placeholder={
                                                     field.valueType === 'CUSTOM_FIELD'
                                                         ? 'final_grade'
-                                                        : 'Director of Studies'
+                                                        : t('customFields.textToPrintPlaceholder')
                                                 }
                                                 onChange={(e) =>
                                                     update(index, { value: e.target.value })
@@ -465,8 +506,8 @@ const CustomFieldsEditor = ({
                                         </div>
                                         {field.valueType === 'CUSTOM_FIELD' && (
                                             <div>
-                                                <label className="text-xs text-muted-foreground">
-                                                    If the learner has no answer
+                                                <label className="text-caption font-medium text-neutral-600">
+                                                    {t('customFields.fallbackLabel')}
                                                 </label>
                                                 <input
                                                     type="text"
@@ -490,7 +531,9 @@ const CustomFieldsEditor = ({
                                             onChange(fields.filter((_, i) => i !== index))
                                         }
                                         className="mt-5 text-destructive hover:text-destructive"
-                                        aria-label={`Remove ${field.displayName || 'field'}`}
+                                        aria-label={t('customFields.removeField', {
+                                            name: field.displayName || t('customFields.fieldFallback'),
+                                        })}
                                     >
                                         <Trash className="size-4" />
                                     </Button>
@@ -498,20 +541,19 @@ const CustomFieldsEditor = ({
 
                                 {key ? (
                                     <p className="text-xs text-muted-foreground">
-                                        Placed on the certificate as{' '}
+                                        {t('customFields.placedAsPrefix')}{' '}
                                         <code className="rounded bg-muted px-1 font-mono">
                                             {`{{CF_${key}}}`}
                                         </code>
                                         {isDuplicate && (
                                             <span className="ml-2 font-medium text-destructive">
-                                                Two fields share this name — only the first will be
-                                                used.
+                                                {t('customFields.duplicateWarning')}
                                             </span>
                                         )}
                                     </p>
                                 ) : (
                                     <p className="text-xs text-muted-foreground">
-                                        Give this field a name so it can be placed.
+                                        {t('customFields.needsName')}
                                     </p>
                                 )}
                             </div>
@@ -543,6 +585,7 @@ type CertificateConfig = {
     verificationShowCourse?: boolean;
     verificationShowIssueDate?: boolean;
     verificationShowCompletion?: boolean;
+    verificationShowFullName?: boolean;
     verificationMode?: 'PAGE' | 'DOCUMENT';
     verificationDocumentType?: 'HTML' | 'PDF';
     verificationDocumentHtml?: string;
@@ -662,6 +705,7 @@ const extractBackgroundUrl = (html: string): string => {
 };
 
 const CertificatesSettings = () => {
+    const { t } = useTranslation('settingsCertificates');
     const { instituteDetails, setInstituteDetails } = useInstituteDetailsStore();
     const settingString = instituteDetails?.setting || '';
     const settings = useMemo(() => {
@@ -732,6 +776,8 @@ const CertificatesSettings = () => {
         showCourse: true,
         showIssueDate: true,
         showCompletion: true,
+        // Masked unless the institute turns it on, as it always has been.
+        showFullName: false,
     });
     const [autoStampCode, setAutoStampCode] = useState<boolean>(true);
     const [autoStampNumber, setAutoStampNumber] = useState<boolean>(true);
@@ -757,11 +803,14 @@ const CertificatesSettings = () => {
         }, []);
     }, [customFields]);
 
+    // Built-in fields, with display names resolved for the active locale.
+    const availableFields = useMemo(() => buildAvailableFields(t), [t]);
+
     // The palette: built-ins plus this institute's own fields. Chips are keyed
     // `custom_field:<KEY>`, which the serializer turns into {{CF_<KEY>}}.
     const paletteFields = useMemo<AvailableField[]>(
         () => [
-            ...AVAILABLE_FIELDS,
+            ...availableFields,
             ...sanitizedCustomFields.map((field) => ({
                 name: `${CUSTOM_FIELD_PREFIX}${field.key}`,
                 displayName: field.displayName,
@@ -769,12 +818,13 @@ const CertificatesSettings = () => {
                 isRequired: false,
                 sampleValue:
                     field.valueType === 'CUSTOM_FIELD'
-                        ? field.fallbackValue || `(${field.value || 'learner value'})`
+                        ? field.fallbackValue ||
+                          `(${field.value || t('customFields.learnerValuePlaceholder')})`
                         : field.value,
                 source: 'system' as const,
             })),
         ],
-        [sanitizedCustomFields]
+        [availableFields, sanitizedCustomFields, t]
     );
     // True while the visual editor is showing a template that was auto-loaded
     // as a starting point rather than saved by this institute or picked just
@@ -964,6 +1014,7 @@ const CertificatesSettings = () => {
             showCourse: ex.verificationShowCourse !== false,
             showIssueDate: ex.verificationShowIssueDate !== false,
             showCompletion: ex.verificationShowCompletion !== false,
+            showFullName: ex.verificationShowFullName === true,
             // Absent means PAGE. Every institute saved before this existed relies
             // on that, and the backend resolves the same way.
             mode: ex.verificationMode === 'DOCUMENT' ? 'DOCUMENT' : 'PAGE',
@@ -1269,7 +1320,7 @@ const CertificatesSettings = () => {
         // path to a *new* entry; this one keeps the entry's id and name so an
         // admin trying out designs doesn't leave a trail of near-duplicates.
         const entryId = activeLibraryId ?? newTemplateId();
-        const existing = templateLibrary.find((t) => t.id === entryId);
+        const existing = templateLibrary.find((tpl) => tpl.id === entryId);
         const entry: SavedCertificateTemplate = {
             id: entryId,
             name: existing?.name ?? uniqueTemplateName(templateLibrary, template.name),
@@ -1295,7 +1346,7 @@ const CertificatesSettings = () => {
     const commitActiveToLibrary = (library = templateLibrary): SavedCertificateTemplate[] => {
         if (!imageTemplate) return library;
         const entryId = activeLibraryId ?? newTemplateId();
-        const existing = library.find((t) => t.id === entryId);
+        const existing = library.find((tpl) => tpl.id === entryId);
         return upsertTemplate(library, {
             id: entryId,
             name:
@@ -1318,7 +1369,7 @@ const CertificatesSettings = () => {
     /** Open a saved design, keeping the edits made to the one being left. */
     const handleOpenLibraryTemplate = (id: string) => {
         const committed = commitActiveToLibrary();
-        const entry = committed.find((t) => t.id === id);
+        const entry = committed.find((tpl) => tpl.id === id);
         if (!entry) return;
         setTemplateLibrary(committed);
         setActiveLibraryId(entry.id);
@@ -1341,7 +1392,7 @@ const CertificatesSettings = () => {
      */
     const handleMakeDefaultTemplate = (id: string) => {
         const committed = commitActiveToLibrary();
-        const entry = committed.find((t) => t.id === id);
+        const entry = committed.find((tpl) => tpl.id === id);
         if (!entry) return;
         const branded = withInstituteLogo(entry);
         setTemplateLibrary(upsertTemplate(committed, branded));
@@ -1472,14 +1523,35 @@ const CertificatesSettings = () => {
         const height = isCodeField
             ? codeBox.height
             : Math.round(fontSize * MAX_TEXT_LINES * TEXT_LINE_HEIGHT);
+        // Centre the box where the chip was released (the editor converts the screen
+        // point to template pixels), kept inside the template; mid-canvas without one.
+        const dropped = active.rect.current.translated;
+        const point = dropped
+            ? over.data.current?.toTemplatePoint?.(
+                  dropped.left + dropped.width / 2,
+                  dropped.top + dropped.height / 2
+              )
+            : null;
+        const clamp = (value: number, max: number) =>
+            Math.min(Math.max(value, 0), Math.max(max, 0));
         const newMapping: FieldMapping = {
             id: nanoid(),
             fieldName: field.name,
             displayName: field.displayName,
             type: field.type,
             position: {
-                x: Math.round((imageTemplate.width - width) / 2),
-                y: Math.round((imageTemplate.height - height) / 2),
+                x: Math.round(
+                    clamp(
+                        point ? point.x - width / 2 : (imageTemplate.width - width) / 2,
+                        imageTemplate.width - width
+                    )
+                ),
+                y: Math.round(
+                    clamp(
+                        point ? point.y - height / 2 : (imageTemplate.height - height) / 2,
+                        imageTemplate.height - height
+                    )
+                ),
                 width,
                 height,
             },
@@ -1595,7 +1667,7 @@ const CertificatesSettings = () => {
             const libraryMaterialized = editorMode === 'visual' ? materialized : libraryForSave;
             if (defaultEntry) {
                 defaultEntry =
-                    libraryMaterialized.find((t) => t.id === defaultEntry!.id) ?? defaultEntry;
+                    libraryMaterialized.find((tpl) => tpl.id === defaultEntry!.id) ?? defaultEntry;
             }
 
             const librarySaved = (
@@ -1709,6 +1781,7 @@ const CertificatesSettings = () => {
                 verificationShowCourse: verificationPage.showCourse,
                 verificationShowIssueDate: verificationPage.showIssueDate,
                 verificationShowCompletion: verificationPage.showCompletion,
+                verificationShowFullName: verificationPage.showFullName,
                 verificationMode: verificationPage.mode,
                 verificationDocumentType: verificationPage.documentType,
                 // Omitted rather than blanked when empty: the backend merge
@@ -1778,6 +1851,7 @@ const CertificatesSettings = () => {
                     verificationShowCourse: verificationPage.showCourse,
                     verificationShowIssueDate: verificationPage.showIssueDate,
                     verificationShowCompletion: verificationPage.showCompletion,
+                    verificationShowFullName: verificationPage.showFullName,
                     verificationMode: verificationPage.mode,
                 verificationDocumentType: verificationPage.documentType,
                 // Omitted rather than blanked when empty: the backend merge
@@ -1812,11 +1886,11 @@ const CertificatesSettings = () => {
                 });
             }
 
-            setSuccess('Certificate settings saved successfully!');
+            setSuccess(t('save.success'));
             setTimeout(() => setSuccess(null), 3000);
         } catch (e) {
             console.error('Error saving certificate settings:', e);
-            setError('Failed to save certificate settings. Please try again.');
+            setError(t('save.error'));
             setTimeout(() => setError(null), 5000);
         } finally {
             setLoading(false);
@@ -1840,7 +1914,7 @@ const CertificatesSettings = () => {
             );
         } catch (e) {
             console.error('Failed to download template preview', e);
-            setError('Failed to download template preview.');
+            setError(t('design.downloadError'));
             setTimeout(() => setError(null), 5000);
         } finally {
             setDownloading(false);
@@ -1855,56 +1929,42 @@ const CertificatesSettings = () => {
         <div className="space-y-6">
             {error && (
                 <Alert variant="destructive">
-                    <AlertTriangle className="size-4" />
+                    <Warning className="size-4" />
                     <AlertDescription>{error}</AlertDescription>
                 </Alert>
             )}
             {success && (
-                <Alert variant="default" className="border-green-200 bg-green-50 text-green-800">
+                <Alert variant="default" className="border-success-200 bg-success-50 text-success-700">
                     <CheckCircle className="size-4" />
                     <AlertDescription>{success}</AlertDescription>
                 </Alert>
             )}
 
-            <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                    <h1 className="flex items-center gap-2 text-lg font-bold">
-                        <FileText className="size-6" />
-                        Certificate Settings
-                    </h1>
-                    <p className="text-sm text-muted-foreground">
-                        Design the certificate, decide how it is numbered and coded, and set up the
-                        page people reach by scanning it.
-                    </p>
-                </div>
-                <Button
+            <PageHeader title={t('page.title')} description={t('page.description')} actions={<Button
                     onClick={handleSaveSettings}
                     disabled={loading}
                     className="flex items-center gap-2"
                 >
                     {loading ? (
-                        <Loader2 className="size-4 animate-spin" />
+                        <CircleNotch className="size-4 animate-spin" />
                     ) : (
                         <CheckCircle className="size-4" />
                     )}
-                    Save Changes
-                </Button>
-            </div>
+                    {t('page.saveChanges')}
+                </Button>} />
 
             {(themeNotSet || logoNotSet) && (
-                <Alert variant="default" className="border-amber-300 bg-amber-50 text-amber-900">
-                    <AlertTriangle className="size-4" />
+                <Alert variant="default" className="border-warning-300 bg-warning-50 text-warning-700">
+                    <Warning className="size-4" />
                     <AlertDescription>
                         {logoNotSet && (
-                            <span className="block">
-                                Institute logo is not set — upload one in Dashboard → Edit institute
-                                profile so it appears on issued certificates and the navbar.
-                            </span>
+                            <span className="block">{t('warnings.logoNotSet')}</span>
                         )}
                         {themeNotSet && (
                             <span className="block">
-                                Institute theme color is not set — borders that bind to{' '}
-                                <code>{'{{INSTITUTE_THEME_COLOR}}'}</code> will fall back to{' '}
+                                {t('warnings.themeNotSetPart1')}{' '}
+                                <code>{'{{INSTITUTE_THEME_COLOR}}'}</code>{' '}
+                                {t('warnings.themeNotSetPart2')}{' '}
                                 <code>#1e4fa1</code>.
                             </span>
                         )}
@@ -1915,13 +1975,12 @@ const CertificatesSettings = () => {
             <div className="space-y-6 rounded-lg border bg-card p-6">
                 <div className="flex items-center justify-between">
                     <div>
-                        <h3 className="text-base font-semibold">Auto-issue certificates</h3>
+                        <h3 className="text-base font-semibold">{t('autoIssue.heading')}</h3>
                         <p className="text-sm text-muted-foreground">
-                            When enabled, learners receive a certificate as soon as their course
-                            completion crosses the threshold below.
+                            {t('autoIssue.description')}
                         </p>
                     </div>
-                    <Switch
+                    <Switch aria-label={t('autoIssue.heading')}
                         id="certificate-enabled"
                         checked={isCertificateEnabled}
                         onCheckedChange={setIsCertificateEnabled}
@@ -1929,8 +1988,8 @@ const CertificatesSettings = () => {
                 </div>
 
                 <div className="max-w-xs">
-                    <label className="text-sm font-medium" htmlFor="threshold">
-                        Completion threshold (%)
+                    <label className="text-body font-medium text-neutral-800" htmlFor="threshold">
+                        {t('autoIssue.thresholdLabel')}
                     </label>
                     <input
                         id="threshold"
@@ -1946,8 +2005,7 @@ const CertificatesSettings = () => {
                         className="mt-1 w-full rounded border px-3 py-2 text-sm"
                     />
                     <p className="mt-1 text-xs text-muted-foreground">
-                        Learners receive a certificate once their course completion crosses this.
-                        Default 80; the server re-checks it at issuance.
+                        {t('autoIssue.thresholdHint')}
                     </p>
                 </div>
             </div>
@@ -1955,29 +2013,17 @@ const CertificatesSettings = () => {
             {/* Three questions, three tabs: what it looks like, how it is
                 numbered, and what a scan shows. Stacked in one column they read
                 as one long form and admins told us as much. */}
-            <div className="flex flex-wrap items-center gap-1 rounded-lg border bg-card p-1">
-                {(
+            <Segmented
+                value={settingsTab}
+                onChange={setSettingsTab}
+                options={(
                     [
-                        ['design', 'Design'],
-                        ['numbering', 'Numbering & codes'],
-                        ['verification', 'Verification page'],
+                        ['design', t('settingsTabs.design')],
+                        ['numbering', t('settingsTabs.numbering')],
+                        ['verification', t('settingsTabs.verification')],
                     ] as const
-                ).map(([key, label]) => (
-                    <button
-                        key={key}
-                        type="button"
-                        onClick={() => setSettingsTab(key)}
-                        className={cn(
-                            'rounded-md px-4 py-2 text-sm font-medium transition-colors',
-                            settingsTab === key
-                                ? 'bg-primary-50 text-primary-500'
-                                : 'text-neutral-600 hover:bg-neutral-50'
-                        )}
-                    >
-                        {label}
-                    </button>
-                ))}
-            </div>
+                ).map(([key, label]) => ({ value: key, label: label }))}
+            />
 
             {settingsTab === 'numbering' && (
                 <div className="space-y-6 rounded-lg border bg-card p-6">
@@ -2018,8 +2064,8 @@ const CertificatesSettings = () => {
                     />
 
                     <div>
-                        <label className="text-sm font-medium" htmlFor="badge-code-type">
-                            Scannable code on the certificate
+                        <label className="text-body font-medium text-neutral-800" htmlFor="badge-code-type">
+                            {t('numbering.badgeTypeLabel')}
                         </label>
                         <select
                             id="badge-code-type"
@@ -2029,23 +2075,24 @@ const CertificatesSettings = () => {
                             }
                             className="mt-1 w-full rounded border px-3 py-2 text-sm"
                         >
-                            <option value="QR">QR code (default)</option>
-                            <option value="BARCODE">Barcode (Code 128)</option>
+                            <option value="QR">{t('numbering.qrOption')}</option>
+                            <option value="BARCODE">{t('numbering.barcodeOption')}</option>
                         </select>
                         <p className="mt-1 text-xs text-muted-foreground">
-                            Stamped next to the certificate number, bottom-right — the design below
-                            shows you exactly where. To position it yourself instead, drag that
-                            badge, or drag the <strong>QR Code</strong> / <strong>Barcode</strong>{' '}
-                            field onto the design. The same goes for the number: wherever you place{' '}
-                            <strong>Certificate ID</strong>, it stops being stamped automatically,
-                            so you never get two of either.
+                            {t('numbering.badgeHintPart1')}{' '}
+                            <strong>{t('fields.certificateQr')}</strong>{' '}
+                            {t('numbering.badgeHintSlash')}{' '}
+                            <strong>{t('fields.certificateBarcode')}</strong>{' '}
+                            {t('numbering.badgeHintPart2')}{' '}
+                            <strong>{t('fields.certificateId')}</strong>
+                            {t('numbering.badgeHintPart3')}
                         </p>
                     </div>
 
                     {usesBarcode && (
                         <div>
-                            <label className="text-sm font-medium" htmlFor="barcode-content">
-                                What the barcode encodes
+                            <label className="text-body font-medium text-neutral-800" htmlFor="barcode-content">
+                                {t('numbering.barcodeContentLabel')}
                             </label>
                             <select
                                 id="barcode-content"
@@ -2059,29 +2106,20 @@ const CertificatesSettings = () => {
                                 }
                                 className="mt-1 w-full rounded border px-3 py-2 text-sm"
                             >
-                                <option value="NUMBER">Certificate number only (default)</option>
+                                <option value="NUMBER">{t('numbering.barcodeNumberOption')}</option>
                                 <option value="VERIFICATION_CODE">
-                                    Verification code — anyone can scan it to check the certificate
+                                    {t('numbering.barcodeVerificationOption')}
                                 </option>
                             </select>
                             <p className="mt-1 text-xs text-muted-foreground">
                                 {barcodeContent === 'VERIFICATION_CODE' ? (
                                     <>
-                                        Scanning the barcode gives a code that verifies the
-                                        certificate on your verification page. It carries about
-                                        twice as much data as the number alone, so it needs to be at
-                                        least{' '}
+                                        {t('numbering.barcodeVerificationHintPart1')}{' '}
                                         <strong>{minBarcodeWidthMm('VERIFICATION_CODE')}mm</strong>{' '}
-                                        wide to still scan off a printed page — the design below
-                                        warns you if it is too narrow.
+                                        {t('numbering.barcodeVerificationHintPart2')}
                                     </>
                                 ) : (
-                                    <>
-                                        Scanning gives the certificate number as text. That
-                                        identifies the certificate but proves nothing, because the
-                                        number on its own is not a credential. Switch to the
-                                        verification code to make a barcode scan actually verify.
-                                    </>
+                                    t('numbering.barcodeNumberHint')
                                 )}
                             </p>
                         </div>
@@ -2091,23 +2129,28 @@ const CertificatesSettings = () => {
                     is a safety net for designs that place neither, and it was
                     unconditional — so removing the field from the design was
                     not enough to remove it from the certificate. */}
-                    <div className="flex flex-col gap-3 rounded-md border p-4">
+                    <div className="flex flex-col gap-3 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                         <div>
-                            <div className="text-sm font-medium">Automatic stamp</div>
+                            <div className="text-sm font-medium">
+                                {t('numbering.autoStampHeading')}
+                            </div>
                             <p className="text-xs text-muted-foreground">
-                                Printed bottom-right on certificates whose design does not place
-                                these itself. A field you place on the design always wins over the
-                                stamp.
+                                {t('numbering.autoStampDescription')}
                             </p>
                         </div>
                         <label className="flex items-start gap-3">
                             <Switch checked={autoStampCode} onCheckedChange={setAutoStampCode} />
                             <span className="text-sm">
-                                Stamp the {badgeCodeType === 'BARCODE' ? 'barcode' : 'QR code'}
+                                {t('numbering.stampCodeLabel', {
+                                    code:
+                                        badgeCodeType === 'BARCODE'
+                                            ? t('numbering.barcodeWord')
+                                            : t('numbering.qrCodeWord'),
+                                })}
                                 <span className="block text-xs text-muted-foreground">
                                     {autoStampCode
-                                        ? 'Every certificate carries a scannable code.'
-                                        : 'Turned off — certificates with no code of their own cannot be verified by scanning.'}
+                                        ? t('numbering.stampCodeOnHint')
+                                        : t('numbering.stampCodeOffHint')}
                                 </span>
                             </span>
                         </label>
@@ -2117,11 +2160,11 @@ const CertificatesSettings = () => {
                                 onCheckedChange={setAutoStampNumber}
                             />
                             <span className="text-sm">
-                                Stamp the certificate number
+                                {t('numbering.stampNumberLabel')}
                                 <span className="block text-xs text-muted-foreground">
                                     {autoStampNumber
-                                        ? 'Every certificate shows its number somewhere.'
-                                        : 'Turned off — the number is still allocated and still verifies, it is just not printed unless your design places it.'}
+                                        ? t('numbering.stampNumberOnHint')
+                                        : t('numbering.stampNumberOffHint')}
                                 </span>
                             </span>
                         </label>
@@ -2170,12 +2213,14 @@ const CertificatesSettings = () => {
                             }));
                             if ((canvas.page_count ?? 1) > 1) {
                                 toast.info(
-                                    `That PDF has ${canvas.page_count} pages — only the first becomes the document.`
+                                    t('verification.multiPageWarning', {
+                                        count: canvas.page_count,
+                                    })
                                 );
                             }
                         } catch (e) {
                             toast.error(
-                                e instanceof Error ? e.message : 'That PDF could not be read.'
+                                e instanceof Error ? e.message : t('verification.pdfReadError')
                             );
                         } finally {
                             setUploadingVerificationDoc(false);
@@ -2190,17 +2235,18 @@ const CertificatesSettings = () => {
                 <>
                     <div className="space-y-6 rounded-lg border bg-card p-6">
                         <div>
-                            <h3 className="text-base font-semibold">Page &amp; fields</h3>
+                            <h3 className="text-base font-semibold">
+                                {t('design.pageFieldsHeading')}
+                            </h3>
                             <p className="text-sm text-muted-foreground">
-                                The size the certificate prints at, and any values of your own you
-                                want to place on it.
+                                {t('design.pageFieldsDescription')}
                             </p>
                         </div>
 
                         <div className="grid gap-6 md:grid-cols-3">
                             <div>
-                                <label className="text-sm font-medium" htmlFor="aspect">
-                                    Page size
+                                <label className="text-body font-medium text-neutral-800" htmlFor="aspect">
+                                    {t('design.pageSizeLabel')}
                                 </label>
                                 <select
                                     id="aspect"
@@ -2210,19 +2256,19 @@ const CertificatesSettings = () => {
                                     }
                                     className="mt-1 w-full rounded border px-3 py-2 text-sm"
                                 >
-                                    <option value="A4_LANDSCAPE">A4 Landscape</option>
-                                    <option value="A4_PORTRAIT">A4 Portrait</option>
-                                    <option value="A3_LANDSCAPE">A3 Landscape</option>
-                                    <option value="A3_PORTRAIT">A3 Portrait</option>
-                                    <option value="CUSTOM">Custom</option>
+                                    <option value="A4_LANDSCAPE">{t('design.a4Landscape')}</option>
+                                    <option value="A4_PORTRAIT">{t('design.a4Portrait')}</option>
+                                    <option value="A3_LANDSCAPE">{t('design.a3Landscape')}</option>
+                                    <option value="A3_PORTRAIT">{t('design.a3Portrait')}</option>
+                                    <option value="CUSTOM">{t('design.customSize')}</option>
                                 </select>
                             </div>
 
                             {aspectRatio === 'CUSTOM' && (
                                 <div className="grid grid-cols-2 gap-2 md:col-span-2">
                                     <div>
-                                        <label className="text-sm font-medium" htmlFor="cw">
-                                            Width (mm)
+                                        <label className="text-body font-medium text-neutral-800" htmlFor="cw">
+                                            {t('design.widthLabel')}
                                         </label>
                                         <input
                                             id="cw"
@@ -2236,8 +2282,8 @@ const CertificatesSettings = () => {
                                         />
                                     </div>
                                     <div>
-                                        <label className="text-sm font-medium" htmlFor="ch">
-                                            Height (mm)
+                                        <label className="text-body font-medium text-neutral-800" htmlFor="ch">
+                                            {t('design.heightLabel')}
                                         </label>
                                         <input
                                             id="ch"
@@ -2264,19 +2310,15 @@ const CertificatesSettings = () => {
                 bulk-generation flow's visual language. */}
                     <DndContext onDragEnd={handleDragEnd}>
                         <div className="flex flex-col gap-6">
-                            <div className="flex flex-col gap-4 rounded-lg border border-neutral-200 bg-gradient-to-br from-white to-neutral-50/30 p-6">
+                            <div className="flex flex-col gap-4 rounded-lg border border-neutral-200 bg-card p-6">
                                 <div className="flex items-center justify-between">
                                     <div className="flex items-center gap-3">
-                                        <div className="rounded-lg bg-purple-100 p-2">
-                                            <Certificate className="size-5 text-purple-600" />
-                                        </div>
                                         <div>
-                                            <h2 className="text-lg font-semibold text-neutral-700">
-                                                Template Design & Certificate Generation
+                                            <h2 className="text-title text-neutral-900">
+                                                {t('design.generatorHeading')}
                                             </h2>
                                             <p className="text-sm text-neutral-500">
-                                                Upload template and annotate with student data
-                                                fields
+                                                {t('design.generatorDescription')}
                                             </p>
                                         </div>
                                     </div>
@@ -2285,49 +2327,34 @@ const CertificatesSettings = () => {
                                     the drag-and-drop visual editor and a raw
                                     HTML editor. Switching warns about losing
                                     in-progress edits in the other mode. */}
-                                        <div className="flex items-center gap-1 rounded-lg bg-neutral-100 p-1">
-                                            {[
-                                                { key: 'visual', label: 'Visual' },
-                                                { key: 'html', label: 'HTML' },
-                                            ].map(({ key, label }) => (
-                                                <button
-                                                    key={key}
-                                                    onClick={() => {
-                                                        if (key === editorMode) return;
-                                                        // Both editors persist independently
-                                                        // — switching is non-destructive. Just
-                                                        // make sure HTML mode opens onto a
-                                                        // real editable template (sample) if
-                                                        // the admin has nothing of their own
-                                                        // there yet.
-                                                        if (key === 'html') {
-                                                            const trimmed = (
-                                                                htmlTemplate || ''
-                                                            ).trim();
-                                                            if (
-                                                                !trimmed ||
-                                                                /class\s*=\s*["']certificate-canvas["']/.test(
-                                                                    htmlTemplate
-                                                                )
-                                                            ) {
-                                                                setHtmlTemplate(
-                                                                    defaultCertificateHtml
-                                                                );
-                                                            }
-                                                        }
-                                                        setEditorMode(key as 'visual' | 'html');
-                                                    }}
-                                                    className={cn(
-                                                        'rounded-md px-3 py-1.5 text-sm font-medium transition-all',
-                                                        editorMode === key
-                                                            ? 'bg-white text-purple-600 shadow-sm'
-                                                            : 'text-neutral-600 hover:text-neutral-700'
-                                                    )}
-                                                >
-                                                    {label}
-                                                </button>
-                                            ))}
-                                        </div>
+                                        <Segmented
+                                            label={t('design.generatorHeading')}
+                                            value={editorMode}
+                                            options={[
+                                                {
+                                                    value: 'visual',
+                                                    label: t('design.editorModeVisual'),
+                                                },
+                                                { value: 'html', label: t('design.editorModeHtml') },
+                                            ]}
+                                            onChange={(mode) => {
+                                                if (mode === editorMode) return;
+                                                // Each editor keeps its own work, so switching loses
+                                                // nothing. Only make sure HTML opens on a real
+                                                // template when there is none yet.
+                                                const own = (htmlTemplate || '').trim();
+                                                if (
+                                                    mode === 'html' &&
+                                                    (!own ||
+                                                        /class\s*=\s*["']certificate-canvas["']/.test(
+                                                            own
+                                                        ))
+                                                ) {
+                                                    setHtmlTemplate(defaultCertificateHtml);
+                                                }
+                                                setEditorMode(mode);
+                                            }}
+                                        />
                                         {editorMode === 'visual' && (
                                             <MyButton
                                                 buttonType="secondary"
@@ -2337,59 +2364,42 @@ const CertificatesSettings = () => {
                                                 className="flex items-center gap-2"
                                             >
                                                 {downloading ? (
-                                                    <Loader2 className="size-4 animate-spin" />
+                                                    <CircleNotch className="size-4 animate-spin" />
                                                 ) : (
                                                     <Download className="size-4" />
                                                 )}
-                                                Download Template
+                                                {t('design.downloadTemplate')}
                                             </MyButton>
                                         )}
                                         {editorMode === 'visual' && (
-                                            <div className="flex items-center gap-1 rounded-lg bg-neutral-100 p-1">
-                                                {[
-                                                    {
-                                                        key: 'upload',
-                                                        label: 'Upload',
-                                                        icon: UploadIcon,
-                                                    },
-                                                    {
-                                                        key: 'design',
-                                                        label: 'Design',
-                                                        icon: PaintBrush,
-                                                    },
-                                                    { key: 'preview', label: 'Preview', icon: Eye },
-                                                ].map(({ key, label, icon: Icon }) => (
-                                                    <button
-                                                        key={key}
-                                                        onClick={() =>
-                                                            setActiveView(
-                                                                key as
-                                                                    | 'upload'
-                                                                    | 'design'
-                                                                    | 'preview'
-                                                            )
-                                                        }
-                                                        disabled={
-                                                            (key === 'design' ||
-                                                                key === 'preview') &&
-                                                            !imageTemplate
-                                                        }
-                                                        className={cn(
-                                                            'flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-all',
-                                                            activeView === key
-                                                                ? 'bg-white text-purple-600 shadow-sm'
-                                                                : 'text-neutral-600 hover:text-neutral-700',
-                                                            (key === 'design' ||
-                                                                key === 'preview') &&
-                                                                !imageTemplate &&
-                                                                'cursor-not-allowed opacity-50'
-                                                        )}
-                                                    >
-                                                        <Icon className="size-4" />
-                                                        {label}
-                                                    </button>
-                                                ))}
-                                            </div>
+                                            <Segmented
+                                                value={activeView}
+                                                onChange={(key) => setActiveView(
+                                                    key as
+                                                        | 'upload'
+                                                        | 'design'
+                                                        | 'preview'
+                                                )}
+                                                options={[
+                                                        {
+                                                            key: 'upload',
+                                                            label: t('design.viewUpload'),
+                                                            icon: UploadIcon,
+                                                        },
+                                                        {
+                                                            key: 'design',
+                                                            label: t('design.viewDesign'),
+                                                            icon: PaintBrush,
+                                                        },
+                                                        {
+                                                            key: 'preview',
+                                                            label: t('design.viewPreview'),
+                                                            icon: Eye,
+                                                        },
+                                                    ].map(({ key, label, icon: Icon }) => ({ value: key, label: label, icon: Icon, disabled: (key === 'design' ||
+                                                                    key === 'preview') &&
+                                                                !imageTemplate }))}
+                                            />
                                         )}
                                     </div>
                                 </div>
@@ -2437,24 +2447,25 @@ const CertificatesSettings = () => {
                                 activeLibraryId !== defaultTemplateId && (
                                     <Alert
                                         variant="default"
-                                        className="border-amber-300 bg-amber-50 text-amber-900"
+                                        className="border-warning-300 bg-warning-50 text-warning-700"
                                     >
-                                        <AlertTriangle className="size-4" />
+                                        <Warning className="size-4" />
                                         <AlertDescription>
-                                            You are editing{' '}
+                                            {t('design.notDefaultWarningPart1')}{' '}
                                             <strong>
                                                 {templateLibrary.find(
-                                                    (t) => t.id === activeLibraryId
-                                                )?.name || 'this template'}
+                                                    (tpl) => tpl.id === activeLibraryId
+                                                )?.name || t('design.thisTemplateFallback')}
                                             </strong>
-                                            . Learners still receive{' '}
+                                            {t('design.notDefaultWarningPart2')}{' '}
                                             <strong>
                                                 {templateLibrary.find(
-                                                    (t) => t.id === defaultTemplateId
-                                                )?.name || 'the default template'}
+                                                    (tpl) => tpl.id === defaultTemplateId
+                                                )?.name || t('design.defaultTemplateFallback')}
                                             </strong>
-                                            . Use <strong>Make default</strong> on a card above to
-                                            change that.
+                                            {t('design.notDefaultWarningPart3')}{' '}
+                                            <strong>{t('design.makeDefaultLabel')}</strong>{' '}
+                                            {t('design.notDefaultWarningPart4')}
                                         </AlertDescription>
                                     </Alert>
                                 )}
@@ -2496,8 +2507,8 @@ const CertificatesSettings = () => {
                                         imageTemplate && (
                                             <div className="lg:col-span-1">
                                                 <div className="space-y-3 rounded-lg border bg-card p-4">
-                                                    <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                                                        Drag a field
+                                                    <div className="text-caption font-medium text-muted-foreground">
+                                                        {t('design.dragAFieldLabel')}
                                                     </div>
                                                     <div className="flex flex-wrap gap-2">
                                                         {paletteFields.map((f) => (
@@ -2508,9 +2519,9 @@ const CertificatesSettings = () => {
                                                         ))}
                                                     </div>
                                                     <div className="rounded border bg-muted/30 p-2 text-xs text-muted-foreground">
-                                                        {fieldMappings.length} field
-                                                        {fieldMappings.length === 1 ? '' : 's'}{' '}
-                                                        placed
+                                                        {t('design.fieldsPlaced', {
+                                                            count: fieldMappings.length,
+                                                        })}
                                                     </div>
                                                 </div>
                                             </div>
@@ -2653,6 +2664,7 @@ const HtmlCertificateEditor = ({
     /** Definitions, so the preview substitutes the value each field will print. */
     customFields: CertificateCustomField[];
 }) => {
+    const { t } = useTranslation('settingsCertificates');
     const insertAtCaret = (token: string) => {
         const ta = textareaRef.current;
         if (!ta) {
@@ -2711,15 +2723,15 @@ const HtmlCertificateEditor = ({
             <div className="flex flex-col gap-3">
                 <div className="rounded-lg border bg-card p-4">
                     <div className="mb-2 flex items-center justify-between">
-                        <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                            Insert a token
+                        <div className="text-caption font-medium text-muted-foreground">
+                            {t('htmlEditor.insertToken')}
                         </div>
                         <button
                             type="button"
                             onClick={onResetToDefault}
-                            className="text-xs font-medium text-purple-600 hover:text-purple-700"
+                            className="text-xs font-medium text-primary-600 hover:text-primary-700"
                         >
-                            Reset to default
+                            {t('htmlEditor.resetToDefault')}
                         </button>
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -2730,8 +2742,8 @@ const HtmlCertificateEditor = ({
                                     key={f.name}
                                     type="button"
                                     onClick={() => insertAtCaret(token)}
-                                    title={`Insert ${token} at cursor`}
-                                    className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100"
+                                    title={t('htmlEditor.insertTokenTitle', { token })}
+                                    className="rounded-full border border-primary-200 bg-primary-50 px-3 py-1 text-xs font-medium text-primary-700 hover:bg-primary-50"
                                 >
                                     {f.displayName}
                                 </button>
@@ -2744,13 +2756,15 @@ const HtmlCertificateEditor = ({
                     value={html}
                     onChange={(e) => onHtmlChange(e.target.value)}
                     spellCheck={false}
-                    className="h-[640px] w-full rounded-lg border border-neutral-300 bg-white p-3 font-mono text-xs leading-relaxed shadow-sm focus:border-purple-400 focus:outline-none focus:ring-1 focus:ring-purple-400"
-                    placeholder="<!-- Paste or write HTML for your certificate. Use the token chips above to insert dynamic fields like {{STUDENT_NAME}}. -->"
+                    className="h-[640px] w-full rounded-lg border border-neutral-300 bg-white p-3 font-mono text-xs leading-relaxed focus:border-primary-300 focus:outline-none focus:ring-1 focus:ring-primary-300"
+                    placeholder={t('htmlEditor.textareaPlaceholder', {
+                        token: '{{STUDENT_NAME}}',
+                    })}
                 />
             </div>
             <div className="flex flex-col gap-2">
-                <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    Live preview (sample data)
+                <div className="text-caption font-medium text-muted-foreground">
+                    {t('htmlEditor.livePreview')}
                 </div>
                 <HtmlPreviewWithZoom
                     srcDoc={previewSrcDoc}
@@ -2780,6 +2794,7 @@ const HtmlPreviewWithZoom = ({
     customWidthMm: number;
     customHeightMm: number;
 }) => {
+    const { t } = useTranslation('settingsCertificates');
     const { wMm, hMm } = aspectRatioToMm(aspectRatio, customWidthMm, customHeightMm);
     const pageWidthPx = Math.round(wMm * PX_PER_MM);
     const pageHeightPx = Math.round(hMm * PX_PER_MM);
@@ -2817,7 +2832,7 @@ const HtmlPreviewWithZoom = ({
                     type="button"
                     onClick={zoomOut}
                     className="rounded p-1.5 text-neutral-600 hover:bg-neutral-100"
-                    title="Zoom out"
+                    title={t('preview.zoomOut')}
                 >
                     <MagnifyingGlassMinus size={18} />
                 </button>
@@ -2828,7 +2843,7 @@ const HtmlPreviewWithZoom = ({
                     type="button"
                     onClick={zoomIn}
                     className="rounded p-1.5 text-neutral-600 hover:bg-neutral-100"
-                    title="Zoom in"
+                    title={t('preview.zoomIn')}
                 >
                     <MagnifyingGlassPlus size={18} />
                 </button>
@@ -2836,7 +2851,7 @@ const HtmlPreviewWithZoom = ({
                     type="button"
                     onClick={fitToScreen}
                     className="ml-1 rounded p-1.5 text-neutral-600 hover:bg-neutral-100"
-                    title="Fit to screen"
+                    title={t('preview.fitToScreen')}
                 >
                     <ArrowsOut size={18} />
                 </button>
@@ -2853,7 +2868,7 @@ const HtmlPreviewWithZoom = ({
                     }}
                 >
                     <iframe
-                        title="HTML certificate preview"
+                        title={t('preview.htmlIframeTitle')}
                         srcDoc={srcDoc}
                         sandbox=""
                         style={{
@@ -2902,6 +2917,7 @@ const CertificateSettingsPreview = ({
     autoStampCode: boolean;
     autoStampNumber: boolean;
 }) => {
+    const { t } = useTranslation('settingsCertificates');
     // Off by default: the everyday certificate carries short values, and an
     // admin should see that first. The switch is what makes the awkward case
     // discoverable at design time rather than at issuance.
@@ -2989,13 +3005,13 @@ const CertificateSettingsPreview = ({
             <div className="flex items-center justify-end gap-2 border-b bg-white px-3 py-2">
                 <label className="mr-auto flex items-center gap-2 text-sm text-neutral-600">
                     <Switch checked={longValues} onCheckedChange={setLongValues} />
-                    Preview with long names
+                    {t('preview.longNamesLabel')}
                 </label>
                 <button
                     type="button"
                     onClick={zoomOut}
                     className="rounded p-1.5 text-neutral-600 hover:bg-neutral-100"
-                    title="Zoom out"
+                    title={t('preview.zoomOut')}
                 >
                     <MagnifyingGlassMinus size={18} />
                 </button>
@@ -3006,7 +3022,7 @@ const CertificateSettingsPreview = ({
                     type="button"
                     onClick={zoomIn}
                     className="rounded p-1.5 text-neutral-600 hover:bg-neutral-100"
-                    title="Zoom in"
+                    title={t('preview.zoomIn')}
                 >
                     <MagnifyingGlassPlus size={18} />
                 </button>
@@ -3014,7 +3030,7 @@ const CertificateSettingsPreview = ({
                     type="button"
                     onClick={fitToScreen}
                     className="ml-1 rounded p-1.5 text-neutral-600 hover:bg-neutral-100"
-                    title="Fit to screen"
+                    title={t('preview.fitToScreen')}
                 >
                     <ArrowsOut size={18} />
                 </button>
@@ -3031,7 +3047,7 @@ const CertificateSettingsPreview = ({
                     }}
                 >
                     <iframe
-                        title="Certificate preview"
+                        title={t('preview.iframeTitle')}
                         srcDoc={srcDoc}
                         sandbox=""
                         style={{

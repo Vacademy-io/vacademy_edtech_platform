@@ -8,6 +8,7 @@ import vacademy.io.admin_core_service.features.learner_study_library.dto.Learner
 import vacademy.io.admin_core_service.features.slide.dto.AssignmentSlideDTO;
 import vacademy.io.admin_core_service.features.slide.dto.AudioSlideDTO;
 import vacademy.io.admin_core_service.features.slide.dto.DocumentSlideDTO;
+import vacademy.io.admin_core_service.features.slide.cbe.CbeConfigSecrets;
 import vacademy.io.admin_core_service.features.slide.dto.QuestionSlideDTO;
 import vacademy.io.admin_core_service.features.slide.dto.QuizSlideDTO;
 import vacademy.io.admin_core_service.features.slide.dto.VideoSlideDTO;
@@ -59,6 +60,11 @@ public class OfflineAssetExtractor {
                 if (d == null || !StringUtils.hasText(d.getPublishedData())) {
                     return notDownloadable();
                 }
+                // A simulation is a hosted page that reports each step to the server
+                // as the learner plays, so it works online only.
+                if ("SIMULATION".equals(d.getType())) {
+                    return notDownloadable();
+                }
                 // published_data is a media file id ONLY for PDF documents.
                 // DOC/HTML (and PPT_ANIM etc.) store inline content there —
                 // emitting it as an asset creates a phantom "file" the client
@@ -101,6 +107,10 @@ public class OfflineAssetExtractor {
             case "QUESTION": {
                 QuestionSlideDTO q = slide.getQuestionSlide();
                 if (q == null) {
+                    return notDownloadable();
+                }
+                if (CbeConfigSecrets.isCbe(q.getQuestionType(), q.getAutoEvaluationJson())) {
+                    // Spreadsheet & Written Response is checked by AI on submit: online only.
                     return notDownloadable();
                 }
                 return new Extraction(true, List.of(), q);

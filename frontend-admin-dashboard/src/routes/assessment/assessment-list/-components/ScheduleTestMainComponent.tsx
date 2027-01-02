@@ -1,9 +1,12 @@
 import { Helmet } from 'react-helmet';
 import { Tabs } from '@/components/ui/tabs';
+import { cn } from '@/lib/utils';
 import { useEffect, useState, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { useInstituteQuery } from '@/services/student-list-section/getInstituteDetails';
 import { ScheduleTestFilters } from './ScheduleTestFilters';
+import { Info } from '@phosphor-icons/react';
 import {
     useFilterDataForAssesment,
     useFilterDataForAssesmentInitData,
@@ -21,8 +24,7 @@ import {
 } from '../-services/assessment-services';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { ScheduleTestTab } from '@/types/assessments/assessment-list';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { NoCourseDialog } from '@/components/common/students/no-course-dialog';
 import { useRefetchStoreAssessment } from '../-global-store/refetch-store';
@@ -34,6 +36,9 @@ import {
     getTerminology,
     getTerminologyPlural,
 } from '@/components/common/layout-container/sidebar/utils';
+import { ASSESSMENT_SOURCE_FILTERS } from '../-utils.ts/assessment-source';
+import type { FolderListFilter } from './folders/AssessmentFolderWorkspace';
+import { MyButton } from '@/components/design-system/button';
 
 export interface SelectedQuestionPaperFilters {
     name: string | { id: string; name: string }[];
@@ -48,6 +53,9 @@ export interface SelectedQuestionPaperFilters {
     assessment_modes: MyFilterOption[];
     access_statuses: MyFilterOption[];
     evaluation_types: MyFilterOption[];
+    /** Folder scope (assessment folders); set from the route, not a filter chip. */
+    folder_id?: string;
+    unfiled_only?: boolean;
 }
 
 // Per-tab request flags/status — shared by the full-list fetch and the
@@ -89,12 +97,22 @@ export const ScheduleTestMainComponent = ({
     isCourseOutline = false,
     batchId,
     showBatchFilter = true,
+    folderFilter,
+    toolbar,
+    hideList = false,
 }: {
     isCourseOutline?: boolean;
     batchId?: string;
     showBatchFilter?: boolean;
+    /** Folder the list is scoped to; the workspace remounts this component when it changes. */
+    folderFilter?: FolderListFilter;
+    /** Rendered under the page header, above the tabs (assessment folder cards / breadcrumb). */
+    toolbar?: React.ReactNode;
+    /** Assessment folders: show only the header + toolbar (every test is in a folder). */
+    hideList?: boolean;
 }) => {
     const navigate = useNavigate();
+    const { t } = useTranslation('assessmentScheduleTestMainComponent');
 
     // Always call Route.useSearch() regardless of props
     const routeSearchParams = SafeRouteSearch();
@@ -103,10 +121,8 @@ export const ScheduleTestMainComponent = ({
 
     // Set state based on the derived value
     const [selectedTab, setSelectedTab] = useState(searchParams.selectedTab ?? 'liveTests');
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
     const [isOpen, setIsOpen] = useState(false);
-    const data = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = data && Object.keys(data.authorities)[0];
+    const INSTITUTE_ID = getCurrentInstituteId();
     const { setNavHeading } = useNavHeadingStore();
     const { data: initData } = useSuspenseQuery(useInstituteQuery());
     const { data: initAssessmentData } = useSuspenseQuery(getInitAssessmentDetails(initData?.id));
@@ -133,12 +149,24 @@ export const ScheduleTestMainComponent = ({
             assessment_modes: [],
             access_statuses: [],
             evaluation_types: [],
+            ...folderFilter,
         });
+
+    // Whether the admin changed a filter since the last Apply — see hasUnappliedFilters.
+    const [filtersTouched, setFiltersTouched] = useState(false);
+
+    // Source (All / Dashboard / API). The list endpoint has no source parameter, so this
+    // filters the loaded page client-side and takes effect immediately (no Apply needed).
+    const [sourceFilter, setSourceFilter] = useState<MyFilterOption[]>([]);
+    const sourceFilterOptions: MyFilterOption[] = ASSESSMENT_SOURCE_FILTERS.map((value) => ({
+        id: value,
+        name: t(`filters.source.options.${value}`),
+    }));
 
     const [scheduleTestTabsData, setScheduleTestTabsData] = useState<ScheduleTestTab[]>([
         {
             value: 'liveTests',
-            message: 'No tests are currently live.',
+            message: t('tabs.liveTests.emptyMessage'),
             data: {
                 content: [],
                 last: false,
@@ -150,7 +178,7 @@ export const ScheduleTestMainComponent = ({
         },
         {
             value: 'upcomingTests',
-            message: 'No upcoming tests scheduled.',
+            message: t('tabs.upcomingTests.emptyMessage'),
             data: {
                 content: [],
                 last: false,
@@ -162,7 +190,7 @@ export const ScheduleTestMainComponent = ({
         },
         {
             value: 'previousTests',
-            message: 'No previous tests available.',
+            message: t('tabs.previousTests.emptyMessage'),
             data: {
                 content: [],
                 last: false,
@@ -174,7 +202,7 @@ export const ScheduleTestMainComponent = ({
         },
         {
             value: 'draftTests',
-            message: 'No draft tests available.',
+            message: t('tabs.draftTests.emptyMessage'),
             data: {
                 content: [],
                 last: false,
@@ -220,6 +248,7 @@ export const ScheduleTestMainComponent = ({
     };
 
     const handleFilterChange = (filterKey: string, selectedItems: MyFilterOption[]) => {
+        setFiltersTouched(true);
         setSelectedQuestionPaperFilters((prev) => {
             const updatedFilters = { ...prev, [filterKey]: selectedItems };
             return updatedFilters;
@@ -277,6 +306,8 @@ export const ScheduleTestMainComponent = ({
     };
 
     const handleResetFilters = () => {
+        setFiltersTouched(false);
+        setSourceFilter([]);
         setSelectedQuestionPaperFilters({
             name: '',
             // Keep the batch selection if in course outline mode
@@ -291,6 +322,7 @@ export const ScheduleTestMainComponent = ({
             assessment_modes: [],
             access_statuses: [],
             evaluation_types: [],
+            ...folderFilter,
         });
         setSearchText('');
         const resetBaseData: SelectedQuestionPaperFilters = {
@@ -306,6 +338,7 @@ export const ScheduleTestMainComponent = ({
             assessment_statuses: [],
             assessment_modes: [],
             access_statuses: [],
+            ...folderFilter,
         };
         getFilteredData.mutate({
             pageNo: pageNo,
@@ -373,7 +406,27 @@ export const ScheduleTestMainComponent = ({
         },
     });
 
+    // Counted per group, not per value, and only over groups that actually have a chip on
+    // screen: "2 filters" then matches the two highlighted chips. Counting values would
+    // read "5 filters" for two chips; counting assessment_statuses would never be zero
+    // because the tab sets it; tag_ids is out for the same reason — no chip here, so a
+    // preset would inflate a count whose cause the admin cannot see.
+    const activeFilterCount = [
+        selectedQuestionPaperFilters.batch_ids,
+        selectedQuestionPaperFilters.subjects_ids,
+        selectedQuestionPaperFilters.assessment_modes,
+        selectedQuestionPaperFilters.access_statuses,
+        selectedQuestionPaperFilters.evaluation_types,
+    ].filter((group) => (group?.length ?? 0) > 0).length;
+
+    // Gated on a real interaction, not merely on something being selected. In
+    // course-outline mode batch_ids arrives pre-selected (and its chip can be hidden), so
+    // counting alone would greet the admin with "1 filter selected — press Apply" before
+    // they touched anything, about a list that is already correctly scoped.
+    const hasUnappliedFilters = filtersTouched && activeFilterCount > 0;
+
     const handleSubmitFilters = () => {
+        setFiltersTouched(false);
         getFilteredData.mutate({
             pageNo: pageNo,
             pageSize: 10,
@@ -515,6 +568,19 @@ export const ScheduleTestMainComponent = ({
         }
     }, [loadedTabs, fetchTabData]);
 
+    // An empty tab points to the first tab that has tests, so "no live tests" is not read as
+    // "no tests". The counts follow the search and the filters, as the tabs' own numbers do.
+    const fullerTab = TAB_VALUES.find((tab) => tab !== selectedTab && (tabCounts[tab] ?? 0) > 0);
+    const emptyAction = fullerTab ? (
+        <MyButton
+            buttonType="secondary"
+            scale="medium"
+            onClick={() => handleTabChange(fullerTab)}
+        >
+            {t(`tabs.${fullerTab}.see`, { total: tabCounts[fullerTab] })}
+        </MyButton>
+    ) : undefined;
+
     // Initial fetch - load the selected tab's full list (gates the page loader),
     // and fetch every tab's badge count in the background so all counts show up
     // front without waiting for each tab to be opened.
@@ -530,7 +596,8 @@ export const ScheduleTestMainComponent = ({
     }, [isCourseOutline, batchId]);
 
     useEffect(() => {
-        if (!isCourseOutline) setNavHeading(<h1 className="text-lg">Assessments List</h1>);
+        if (!isCourseOutline)
+            setNavHeading(t('header.navHeading'));
     }, []);
 
     useEffect(() => {
@@ -544,9 +611,11 @@ export const ScheduleTestMainComponent = ({
         if (!isCourseOutline)
             navigate({
                 to: '/assessment/assessment-list',
-                search: {
+                // Keep ?folderId= so the folder (and a sidebar sub-tab pointing at it) stays selected.
+                search: (prev: Record<string, unknown>) => ({
+                    ...prev,
                     selectedTab: selectedTab,
-                },
+                }),
             });
     }, [selectedTab, isCourseOutline, navigate]);
 
@@ -559,93 +628,127 @@ export const ScheduleTestMainComponent = ({
     return (
         <>
             <Helmet>
-                <title>Schedule Tests</title>
-                <meta
-                    name="description"
-                    content="This page shows the list of all the schedules tests and also an assessment can be scheduled here."
-                />
+                <title>{t('meta.helmetTitle')}</title>
+                <meta name="description" content={t('meta.helmetDescription')} />
             </Helmet>
             <ScheduleTestHeaderDescription isCourseOutline />
-            <div className="flex flex-col gap-4">
+            {toolbar}
+            {/* hideList (assessment folders, every test in a folder): no empty tabs. */}
+            <div className={cn('flex flex-col gap-4', hideList && 'hidden')}>
                 <Tabs value={selectedTab} onValueChange={handleTabChange}>
                     <ScheduleTestTabList
-                        selectedTab={selectedTab}
                         scheduleTestTabsData={scheduleTestTabsData}
                         tabCounts={tabCounts}
                     />
-                    <div className="my-4 flex flex-col gap-3 sm:my-6 sm:gap-4">
-                        {/* Filters Row - scrollable on mobile */}
-                        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:gap-4 sm:overflow-visible sm:px-0">
-                            {/* Only show batch filter if not in course outline mode or explicitly enabled */}
-                            {(!isCourseOutline || showBatchFilter) && (
-                                <ScheduleTestFilters
-                                    label={getTerminologyPlural(
-                                        ContentTerms.Batch,
-                                        SystemTerms.Batch
+                    <div className="my-4 sm:my-6">
+                        <div>
+                            <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
+                                <div className="w-full lg:w-72 lg:shrink-0">
+                                    <ScheduleTestSearchComponent
+                                        onSearch={handleSearch}
+                                        searchText={searchText}
+                                        setSearchText={setSearchText}
+                                        clearSearch={clearSearch}
+                                    />
+                                </div>
+                                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                                    {/* Only show batch filter if not in course outline mode or explicitly enabled */}
+                                    {(!isCourseOutline || showBatchFilter) && (
+                                        <ScheduleTestFilters
+                                            label={getTerminologyPlural(
+                                                ContentTerms.Batch,
+                                                SystemTerms.Batch
+                                            )}
+                                            data={BatchesFilterData}
+                                            selectedItems={
+                                                selectedQuestionPaperFilters['batch_ids'] || []
+                                            }
+                                            onSelectionChange={(items) =>
+                                                handleFilterChange('batch_ids', items)
+                                            }
+                                        />
                                     )}
-                                    data={BatchesFilterData}
-                                    selectedItems={selectedQuestionPaperFilters['batch_ids'] || []}
-                                    onSelectionChange={(items) =>
-                                        handleFilterChange('batch_ids', items)
-                                    }
-                                />
+                                    <ScheduleTestFilters
+                                        label={getTerminology(
+                                            ContentTerms.Subjects,
+                                            SystemTerms.Subjects
+                                        )}
+                                        data={
+                                            isCourseOutline && batchId
+                                                ? getSubjectsByBatchId(batchId)
+                                                : SubjectFilterData
+                                        }
+                                        selectedItems={
+                                            selectedQuestionPaperFilters['subjects_ids'] || []
+                                        }
+                                        onSelectionChange={(items) =>
+                                            handleFilterChange('subjects_ids', items)
+                                        }
+                                    />
+                                    <ScheduleTestFilters
+                                        label={t('filters.mode')}
+                                        data={ModeData}
+                                        selectedItems={
+                                            selectedQuestionPaperFilters['assessment_modes'] || []
+                                        }
+                                        onSelectionChange={(items) =>
+                                            handleFilterChange('assessment_modes', items)
+                                        }
+                                    />
+                                    <ScheduleTestFilters
+                                        label={t('filters.type')}
+                                        data={AssessmentTypeData}
+                                        selectedItems={
+                                            selectedQuestionPaperFilters['access_statuses'] || []
+                                        }
+                                        onSelectionChange={(items) =>
+                                            handleFilterChange('access_statuses', items)
+                                        }
+                                    />
+                                    <ScheduleTestFilters
+                                        label={t('filters.evaluation')}
+                                        data={EvaluationTypeData}
+                                        selectedItems={
+                                            selectedQuestionPaperFilters['evaluation_types'] || []
+                                        }
+                                        onSelectionChange={(items) =>
+                                            handleFilterChange('evaluation_types', items)
+                                        }
+                                    />
+                                    <ScheduleTestFilters
+                                        label={t('filters.source.label')}
+                                        data={sourceFilterOptions}
+                                        selectedItems={sourceFilter}
+                                        onSelectionChange={setSourceFilter}
+                                    />
+                                </div>
+                                {/* Beside the chips, not among them: nothing changes until this is pressed. */}
+                                <div className="shrink-0">
+                                    <ScheduleTestFilterButtons
+                                        selectedQuestionPaperFilters={selectedQuestionPaperFilters}
+                                        handleSubmitFilters={handleSubmitFilters}
+                                        handleResetFilters={handleResetFilters}
+                                    />
+                                </div>
+                            </div>
+                            {/* Picking a filter only stores it — the list is refetched by a
+                                mutation on Apply, not by a query keyed on filter state. Say
+                                so, because otherwise ticking boxes looks broken. */}
+                            {hasUnappliedFilters && (
+                                <p className="mt-2 flex items-center gap-1.5 text-caption text-neutral-600">
+                                    <Info className="size-3.5 shrink-0" />
+                                    <span>
+                                        {t('filters.unapplied.countLabel', {
+                                            count: activeFilterCount,
+                                        })}{' '}
+                                        {t('filters.unapplied.instructionPrefix')}{' '}
+                                        <span className="font-medium text-neutral-700">
+                                            {t('filters.unapplied.applyLabel')}
+                                        </span>{' '}
+                                        {t('filters.unapplied.instructionSuffix')}
+                                    </span>
+                                </p>
                             )}
-                            <ScheduleTestFilters
-                                label={getTerminology(ContentTerms.Subjects, SystemTerms.Subjects)}
-                                data={
-                                    isCourseOutline && batchId
-                                        ? getSubjectsByBatchId(batchId)
-                                        : SubjectFilterData
-                                }
-                                selectedItems={selectedQuestionPaperFilters['subjects_ids'] || []}
-                                onSelectionChange={(items) =>
-                                    handleFilterChange('subjects_ids', items)
-                                }
-                            />
-                            <ScheduleTestFilters
-                                label="Mode"
-                                data={ModeData}
-                                selectedItems={
-                                    selectedQuestionPaperFilters['assessment_modes'] || []
-                                }
-                                onSelectionChange={(items) =>
-                                    handleFilterChange('assessment_modes', items)
-                                }
-                            />
-                            <ScheduleTestFilters
-                                label="Type"
-                                data={AssessmentTypeData}
-                                selectedItems={
-                                    selectedQuestionPaperFilters['access_statuses'] || []
-                                }
-                                onSelectionChange={(items) =>
-                                    handleFilterChange('access_statuses', items)
-                                }
-                            />
-                            <ScheduleTestFilters
-                                label="Evaluation"
-                                data={EvaluationTypeData}
-                                selectedItems={
-                                    selectedQuestionPaperFilters['evaluation_types'] || []
-                                }
-                                onSelectionChange={(items) =>
-                                    handleFilterChange('evaluation_types', items)
-                                }
-                            />
-                            <ScheduleTestFilterButtons
-                                selectedQuestionPaperFilters={selectedQuestionPaperFilters}
-                                handleSubmitFilters={handleSubmitFilters}
-                                handleResetFilters={handleResetFilters}
-                            />
-                        </div>
-                        {/* Search - full width on mobile */}
-                        <div className="w-full sm:max-w-xs sm:self-end">
-                            <ScheduleTestSearchComponent
-                                onSearch={handleSearch}
-                                searchText={searchText}
-                                setSearchText={setSearchText}
-                                clearSearch={clearSearch}
-                            />
                         </div>
                     </div>
                     {scheduleTestTabsData.map((tab, index) => (
@@ -656,11 +759,17 @@ export const ScheduleTestMainComponent = ({
                             handlePageChange={handlePageChange}
                             selectedTab={selectedTab}
                             handleRefetchData={handleRefetchData}
+                            sourceFilter={sourceFilter.map((option) => option.id)}
+                            emptyAction={emptyAction}
                         />
                     ))}
                 </Tabs>
             </div>
-            <NoCourseDialog type={'Creating assessment'} isOpen={isOpen} setIsOpen={setIsOpen} />
+            <NoCourseDialog
+                type={t('dialogs.noCourse.type')}
+                isOpen={isOpen}
+                setIsOpen={setIsOpen}
+            />
         </>
     );
 };

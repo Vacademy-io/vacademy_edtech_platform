@@ -1,0 +1,16 @@
+{
+    "heading": "Participantes de la evaluación",
+    "participantsCountInternal_one": "{{count}} participante (interno)",
+    "participantsCountInternal_many": "{{count}} participantes (internos)",
+    "participantsCountInternal_other": "{{count}} participantes (internos)",
+    "joinLink": "Enlace de acceso",
+    "qrCode": "Código QR",
+    "notifyParticipantsViaEmail": "Notificar a los participantes por correo:",
+    "whenAssessmentCreated": "Cuando se cree la evaluación:",
+    "beforeAssessmentGoesLive": "Antes de que la evaluación se active:",
+    "minutesValue_one": "{{count}} min",
+    "minutesValue_many": "{{count}} min",
+    "minutesValue_other": "{{count}} min",
+    "whenAssessmentGoesLive": "Cuando la evaluación se active:",
+    "whenAssessmentReportsGenerated": "Cuando se generen los informes de la evaluación:"
+}

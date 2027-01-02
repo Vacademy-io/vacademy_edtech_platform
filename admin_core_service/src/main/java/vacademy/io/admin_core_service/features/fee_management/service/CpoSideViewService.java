@@ -1,15 +1,19 @@
 package vacademy.io.admin_core_service.features.fee_management.service;
 
+import vacademy.io.admin_core_service.features.offline_payment.service.OfflinePaymentDetailsService;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vacademy.io.admin_core_service.features.fee_management.dto.ApplyCpoDiscountRequestDTO;
+import vacademy.io.admin_core_service.features.fee_management.dto.CpoDiscountPreviewDTO;
 import vacademy.io.admin_core_service.features.fee_management.dto.CpoInstallmentRowDTO;
 import vacademy.io.admin_core_service.features.fee_management.dto.CpoSideViewInstallmentsResponseDTO;
 import vacademy.io.admin_core_service.features.fee_management.dto.CpoUserPlanSummaryDTO;
 import vacademy.io.admin_core_service.features.fee_management.dto.ModifyInstallmentRequestDTO;
 import vacademy.io.admin_core_service.features.fee_management.dto.RecordOfflinePaymentRequestDTO;
+import vacademy.io.admin_core_service.features.fee_management.dto.SplitInstallmentRequestDTO;
 import vacademy.io.admin_core_service.features.fee_management.entity.ComplexPaymentOption;
 import vacademy.io.admin_core_service.features.fee_management.repository.ComplexPaymentOptionRepository;
 import vacademy.io.admin_core_service.features.fee_management.entity.StudentFeePayment;
@@ -28,6 +32,7 @@ import vacademy.io.admin_core_service.features.user_subscription.repository.User
 import vacademy.io.admin_core_service.features.user_subscription.service.PaymentLogService;
 import vacademy.io.admin_core_service.features.user_subscription.util.PaymentOptionJsonDiscountAccessor;
 import vacademy.io.admin_core_service.features.common.util.JsonUtil;
+import vacademy.io.admin_core_service.features.centre.service.CollectionRights;
 import vacademy.io.admin_core_service.features.faculty.repository.FacultySubjectPackageSessionMappingRepository;
 import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.common.payment.enums.PaymentGateway;
@@ -56,14 +61,19 @@ public class CpoSideViewService {
     private final UserPlanRepository userPlanRepository;
     private final StudentFeePaymentRepository studentFeePaymentRepository;
     private final CpoDiscountService cpoDiscountService;
+    private final vacademy.io.admin_core_service.features.user_subscription.service.PaymentDateDefaults paymentDateDefaults;
     private final PaymentLogService paymentLogService;
     private final vacademy.io.admin_core_service.features.user_account.service.UserAccountLedgerService userAccountLedgerService;
     private final PaymentLogRepository paymentLogRepository;
     private final FeeLedgerAllocationService feeLedgerAllocationService;
     private final InvoiceService invoiceService;
     private final InvoiceRepository invoiceRepository;
+    private final OfflinePaymentDetailsService offlinePaymentDetailsService;
     private final ComplexPaymentOptionRepository complexPaymentOptionRepository;
     private final FacultySubjectPackageSessionMappingRepository facultyMappingRepository;
+    private final vacademy.io.admin_core_service.features.admission_package.repository.AdmissionPackageCourseRepository admissionPackageCourseRepository;
+    private final vacademy.io.admin_core_service.features.fee_management.repository.FeeBillCancellationRepository feeBillCancellationRepository;
+    private final vacademy.io.admin_core_service.features.institute.service.setting.PaymentSettingService paymentSettingService;
 
     // -------------------------------------------------------------------- read
 
@@ -83,6 +93,11 @@ public class CpoSideViewService {
         for (StudentFeePayment sfp : all) {
             if (sfp.getUserPlanId() == null) continue;
             byPlan.computeIfAbsent(sfp.getUserPlanId(), k -> new ArrayList<>()).add(sfp);
+        }
+
+        Map<String, String> packageByPlan = new HashMap<>();
+        for (var course : admissionPackageCourseRepository.findByUserPlanIdIn(byPlan.keySet())) {
+            packageByPlan.put(course.getUserPlanId(), course.getAdmissionPackageId());
         }
 
         List<CpoUserPlanSummaryDTO> out = new ArrayList<>(byPlan.size());
@@ -113,6 +128,9 @@ public class CpoSideViewService {
                     .paymentOptionId(plan.getPaymentOptionId())
                     .paymentOptionName(plan.getPaymentOption() != null ? plan.getPaymentOption().getName() : null)
                     .status(plan.getStatus())
+                    // Same lazy walk as getPaymentOption() above -- open-in-view keeps the
+                    // session alive for the request, which is what that line already relies on.
+                    .currency(plan.getPaymentPlan() != null ? plan.getPaymentPlan().getCurrency() : null)
                     .grossTotal(gross)
                     .netTotal(net)
                     .paidTotal(paid)
@@ -120,6 +138,7 @@ public class CpoSideViewService {
                     .installmentCount(rows.size())
                     .startDate(plan.getStartDate())
                     .endDate(plan.getEndDate())
+                    .admissionPackageId(packageByPlan.get(plan.getId()))
                     .build());
         }
         return out;
@@ -143,6 +162,16 @@ public class CpoSideViewService {
             return cmp != 0 ? cmp : a.getId().compareTo(b.getId());
         });
         UserPlanDiscountJson snapshot = parseSnapshot(plan);
+        Map<String, BigDecimal> planShares = cpoDiscountService.currentPlanDiscountShares(sfps, snapshot);
+        Map<String, vacademy.io.admin_core_service.features.fee_management.entity.FeeBillCancellation> stopped =
+                new java.util.HashMap<>();
+        List<String> cancelledIds = sfps.stream()
+                .filter(s -> FeeBillCancellationService.CANCELLED.equalsIgnoreCase(s.getStatus()))
+                .map(StudentFeePayment::getId).toList();
+        if (!cancelledIds.isEmpty()) {
+            feeBillCancellationRepository.findByStudentFeePaymentIdInAndReopenedAtIsNull(cancelledIds)
+                    .forEach(c -> stopped.put(c.getStudentFeePaymentId(), c));
+        }
 
         BigDecimal gross = BigDecimal.ZERO;
         BigDecimal net = BigDecimal.ZERO;
@@ -158,9 +187,14 @@ public class CpoSideViewService {
             net = net.add(amountExpected);
             paid = paid.add(amountPaid);
 
+            var stop = stopped.get(sfp.getId());
             rows.add(CpoInstallmentRowDTO.builder()
+                    .stoppedReason(stop != null ? stop.getReason() : null)
+                    .stoppedAmount(stop != null ? stop.cancelledAmount() : null)
+                    .stoppedAt(stop != null ? stop.getCancelledAt() : null)
                     .id(sfp.getId())
                     .aftInstallmentId(sfp.getIId())
+                    .installmentNumber(sfp.getInstallmentNumber())
                     .originalAmount(originalAmount)
                     .amountExpected(amountExpected)
                     .amountPaid(amountPaid)
@@ -168,6 +202,7 @@ public class CpoSideViewService {
                     .startDate(sfp.getStartDate())
                     .dueDate(sfp.getDueDate())
                     .status(sfp.getStatus())
+                    .planDiscountShare(planShares.get(sfp.getId()))
                     .installmentDiscount(snapshot.getInstallmentDiscounts() != null
                             ? snapshot.getInstallmentDiscounts().get(sfp.getId())
                             : null)
@@ -198,7 +233,8 @@ public class CpoSideViewService {
     public CpoSideViewInstallmentsResponseDTO modifyInstallment(
             String sfpId, ModifyInstallmentRequestDTO req, String appliedBy) {
 
-        assertNotSubOrgAdmin(appliedBy, "modify installment");
+        requireCollectionRight(appliedBy, CollectionRights.Action.MODIFY_INSTALLMENT,
+                CollectionRights.Target.bills(List.of(sfpId)), null, "modify installment");
 
         StudentFeePayment sfp = studentFeePaymentRepository.findById(sfpId)
                 .orElseThrow(() -> new VacademyException("StudentFeePayment not found: " + sfpId));
@@ -227,24 +263,132 @@ public class CpoSideViewService {
         return list(sfp.getUserPlanId());
     }
 
+    /**
+     * Moves part of an installment's unpaid balance onto a new installment with its own due
+     * date. See {@link CpoDiscountService#splitInstallment} for how the amounts and the ledger
+     * are carried.
+     */
+    @Transactional
+    public CpoSideViewInstallmentsResponseDTO splitInstallment(
+            String sfpId, SplitInstallmentRequestDTO req, String appliedBy) {
+
+        requireCollectionRight(appliedBy, CollectionRights.Action.SPLIT_INSTALLMENT,
+                CollectionRights.Target.bills(List.of(sfpId)), null, "split an installment");
+
+        if (req == null || req.getAmount() == null) {
+            throw new VacademyException("Amount to move is required");
+        }
+        StudentFeePayment added = cpoDiscountService.splitInstallment(
+                sfpId, BigDecimal.valueOf(req.getAmount()),
+                req.getStartDate(), req.getDueDate(), appliedBy);
+        return list(added.getUserPlanId());
+    }
+
     @Transactional
     public CpoSideViewInstallmentsResponseDTO setCpoDiscount(
             String userPlanId, ApplyCpoDiscountRequestDTO req, String appliedBy) {
 
-        assertNotSubOrgAdmin(appliedBy, "apply CPO discount");
+        requireCollectionRight(appliedBy, CollectionRights.Action.PLAN_DISCOUNT,
+                CollectionRights.Target.plan(userPlanId),
+                () -> req.isRemove() ? null
+                        : collectionRights.planDiscountPercent(userPlanId, req.getDiscount(), req.getCustomShares()),
+                "apply CPO discount");
 
         if (req.getDiscount() == null && !req.isRemove()) {
             throw new VacademyException("Either discount or remove=true must be supplied");
         }
-        cpoDiscountService.setCpoDiscount(userPlanId, req.isRemove() ? null : req.getDiscount(), appliedBy);
+        cpoDiscountService.setCpoDiscount(userPlanId, req.isRemove() ? null : req.getDiscount(),
+                req.getAllocation(), req.getCustomShares(), appliedBy);
         return list(userPlanId);
+    }
+
+    /** What {@link #setCpoDiscount} would take off each installment; nothing is saved. */
+    public CpoDiscountPreviewDTO previewCpoDiscount(String userPlanId, ApplyCpoDiscountRequestDTO req) {
+        if (req == null || req.getDiscount() == null) {
+            throw new VacademyException("Discount is required");
+        }
+        CpoDiscountService.CpoDiscountPlan planned = cpoDiscountService.previewCpoDiscount(
+                userPlanId, req.getDiscount(), req.getAllocation(), req.getCustomShares());
+        UserPlan plan = userPlanRepository.findById(userPlanId)
+                .orElseThrow(() -> new VacademyException("UserPlan not found: " + userPlanId));
+        UserPlanDiscountJson snapshot = parseSnapshot(plan);
+        List<StudentFeePayment> sfps = studentFeePaymentRepository.findByUserPlanId(userPlanId);
+        Map<String, BigDecimal> current = cpoDiscountService.currentPlanDiscountShares(sfps, snapshot);
+        List<CpoDiscountPreviewDTO.Row> rows = new ArrayList<>(sfps.size());
+        for (StudentFeePayment sfp : sfps) {
+            BigDecimal share = nz(planned.shares().get(sfp.getId()));
+            // Billed now + the plan discount it carries now = its value before any plan discount.
+            BigDecimal before = nz(sfp.getAmountExpected()).add(nz(current.get(sfp.getId())));
+            BigDecimal after = before.subtract(share);
+            rows.add(CpoDiscountPreviewDTO.Row.builder()
+                    .id(sfp.getId())
+                    .share(share)
+                    .amountAfter(after.signum() < 0 ? BigDecimal.ZERO : after)
+                    .build());
+        }
+        return CpoDiscountPreviewDTO.builder()
+                .allocation(planned.allocation())
+                .requestedAmount(planned.requested())
+                .resolvedAmount(planned.resolved())
+                .installments(rows)
+                .build();
     }
 
     @Transactional
     public CpoSideViewInstallmentsResponseDTO recordOfflinePayment(
             String userPlanId, RecordOfflinePaymentRequestDTO req, String appliedBy) {
+        String paymentLogId = recordOfflinePaymentLog(userPlanId, req, appliedBy);
+        // Live feed entry for this payment. Not in recordOfflinePaymentLog: an admission package
+        // records one payment as a log per course and announces it once, for the whole amount.
+        userPlanRepository.findById(userPlanId).ifPresent(plan ->
+                paymentLogService.recordOfflinePaymentLiveActivity(paymentLogId, instituteIdOf(userPlanId, plan)));
+        return list(userPlanId);
+    }
 
-        assertNotSubOrgAdmin(appliedBy, "record offline payment");
+    /**
+     * {@link #recordOfflinePayment} without the refreshed listing: records the payment and returns
+     * its payment log id. An admission package records one per course and then issues a single
+     * receipt for all of them.
+     */
+    /** Field-injected and null in tests that build this service by hand; every use checks. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileResolver billingProfileResolver;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.centre.service.CentreResolver centreResolver;
+
+    /**
+     * When the plan's centre issues under a billing profile that lists the offline payment
+     * modes it accepts, a payment in any other mode is refused. No profile, no list, or no
+     * mode on the request: nothing is checked.
+     */
+    private void requireModeAcceptedByBillingProfile(String instituteId, String userPlanId,
+            OfflinePaymentDetailsService.Resolved paymentDetails) {
+        if (billingProfileResolver == null || paymentDetails == null || paymentDetails.mode() == null) {
+            return;
+        }
+        var profile = billingProfileResolver.resolve(instituteId,
+                () -> centreResolver != null ? centreResolver.centreOfPlan(userPlanId) : null);
+        if (profile != null && !profile.acceptsOfflineMode(paymentDetails.mode())) {
+            throw new VacademyException("This payment mode is not accepted for this learner's centre.");
+        }
+    }
+
+    /** The plan's institute, from its fee bills — UserPlan has no instituteId column. */
+    private String instituteIdOf(String userPlanId, UserPlan plan) {
+        return studentFeePaymentRepository.findByUserPlanId(userPlanId).stream()
+                .map(StudentFeePayment::getInstituteId)
+                .filter(s -> s != null && !s.isBlank())
+                .findFirst()
+                // A plan with no fee bills (e.g. a sub-org admin plan): its invite knows the institute.
+                .orElse(plan.getEnrollInvite() != null ? plan.getEnrollInvite().getInstituteId() : null);
+    }
+
+    @Transactional
+    public String recordOfflinePaymentLog(String userPlanId, RecordOfflinePaymentRequestDTO req, String appliedBy) {
+
+        requireCollectionRight(appliedBy, CollectionRights.Action.RECORD_PAYMENT,
+                CollectionRights.Target.plan(userPlanId), null, "record offline payment");
 
         // Audit log up front. We had a prod incident where an offline payment
         // landed as ₹1 instead of the intended amount; logging the exact wire
@@ -262,11 +406,31 @@ public class CpoSideViewService {
         UserPlan plan = userPlanRepository.findById(userPlanId)
                 .orElseThrow(() -> new VacademyException("UserPlan not found: " + userPlanId));
 
-        String currency = req.getCurrency() != null
-                ? req.getCurrency()
-                : (plan.getPaymentPlan() != null && plan.getPaymentPlan().getCurrency() != null
-                        ? plan.getPaymentPlan().getCurrency() : "INR");
-        Date paymentDate = req.getPaymentDate() != null ? req.getPaymentDate() : new Date();
+        String instituteId = instituteIdOf(userPlanId, plan);
+
+        // Validate how it was paid before anything is written.
+        OfflinePaymentDetailsService.Resolved paymentDetails =
+                offlinePaymentDetailsService.resolve(instituteId, req.getPaymentDetails(), req.getReference());
+        requireModeAcceptedByBillingProfile(instituteId, userPlanId, paymentDetails);
+        Date paymentDate = req.getPaymentDate() != null ? req.getPaymentDate()
+                : paymentDetails != null && paymentDetails.paymentDate() != null
+                        ? java.sql.Date.valueOf(paymentDetails.paymentDate())
+                        : paymentDateDefaults.today(instituteId);
+        // The institute's date rules (period lock, date limits, closed day), before anything is written.
+        if (feeControlGuard != null) {
+            feeControlGuard.requirePaymentDateAllowed(instituteId,
+                    () -> java.util.Collections.singletonList(
+                            centreResolver != null ? centreResolver.centreOfPlan(userPlanId) : null),
+                    paymentDate);
+        }
+        // First payment of this enrolment: pin the numbering-series field (e.g. branch) picked
+        // in the dialog, so this and every later receipt of the course use its series.
+        offlinePaymentDetailsService.pinNumberingValue(instituteId, userPlanId, plan.getUserId(),
+                req.getPaymentDetails());
+
+        // The request's, else the plan's; only with neither the institute's default (else INR).
+        String currency = paymentSettingService.resolveCurrency(instituteId, req.getCurrency(),
+                plan.getPaymentPlan() != null ? plan.getPaymentPlan().getCurrency() : null);
 
         String paymentLogId = paymentLogService.createPaymentLog(
                 plan.getUserId(),
@@ -289,12 +453,7 @@ public class CpoSideViewService {
                 PaymentLogStatusEnum.SUCCESS.name(),
                 PaymentStatusEnum.PAID.name(),
                 JsonUtil.toJson(paymentSpecificData));
-
-        // Resolve institute_id from SFP rows — UserPlan has no instituteId column.
-        String instituteId = studentFeePaymentRepository.findByUserPlanId(userPlanId).stream()
-                .map(StudentFeePayment::getInstituteId)
-                .filter(s -> s != null && !s.isBlank())
-                .findFirst().orElse(null);
+        offlinePaymentDetailsService.apply(paymentLogId, paymentDetails, appliedBy);
 
         // Ledger: credit payment for CPO offline settlement
         if (instituteId != null) {
@@ -332,11 +491,25 @@ public class CpoSideViewService {
             invoicePayReq.setNotes("Auto-settled via offline payment log " + paymentLogId
                     + (req.getReference() != null && !req.getReference().isBlank()
                        ? " (ref: " + req.getReference() + ")" : ""));
+            // Same "how it was paid" as the payment that settles them. Without it, an institute
+            // that requires a mode would reject this inner call, and because it joins this
+            // transaction, the whole offline payment would roll back.
+            invoicePayReq.setPaymentDetails(req.getPaymentDetails());
+            invoicePayReq.setTransactionId(req.getReference());
             List<Invoice> pendingAdminInvoices =
                     invoiceRepository.findPendingAdminManualInvoices(plan.getUserId(), instituteId);
             for (Invoice inv : pendingAdminInvoices) {
                 try {
-                    invoiceService.markInvoicePaidManually(inv.getId(), invoicePayReq, null);
+                    // Settling it records a second payment, dated by the payment details or today.
+                    // Checked here, outside that call's transaction, so a day that takes no more
+                    // payments leaves this invoice pending instead of undoing the payment above.
+                    if (feeControlGuard != null) {
+                        feeControlGuard.requirePaymentDateAllowed(instituteId, inv.getSubOrgId(),
+                                paymentDetails != null && paymentDetails.paymentDate() != null
+                                        ? java.sql.Date.valueOf(paymentDetails.paymentDate())
+                                        : paymentDateDefaults.today(instituteId));
+                    }
+                    invoiceService.markInvoicePaidManually(inv.getId(), invoicePayReq, null, appliedBy);
                 } catch (Exception e) {
                     log.warn("Could not auto-settle admin invoice {} during offline payment {}: {}",
                             inv.getId(), paymentLogId, e.getMessage());
@@ -353,7 +526,7 @@ public class CpoSideViewService {
             invoiceService.generateInvoiceAfterCommit(paymentLogId, instituteId);
         }
 
-        return list(userPlanId);
+        return paymentLogId;
     }
 
     // ---------------------------------------------------------------- helpers
@@ -363,6 +536,29 @@ public class CpoSideViewService {
     }
 
     private static BigDecimal nz(BigDecimal b) { return b == null ? BigDecimal.ZERO : b; }
+
+    /** Field-injected and null in tests that build this service by hand. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private CollectionRights collectionRights;
+
+    /** Field-injected and null in tests that build this service by hand. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.fee_control.service.FeeControlGuard feeControlGuard;
+
+    /**
+     * Who may change a fee plan's ledger: decided by {@link CollectionRights}, which reads the
+     * institute's centre settings (with none set, centre staff are refused, as always). Falls
+     * back to the fixed rule below only where that bean is not wired.
+     */
+    private void requireCollectionRight(String userId, CollectionRights.Action action,
+            CollectionRights.Target target, java.util.function.Supplier<BigDecimal> discountPercent,
+            String legacyLabel) {
+        if (collectionRights == null) {
+            assertNotSubOrgAdmin(userId, legacyLabel);
+            return;
+        }
+        collectionRights.require(userId, action, target, discountPercent);
+    }
 
     /**
      * Rejects ledger mutations by sub-org admins. Fingerprint mirrors

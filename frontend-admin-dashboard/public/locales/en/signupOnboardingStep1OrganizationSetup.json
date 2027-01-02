@@ -1,0 +1,15 @@
+{
+    "heading": "About your organization",
+    "logoAlt": "logo",
+    "instituteNameLabel": "Institute name",
+    "instituteNamePlaceholder": "Institute name",
+    "instituteTypeLabel": "Institute type",
+    "continue": "Continue",
+    "schema": {
+        "instituteNameRequired": "Enter the institute name",
+        "instituteTypeRequired": "Choose the institute type"
+    },
+    "addLogo": "Upload logo",
+    "changeLogo": "Change logo",
+    "logoHint": "You can also add it later."
+}

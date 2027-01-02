@@ -1,3 +1,4 @@
+import type { Icon } from '@phosphor-icons/react';
 import React, { ReactNode, useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useCompactMode } from '@/hooks/use-compact-mode';
@@ -7,7 +8,7 @@ import {
     ChipsProps,
     ChipsWrapperProps,
 } from './utils/types/chips-types';
-import { PlusCircle, Check } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 import { ActivityStatusData } from './utils/constants/chips-data';
 import {
     Command,
@@ -19,16 +20,19 @@ import {
     CommandSeparator,
 } from '../ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
-import { Separator } from '../ui/separator';
 import { ActivityStatus } from './utils/types/chips-types';
+import { StatusPill } from './status-chips';
+import { FilterTrigger } from './filter-trigger';
+import { Segmented } from './segmented';
+import { OptionTick } from './option-tick';
 
 export const ChipsWrapper = ({ children, className }: ChipsWrapperProps) => {
     const { isCompact } = useCompactMode();
     return (
         <div
             className={cn(
-                'inline-flex flex-shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border border-neutral-300 font-regular text-neutral-600',
-                isCompact ? 'h-6 px-1.5 py-0.5 text-xs' : 'h-8 px-3 py-1.5 text-body',
+                'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md border border-input bg-background font-medium text-neutral-700 transition-colors',
+                isCompact ? 'h-6 px-1.5 py-0.5 text-caption' : 'h-8 px-3 py-1.5 text-body',
                 className
             )}
         >
@@ -36,6 +40,14 @@ export const ChipsWrapper = ({ children, className }: ChipsWrapperProps) => {
         </div>
     );
 };
+
+/** One picked / idle / switched-off look for every chip that filters something. */
+const chipState = (selected: boolean, disabled?: boolean) =>
+    disabled
+        ? 'cursor-not-allowed border-neutral-200 text-neutral-400'
+        : selected
+          ? 'border-primary-300 bg-primary-50 text-primary-700'
+          : 'hover:border-neutral-400 hover:bg-neutral-50';
 
 const Chips = ({
     label,
@@ -49,44 +61,21 @@ const Chips = ({
     return (
         <ChipsWrapper
             className={cn(
-                avatarAddress ? 'rounded-full' : 'rounded-lg',
-                'active:bg-primary-100',
-                disabled
-                    ? 'border-neutral-100'
-                    : selected
-                        ? 'border-primary-500 bg-primary-100'
-                        : 'hover:border-primary-500 hover:bg-primary-50',
+                avatarAddress && 'rounded-full',
+                chipState(!!selected, disabled),
                 className
             )}
         >
-            {leadingIcon &&
-                React.createElement(leadingIcon, {
-                    className: cn(
-                        'size-4',
-                        disabled ? 'text-neutral-300' : 'text-neutral-600'
-                    ),
-                })}
+            {leadingIcon && React.createElement(leadingIcon, { className: 'size-4' })}
 
             {avatarAddress && (
                 <div className="size-5 overflow-hidden rounded-full">
-                    <img src={avatarAddress} className="size-5 object-cover" alt="avatar" />
+                    <img src={avatarAddress} className="size-5 object-cover" alt="" />
                 </div>
             )}
 
-            {label && (
-                <div
-                    className={cn(
-                        'flex items-center text-body',
-                        disabled ? 'text-neutral-300' : 'text-neutral-600'
-                    )}
-                >
-                    {label}
-                </div>
-            )}
-            {trailingIcon &&
-                React.createElement(trailingIcon, {
-                    className: cn('size-4', disabled ? 'text-neutral-300' : 'text-neutral-600'),
-                })}
+            {label && <div className="flex items-center text-body font-medium">{label}</div>}
+            {trailingIcon && React.createElement(trailingIcon, { className: 'size-4' })}
         </ChipsWrapper>
     );
 };
@@ -115,7 +104,7 @@ export const FilterChips = ({
     // multi-select call sites that rely on the popover staying open are unaffected.
     closeOnSelect?: boolean;
 }) => {
-    const { isCompact } = useCompactMode();
+    const { t } = useTranslation('designSystem');
     const [open, setOpen] = useState(false);
 
     useEffect(() => {
@@ -129,61 +118,27 @@ export const FilterChips = ({
 
     return (
         <Popover open={open} onOpenChange={handleOpenChange}>
-            <PopoverTrigger className="flex items-center">
-                <button>
-                    <ChipsWrapper
-                        className={cn(
-                            disabled
-                                ? 'border-neutral-100'
-                                : selectedFilters.length > 0
-                                    ? 'border-primary-500 bg-primary-100'
-                                    : 'hover:border-primary-500 hover:bg-primary-50'
-                        )}
-                    >
-                        <div className="flex items-center gap-2">
-                            {React.createElement(PlusCircle, {
-                                className: cn(
-                                    isCompact ? 'size-3.5' : 'size-4',
-                                    disabled ? 'text-neutral-300' : 'text-neutral-600'
-                                ),
-                            })}
-                            <div
-                                className={cn(
-                                    'flex items-center',
-                                    isCompact ? 'text-xs' : 'text-body',
-                                    disabled ? 'text-neutral-300' : 'text-neutral-600'
-                                )}
-                            >
-                                {label}{' '}
-                            </div>
-
-                            <div
-                                className={`${selectedFilters.length > 0 ? 'visible' : 'hidden'
-                                    } flex items-center gap-2`}
-                            >
-                                <Separator
-                                    orientation="vertical"
-                                    className="mx-2 h-4 bg-neutral-500"
-                                />
-                                <div
-                                    className={`inline-flex items-center rounded-md bg-primary-200 px-2.5 py-0.5 text-caption font-normal ${selectedFilters.length > 0 ? 'visible' : 'hidden'
-                                        }`}
-                                >
-                                    {selectedFilters.length} selected
-                                </div>
-                            </div>
-                        </div>
-                    </ChipsWrapper>
-                </button>
+            <PopoverTrigger asChild>
+                <FilterTrigger
+                    label={
+                        <>
+                            {label}
+                            {selectedFilters.length > 0 && (
+                                <span className="sr-only">
+                                    {` ${selectedFilters.length} ${t('filter.selected')}`}
+                                </span>
+                            )}
+                        </>
+                    }
+                    count={selectedFilters.length}
+                    disabled={disabled}
+                />
             </PopoverTrigger>
-            <PopoverContent className="w-52 p-0" align="start">
+            <PopoverContent className="w-56 p-0" align="start">
                 <Command shouldFilter={shouldFilter}>
-                    <CommandInput
-                        placeholder="Search"
-                        onValueChange={onSearchChange}
-                    />
+                    <CommandInput placeholder={t('filter.search')} onValueChange={onSearchChange} />
                     <CommandList>
-                        <CommandEmpty>No results found</CommandEmpty>
+                        <CommandEmpty>{t('filter.none')}</CommandEmpty>
                         <CommandGroup>
                             {filterList?.map((option) => (
                                 <CommandItem
@@ -193,16 +148,11 @@ export const FilterChips = ({
                                         if (closeOnSelect) setOpen(false);
                                     }}
                                 >
-                                    <div
-                                        className={cn(
-                                            'mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-gray-300',
-                                            selectedFilters.some((filter) => filter.id == option.id)
-                                                ? 'text-base-white border-none bg-primary-300'
-                                                : 'opacity-70 [&_svg]:invisible'
+                                    <OptionTick
+                                        checked={selectedFilters.some(
+                                            (filter) => filter.id == option.id
                                         )}
-                                    >
-                                        <Check className={cn('h-4 w-4')} />
-                                    </div>
+                                    />
                                     <span>{option.label}</span>
                                 </CommandItem>
                             ))}
@@ -211,8 +161,11 @@ export const FilterChips = ({
                             <>
                                 <CommandSeparator />
                                 <CommandGroup>
-                                    <CommandItem onSelect={handleClearFilters}>
-                                        Clear Filters
+                                    <CommandItem
+                                        onSelect={handleClearFilters}
+                                        className="justify-center font-medium text-neutral-600"
+                                    >
+                                        {t('filter.clear')}
                                     </CommandItem>
                                 </CommandGroup>
                             </>
@@ -222,6 +175,12 @@ export const FilterChips = ({
             </PopoverContent>
         </Popover>
     );
+};
+
+/** A status name from the API ("PAYMENT_PENDING") as words, for calls that pass no label. */
+const statusWords = (status: string) => {
+    const words = status.replace(/_/g, ' ').toLowerCase();
+    return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
 export const StatusChips = ({
@@ -250,33 +209,24 @@ export const StatusChips = ({
                 : (status as ActivityStatus);
 
     const statusData = ActivityStatusData[normalizedStatus];
-    const { isCompact } = useCompactMode();
 
     if (!statusData) {
         return null;
     }
 
-    const StatusIcon = statusData.icon;
-
     return (
-        <ChipsWrapper className={cn(statusData.color.bg, '')}>
-            <div className="flex items-center gap-1">
-                {showIcon && (
-                    <StatusIcon
-                        className={cn(statusData.color.icon, isCompact ? 'size-3.5' : 'size-4')}
-                        weight="fill"
-                    />
-                )}
-                <div className={cn('capitalize text-neutral-600', isCompact ? 'text-xs' : 'text-body', className)}>
-                    {children ? children : status}
-                </div>
-            </div>
-        </ChipsWrapper>
+        <StatusPill
+            tone={statusData.tone}
+            dot={showIcon}
+            className={cn('inline-flex shrink-0', className)}
+        >
+            {children ? children : statusWords(status)}
+        </StatusPill>
     );
 };
 
 /**
- * ChipToggleGroup — single-select row of toggle chips.
+ * ChipToggleGroup — single-select row, drawn by `Segmented`. New code uses `Segmented`.
  *
  * Use for inline "All / Pending / Completed / Live"-style filters where exactly
  * one option is active at a time. Replaces the hand-rolled patterns previously
@@ -307,6 +257,10 @@ export interface ChipToggleGroupProps<V extends string = string> {
     disabled?: boolean;
     className?: string;
     ariaLabel?: string;
+    /** `sm` (default) for a side panel or a card; `md` beside 36px fields. */
+    size?: 'sm' | 'md';
+    /** Kept for older calls: there is one look. */
+    variant?: 'filled' | 'outline';
 }
 
 export function ChipToggleGroup<V extends string = string>({
@@ -316,57 +270,35 @@ export function ChipToggleGroup<V extends string = string>({
     disabled,
     className,
     ariaLabel,
+    size = 'sm',
 }: ChipToggleGroupProps<V>) {
     return (
-        <div
-            role="group"
-            aria-label={ariaLabel}
-            className={cn('flex flex-wrap items-center gap-1.5', className)}
-        >
-            {options.map((opt) => {
-                const active = opt.value === value;
-                const Icon = opt.icon;
-                return (
-                    <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() => !disabled && onChange(opt.value)}
-                        disabled={disabled}
-                        aria-pressed={active}
-                        className={cn(
-                            'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-2xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400',
-                            active
-                                ? 'border-primary-500 bg-primary-500 text-neutral-50'
-                                : 'border-border bg-card text-muted-foreground hover:border-primary-300 hover:text-primary-600',
-                            disabled && 'cursor-not-allowed opacity-50'
-                        )}
-                    >
-                        {Icon && <Icon className="size-2.5" />}
-                        {opt.label}
-                    </button>
-                );
-            })}
-        </div>
+        <Segmented
+            label={ariaLabel}
+            size={size === 'md' ? 'default' : 'small'}
+            className={className}
+            value={value}
+            onChange={onChange}
+            options={options.map((option) => ({
+                value: option.value,
+                label: option.label,
+                icon: option.icon as Icon | undefined,
+                disabled,
+            }))}
+        />
     );
 }
 
 export const PaymentStatusChips = ({ status }: { status: string }) => {
     const statusData = ActivityStatusData[status as ActivityStatus];
-    console.log('statusData', statusData);
-    const { isCompact } = useCompactMode();
 
     if (!statusData) {
         return null;
     }
 
-    const StatusIcon = statusData.icon;
-
     return (
-        <ChipsWrapper className={cn(statusData.color.bg, '')}>
-            <div className="flex items-center gap-1">
-                <StatusIcon className={cn(statusData.color.icon, isCompact ? 'size-3.5' : 'size-4')} weight="fill" />
-                <div className={cn('capitalize text-neutral-600', isCompact ? 'text-xs' : 'text-body')}>{status}</div>
-            </div>
-        </ChipsWrapper>
+        <StatusPill tone={statusData.tone} className="inline-flex shrink-0">
+            {statusWords(status)}
+        </StatusPill>
     );
 };

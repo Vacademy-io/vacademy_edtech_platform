@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { Sparkle, Star, Target, Warning } from '@phosphor-icons/react';
+import { Star, Target, Warning } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { cn } from '@/lib/utils';
 import { fetchLeadCallIntelligence, type CallIntelligenceDto } from './services/call-intelligence';
 import { useCallIntelligenceEnabled } from './use-call-intelligence-enabled';
@@ -26,7 +27,7 @@ function ratingTone(v?: number | null): string {
 }
 const SENTIMENT_TONE: Record<string, string> = {
     POSITIVE: 'bg-success-50 text-success-700',
-    NEUTRAL: 'bg-neutral-100 text-neutral-600',
+    NEUTRAL: 'bg-neutral-100 text-neutral-700',
     NEGATIVE: 'bg-danger-50 text-danger-700',
 };
 
@@ -76,7 +77,7 @@ export function LeadCallIntelligenceSummary({ responseId, className }: Props) {
     return (
         <div className={cn('rounded-lg border border-primary-100 bg-primary-50/40 p-3', className)}>
             <div className="mb-2 flex items-center gap-1.5 text-body font-medium text-primary-700">
-                <Sparkle className="size-4" weight="fill" />
+                <AiMark className="size-4" />
                 Call intelligence
                 <span className="text-caption font-normal text-neutral-500">
                     · {completed.length} analyzed
@@ -86,7 +87,7 @@ export function LeadCallIntelligenceSummary({ responseId, className }: Props) {
             <div className="flex flex-wrap items-center gap-2">
                 <span
                     className={cn(
-                        'flex items-center gap-1 rounded-md px-2 py-1 text-caption',
+                        'flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-medium',
                         ratingTone(avgCaller)
                     )}
                 >
@@ -94,7 +95,7 @@ export function LeadCallIntelligenceSummary({ responseId, className }: Props) {
                 </span>
                 <span
                     className={cn(
-                        'flex items-center gap-1 rounded-md px-2 py-1 text-caption',
+                        'flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-medium',
                         ratingTone(avgOutput)
                     )}
                 >
@@ -104,8 +105,8 @@ export function LeadCallIntelligenceSummary({ responseId, className }: Props) {
                     <span
                         key={k}
                         className={cn(
-                            'rounded-full px-2 py-0.5 text-caption',
-                            SENTIMENT_TONE[k] ?? 'bg-neutral-100 text-neutral-600'
+                            'rounded-full px-2 py-0.5 text-caption font-medium',
+                            SENTIMENT_TONE[k] ?? 'bg-neutral-100 text-neutral-700'
                         )}
                     >
                         {k.toLowerCase()} {v}

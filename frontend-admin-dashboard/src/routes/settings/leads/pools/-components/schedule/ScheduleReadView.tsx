@@ -10,7 +10,6 @@
  *                            canonical template (overnight blocks merged)
  */
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { MyButton } from '@/components/design-system/button';
 import {
@@ -27,6 +26,7 @@ import {
     trimToHM,
     type EditableShift,
 } from './shared';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface Props {
     schedule: PoolShiftDTO[];
@@ -39,17 +39,14 @@ export default function ScheduleReadView({ schedule, pattern, userNameById, onEd
     if (pattern === 'SAME_HOURS_ALL_DAYS') {
         const template = reconstructSameHoursTemplate(schedule);
         return (
-            <Card>
-                <CardHeader className="flex flex-row items-start justify-between space-y-0">
-                    <div>
-                        <CardTitle>Weekly Schedule</CardTitle>
-                        <CardDescription>Same hours every day</CardDescription>
-                    </div>
-                    <MyButton buttonType="secondary" scale="small" onClick={onEdit}>
+            <SectionCard
+                title="Weekly Schedule"
+                description="Same hours every day"
+                actions={<MyButton buttonType="secondary" scale="small" onClick={onEdit}>
                         Edit
-                    </MyButton>
-                </CardHeader>
-                <CardContent className="space-y-2">
+                    </MyButton>}
+                bodyClassName="space-y-2"
+            >
                     {template.map((b) => (
                         <TemplateBlockRow
                             key={b.localId}
@@ -57,25 +54,20 @@ export default function ScheduleReadView({ schedule, pattern, userNameById, onEd
                             userNameById={userNameById}
                         />
                     ))}
-                </CardContent>
-            </Card>
+                </SectionCard>
         );
     }
 
     // PER_DAY
     const byDay = groupShiftsByDay(schedule);
     return (
-        <Card>
-            <CardHeader className="flex flex-row items-start justify-between space-y-0">
-                <div>
-                    <CardTitle>Weekly Schedule</CardTitle>
-                    <CardDescription>Custom per day</CardDescription>
-                </div>
-                <MyButton buttonType="secondary" scale="small" onClick={onEdit}>
+        <SectionCard
+            title="Weekly Schedule"
+            description="Custom per day"
+            actions={<MyButton buttonType="secondary" scale="small" onClick={onEdit}>
                     Edit
-                </MyButton>
-            </CardHeader>
-            <CardContent>
+                </MyButton>}
+        >
                 <div className="grid grid-cols-2 gap-2 md:grid-cols-4 lg:grid-cols-7">
                     {DAYS_OF_WEEK.map((day) => (
                         <DayColumn
@@ -86,8 +78,7 @@ export default function ScheduleReadView({ schedule, pattern, userNameById, onEd
                         />
                     ))}
                 </div>
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }
 
@@ -100,11 +91,11 @@ interface DayColumnProps {
 function DayColumn({ day, shifts, userNameById }: DayColumnProps) {
     return (
         <div className="space-y-1.5">
-            <p className="text-xs font-medium uppercase tracking-wide text-neutral-600">
+            <p className="text-caption font-medium text-neutral-600">
                 {DAY_LABEL[day]}
             </p>
             {shifts.length === 0 && (
-                <p className="rounded border border-dashed border-neutral-200 p-2 text-xs text-muted-foreground">
+                <p className="py-2 text-xs text-muted-foreground">
                     —
                 </p>
             )}
@@ -138,7 +129,7 @@ function ShiftCell({ shift, userNameById }: ShiftCellProps) {
                     memberIds.map((id) => (
                         <Badge
                             key={id}
-                            className="bg-blue-100 text-blue-700 hover:bg-blue-100"
+                            className="bg-primary-50 text-primary-700 hover:bg-primary-50"
                         >
                             {userNameById.get(id) ?? id.slice(0, 8) + '…'}
                         </Badge>
@@ -177,7 +168,7 @@ function TemplateBlockRow({ block, userNameById }: TemplateBlockRowProps) {
                     block.counselorUserIds.map((id) => (
                         <Badge
                             key={id}
-                            className="bg-blue-100 text-blue-700 hover:bg-blue-100"
+                            className="bg-primary-50 text-primary-700 hover:bg-primary-50"
                         >
                             {userNameById.get(id) ?? id.slice(0, 8) + '…'}
                         </Badge>

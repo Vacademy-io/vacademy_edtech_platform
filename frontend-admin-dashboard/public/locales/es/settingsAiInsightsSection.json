@@ -1,0 +1,15 @@
+{
+    "title": "Análisis de estudiantes",
+    "description": "Muestre el informe de IA generado para cada intento del estudiante: resumen de rendimiento, desglose por temas, conceptos erróneos y próximos pasos. Los informes se generan cada hora a partir de la actividad ya registrada; esta opción cambia quién puede verlos, no si se generan. Los estudiantes ven los suyos en Mis informes siempre que el permiso canViewReports les permita abrir esa sección; no hay un interruptor aparte.",
+    "adminActivityToggle": {
+        "label": "Mostrar en el registro de actividad del administrador",
+        "hint": "Agrega un panel de Análisis de IA al cuadro de diálogo del registro de actividad cuando el personal abre un intento de cuestionario, pregunta o tarea de un estudiante."
+    },
+    "reviewNotice": "Estos informes los redacta la IA a partir de la actividad registrada. Revíselos antes de compartirlos con un estudiante o tutor.",
+    "saving": "Guardando…",
+    "save": "Guardar",
+    "toasts": {
+        "saveSuccess": "Configuración de análisis de IA guardada",
+        "saveError": "No se pudo guardar la configuración de análisis de IA"
+    }
+}

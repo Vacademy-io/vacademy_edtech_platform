@@ -1,0 +1,42 @@
+{
+    "emptyState": {
+        "selectPage": "Мазмұнын көру үшін бетті таңдаңыз"
+    },
+    "status": {
+        "pending": "Күтілуде",
+        "generating": "Жасалуда..."
+    },
+    "prompt": {
+        "heading": "ЖИ генерациясының сұранысы",
+        "noPromptAvailable": "Бұл слайд үшін сұраныс жоқ.",
+        "contentWillGenerate": "\"Бет мазмұнын жасау\" түймесін басқанда мазмұн жасалады"
+    },
+    "generating": {
+        "heading": "Мазмұн жасалуда",
+        "subtext": "ЖИ осы бетке мазмұн жасап жатыр...",
+        "promptPreview": "Сұраныс: {{prompt}}..."
+    },
+    "code": {
+        "defaultComment": "// Кодты осында жаза бастаңыз"
+    },
+    "video": {
+        "scriptLabel": "Сценарий",
+        "descriptionLabel": "Сипаттама",
+        "generationStatusLabel": "Бейне жасау күйі:",
+        "scriptWillAppear": "Сценарий генерация аяқталғаннан кейін пайда болады.",
+        "noContentAvailable": "Мазмұн жоқ"
+    },
+    "quiz": {
+        "questionOf": "{{total}} ішінен {{current}}-сұрақ",
+        "explanationLabel": "Түсіндірме:",
+        "defaultQuestion": "Осы бөлімде қарастырылған негізгі ұғым қандай?",
+        "defaultOptionA": "A нұсқасы",
+        "defaultOptionB": "B нұсқасы",
+        "defaultOptionC": "C нұсқасы",
+        "defaultOptionD": "D нұсқасы",
+        "defaultExplanation": "Бұл дұрыс жауаптың түсіндірмесі."
+    },
+    "assignment": {
+        "noContent": "Тапсырма мазмұны жоқ"
+    }
+}

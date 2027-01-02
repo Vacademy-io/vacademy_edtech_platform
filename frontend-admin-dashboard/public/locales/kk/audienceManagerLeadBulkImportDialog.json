@@ -1,0 +1,111 @@
+{
+    "dialog": {
+        "title": "CSV жаппай импорттау — {{campaignName}}",
+        "description": "Бірнеше лидті бірден импорттау үшін CSV файлын жүктеңіз."
+    },
+    "steps": {
+        "upload": "Жүктеу",
+        "preview": "Алдын ала қарау",
+        "results": "Нәтижелер"
+    },
+    "loading": {
+        "campaignFields": "Науқан өрістері жүктелуде..."
+    },
+    "noCustomFields": {
+        "title": "Реттелетін өрістер бапталмаған",
+        "description": "Лидтерді импорттамас бұрын осы науқанға реттелетін өрістерді қосыңыз."
+    },
+    "upload": {
+        "downloadTemplateButton": "Үлгіні жүктеп алу",
+        "fieldsCount_one": "{{count}} өрісі бар CSV + үлгі жол",
+        "fieldsCount_other": "{{count}} өрісі бар CSV + үлгі жол",
+        "dropzone": {
+            "cta": "CSV файлын жүктеу үшін басыңыз",
+            "maxRows": "Ең көбі {{count}} жол"
+        },
+        "expectedColumns": {
+            "title": "Күтілетін бағандар",
+            "leadOwnerChip": "Лид иесі (кеңесшінің электрондық поштасы)",
+            "leadStatusChip": "Лид мәртебесі",
+            "leadOwnerLabel": "Лид иесі",
+            "leadStatusLabel": "Лид мәртебесі",
+            "andConnector": "және",
+            "hintSuffix": "міндетті емес. Иесі ретінде кеңесшінің электрондық поштасы (немесе бірегей аты) қабылданады; мәртебе ретінде {{statusExamples}} сияқты белгі қабылданады. Бос мәртебе {{defaultStatus}} болып қалады.",
+            "defaultStatusExamples": "Жаңа, Байланысқан, Қызығушылық танытқан",
+            "defaultStatusFallback": "сіздің әдепкі мәртебеңіз"
+        }
+    },
+    "preview": {
+        "statTiles": {
+            "totalRows": "Барлық жолдар",
+            "valid": "Жарамды",
+            "errors": "Қателер",
+            "duplicates": "Қайталанулар"
+        },
+        "blocked": {
+            "reason_one": "міндетті баған жоқ: {{columns}}",
+            "reason_other": "міндетті бағандар жоқ: {{columns}}",
+            "title": "Импорт бұғатталды — {{reason}}",
+            "descriptionPrefix": "Файлыңызда мынаған сәйкес баған жоқ:",
+            "descriptionSuffix_one": ". Бұл барлық жолдарға әсер етеді, сондықтан ештеңе импортталмайды — әр лид бұл өрісі бос болып сақталар еді. Бағанды CSV файлыңызға қосыңыз (тақырып өріс атауына сәйкес болуы керек) және қайта жүктеңіз.",
+            "descriptionSuffix_other": ". Бұл барлық жолдарға әсер етеді, сондықтан ештеңе импортталмайды — әр лид бұл өрістері бос болып сақталар еді. Бағандарды CSV файлыңызға қосыңыз (тақырып өріс атауына сәйкес болуы керек) және қайта жүктеңіз."
+        },
+        "invalidRows": {
+            "count_one": "{{formatted}} жол импортталмайды",
+            "count_other": "{{formatted}} жол импортталмайды",
+            "downloadReportButton": "Қате есебін жүктеп алу",
+            "note": "Бұл жолдар өткізіліп жіберіледі — қалған жарамды жолдар әдеттегідей импортталады. Есепте өткізілген әр жол себебімен көрсетілген, сондықтан тек солардың қатесін түзетіп, бөлек жүктей аласыз.",
+            "duplicateReasonLabel": "Қайталану (файлда бұрын сол электрондық пошта бар)",
+            "reportColumnHeader": "Импорт қатесі"
+        },
+        "columnMapping": {
+            "title": "Бағандарды сәйкестендіру",
+            "mappedCount": "({{mapped}}/{{total}} сәйкестендірілді)"
+        },
+        "table": {
+            "rowNumberHeader": "#",
+            "statusHeader": "Мәртебе",
+            "ownerColumnHeader": "Иесі →",
+            "statusColumnHeader": "Мәртебе →",
+            "duplicateEmailTooltip": "Қайталанған электрондық пошта",
+            "showingFirst100_one": "{{formatted}} жолдың алғашқы {{shown}} көрсетілді",
+            "showingFirst100_other": "{{formatted}} жолдың алғашқы {{shown}} көрсетілді"
+        },
+        "footer": {
+            "backButton": "Артқа",
+            "submittingBatch": "Жіберілуде… топ {{done}}/{{total}}",
+            "submittingRows_one": "{{count}} жол жіберілуде...",
+            "submittingRows_other": "{{count}} жол жіберілуде...",
+            "submitButton_one": "{{count}} жарамды жолды жіберу",
+            "submitButton_other": "{{count}} жарамды жолды жіберу"
+        }
+    },
+    "results": {
+        "summary": {
+            "total": "Барлығы",
+            "success": "Сәтті",
+            "failed": "Сәтсіз",
+            "skipped": "Өткізілген"
+        },
+        "showDetailsButton": "Мәліметтерді көрсету",
+        "hideDetailsButton": "Мәліметтерді жасыру",
+        "rowLabel": "{{number}}-жол",
+        "statusLabel": {
+            "FAILED": "Сәтсіз",
+            "SKIPPED": "Өткізілген"
+        },
+        "doneButton": "Дайын"
+    },
+    "toasts": {
+        "csvEmpty": "CSV файлы бос",
+        "tooManyRows": "CSV файлында {{count}} жол бар. Рұқсат етілген максимум — {{max}}.",
+        "missingMandatoryColumns": "Міндетті бағандар жоқ: {{columns}}. Оларды файлға қосып, қайта жүктеңіз.",
+        "parseFailed": "CSV талдау мүмкін болмады: {{message}}",
+        "cannotImport": "Импорттау мүмкін емес — {{reason}}. Файлды түзетіп, қайта жүктеңіз.",
+        "noValidRows": "Жіберуге жарамды жолдар жоқ",
+        "allImportedSuccess_one": "Барлық {{count}} лид сәтті импортталды!",
+        "allImportedSuccess_other": "Барлық {{count}} лид сәтті импортталды!",
+        "importComplete": "Импорт аяқталды: {{success}} сәтті, {{failed}} сәтсіз, {{skipped}} өткізілген",
+        "submitFailed": "Лидтерді жіберу мүмкін болмады"
+    }
+}

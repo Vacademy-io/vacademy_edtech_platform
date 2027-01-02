@@ -1,0 +1,50 @@
+{
+    "noStudentSelected": {
+        "title": "Данные студента недоступны",
+        "hint": "Учащийся не выбран или не удалось определить учебное заведение."
+    },
+    "emptyState": {
+        "title": "Нет назначенных: {{term}}",
+        "hint": "Назначьте программу, чтобы начать."
+    },
+    "actions": {
+        "assignToCourse": "+ Назначить: {{term}}",
+        "removeFromCourse": "Убрать из: {{term}}",
+        "manageAccess": "Управление доступом",
+        "filter": "Фильтр",
+        "filterCount": "Фильтр ({{count}})",
+        "allLevels": "Все"
+    },
+    "heroStats": {
+        "inProgress": "В процессе",
+        "completed": "Завершено",
+        "past": "Прошедшие"
+    },
+    "sections": {
+        "inProgressTitle": "В процессе: {{term}}",
+        "completedTitle": "Завершено: {{term}}",
+        "pastTitle": "Прошедшие: {{term}}",
+        "noneInProgress": "Нет текущих: {{term}}",
+        "noneCompleted": "Нет завершённых: {{term}}",
+        "nonePast": "Нет прошедших: {{term}}",
+        "completedBadge": "Завершено"
+    },
+    "course": {
+        "unnamed": "Курс без названия",
+        "sessionLabel": "{{term}}: {{name}}"
+    },
+    "enrolledOn": "Зачислен {{date}}",
+    "accessWindow": {
+        "unlimited": "Доступ: без ограничений",
+        "expired": "Доступ истёк {{date}}",
+        "daysLeft_one": "Доступ до {{date}} · остался {{count}} день",
+        "daysLeft_few": "Доступ до {{date}} · осталось {{count}} дня",
+        "daysLeft_many": "Доступ до {{date}} · осталось {{count}} дней",
+        "daysLeft_other": "Доступ до {{date}} · осталось {{count}} дня"
+    },
+    "pagination": {
+        "prev": "Назад",
+        "next": "Далее"
+    },
+    "fallbackStudentName": "Студент"
+}

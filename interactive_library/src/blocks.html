@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Coding game</title><style>/*css*/ main { overflow:hidden; } iframe { border:0; transform-origin:0 0; position:absolute; left:0; top:0; background:#fff; }</style></head>
+<body><header><label>Language <select id="lang"></select></label><button id="again" class="btn" type="button">Start again</button><span id="done" class="grow hint" aria-live="polite"></span><button id="full" class="btn" type="button" aria-label="Full screen"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg><span class="hide-small">Full screen</span></button></header>
+<main><iframe id="game" allow="fullscreen; autoplay" title="Coding game"></iframe></main>
+<footer><span>Game: <a href="https://github.com/blockly-games/blockly-games" target="_blank" rel="noopener">Blockly Games</a>, made at Google, under the <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener">Apache 2.0 licence</a>.</span></footer>
+<script>
+(function () {
+  var names = { en: 'English', hi: 'हिन्दी', bn: 'বাংলা', ur: 'اردو' };
+  // How many levels count as finishing. The last level of turtle, movie and music is free play.
+  var games = { puzzle: 1, maze: 10, bird: 10, turtle: 9, movie: 9, music: 9, 'pond-tutor': 10, 'pond-duck': 0 };
+  var $ = function (id) { return document.getElementById(id); }, game = new URLSearchParams(location.search).get('game'), frame = $('game'), solved = {}, sent = false;
+  if (!(game in games)) return;
+  Object.keys(names).forEach(function (code) { $('lang').add(new Option(names[code], code)); });
+  function tell() {
+    var n = Object.keys(solved).length;
+    $('done').textContent = games[game] > 1 && n ? Math.min(n, games[game]) + ' of ' + games[game] + ' levels done' : n ? 'Done!' : '';
+    if (games[game] && n >= games[game] && !sent) { sent = true; parent.postMessage({ type: 'vacademy:complete', score: games[game], maxScore: games[game], wrong: 0 }, '*'); }
+  }
+  var level = 1;
+  function open() { frame.src = $('lang').value + '/' + game + '.html?level=' + level; }
+  // The games need about 725 px, so on a phone they are shown smaller, as the original does.
+  function fit() {
+    var w = frame.parentNode.clientWidth, h = frame.parentNode.clientHeight, s = Math.min(1, w / 725);
+    frame.style.width = w / s + 'px'; frame.style.height = h / s + 'px'; frame.style.transform = s < 1 ? 'scale(' + s + ')' : '';
+  }
+  addEventListener('message', function (e) {
+    if (e.source !== frame.contentWindow || !e.data) return;
+    if (e.data.type === 'level') level = e.data.level;
+    if (e.data.type === 'solved' && e.data.level <= (games[game] || 0)) { solved[e.data.level] = 1; tell(); }
+    if (e.data.type === 'end') { level = 1; open(); }
+  });
+  $('lang').onchange = open;
+  $('again').onclick = function () { level = 1; solved = {}; tell(); open(); };
+  if (document.fullscreenEnabled) $('full').onclick = function () { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); };
+  else $('full').remove();
+  addEventListener('resize', fit); fit(); open();
+})();
+</script></body></html>

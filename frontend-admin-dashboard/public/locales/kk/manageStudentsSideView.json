@@ -1,0 +1,20 @@
+{
+    "profile": {
+        "avatarAlt": "Профиль",
+        "unknownName": "Белгісіз"
+    },
+    "status": {
+        "cancelledMember": "Мүшелігі тоқтатылған",
+        "cancelledMemberTooltip": "Мүшелік тоқтатылды — қолжетімділік жоспар мерзімі біткенше сақталады"
+    },
+    "actions": {
+        "deleteLead": "Лидті жою",
+        "openFullProfile": "Толық профильді ашу",
+        "closePanel": "Панельді жабу"
+    },
+    "tabBar": {
+        "ariaLabel": "Профиль бөлімдері",
+        "scrollLeft": "Қойындыларды солға жылжыту",
+        "scrollRight": "Қойындыларды оңға жылжыту"
+    }
+}

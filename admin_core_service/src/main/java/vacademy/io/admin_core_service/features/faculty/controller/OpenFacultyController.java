@@ -8,6 +8,7 @@ import vacademy.io.admin_core_service.features.faculty.dto.FacultyAllResponse;
 import vacademy.io.admin_core_service.features.faculty.dto.FacultyBatchSubjectDTO;
 import vacademy.io.admin_core_service.features.faculty.dto.FacultyRequestFilter;
 import vacademy.io.admin_core_service.features.faculty.service.FacultyService;
+import vacademy.io.admin_core_service.features.learner_study_library.util.OpenPeopleAnswer;
 import vacademy.io.common.auth.dto.UserDTO;
 import vacademy.io.common.auth.model.CustomUserDetails;
 
@@ -20,10 +21,11 @@ import java.util.List;
 public class OpenFacultyController {
 
     private final FacultyService facultyService;
+    private final OpenPeopleAnswer openPeopleAnswer;
 
 
     @GetMapping("/by-institute/only-creator/{instituteId}")
     public ResponseEntity<List<UserDTO>> getFacultyByInstitute(@PathVariable String instituteId) {
-        return ResponseEntity.ok(facultyService.findFacultyByFilters(instituteId));
+        return ResponseEntity.ok(openPeopleAnswer.teachers(facultyService.findFacultyByFilters(instituteId)));
     }
 }

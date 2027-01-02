@@ -1,0 +1,12 @@
+{
+    "heading": "Principales {{plural}}",
+    "subtitle": "Por plazas utilizadas",
+    "viewAll": "Ver todo",
+    "unnamedName": "Sin nombre",
+    "planStatus": {
+        "active": "Activo",
+        "pending": "Pendiente",
+        "expired": "Vencido",
+        "none": "Sin plan"
+    }
+}

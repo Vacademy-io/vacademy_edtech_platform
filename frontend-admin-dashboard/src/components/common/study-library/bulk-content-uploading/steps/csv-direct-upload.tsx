@@ -17,6 +17,8 @@ import { generatePrefilledManifestCsv } from '../csv-manifest';
 import { generateChapterReferenceCsv } from '../chapter-reference';
 import { setDirectFiles } from '../file-source';
 import { useBulkContentUploadingStore } from '../use-bulk-content-uploading-store';
+import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
+import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 
 interface CsvDirectUploadProps {
     onManifestCsvSelected: (csvText: string) => void;
@@ -92,7 +94,7 @@ export const CsvDirectUpload = ({ onManifestCsvSelected }: CsvDirectUploadProps)
                 <div
                     {...filesDropzone.getRootProps()}
                     className={cn(
-                        'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-6 py-8 transition-colors',
+                        'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-6 py-8 transition-colors',
                         filesDropzone.isDragActive
                             ? 'border-primary-500 bg-primary-50'
                             : 'border-neutral-300 bg-white hover:border-primary-300'
@@ -147,9 +149,9 @@ export const CsvDirectUpload = ({ onManifestCsvSelected }: CsvDirectUploadProps)
                             )}
                             {downloadingRef
                                 ? refProgress
-                                    ? `Chapter ids… ${refProgress.done}/${refProgress.total}`
-                                    : 'Chapter ids…'
-                                : 'Need chapter ids?'}
+                                    ? `${getTerminology(ContentTerms.Chapters, SystemTerms.Chapters)} ids… ${refProgress.done}/${refProgress.total}`
+                                    : `${getTerminology(ContentTerms.Chapters, SystemTerms.Chapters)} ids…`
+                                : `Need ${getTerminology(ContentTerms.Chapters, SystemTerms.Chapters).toLocaleLowerCase()} ids?`}
                         </MyButton>
                     </div>
                 </div>
@@ -163,7 +165,7 @@ export const CsvDirectUpload = ({ onManifestCsvSelected }: CsvDirectUploadProps)
                 <div
                     {...csvDropzone.getRootProps()}
                     className={cn(
-                        'flex cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-dashed px-6 py-6 transition-colors',
+                        'flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed px-6 py-6 transition-colors',
                         csvDropzone.isDragActive
                             ? 'border-primary-500 bg-primary-50'
                             : 'border-neutral-300 bg-white hover:border-primary-300'

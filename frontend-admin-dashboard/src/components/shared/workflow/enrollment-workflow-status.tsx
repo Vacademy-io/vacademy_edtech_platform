@@ -129,7 +129,7 @@ function WorkflowRunCard({ run }: { run: EnrollmentWorkflowRun }) {
                     />
                 ))}
                 {run.steps.length === 0 && (
-                    <li className="px-2 py-1.5 text-caption text-neutral-400">
+                    <li className="px-2 py-1.5 text-caption text-neutral-500">
                         No steps have run yet.
                     </li>
                 )}
@@ -159,7 +159,7 @@ export function EnrollmentWorkflowStatus({
 
     if (isLoading) {
         return (
-            <div className={cn('flex items-center gap-2 text-caption text-neutral-400', className)}>
+            <div className={cn('flex items-center gap-2 text-caption text-neutral-500', className)}>
                 <CircleNotch className="size-4 animate-spin" />
                 Checking enrollment workflow…
             </div>
@@ -180,9 +180,9 @@ export function EnrollmentWorkflowStatus({
             )}
         >
             <span className="text-subtitle font-semibold text-neutral-700">{title}</span>
-            {runs.map((run, idx) => (
+            {runs.map((run) => (
                 <WorkflowRunCard
-                    key={run.execution_id ?? `${run.workflow_id}:${run.event_id}` ?? idx}
+                    key={run.execution_id ?? `${run.workflow_id}:${run.event_id}`}
                     run={run}
                 />
             ))}

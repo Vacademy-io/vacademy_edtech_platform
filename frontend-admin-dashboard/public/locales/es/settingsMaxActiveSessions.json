@@ -1,0 +1,19 @@
+{
+    "card": {
+        "title": "Límite de sesiones simultáneas",
+        "description": "Controle el número máximo de sesiones activas que un estudiante puede tener al mismo tiempo."
+    },
+    "field": {
+        "label": "Máximo de sesiones activas",
+        "hint": "0 significa ilimitado (sin restricción)"
+    },
+    "button": {
+        "save": "Guardar",
+        "saving": "Guardando..."
+    },
+    "toasts": {
+        "saveSuccess": "Límite de sesiones simultáneas actualizado correctamente",
+        "saveFailed": "No se pudo actualizar el límite de sesiones",
+        "syncFailed": "La configuración se guardó, pero falló la sincronización con auth-service. Puede tardar un momento en aplicarse."
+    }
+}

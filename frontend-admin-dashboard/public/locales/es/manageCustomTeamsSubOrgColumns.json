@@ -1,0 +1,47 @@
+{
+    "columns": {
+        "name": "Nombre del instituto",
+        "email": "Correo electrónico",
+        "phone": "Teléfono",
+        "address": "Dirección",
+        "city": "Ciudad",
+        "state": "Estado",
+        "pincode": "Código postal",
+        "status": "Estado",
+        "learners": "Estudiantes",
+        "seats": "Cupos",
+        "createdOn": "Creado el",
+        "actions": "Acciones"
+    },
+    "csv": {
+        "name": "Nombre",
+        "admin": "Administrador",
+        "email": "Correo electrónico",
+        "phone": "Teléfono",
+        "address": "Dirección",
+        "city": "Ciudad",
+        "state": "Estado",
+        "pincode": "Código postal",
+        "status": "Estado",
+        "learners": "Estudiantes",
+        "seatsUsed": "Cupos usados",
+        "seatsTotal": "Cupos totales",
+        "inviteCode": "Código de invitación",
+        "createdOn": "Creado el"
+    },
+    "fallback": {
+        "unknown": "Desconocido"
+    },
+    "seats": {
+        "percentUsedAriaLabel_one": "{{percent}} % de los cupos usados",
+        "percentUsedAriaLabel_many": "{{percent}} % de los cupos usados",
+        "percentUsedAriaLabel_other": "{{percent}} % de los cupos usados"
+    },
+    "actions": {
+        "ariaLabel": "Acciones para {{name}}",
+        "thisRow": "esta fila",
+        "openDetails": "Abrir detalles",
+        "copyInviteLink": "Copiar enlace de invitación",
+        "shareCredentials": "Compartir credenciales"
+    }
+}

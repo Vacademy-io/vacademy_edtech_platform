@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.slide.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
 import lombok.Data;
@@ -28,4 +29,12 @@ public class DocumentSlideDTO {
      * draft-save equivalent of {@link #forcePublish}.
      */
     private boolean forceOverwrite;
+
+    /**
+     * When true, the slide may become a Simulation, or stop being one. A simulation has its
+     * own content and its own way of completing, so its kind never changes by accident: no
+     * app sends this, only a deliberate conversion does. Read from requests, never written out.
+     */
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private boolean allowTypeChange;
 }

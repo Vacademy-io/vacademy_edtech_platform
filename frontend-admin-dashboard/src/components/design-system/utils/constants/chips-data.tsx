@@ -1,10 +1,12 @@
 import { Icon, CheckCircle, XCircle, WarningCircle } from '@phosphor-icons/react';
 import { ActivityStatus } from '../types/chips-types';
+import type { StatusTone } from '../../status-chips';
 
 export const ActivityStatusData: Record<
     ActivityStatus,
     {
         icon: Icon;
+        tone: StatusTone;
         color: {
             bg: string;
             icon: string;
@@ -13,6 +15,7 @@ export const ActivityStatusData: Record<
 > = {
     Attempted: {
         icon: CheckCircle,
+        tone: 'success',
         color: {
             bg: 'bg-success-50',
             icon: 'text-success-600',
@@ -20,6 +23,7 @@ export const ActivityStatusData: Record<
     },
     'Not Attempted': {
         icon: XCircle,
+        tone: 'neutral',
         color: {
             bg: 'bg-neutral-100',
             icon: 'text-neutral-600',
@@ -27,6 +31,7 @@ export const ActivityStatusData: Record<
     },
     active: {
         icon: CheckCircle,
+        tone: 'success',
         color: {
             bg: 'bg-success-50',
             icon: 'text-success-600',
@@ -34,6 +39,7 @@ export const ActivityStatusData: Record<
     },
     success: {
         icon: CheckCircle,
+        tone: 'success',
         color: {
             bg: 'bg-success-50',
             icon: 'text-success-600',
@@ -41,6 +47,7 @@ export const ActivityStatusData: Record<
     },
     inactive: {
         icon: XCircle,
+        tone: 'neutral',
         color: {
             bg: 'bg-neutral-100',
             icon: 'text-neutral-600',
@@ -48,6 +55,7 @@ export const ActivityStatusData: Record<
     },
     pending: {
         icon: WarningCircle,
+        tone: 'warning',
         color: {
             bg: 'bg-warning-100',
             icon: 'text-warning-600',
@@ -55,6 +63,7 @@ export const ActivityStatusData: Record<
     },
     error: {
         icon: XCircle,
+        tone: 'danger',
         color: {
             bg: 'bg-danger-100',
             icon: 'text-danger-600',
@@ -62,6 +71,7 @@ export const ActivityStatusData: Record<
     },
     LIVE: {
         icon: CheckCircle,
+        tone: 'success',
         color: {
             bg: 'bg-success-50',
             icon: 'text-success-600',
@@ -69,6 +79,7 @@ export const ActivityStatusData: Record<
     },
     ongoing: {
         icon: CheckCircle,
+        tone: 'success',
         color: {
             bg: 'bg-success-50',
             icon: 'text-success-600',
@@ -76,6 +87,7 @@ export const ActivityStatusData: Record<
     },
     ENDED: {
         icon: XCircle,
+        tone: 'neutral',
         color: {
             bg: 'bg-neutral-100',
             icon: 'text-neutral-600',
@@ -83,6 +95,7 @@ export const ActivityStatusData: Record<
     },
     PENDING: {
         icon: WarningCircle,
+        tone: 'warning',
         color: {
             bg: 'bg-warning-100',
             icon: 'text-warning-600',
@@ -90,6 +103,7 @@ export const ActivityStatusData: Record<
     },
     evaluated: {
         icon: CheckCircle,
+        tone: 'success',
         color: {
             bg: 'bg-success-50',
             icon: 'text-success-600',
@@ -97,6 +111,7 @@ export const ActivityStatusData: Record<
     },
     evaluating: {
         icon: WarningCircle,
+        tone: 'warning',
         color: {
             bg: 'bg-warning-100',
             icon: 'text-warning-600',
@@ -104,6 +119,7 @@ export const ActivityStatusData: Record<
     },
     PAID: {
         icon: CheckCircle,
+        tone: 'success',
         color: {
             bg: 'bg-success-50',
             icon: 'text-success-600',
@@ -111,6 +127,7 @@ export const ActivityStatusData: Record<
     },
     PAYMENT_PENDING: {
         icon: WarningCircle,
+        tone: 'warning',
         color: {
             bg: 'bg-warning-100',
             icon: 'text-warning-600',
@@ -118,6 +135,7 @@ export const ActivityStatusData: Record<
     },
     DRAFT: {
         icon: WarningCircle,
+        tone: 'neutral',
         color: {
             bg: 'bg-neutral-100',
             icon: 'text-neutral-600',
@@ -125,6 +143,7 @@ export const ActivityStatusData: Record<
     },
     PUBLISHED: {
         icon: CheckCircle,
+        tone: 'success',
         color: {
             bg: 'bg-success-50',
             icon: 'text-success-600',
@@ -132,6 +151,7 @@ export const ActivityStatusData: Record<
     },
     DELETED: {
         icon: XCircle,
+        tone: 'danger',
         color: {
             bg: 'bg-danger-100',
             icon: 'text-danger-600',
@@ -139,6 +159,7 @@ export const ActivityStatusData: Record<
     },
     ARCHIVED: {
         icon: XCircle,
+        tone: 'neutral',
         color: {
             bg: 'bg-neutral-100',
             icon: 'text-neutral-600',
@@ -146,6 +167,7 @@ export const ActivityStatusData: Record<
     },
     COMPLETED: {
         icon: CheckCircle,
+        tone: 'success',
         color: {
             bg: 'bg-success-50',
             icon: 'text-success-600',
@@ -153,6 +175,7 @@ export const ActivityStatusData: Record<
     },
     UNPUBLISHED: {
         icon: WarningCircle,
+        tone: 'neutral',
         color: {
             bg: 'bg-neutral-100',
             icon: 'text-neutral-600',
@@ -160,6 +183,7 @@ export const ActivityStatusData: Record<
     },
     TERMINATED: {
         icon: XCircle,
+        tone: 'danger',
         color: {
             bg: 'bg-danger-100',
             icon: 'text-danger-600',

@@ -1,4 +1,6 @@
+import { EmptyState } from '@/components/design-system/empty-state';
 import { MyTable } from '@/components/design-system/table';
+import { useTranslation } from 'react-i18next';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { StudentTable } from '@/types/student-table-types';
 import { useEffect, useRef, useState } from 'react';
@@ -14,8 +16,6 @@ import { AssessmentDetailsSearchComponent } from '@/routes/evaluation/evaluation
 import { ScheduleTestFilters } from '@/routes/assessment/assessment-list/-components/ScheduleTestFilters';
 import { MyFilterOption } from '@/types/assessments/my-filter';
 import { Step3ParticipantsFilterButtons } from '@/routes/assessment/assessment-list/assessment-details/$assessmentId/$examType/$assesssmentType/$assessmentTab/-components/AssessmentParticipantsList';
-import { Users } from '@phosphor-icons/react';
-import { cn } from '@/lib/utils';
 import { getEnrollmentRequestsData } from '../-services/get-enroll-requests';
 import { useMutation } from '@tanstack/react-query';
 import { usePaginationState } from '@/hooks/pagination';
@@ -27,7 +27,8 @@ import { SendMessageDialog } from './bulk-actions/bulk-actions-component/send-me
 import { SendEmailDialog } from './bulk-actions/bulk-actions-component/send-email-dialog';
 import { AcceptRequestDialog } from './bulk-actions/bulk-actions-component/accept-request-dialog';
 import { DeclineRequestDialog } from './bulk-actions/bulk-actions-component/decline-request-dialog';
-import { SendMessageDialogIndividual } from './bulk-actions/bulk-actions-component/send-message-dialog-individual';
+import { useLoginsWithheld } from '@/services/learner-login-rights';
+import { PageHeader } from '@/components/design-system/page-header';
 
 export interface EnrollRequestsInterface {
     name: string;
@@ -52,6 +53,8 @@ export interface EnrollRequestsInterface {
 }
 
 export const EnrollRequests = () => {
+    const { t } = useTranslation('manageStudentsEnrollRequests');
+    const hideLogin = useLoginsWithheld();
     const instituteId = getInstituteId();
     const { page, handlePageChange } = usePaginationState({
         initialPage: 0,
@@ -158,8 +161,9 @@ export const EnrollRequests = () => {
 
     const handleSearch = (searchValue: string) => {
         setSearchText(searchValue);
+        if (page !== 0) handlePageChange(0);
         getEnrollmentRequestsDataMutation.mutate({
-            pageNo: page,
+            pageNo: 0,
             pageSize: 10,
             selectedFilter: {
                 ...selectedFilter,
@@ -170,8 +174,9 @@ export const EnrollRequests = () => {
 
     const clearSearch = () => {
         setSearchText('');
+        if (page !== 0) handlePageChange(0);
         getEnrollmentRequestsDataMutation.mutate({
-            pageNo: page,
+            pageNo: 0,
             pageSize: 10,
             selectedFilter: {
                 ...selectedFilter,
@@ -202,8 +207,9 @@ export const EnrollRequests = () => {
             level_ids: [],
         }));
         setSearchText('');
+        if (page !== 0) handlePageChange(0);
         getEnrollmentRequestsDataMutation.mutate({
-            pageNo: page,
+            pageNo: 0,
             pageSize: 10,
             selectedFilter: {
                 ...selectedFilter,
@@ -265,14 +271,16 @@ export const EnrollRequests = () => {
             getEnrollmentRequestsDataMutation.mutate({
                 pageNo: page,
                 pageSize: 10,
-                selectedFilter,
+                selectedFilter: { ...selectedFilter, name: searchText || selectedFilter.name },
             });
         }, 0);
 
         return () => {
             clearTimeout(timeoutId);
         };
-    }, []);
+        // Load again when the page is turned. Search and filters ask for themselves.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [page]);
 
     useEffect(() => {
         if (studentTableData?.content) {
@@ -283,37 +291,31 @@ export const EnrollRequests = () => {
         }
     }, [studentTableData?.content, page]);
 
+    // Only once the list has come back: an empty table while it loads is not "nothing".
+    const nothingToShow =
+        getEnrollmentRequestsDataMutation.isSuccess && studentTableData.content.length === 0;
+
     return (
         <div className="flex w-full flex-col gap-10 text-neutral-600">
-            <div className="animate-slideInRight flex flex-col gap-4">
-                <div className="flex items-center gap-2.5">
-                    <div className="rounded-lg bg-gradient-to-br from-primary-100 to-primary-200 p-1.5 shadow-sm">
-                        <Users className="size-4 text-primary-500" />
-                    </div>
-                    <div className="flex flex-col">
-                        <h1 className={cn('text-lg font-semibold text-neutral-700')}>
-                            Enroll Requests List
-                        </h1>
-                        <div className="h-0.5 w-8 rounded-full bg-gradient-to-r from-primary-400 to-primary-500"></div>
-                    </div>
-                </div>
-                <div className="flex flex-col items-start gap-4 rounded-xl border p-4">
+            <div className="flex flex-col gap-4">
+                <PageHeader title={t('heading.title')} />
+                <div className="flex flex-col items-start gap-3">
                     <AssessmentDetailsSearchComponent
                         onSearch={handleSearch}
                         searchText={searchText}
                         setSearchText={setSearchText}
                         clearSearch={clearSearch}
-                        placeholderText="Search by name, enroll..."
+                        placeholderText={t('search.placeholder')}
                     />
-                    <div className="flex flex-wrap items-center gap-4">
+                    <div className="flex flex-wrap items-center gap-2">
                         <ScheduleTestFilters
-                            label="Gender"
+                            label={t('filters.gender')}
                             data={[]}
                             selectedItems={selectedFilter['gender'] || []}
                             onSelectionChange={(items) => handleFilterChange('gender', items)}
                         />
                         <ScheduleTestFilters
-                            label="Preferred Batch"
+                            label={t('filters.preferredBatch')}
                             data={[]}
                             selectedItems={selectedFilter['preferred_batch'] || []}
                             onSelectionChange={(items) =>
@@ -321,7 +323,7 @@ export const EnrollRequests = () => {
                             }
                         />
                         <ScheduleTestFilters
-                            label="Payment Status"
+                            label={t('filters.paymentStatus')}
                             data={[]}
                             selectedItems={convertToStringArray(
                                 selectedFilter['payment_statuses'] || []
@@ -331,7 +333,7 @@ export const EnrollRequests = () => {
                             }
                         />
                         <ScheduleTestFilters
-                            label="Approval Status"
+                            label={t('filters.approvalStatus')}
                             data={[]}
                             selectedItems={convertToStringArray(
                                 selectedFilter['approval_statuses'] || []
@@ -341,7 +343,7 @@ export const EnrollRequests = () => {
                             }
                         />
                         <ScheduleTestFilters
-                            label="Payment Option"
+                            label={t('filters.paymentOption')}
                             data={[]}
                             selectedItems={convertToStringArray(
                                 selectedFilter['payment_option'] || []
@@ -368,7 +370,7 @@ export const EnrollRequests = () => {
                     />
                 </div>
                 {/* Modern table container */}
-                <div className="overflow-hidden rounded-xl border border-neutral-200/50 bg-gradient-to-br from-white to-neutral-50/30 shadow-sm">
+                <div>
                     <div className="max-w-full" ref={tableRef}>
                         <SidebarProvider
                             style={{ ['--sidebar-width' as string]: '565px' }}
@@ -376,33 +378,44 @@ export const EnrollRequests = () => {
                             open={isSidebarOpen}
                             onOpenChange={setIsSidebarOpen}
                         >
-                            {/* eslint-disable-next-line @typescript-eslint/ban-ts-comment */}
-                            {/* @ts-expect-error */}
-                            <MyTable<StudentTable>
-                                data={{
-                                    content: studentTableData.content.map((student) => ({
-                                        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-                                        // @ts-expect-error
-                                        ...student,
-                                        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-                                        // @ts-expect-error
-                                        id: student.user_id,
-                                    })),
-                                    total_pages: studentTableData.total_pages,
-                                    page_no: studentTableData.page_no,
-                                    page_size: studentTableData.page_size,
-                                    total_elements: studentTableData.total_elements,
-                                    last: studentTableData.last,
-                                }}
-                                columns={getEnrollRequestColumns()}
-                                tableState={{
-                                    columnVisibility: getEnrollRequestColumnsVisibility(),
-                                }}
-                                columnWidths={STUDENT_LIST_COLUMN_WIDTHS}
-                                rowSelection={currentPageSelection}
-                                onRowSelectionChange={handleRowSelectionChange}
-                                currentPage={page}
-                            />
+                            {nothingToShow && (
+                                <EmptyState
+                                    title={t('empty.title')}
+                                    description={t('empty.description')}
+                                />
+                            )}
+                            <div className={nothingToShow ? 'hidden' : undefined}>
+                                {/* eslint-disable-next-line @typescript-eslint/ban-ts-comment */}
+                                {/* @ts-expect-error */}
+                                <MyTable<StudentTable>
+                                    data={{
+                                        content: studentTableData.content.map((student) => ({
+                                            // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+                                            // @ts-expect-error
+                                            ...student,
+                                            // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+                                            // @ts-expect-error
+                                            id: student.user_id,
+                                        })),
+                                        total_pages: studentTableData.total_pages,
+                                        page_no: studentTableData.page_no,
+                                        page_size: studentTableData.page_size,
+                                        total_elements: studentTableData.total_elements,
+                                        last: studentTableData.last,
+                                    }}
+                                    columns={getEnrollRequestColumns()}
+                                    tableState={{
+                                        columnVisibility: {
+                                            ...getEnrollRequestColumnsVisibility(),
+                                            ...(hideLogin && { username: false, password: false }),
+                                        },
+                                    }}
+                                    columnWidths={STUDENT_LIST_COLUMN_WIDTHS}
+                                    rowSelection={currentPageSelection}
+                                    onRowSelectionChange={handleRowSelectionChange}
+                                    currentPage={page}
+                                />
+                            </div>
                             <div>
                                 <StudentSidebar
                                     selectedTab={'ENDED,PENDING,LIVE'}
@@ -415,26 +428,22 @@ export const EnrollRequests = () => {
                     </div>
                 </div>
 
-                {/* Enhanced footer with bulk actions and pagination */}
-                <div className="flex flex-col justify-between gap-4 rounded-lg border border-neutral-200/50 bg-gradient-to-r from-neutral-50/50 to-white p-4 lg:flex-row lg:items-center">
+                <div className="flex flex-col justify-between gap-4 empty:hidden lg:flex-row lg:items-center">
                     <EnrollRequestsBulkActions
                         selectedCount={totalSelectedCount}
                         selectedStudentIds={getSelectedStudentIds()}
                         selectedStudents={getSelectedStudents()}
                         onReset={handleResetSelections}
                     />
-                    <div className="flex justify-center lg:justify-end">
-                        <MyPagination
-                            currentPage={page}
-                            totalPages={1}
-                            onPageChange={handlePageChange}
-                        />
-                    </div>
+                    <MyPagination
+                        currentPage={page}
+                        totalPages={studentTableData.total_pages || 1}
+                        onPageChange={handlePageChange}
+                    />
                 </div>
                 <CollectiveShareCredentialsDialog />
                 <IndividualShareCredentialsDialog />
                 <SendMessageDialog />
-                <SendMessageDialogIndividual />
                 <SendEmailDialog />
                 <AcceptRequestDialog />
                 <DeclineRequestDialog />

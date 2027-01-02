@@ -1,0 +1,17 @@
+{
+    "table": {
+        "headers": {
+            "number": "№",
+            "view": "Просмотр",
+            "options": "Варианты",
+            "marks": "Баллы"
+        },
+        "questionNumber": "В{{number}}.",
+        "viewButton": "Просмотр",
+        "optionFallback": "Вариант {{label}}",
+        "marksPlaceholder": "-"
+    },
+    "actions": {
+        "submit": "Отправить"
+    }
+}

@@ -141,7 +141,7 @@ export const LogDetailsDialog = ({ isOpen, onClose, logData }: LogDetailsDialogP
         <Dialog open={isOpen} onOpenChange={onClose}>
             <DialogContent className="w-full max-w-2xl">
                 <DialogHeader>
-                    <DialogTitle className="text-h3 font-semibold text-primary-500">
+                    <DialogTitle>
                         {isVideo ? 'Video Timestamps Logs' : 'Document Read Logs'}
                     </DialogTitle>
                 </DialogHeader>

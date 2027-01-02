@@ -176,7 +176,7 @@ class MentorshipNotificationServiceReminderTest {
         // Student could not be hydrated → no email address → the email channel is skipped.
         verify(notificationService, never()).sendEmailViaUnified(any(), anyString());
         verify(notificationService, never()).sendHtmlEmailViaUnified(
-                anyString(), anyString(), anyString(), anyString(), any(), any(), anyString());
+                anyString(), anyString(), anyString(), anyString(), any(), any(), anyString(), anyString());
     }
 
     @Test
@@ -223,7 +223,7 @@ class MentorshipNotificationServiceReminderTest {
 
         ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
         verify(notificationService).sendHtmlEmailViaUnified(
-                eq("s@x.com"), anyString(), body.capture(), eq(INSTITUTE), any(), any(), eq("TRANSACTIONAL"));
+                eq("s@x.com"), anyString(), body.capture(), eq(INSTITUTE), any(), any(), eq("TRANSACTIONAL"), eq("MENTORSHIP"));
         assertTrue(body.getValue().contains("https://learner.vacademy.io/my-mentors"), body.getValue());
         assertTrue(body.getValue().contains("Hi Stu Dent"), body.getValue());
         assertFalse(body.getValue().contains("{{"), body.getValue());

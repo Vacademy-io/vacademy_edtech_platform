@@ -29,8 +29,8 @@ class CertificateBrandingTest {
 
     @Test
     void stripsSchemeAndTrailingSlashAndUppercases() {
-        assertEquals("SHIKSHANATION.COM",
-                InstituteSettingService.formatWebsiteForDisplay("https://shikshanation.com/"));
+        assertEquals("EXAMPLEACADEMY.COM",
+                InstituteSettingService.formatWebsiteForDisplay("https://exampleacademy.com/"));
         assertEquals("ABCSCHOOL.COM",
                 InstituteSettingService.formatWebsiteForDisplay("http://abcschool.com"));
         assertEquals("WWW.EXAMPLE.ORG",

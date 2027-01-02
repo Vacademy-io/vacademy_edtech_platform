@@ -2,12 +2,17 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
-import { Input } from '@/components/ui/input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Info, MagnifyingGlass } from '@phosphor-icons/react';
+import { Info } from '@phosphor-icons/react';
 import { useStudyLibraryStore } from '@/stores/study-library/use-study-library-store';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { useStudyLibraryQuery } from '@/routes/study-library/courses/-services/getStudyLibraryDetails';
+import {
+    getTerminology,
+    getTerminologyPlural,
+} from '@/components/common/layout-container/sidebar/utils';
+import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { SearchField } from '@/components/design-system/search-field';
 
 export type CopyContentMode = 'VALUE' | 'REFERENCE';
 
@@ -76,6 +81,16 @@ export const CopyContentDialog = ({
 }: CopyContentDialogProps) => {
     const { studyLibraryData } = useStudyLibraryStore();
     const { instituteDetails } = useInstituteDetailsStore();
+    const courseTerm = getTerminology(ContentTerms.Course, SystemTerms.Course);
+    const courseLower = courseTerm.toLocaleLowerCase();
+    const coursesLower = getTerminologyPlural(
+        ContentTerms.Course,
+        SystemTerms.Course
+    ).toLocaleLowerCase();
+    const chaptersLower = getTerminologyPlural(
+        ContentTerms.Chapters,
+        SystemTerms.Chapters
+    ).toLocaleLowerCase();
     const [search, setSearch] = useState('');
     const [picked, setPicked] = useState<string>(initialSelection?.sourcePackageSessionId ?? '');
     const [mode, setMode] = useState<CopyContentMode>(initialSelection?.mode ?? 'VALUE');
@@ -221,7 +236,7 @@ export const CopyContentDialog = ({
             <div className="flex flex-col gap-3 px-6 py-4">
                 {/* Mode toggle */}
                 <div className="rounded-md border border-neutral-200 p-3">
-                    <div className="mb-2 text-xs font-medium uppercase tracking-wide text-neutral-500">
+                    <div className="mb-2 text-caption font-medium text-neutral-500">
                         How would you like to bring the content in?
                     </div>
                     <div className="flex flex-col gap-2">
@@ -246,9 +261,9 @@ export const CopyContentDialog = ({
                                     Make a separate copy
                                 </span>
                                 <span className="text-xs text-neutral-500">
-                                    Subjects, modules, chapters and slides are duplicated for
-                                    this course. Editing them here will not affect the original
-                                    course.
+                                    Subjects, modules, {chaptersLower} and slides are duplicated for
+                                    this {courseLower}. Editing them here will not affect the
+                                    original {courseLower}.
                                 </span>
                             </div>
                         </label>
@@ -278,9 +293,9 @@ export const CopyContentDialog = ({
                                     Keep linked to the original
                                 </span>
                                 <span className="text-xs text-neutral-500">
-                                    Both courses use the same lessons behind a different course
-                                    title, description and banner. Any edit in either course is
-                                    reflected in both.
+                                    Both {coursesLower} use the same lessons behind a different{' '}
+                                    {courseLower} title, description and banner. Any edit in either{' '}
+                                    {courseLower} is reflected in both.
                                 </span>
                                 {referenceDisabled && (
                                     <span className="mt-1 text-xs font-medium text-amber-700">
@@ -296,65 +311,60 @@ export const CopyContentDialog = ({
                     className={
                         mode === 'REFERENCE'
                             ? 'border-amber-200 bg-amber-50'
-                            : 'border-blue-200 bg-blue-50'
+                            : 'border-info-200 bg-info-50'
                     }
                 >
                     <Info
                         className={
                             mode === 'REFERENCE'
                                 ? 'size-4 text-amber-600'
-                                : 'size-4 text-blue-600'
+                                : 'size-4 text-info-600'
                         }
                     />
                     <AlertDescription
                         className={
                             mode === 'REFERENCE'
                                 ? 'text-sm text-amber-900'
-                                : 'text-sm text-blue-900'
+                                : 'text-sm text-info-700'
                         }
                     >
                         {mode === 'VALUE' ? (
                             <>
-                                After your course is created, the chosen batch&apos;s subjects,
-                                modules, chapters and slides will be duplicated into every
-                                batch of this new course. The copies are independent — editing
-                                content here will not affect the original course.
+                                After your {courseLower} is created, the chosen batch&apos;s
+                                subjects, modules, {chaptersLower} and slides will be duplicated
+                                into every batch of this new {courseLower}. The copies are
+                                independent — editing content here will not affect the original{' '}
+                                {courseLower}.
                             </>
                         ) : (
                             <>
-                                The new course&apos;s batches will stay <strong>linked</strong>{' '}
-                                to the source batch&apos;s subjects, modules, chapters and
-                                slides. Editing content in either course is reflected in the
-                                other. Only the course&apos;s own details (title, description,
-                                banner, tags) stay independent.
+                                The new {courseLower}&apos;s batches will stay{' '}
+                                <strong>linked</strong> to the source batch&apos;s subjects,
+                                modules, {chaptersLower} and slides. Editing content in either{' '}
+                                {courseLower} is reflected in the other. Only the {courseLower}
+                                &apos;s own details (title, description, banner, tags) stay
+                                independent.
                             </>
                         )}
                         <div
                             className={
                                 mode === 'REFERENCE'
                                     ? 'mt-1 text-xs text-amber-700'
-                                    : 'mt-1 text-xs text-blue-700'
+                                    : 'mt-1 text-xs text-info-700'
                             }
                         >
-                            Only batches whose course depth matches your new course (depth{' '}
-                            <strong>{targetDepthLabel}</strong>) can be selected.
+                            Only batches whose {courseLower} depth matches your new {courseLower}{' '}
+                            (depth <strong>{targetDepthLabel}</strong>) can be selected.
                         </div>
                     </AlertDescription>
                 </Alert>
 
-                <div className="relative">
-                    <MagnifyingGlass
-                        size={16}
-                        className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-neutral-400"
-                    />
-                    <Input
-                        type="text"
-                        placeholder="Search by course, session or level…"
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        className="h-9 pl-7"
-                    />
-                </div>
+                <SearchField
+                    fill
+                    placeholder={`Search by ${courseLower}, session or level…`}
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                />
 
                 <div className="max-h-[40vh] overflow-y-auto rounded-md border border-neutral-200">
                     {filtered.length === 0 ? (
@@ -367,9 +377,9 @@ export const CopyContentDialog = ({
                                 const disabled = !option.isSameDepth;
                                 const isPicked = picked === option.packageSessionId;
                                 const tooltip = option.isDepthUnknown
-                                    ? 'Course depth is still loading — try again in a moment.'
+                                    ? `${courseTerm} depth is still loading — try again in a moment.`
                                     : disabled
-                                      ? `Course depth is ${option.courseDepth}, expected ${targetDepthLabel}`
+                                      ? `${courseTerm} depth is ${option.courseDepth}, expected ${targetDepthLabel}`
                                       : undefined;
                                 return (
                                     <li key={option.packageSessionId}>
@@ -405,12 +415,12 @@ export const CopyContentDialog = ({
                                             </div>
                                             <span
                                                 className={[
-                                                    'shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium',
+                                                    'shrink-0 rounded-full px-2 py-0.5 text-caption font-medium',
                                                     option.isSameDepth
-                                                        ? 'bg-primary-100 text-primary-700'
+                                                        ? 'bg-primary-50 text-primary-700'
                                                         : option.isDepthUnknown
-                                                          ? 'bg-amber-100 text-amber-700'
-                                                          : 'bg-neutral-200 text-neutral-600',
+                                                          ? 'bg-warning-50 text-warning-700'
+                                                          : 'bg-neutral-100 text-neutral-700',
                                                 ].join(' ')}
                                             >
                                                 {option.isDepthUnknown
@@ -425,8 +435,8 @@ export const CopyContentDialog = ({
                     )}
                 </div>
                 <div className="text-xs text-neutral-500">
-                    {sameDepthCount} batch{sameDepthCount === 1 ? '' : 'es'} match the depth
-                    of your new course
+                    {sameDepthCount} batch{sameDepthCount === 1 ? '' : 'es'} match the depth of your
+                    new {courseLower}
                     {unknownDepthCount > 0 && isDepthLoading
                         ? `; ${unknownDepthCount} still resolving depth…`
                         : unknownDepthCount > 0

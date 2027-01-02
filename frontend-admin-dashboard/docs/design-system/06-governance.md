@@ -1,80 +1,116 @@
-# 06 — Governance & Frontend Architecture
+# 06. Rules and where things go
 
-The rules that keep the platform cohesive. These are **enforced** (agent + hook + lint) — see
-[README ▸ How enforcement works](./README.md#how-enforcement-works).
+## What the checker stops
 
-## Hard rules — a developer must NOT
+`scripts/design-lint.mjs` runs after every edit and at every commit
+([how](./README.md#how-the-rules-are-kept)).
 
-1. Create custom buttons/inputs/dropdowns/modals/tables. **Reuse** canonical components
-   ([02-components.md](./02-components.md)).
-2. Use random/raw colors: no hex in `.tsx`, no `bg-[#...]`, `text-[#...]`.
-3. Use inline `style={{…}}` for color/spacing/typography. (Only exception: genuinely dynamic,
-   user-generated values — isolate and comment them.)
-4. Use arbitrary Tailwind values: `p-[7px]`, `text-[13px]`, `w-[680px]`, `rounded-[10px]`, `z-[9999]`.
-5. Introduce inconsistent spacing — use the 4px scale and section rhythm
-   ([01-foundations.md](./01-foundations.md)).
-6. Build duplicate components (a second Button/Modal/Table). Extend the canonical one.
-7. Add another icon library. **`@phosphor-icons/react` only.**
-8. String-concatenate classNames — use `cn()` (`@/lib/utils`).
+**In both apps**
 
-## Every new feature MUST
+| Rule | Not | But |
+|---|---|---|
+| `arbitrary-tailwind-value` | `p-[7px]`, `text-[13px]`, `w-[680px]` | a token |
+| `raw-hex-color` | `#3b82f6` | a colour token |
+| `arbitrary-grid-template` (a warning) | `grid-cols-[1fr_auto_160px]` | fine for a real layout of columns; first try `grid-cols-2`, `flex` and `gap-*` |
+| `inline-style` (a warning) | `style={{ padding: 7 }}` | a class; a width in percent that comes from data is fine |
+| `banned-icon-library` | `lucide-react`, `react-icons`, `phosphor-react` | `@phosphor-icons/react` |
 
-1. Reuse existing components and tokens.
-2. Follow the spacing, typography, and color systems.
-3. Match the design language (states, radius, shadow, alignment).
-4. Handle **loading / empty / error / success** states.
-5. Be responsive (mobile → desktop).
-6. Pass the [QA checklist](./07-qa-checklist.md) before merge.
+**In the admin app as well**
 
-## Icons
+| Rule | Not | But |
+|---|---|---|
+| `look-stock-hue` | `bg-violet-500`, `text-gray-600`, `text-green-700` | `neutral-*`, `success-*`, `warning-*`, `danger-*`, `info-*` |
+| `look-missing-shade` | `text-warning-800`, `text-h4`, `border-3` (they draw nothing) | `text-warning-700`, `text-title`, `border-2` |
+| `glued-class` | `` `p-6${over ? 'bg-primary-50' : ''}` `` | a space before `${`, or `cn()` |
+| `look-gradient` | `bg-gradient-to-r` | a plain surface |
+| `look-glass` | `backdrop-blur` | white with a hairline; behind a dialog `bg-neutral-900/50` |
+| `look-white-on-brand` | `bg-primary text-white` | `text-primary-foreground`: white cannot be read on a yellow brand |
+| `look-own-label` | `rounded-md bg-neutral-100 px-1.5 text-2xs` | `StatusPill`, or its shape ([02](./02-components.md#status)) |
+| `look-blue-note` | `rounded-md bg-info-50 p-3` | a grey note ([02](./02-components.md#notes)) |
+| `look-weight` | `font-bold`, `font-light` | 400, `font-medium`, `font-semibold`, or a title class |
+| `look-capitals` | `uppercase tracking-wide` | `text-caption text-neutral-600` |
+| `look-hover-motion` | `hover:scale-105`, `hover:shadow-xl` | `hover:bg-neutral-50`, `hover:border-neutral-300` |
+| `look-heavy-shadow` | `shadow-2xl` on a card | a border |
+| `look-coloured-edge` | `border-l-4 border-primary-500` | a `StatusPill` or a sentence |
+| `look-icon-tile` | an icon on a small coloured square | the title alone |
+| `look-icon-box` | an icon alone in a small grey box | the icon alone, `size-5 text-neutral-500` |
+| `look-magic-icon` | sparkles, wands, robots | `AiMark` |
+| `look-duotone` | `weight="duotone"` | regular, or `fill` for a state |
+| `look-emoji` | an emoji in the interface | an icon, or the word alone; `Glyph` for one that is saved with the data |
+| `look-own-heading` | `<h1>` | `PageHeader`; in a block `SectionCard title` |
+| `look-raw-table` | `<table>` | `MyTable` or `Table` |
+| `look-own-search` | a magnifying glass laid over an input | `SearchField` |
+| `look-own-date` | `.toLocaleDateString(…)`, `.toLocaleTimeString(…)` | `formatDate`, `formatTime`, `formatDateTime` from `@/lib/formatters` |
 
-- Standard: **`@phosphor-icons/react`** (v2). Size with classes: `<PencilSimple className="size-4" />`.
-- Do **not** add `lucide-react`, `react-icons`, or legacy `phosphor-react` (v1) to new code.
-  (Some legacy/internal components still import `lucide`/`phosphor-react` — leave those until the
-  consolidation in [08-modernization.md](./08-modernization.md); don't copy the pattern.)
-- App-specific custom icons live in `src/components/icons/`.
+Parts with a look of their own are left out: the classroom panel, the landing pages, the website
+editor's blocks and previews, the game show, printed pages and certificates.
 
-## Class authoring
+`scripts/i18n-lint.mjs` looks only at the lines you add: `ml-`, `pr-`, `left-`, `text-right` (use
+`ms-`, `pe-`, `start-`, `text-end`), `toLocaleString()` without a language, and a hard-coded
+`'Asia/Kolkata'`.
 
-- Merge with `cn()`; let `prettier-plugin-tailwindcss` order classes (don't fight it).
-- Prefer semantic tokens over `neutral-*` for structural surfaces; `neutral-*` is fine for incidental
-  greys.
-- Keep `className` readable; extract repeated class sets into a component, not a copy-paste.
+## What no checker can see
 
-## Folder structure & where code goes
+- One filled button on a screen.
+- A number shown once, in the strip.
+- All four states of a list.
+- A name for every button that is only an icon.
+- Words a principal understands.
+
+These are in the [checklist](./07-qa-checklist.md).
+
+## Two of the same
+
+Before you write a component, search `src/components/design-system`, `src/components/ui` and
+`src/components/shared`. If two features need the same thing, it moves up into `components/`. If the
+shared one almost fits, give it the missing option, with a default that changes nothing for the
+others.
+
+## Three builds, one set of parts
+
+The classroom panel (`panel.html`) and the class page on phones (`classroom.html`) also use `MyButton`,
+`MyInput`, `cn()` and the values in `look.css`. After a change to one of those, build and open both:
+
+```
+node scripts/panel/build-panel.mjs
+BUILD_CLASSROOM_PAGE=1 node scripts/classroom/build-classroom-page.mjs
+```
+
+- The class page may weigh 120 KB and stands a little above that. Keep `i18next` out of the parts it
+  uses: the name of one icon button once brought in 15 KB. `actionName()` works without it.
+- The panel is read from across a room. Its larger type is set in `tailwind.panel.config.mjs` and
+  `src/panel/panel.css`.
+- Only the class page has a dark look. A new colour value needs a dark one if that page shows it.
+
+## Classes
+
+- Join them with `cn()` from `@/lib/utils`, never with `+`.
+- In a template literal keep the space before `${`. Without it two names become one unknown word, the
+  padding is gone, and neither the types nor the tests notice. The checker does (`glued-class`).
+- Let Prettier sort them.
+- A long list of classes used twice is a component.
+
+## Folders
 
 ```
 src/
   components/
-    design-system/   # canonical branded components (MyButton, MyInput, MyTable, …) — REUSE
-    ui/              # shadcn/Radix primitives (button, dialog, form, table, …)
-    common/          # widely-shared feature components
-    core/ shared/    # building blocks
-    icons/           # custom icon components
-  routes/            # TanStack file-based routing
+    design-system/   the house components: use these
+    ui/              the Radix primitives under them
+    common/ shared/  parts used by several features
+    core/            errors, not found, loading
+    icons/           our own marks
+  routes/            one folder per address
     <feature>/
       index.tsx
-      -components/    # route-local components (dash-prefixed = not a route)
-      -hooks/  -stores/  -services/  -types/  -constants/  -utils/
-  lib/  hooks/  services/  stores/  utils/  types/  constants/  schemas/  styles/
+      -components/ -hooks/ -services/ -stores/ -types/ -utils/ -constants/
+  lib/ hooks/ services/ stores/ utils/ types/ constants/ styles/
 ```
 
-- **Route-local code** goes in dash-prefixed folders (`-components`, `-hooks`, …) so the router
-  ignores it. Shared code graduates to top-level `components/` or `lib/`.
-- If two features need the same UI, **promote it** to `components/` — don't duplicate.
+A folder that starts with a dash is not an address.
 
-## Naming conventions
+## Names
 
-- Component files & exports: **PascalCase** (`StudentTable.tsx` → `StudentTable`). Some design-system
-  primitives use lowercase filenames (`button.tsx` exporting `MyButton`) — match the folder you're in.
-- Route folders/slugs: **kebab-case** (`ai-video-editor/`).
-- Hooks: `useXxx`. Zustand stores: `useXxxStore`. Types: PascalCase interfaces/types.
-- API payload fields follow backend **snake_case** (see `docs/adding-new-slide-type.md`).
-
-## Tooling that backs these rules
-
-- ESLint (`.eslintrc`) with `eslint-plugin-tailwindcss`, Prettier (`.prettierrc`) with tailwind
-  class sorting, Husky + lint-staged (`.lintstagedrc.json`) pre-commit.
-- `scripts/design-lint.mjs` — deterministic checker for raw hex / arbitrary values / banned icons,
-  run by the Claude hook and available manually.
-- `ui-design-guardian` agent — builds & reviews UI against these docs.
+- Components `PascalCase`, hooks `useXxx`, stores `useXxxStore`, addresses `kebab-case`.
+- Files of house components are lower case (`stat-strip.tsx`); elsewhere follow the folder.
+- Fields sent to or received from the server keep their `snake_case`.

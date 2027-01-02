@@ -1,0 +1,64 @@
+{
+    "optionalDetails": {
+        "hide": "Ocultar detalles",
+        "show": "Agregar foto, especialidad y capacidad"
+    },
+    "toast": {
+        "selectTeamMember": "Selecciona un miembro del equipo",
+        "enterNameEmail": "Ingresa un nombre y un correo electrónico válido",
+        "invitationSent": "Invitación enviada a {{email}}: ya es mentor",
+        "mentorAdded": "Mentor agregado",
+        "photoUploadFailed": "Error al subir la foto",
+        "inviteFailed": "No se pudo invitar a este mentor",
+        "addFailed": "No se pudo agregar al mentor"
+    },
+    "errors": {
+        "invitationMissingUser": "La invitación no devolvió un usuario para agregar como mentor"
+    },
+    "dialog": {
+        "heading": "Agregar mentor"
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "chooseTeamMemberFirst": "Primero elige un miembro del equipo arriba",
+        "inviting": "Invitando…",
+        "adding": "Agregando…",
+        "inviteAsMentor": "Invitar como mentor",
+        "addMentor": "Agregar mentor"
+    },
+    "intro": "Los mentores reciben el rol de Mentor y aparecen para los estudiantes que les asignes.",
+    "modeTabs": {
+        "team": "De tu equipo",
+        "invite": "Invitar por correo"
+    },
+    "inviteHint": "Recibirán un correo de invitación y el rol de Mentor, y aparecerán en esta lista de inmediato, sin pasar antes por Equipos.",
+    "fields": {
+        "fullNameLabel": "Nombre completo",
+        "fullNamePlaceholder": "p. ej., Asha Nair",
+        "emailLabel": "Correo electrónico",
+        "emailPlaceholder": "asha@example.com",
+        "displayNameLabel": "Nombre visible",
+        "titleLabel": "Cargo",
+        "titlePlaceholder": "p. ej., Mentor sénior de carrera",
+        "bioLabel": "Biografía",
+        "bioPlaceholder": "Biografía breve (opcional)"
+    },
+    "teamSearch": {
+        "placeholder": "Busca en tu equipo por nombre o correo",
+        "loading": "Cargando equipo…",
+        "loadError": "No se pudo cargar tu equipo.",
+        "noMembers": "No se encontraron miembros del equipo.",
+        "noMatches": "Sin coincidencias."
+    },
+    "selectedMember": {
+        "change": "Cambiar",
+        "changeTitle": "Elige otro miembro del equipo"
+    },
+    "photo": {
+        "alt": "Mentor",
+        "uploading": "Subiendo…",
+        "change": "Cambiar foto",
+        "upload": "Subir foto",
+        "hint": "Opcional. Por defecto se usa la foto de su perfil del equipo."
+    }
+}

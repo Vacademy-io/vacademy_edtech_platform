@@ -1,0 +1,40 @@
+{
+    "status": {
+        "QUEUED": "En cola",
+        "SENDING": "Enviando",
+        "PAUSED": "En pausa",
+        "COMPLETED": "Enviado",
+        "PARTIAL": "Enviado, algunos fallaron",
+        "STOPPED": "Detenido",
+        "FAILED": "Fallido"
+    },
+    "recipients_one": "{{formatted}} destinatario",
+    "recipients_many": "{{formatted}} destinatarios",
+    "recipients_other": "{{formatted}} destinatarios",
+    "counts": "{{sent}} de {{total}} enviados",
+    "failed_one": "{{formatted}} fallido",
+    "failed_many": "{{formatted}} fallidos",
+    "failed_other": "{{formatted}} fallidos",
+    "queuing": "Preparando tu correo para el envío…",
+    "startsNow": "Comenzando ahora",
+    "startsIn": "Tu envío anterior va primero. Comienza en unos {{time}}",
+    "timeLeft": "Faltan unos {{time}}",
+    "paused": "Se alcanzó el límite de envíos de hoy. Continúa automáticamente en unos {{time}}",
+    "stopped": "Envío detenido.",
+    "speed": "Enviando a unos {{rate}} correos por minuto",
+    "speedShared_one": "Enviando a unos {{rate}} correos por minuto: {{count}} otro instituto también está enviando",
+    "speedShared_many": "Enviando a unos {{rate}} correos por minuto: {{count}} otros institutos también están enviando",
+    "speedShared_other": "Enviando a unos {{rate}} correos por minuto: {{count}} otros institutos también están enviando",
+    "closeSafely": "Puedes cerrar esta página; el envío continúa.",
+    "dismiss": "Descartar",
+    "time": {
+        "underAMinute": "menos de un minuto",
+        "minutes_one": "{{count}} minuto",
+        "minutes_many": "{{count}} minutos",
+        "minutes_other": "{{count}} minutos",
+        "hours_one": "{{count}} hora",
+        "hours_many": "{{count}} horas",
+        "hours_other": "{{count}} horas",
+        "hoursMinutes": "{{hours}} h {{minutes}} min"
+    }
+}

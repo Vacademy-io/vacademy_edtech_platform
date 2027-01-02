@@ -5,10 +5,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import vacademy.io.admin_core_service.features.faculty.repository.FacultySubjectPackageSessionMappingRepository;
 
+import vacademy.io.common.exceptions.VacademyException;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Resolves the lead-visibility scope for a <b>sub-org admin</b>.
@@ -47,13 +50,34 @@ public class SubOrgLeadScopeService {
             return facultyMappingRepository
                     .findDistinctSubOrgIdsByUserAndLinkage(callerUserId, ACTIVE);
         } catch (Exception e) {
-            // Fail closed to "not a sub-org admin" — a DB hiccup must not silently
-            // widen a sub-org admin's view to the whole parent institute. The
-            // caller then falls through to the normal (admin/counsellor) rules.
-            log.warn("callerSubOrgIds({}) failed, treating as non-sub-org: {}",
-                    callerUserId, e.getMessage());
-            return Collections.emptyList();
+            // Empty means "not narrowed to a sub-org", so a failed lookup must not return it:
+            // a sub-org admin would see the whole parent institute. Fail the request.
+            log.error("callerSubOrgIds({}) failed: {}", callerUserId, e.getMessage());
+            throw new VacademyException("Could not check your access. Please try again.");
         }
+    }
+
+    /**
+     * The institutes in which this person belongs to a sub-org, as its admin or on its team: each
+     * parent institute and each such sub-org. Empty for head office, including head-office staff
+     * who were only assigned a sub-org to look after. Unlike a role or the root flag, which a
+     * sub-org's people hold as well, this tells the two apart.
+     */
+    public Set<String> subOrgMemberInstituteIds(String userId) {
+        if (userId == null || userId.isBlank()) return Collections.emptySet();
+        Set<String> ids = new LinkedHashSet<>();
+        try {
+            for (Object[] row : facultyMappingRepository.findSubOrgMembershipsOfUser(userId)) {
+                for (Object id : row) {
+                    if (id != null) ids.add(id.toString());
+                }
+            }
+        } catch (Exception e) {
+            // As above: "no membership" would open the whole parent institute.
+            log.error("subOrgMemberInstituteIds({}) failed: {}", userId, e.getMessage());
+            throw new VacademyException("Could not check your access. Please try again.");
+        }
+        return ids;
     }
 
     /** True when the caller administers at least one sub-org. */

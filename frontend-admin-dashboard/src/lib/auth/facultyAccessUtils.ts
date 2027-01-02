@@ -109,7 +109,9 @@ export const processAccessMappings = (
         if (!subOrgMap.has(subOrgId)) {
             subOrgMap.set(subOrgId, {
                 subOrgId,
-                subOrgName: mapping.name,
+                // `name` on a team member's grant is the member's own name, so prefer the
+                // sub-org's institute name; `name` only covers an older admin-core.
+                subOrgName: mapping.suborgName || mapping.name,
                 instituteLogoFileId: mapping.instituteLogoFileId,
                 linkageType,
                 packageIds: [],
@@ -119,6 +121,10 @@ export const processAccessMappings = (
         }
 
         const subOrg = subOrgMap.get(subOrgId)!;
+        // Same rule as the backend: staff who were only assigned a sub-org have neither.
+        if (mapping.userType?.toUpperCase().includes('ADMIN') || mapping.name?.trim()) {
+            subOrg.isMember = true;
+        }
         if (linkageType === 'PARTNERSHIP') {
             subOrg.linkageType = 'PARTNERSHIP';
         } else if (subOrg.linkageType !== 'PARTNERSHIP') {
@@ -173,6 +179,10 @@ export const isCallerSubOrgAdmin = (): boolean => {
     if (!facultyData || !facultyData.subOrgs) return false;
     return facultyData.subOrgs.length > 0;
 };
+
+/** True when the user belongs to a sub-org, as its admin or on its team. */
+export const isCallerSubOrgMember = (): boolean =>
+    getFacultyAccessData()?.subOrgs?.some((subOrg) => subOrg.isMember) ?? false;
 
 /**
  * Get faculty access data from localStorage

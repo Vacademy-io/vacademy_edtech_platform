@@ -34,6 +34,7 @@ import {
     type TelephonyProviderNumber,
 } from '../-services/telephony-admin';
 import { fetchIvrMenus, type IvrMenuDTO } from '../-services/ivr-admin';
+import { SectionCard } from '@/components/design-system/section-card';
 
 /**
  * Multi-ExoPhone management. Sales-ops sees the entire fleet of provider
@@ -146,33 +147,26 @@ export function TelephonyNumbersCard() {
             })[0]?.id ?? null;
 
     return (
-        <div className="rounded-lg border border-neutral-200 bg-white p-5">
-            <div className="mb-4 flex items-start justify-between">
-                <div>
-                    <h2 className="text-base font-semibold text-neutral-900">Your calling numbers</h2>
-                    <p className="text-sm text-neutral-500">
-                        Add the phone numbers you've set up with your calling service. These
-                        are the numbers leads will see when you call them. The setting above
-                        decides which one is picked for each call.
-                    </p>
-                </div>
-                <div className="flex items-center gap-2">
+        <SectionCard
+            title="Your calling numbers"
+            description="Add the phone numbers you've set up with your calling service. These are the numbers leads will see when you call them. The setting above decides which one is picked for each call."
+            actions={<div className="flex items-center gap-2">
                     {isExotel && (
                         <Button
                             size="sm"
                             variant="outline"
                             onClick={() => setSyncPickerOpen((v) => !v)}
                         >
-                            <ArrowsClockwise className="mr-1.5 size-4" />
+                            <ArrowsClockwise className="size-4" />
                             Sync from Exotel
                         </Button>
                     )}
                     <Button size="sm" variant="outline" onClick={() => setAddOpen((v) => !v)}>
-                        <Plus className="mr-1.5 size-4" />
+                        <Plus className="size-4" />
                         Add number
                     </Button>
-                </div>
-            </div>
+                </div>}
+        >
 
             {syncPickerOpen && (
                 <ExotelSyncPicker
@@ -190,7 +184,7 @@ export function TelephonyNumbersCard() {
             )}
 
             {addOpen && (
-                <div className="mb-4 rounded-md border border-dashed border-neutral-300 p-4">
+                <div className="mb-4 rounded-lg border border-dashed border-neutral-300 p-4">
                     <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
                         <div className="space-y-1.5">
                             <Label>Phone number</Label>
@@ -242,7 +236,7 @@ export function TelephonyNumbersCard() {
                         </div>
                         <div className="space-y-1.5">
                             <Label>Preference order</Label>
-                            <Input
+                            <Input aria-label="Preference order"
                                 type="number"
                                 value={newPriority}
                                 onChange={(e) => setNewPriority(e.target.value)}
@@ -278,7 +272,7 @@ export function TelephonyNumbersCard() {
             )}
 
             {items.length === 0 ? (
-                <div className="rounded-md border border-dashed border-neutral-200 bg-neutral-50 p-8 text-center text-sm text-neutral-500">
+                <div className="text-center px-4 py-8 text-body text-neutral-600">
                     No numbers added yet. Add one to start placing calls.
                 </div>
             ) : (
@@ -335,7 +329,7 @@ export function TelephonyNumbersCard() {
                     ))}
                 </div>
             )}
-        </div>
+        </SectionCard>
     );
 }
 
@@ -398,7 +392,7 @@ function NumberRow({
                 {isExotel && <AttachStatusPill item={item} />}
                 {isRecommended && (
                     <span
-                        className="inline-flex items-center gap-1 rounded-full bg-warning-50 px-1.5 py-0.5 text-caption font-medium text-warning-700"
+                        className="inline-flex items-center gap-1 rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700"
                         title="This number is currently picked first by the routing strategy when no other rule applies. Counsellors see it pre-selected in the Call picker."
                     >
                         <Star weight="fill" className="size-3" /> Recommended
@@ -409,7 +403,7 @@ function NumberRow({
                 {editing ? (
                     <Input value={label} onChange={(e) => setLabel(e.target.value)} />
                 ) : (
-                    <span className="text-neutral-700">{item.label || <em className="text-neutral-400">No label</em>}</span>
+                    <span className="text-neutral-700">{item.label || <em className="text-neutral-500">No label</em>}</span>
                 )}
             </div>
             <div className="col-span-2">
@@ -520,7 +514,7 @@ function NumberRow({
             (needsSid ||
             item.flowAttachStatus === 'FAILED' ||
             item.flowAttachStatus === 'PENDING') && (
-            <div className="flex items-center gap-2 rounded-md border border-dashed border-neutral-200 bg-neutral-50 px-3 py-2 text-xs">
+            <div className="flex items-center gap-2 rounded-lg border border-dashed border-neutral-300 bg-neutral-50 px-3 py-2 text-xs">
                 <LinkIcon className="size-4 shrink-0 text-neutral-400" />
                 <div className="flex min-w-0 flex-1 items-center gap-2">
                     <span className="shrink-0 text-neutral-500">Sid:</span>
@@ -569,7 +563,7 @@ function AttachStatusPill({ item }: { item: TelephonyProviderNumber }) {
     if (s === 'ATTACHED') {
         return (
             <span
-                className="inline-flex items-center gap-1 rounded-full bg-success-50 px-1.5 py-0.5 text-caption font-medium text-success-700"
+                className="inline-flex items-center gap-1 rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700"
                 title="Inbound flow attached"
             >
                 <CheckCircle weight="fill" className="size-3" /> Attached
@@ -580,7 +574,7 @@ function AttachStatusPill({ item }: { item: TelephonyProviderNumber }) {
         return (
             <span
                 className={cn(
-                    'inline-flex items-center gap-1 rounded-full bg-warning-50 px-1.5 py-0.5 text-caption font-medium text-warning-700'
+                    'inline-flex items-center gap-1 rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700'
                 )}
                 title={item.flowAttachError ?? 'Not yet attached'}
             >
@@ -591,7 +585,7 @@ function AttachStatusPill({ item }: { item: TelephonyProviderNumber }) {
     if (s === 'FAILED') {
         return (
             <span
-                className="inline-flex items-center gap-1 rounded-full bg-danger-50 px-1.5 py-0.5 text-caption font-medium text-danger-700"
+                className="inline-flex items-center gap-1 rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-700"
                 title={item.flowAttachError ?? 'Attach failed'}
             >
                 <XCircle weight="fill" className="size-3" /> Attach failed
@@ -620,7 +614,7 @@ function ExotelSyncPicker({ instituteId, existing, onPick, onClose }: ExotelSync
     );
 
     return (
-        <div className="mb-4 rounded-md border border-dashed border-neutral-300 p-4">
+        <div className="mb-4 rounded-lg border border-dashed border-neutral-300 p-4">
             <div className="mb-3 flex items-center justify-between">
                 <div>
                     <p className="text-sm font-semibold text-neutral-900">
@@ -670,12 +664,12 @@ function ExotelSyncPicker({ instituteId, existing, onPick, onClose }: ExotelSync
                                             </span>
                                         )}
                                         {taken && (
-                                            <span className="rounded-full bg-neutral-100 px-1.5 py-0.5 text-caption font-medium text-neutral-500">
+                                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                                 Already added
                                             </span>
                                         )}
                                     </div>
-                                    <div className="mt-0.5 text-neutral-400">
+                                    <div className="mt-0.5 text-neutral-500">
                                         Sid {p.sid ?? '—'}
                                         {flowAlready && (
                                             <span> · Currently runs flow {flowAlready}</span>

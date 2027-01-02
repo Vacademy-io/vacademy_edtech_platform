@@ -3,11 +3,11 @@ import { LayoutContainer } from '@/components/common/layout-container/layout-con
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { useEffect } from 'react';
 import { Helmet } from 'react-helmet';
-import { PaymentDashboard } from '@/routes/manage-payments/-components/PaymentDashboard';
+import { PaymentDashboardView } from './-components/PaymentDashboardView';
 
 export const Route = createLazyFileRoute('/payment-dashboard/')({
     component: () => (
-        <LayoutContainer className="lg:mt-3">
+        <LayoutContainer>
             <PaymentDashboardPage />
         </LayoutContainer>
     ),
@@ -17,7 +17,7 @@ function PaymentDashboardPage() {
     const { setNavHeading } = useNavHeadingStore();
 
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">Payment Dashboard</h1>);
+        setNavHeading('Payment Dashboard');
     }, [setNavHeading]);
 
     return (
@@ -30,8 +30,8 @@ function PaymentDashboardPage() {
                 />
             </Helmet>
 
-            <div className="px-6 pb-6 pt-2">
-                <PaymentDashboard />
+            <div className="flex flex-col gap-5 pb-6">
+                <PaymentDashboardView />
             </div>
         </>
     );

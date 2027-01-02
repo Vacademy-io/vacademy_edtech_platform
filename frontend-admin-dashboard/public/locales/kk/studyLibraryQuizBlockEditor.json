@@ -1,0 +1,42 @@
+{
+    "header": {
+        "quizBlock": "Тест блогы",
+        "mcq": "MCQ",
+        "trueFalse": "Ақиқат/Жалған",
+        "preview": "Алдын ала қарау",
+        "edit": "Өңдеу"
+    },
+    "toolbar": {
+        "bold": "Қалың",
+        "italic": "Көлбеу",
+        "underline": "Астын сызу",
+        "bulletList": "Таңбаланған тізім",
+        "numberedList": "Нөмірленген тізім",
+        "insertLink": "Сілтеме кірістіру",
+        "insertImage": "Сурет кірістіру"
+    },
+    "prompts": {
+        "linkUrl": "Сілтеме URL:"
+    },
+    "labels": {
+        "question": "Сұрақ",
+        "options": "Нұсқалар (дұрыс жауапты белгілеу үшін шеңберді басыңыз)",
+        "explanation": "Түсіндірме (жауаптан кейін көрсетіледі)"
+    },
+    "actions": {
+        "markCorrect": "Дұрыс жауап ретінде белгілеу",
+        "removeOption": "Нұсқаны алып тастау",
+        "addOption": "+ Нұсқа қосу"
+    },
+    "placeholders": {
+        "question": "Сұрағыңызды енгізіңіз…",
+        "option": "{{label}} нұсқасы",
+        "explanation": "Дұрыс жауапты түсіндіріңіз…"
+    },
+    "preview": {
+        "noQuestion": "Сұрақ қойылмаған",
+        "checkAnswer": "Жауапты тексеру",
+        "tryAgain": "Қайталап көру",
+        "explanationLabel": "Түсіндірме:"
+    }
+}

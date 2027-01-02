@@ -1,0 +1,39 @@
+{
+    "tooltips": {
+        "draftAssessmentTooltip": "Las evaluaciones en borrador no se pueden realizar hasta que se publiquen"
+    },
+    "labels": {
+        "ends": "Termina {{date}}",
+        "durationMinutes_one": "{{count}} min",
+        "durationMinutes_many": "{{count}} min",
+        "durationMinutes_other": "{{count}} min"
+    },
+    "fallbackAssessmentName": "Evaluación {{number}}",
+    "assessmentSlideTitle": "Evaluación: {{name}}",
+    "assessmentFallbackBaseName": "Evaluación",
+    "errors": {
+        "linkFailed": "No se pudo vincular la evaluación"
+    },
+    "toasts": {
+        "linkedAsSlide": "Evaluación vinculada como diapositiva"
+    },
+    "search": {
+        "placeholder": "Buscar evaluaciones por nombre..."
+    },
+    "states": {
+        "loading": "Cargando evaluaciones...",
+        "loadFailed": "No se pudieron cargar las evaluaciones. Vuelve a intentarlo.",
+        "noSearchMatches": "Ninguna evaluación coincide con tu búsqueda.",
+        "noAssessmentsAvailable": "No hay evaluaciones disponibles para esta institución."
+    },
+    "pagination": {
+        "pageOf": "Página {{page}} de {{totalPages}}",
+        "prev": "Anterior",
+        "next": "Siguiente"
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "linking": "Vinculando...",
+        "linkAsSlide": "Vincular como diapositiva"
+    }
+}

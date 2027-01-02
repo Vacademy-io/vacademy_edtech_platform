@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
-import { ChartLineUp, Gear } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { StudentAiSettingsSection } from '@/routes/settings/-components/StudentAiSettingsSection';
 import { ChatbotAnalysis } from './ChatbotAnalysis';
+import { PageHeader } from '@/components/design-system/page-header';
 
 type StudentAiTab = 'settings' | 'analysis';
 
@@ -19,10 +20,12 @@ export const StudentAiPage = () => {
     const { setNavHeading } = useNavHeadingStore();
     const { tab } = routeApi.useSearch();
     const navigate = useNavigate();
+    const { t } = useTranslation('studyLibraryStudentAiPage');
+    const { t: tSettings } = useTranslation('settingsStudentAi');
 
     useEffect(() => {
-        setNavHeading('Student AI');
-    }, [setNavHeading]);
+        setNavHeading(t('studentAi'));
+    }, [setNavHeading, t]);
 
     return (
         <Tabs
@@ -35,21 +38,16 @@ export const StudentAiPage = () => {
                     replace: true,
                 })
             }
-            className="flex flex-col gap-6"
+            className="flex flex-col gap-5"
         >
-            <TabsList className="w-fit">
-                <TabsTrigger value="settings" className="gap-1.5">
-                    <Gear className="size-4" />
-                    Student AI settings
-                </TabsTrigger>
-                <TabsTrigger value="analysis" className="gap-1.5">
-                    <ChartLineUp className="size-4" />
-                    Chatbot Analysis
-                </TabsTrigger>
+            <PageHeader title={t('studentAi')} description={tSettings('card.description')} />
+            <TabsList variant="line">
+                <TabsTrigger value="settings">{t('studentAiSettings')}</TabsTrigger>
+                <TabsTrigger value="analysis">{t('chatbotAnalysis')}</TabsTrigger>
             </TabsList>
 
             <TabsContent value="settings" className="mt-0">
-                <StudentAiSettingsSection />
+                <StudentAiSettingsSection titled={false} />
             </TabsContent>
             <TabsContent value="analysis" className="mt-0">
                 <ChatbotAnalysis />

@@ -303,8 +303,8 @@ Defines referral discount configurations.
 | ------------------------ | --------- | --------------------------------- |
 | `id`                     | UUID (PK) | Unique identifier                 |
 | `name`                   | VARCHAR   | Display name                      |
-| `source`                 | VARCHAR   | CAMPAIGN, USER_REFERRAL           |
-| `source_id`              | VARCHAR   | Campaign or user ID               |
+| `source`                 | VARCHAR   | INSTITUTE                         |
+| `source_id`              | VARCHAR   | Institute ID                      |
 | `status`                 | VARCHAR   | ACTIVE, INACTIVE, EXPIRED         |
 | `referrer_discount_json` | TEXT      | Discount for referrer             |
 | `referee_discount_json`  | TEXT      | Discount for new user             |
@@ -682,14 +682,16 @@ Controls user's access to courses/batches.
 
 **Location:** `enrollment_policy/scheduler/PackageSessionScheduler.java`
 
-**Schedule:** Daily (configured to run at 1:00 AM)
+**Schedule:** Daily at 04:00, ShedLock-guarded
 
-**Purpose:** Processes all ACTIVE and CANCELED UserPlans for enrollment policy actions.
+**Purpose:** Processes ACTIVE and CANCELED UserPlans for enrollment policy actions, only for institutes that enabled `PAYMENT_SETTING.packageSessionRenewalSchedulerEnabled`.
 
 ```java
-@Scheduled(cron = "0 0 1 * * ?")  // 1:00 AM daily
-public void processPackageSessionExpiries() {
-    enrolmentService.processActiveEnrollments();
+@Scheduled(cron = "0 0 4 * * ?")
+@SchedulerLock(name = "PackageSessionRenewScheduler", lockAtMostFor = "PT55M", lockAtLeastFor = "PT1M")
+public void processPackageSessionRenewals() {
+    List<String> instituteIds = paymentSettingService.getInstituteIdsWithRenewalSchedulerEnabled();
+    enrolmentService.processActiveEnrollmentsForInstitutes(instituteIds);
 }
 ```
 
@@ -1533,12 +1535,12 @@ private Date calculateNewEndDate(UserPlan userPlan) {
 ```json
 {
   "name": "Friend Referral Program",
-  "source": "CAMPAIGN",
-  "sourceId": "campaign-uuid",
+  "source": "INSTITUTE",
+  "source_id": "institute-uuid",
   "status": "ACTIVE",
-  "referrerDiscountJson": "{\"type\":\"PERCENTAGE\",\"value\":10}",
-  "refereeDiscountJson": "{\"type\":\"AMOUNT\",\"value\":100,\"currency\":\"INR\"}",
-  "referrerVestingDays": 30,
+  "referrer_discount_json": "{\"type\":\"PERCENTAGE\",\"value\":10}",
+  "referee_discount_json": "{\"type\":\"AMOUNT\",\"value\":100,\"currency\":\"INR\"}",
+  "referrer_vesting_days": 30,
   "tag": "PREMIUM",
   "description": "Refer a friend and get 10% off your next renewal"
 }
@@ -1550,8 +1552,8 @@ private Date calculateNewEndDate(UserPlan userPlan) {
 
 **Query Parameters:**
 
-- `source`: Where referral option originated
-- `sourceId`: Source entity ID
+- `source`: INSTITUTE
+- `sourceId`: Institute ID
 
 #### 3. Update Referral Option
 

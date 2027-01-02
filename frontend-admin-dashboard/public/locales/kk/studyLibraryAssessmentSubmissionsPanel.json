@@ -1,0 +1,42 @@
+{
+    "title": "Жіберілген жұмыстар",
+    "loading": "Жіберілген жұмыстар жүктелуде…",
+    "noSubmissionsYet": "Әзірге жіберілген жұмыстар жоқ.",
+    "learnerFallback": "Білім алушы",
+    "submittedAt": "{{date}} жіберілді",
+    "pageOfTotal": "{{total}} беттің {{page}}-беті",
+    "status": {
+        "evaluated": "Бағаланды",
+        "evaluating": "Бағалануда",
+        "pending": "Күтуде"
+    },
+    "actions": {
+        "reEvaluate": "Қайта бағалау",
+        "quickEvaluate": "Жылдам бағалау",
+        "tool": "Құрал"
+    },
+    "errors": {
+        "couldNotLoadSubmissions": "Жіберілген жұмыстарды жүктеу мүмкін болмады. Оларды көру үшін «Жіберілген жұмыстарды көру» бөлімін ашыңыз.",
+        "couldNotLoadQuestion": "Бағалау сұрағын жүктеу мүмкін болмады. Толық құралды қолданып көріңіз.",
+        "enterMarks": "Балл енгізіңіз.",
+        "submitFailed": "Бағаны жіберу сәтсіз аяқталды. Қайталап көріңіз."
+    },
+    "toast": {
+        "evaluationSubmitted": "Баға жіберілді",
+        "evaluationSubmittedDescription": "{{name}} жіберген жұмыс бағаланды."
+    },
+    "dialog": {
+        "heading": "Бағалау — {{name}}",
+        "marks": "Балл",
+        "outOfMarks": " (ең көбі {{max}})",
+        "remarks": "Ескертпелер",
+        "optional": "(міндетті емес)",
+        "remarksPlaceholder": "Білім алушы көретін ескертпелер қосыңыз…",
+        "evaluatedPdf": "Бағаланған PDF",
+        "choosePdf": "PDF таңдау",
+        "noFileChosen": "Файл таңдалмаған",
+        "cancel": "Бас тарту",
+        "submitting": "Жіберілуде…",
+        "submitEvaluation": "Бағаны жіберу"
+    }
+}

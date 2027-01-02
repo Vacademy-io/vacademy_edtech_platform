@@ -1,0 +1,70 @@
+{
+    "sections": {
+        "previousSchoolDetails": "Данные о текущей / предыдущей школе",
+        "transferCertificateDetails": "Данные справки о переводе (TC)",
+        "applyingFor": "Поступление в"
+    },
+    "fields": {
+        "previousSchoolName": {
+            "label": "Название предыдущей школы",
+            "placeholder": "Введите название предыдущей школы"
+        },
+        "previousSchoolBoard": {
+            "label": "Образовательный совет предыдущей школы",
+            "placeholder": "Выберите совет",
+            "hint": "CBSE / ICSE"
+        },
+        "lastClassAttended": {
+            "label": "Последний посещённый класс",
+            "placeholder": "Выберите класс"
+        },
+        "academicYear": {
+            "label": "Учебный год",
+            "placeholder": "Сессия будет заполнена автоматически",
+            "hint": "На основе выбранной сессии"
+        },
+        "lastExamResult": {
+            "label": "Результат последнего экзамена / процент",
+            "placeholder": "Напр., 85% или оценка A1 или 9 CGPA"
+        },
+        "subjectsStudied": {
+            "label": "Изученные предметы (предыдущий класс)",
+            "placeholder": "Напр., английский, хинди, математика, естествознание, обществознание"
+        },
+        "tcNumber": {
+            "label": "Номер TC",
+            "placeholder": "Введите номер TC"
+        },
+        "tcIssueDate": {
+            "label": "Дата выдачи TC"
+        },
+        "tcPending": {
+            "label": "TC ожидается / будет предоставлена позже",
+            "hint": "(Без TC зачисление не может быть подтверждено)"
+        },
+        "applyingForClass": {
+            "label": "Класс, в который поступает ученик",
+            "placeholder": "Выберите класс",
+            "hint": "Выберите класс для зачисления"
+        },
+        "preferredBoard": {
+            "label": "Предпочтительный совет",
+            "placeholder": "Выберите совет"
+        }
+    },
+    "boardOptions": {
+        "cbse": "CBSE",
+        "icse": "ICSE",
+        "stateBoard": "Совет штата",
+        "ib": "IB",
+        "igcse": "IGCSE",
+        "other": "Другое"
+    },
+    "classLevelOptions": {
+        "kindergarten": "Детский сад",
+        "nursery": "Ясли",
+        "lkg": "LKG",
+        "ukg": "UKG"
+    },
+    "classNumber": "{{number}} класс"
+}

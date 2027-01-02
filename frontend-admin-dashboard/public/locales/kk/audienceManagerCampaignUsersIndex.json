@@ -1,0 +1,12 @@
+{
+    "schema": {
+        "campaignIdRequired": "Науқан ID міндетті"
+    },
+    "navHeading": "{{audienceTerm}} пайдаланушылары",
+    "helmet": {
+        "title": "{{audienceTerm}} пайдаланушылары",
+        "description": "{{audienceTerm}} ішіне тіркелген пайдаланушыларды қараңыз."
+    },
+    "backButton": "{{audienceTermPlural}} тізіміне оралу",
+    "missingCampaignId": "Науқан ID міндетті"
+}

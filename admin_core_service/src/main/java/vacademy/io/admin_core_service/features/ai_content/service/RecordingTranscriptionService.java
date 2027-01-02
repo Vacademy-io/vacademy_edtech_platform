@@ -65,6 +65,7 @@ public class RecordingTranscriptionService {
     private final RestTemplate restTemplate;
     private final FileService fileService;
     private final vacademy.io.admin_core_service.features.notification_service.service.NotificationService notificationService;
+    private final RecordingRouteGuard routeGuard;
 
     @Value("${ai.service.url:http://localhost:8077}")
     private String aiServiceUrl;
@@ -133,8 +134,13 @@ public class RecordingTranscriptionService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Live session not found"));
         String instituteId = session.getInstituteId();
 
+        Optional<AiContentSource> stored = sourceRepo
+                .findBySourceTypeAndSourceId(SOURCE_TYPE_BBB_RECORDING, recordingId);
+        routeGuard.requireStaff(RecordingRouteGuard.TRANSCRIBE, user, recordingId, stored.orElse(null),
+                session::getInstituteId);
+
         AiContentSource source = upsertSource(
-                recordingId, sourceUrl, instituteId,
+                stored, recordingId, sourceUrl, instituteId,
                 user != null ? user.getId() : null,
                 schedule, recording);
 
@@ -218,7 +224,7 @@ public class RecordingTranscriptionService {
      * be able to reach this state, but defensive.
      */
     public TranscriptionStatusDto saveStudyNotes(
-            String scheduleId, String recordingId, String markdown) {
+            String scheduleId, String recordingId, String markdown, CustomUserDetails user) {
         if (markdown == null || markdown.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Markdown is empty — nothing to save");
@@ -233,6 +239,8 @@ public class RecordingTranscriptionService {
 
         Optional<AiContentSource> source = sourceRepo
                 .findBySourceTypeAndSourceId(SOURCE_TYPE_BBB_RECORDING, recordingId);
+        routeGuard.requireStaff(RecordingRouteGuard.SAVE_STUDY_NOTES, user, recordingId, source.orElse(null),
+                () -> routeGuard.instituteOfDate(scheduleId));
         if (source.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND,
                     "No content source for recording — generate the transcript first");
@@ -250,7 +258,7 @@ public class RecordingTranscriptionService {
         return toDto(recordingId, row);
     }
 
-    public TranscriptionStatusDto getStatus(String scheduleId, String recordingId) {
+    public TranscriptionStatusDto getStatus(String scheduleId, String recordingId, CustomUserDetails user) {
         SessionSchedule schedule = scheduleRepo.findById(scheduleId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Schedule not found"));
 
@@ -261,6 +269,8 @@ public class RecordingTranscriptionService {
 
         Optional<AiContentSource> source = sourceRepo
                 .findBySourceTypeAndSourceId(SOURCE_TYPE_BBB_RECORDING, recordingId);
+        routeGuard.requireStaff(RecordingRouteGuard.GET_TRANSCRIPT, user, recordingId, source.orElse(null),
+                () -> routeGuard.instituteOfDate(scheduleId));
         if (source.isEmpty()) {
             // No transcription has ever been requested for this recording.
             return TranscriptionStatusDto.builder().recordingId(recordingId).status(null).build();
@@ -553,10 +563,9 @@ public class RecordingTranscriptionService {
         return null;
     }
 
-    private AiContentSource upsertSource(String recordingId, String sourceUrl, String instituteId,
-                                         String userId, SessionSchedule schedule, MeetingRecordingDTO recording) {
-        Optional<AiContentSource> existing = sourceRepo
-                .findBySourceTypeAndSourceId(SOURCE_TYPE_BBB_RECORDING, recordingId);
+    private AiContentSource upsertSource(Optional<AiContentSource> existing, String recordingId, String sourceUrl,
+                                         String instituteId, String userId, SessionSchedule schedule,
+                                         MeetingRecordingDTO recording) {
         if (existing.isPresent()) {
             // Refresh url + metadata in case the recording was re-uploaded.
             AiContentSource s = existing.get();

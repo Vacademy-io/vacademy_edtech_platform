@@ -1,0 +1,8 @@
+{
+    "trigger": {
+        "label": "Create with AI"
+    },
+    "dialog": {
+        "title": "Create questions with AI"
+    }
+}

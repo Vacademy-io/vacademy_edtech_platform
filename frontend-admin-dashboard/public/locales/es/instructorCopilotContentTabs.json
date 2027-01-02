@@ -1,0 +1,87 @@
+{
+    "summaryView": {
+        "overview": "Resumen general",
+        "keyTakeaways": "Puntos clave"
+    },
+    "flashcardsView": {
+        "questionLabel": "Pregunta",
+        "answerLabel": "Respuesta",
+        "clickToFlip": "Haga clic para voltear",
+        "previous": "Anterior",
+        "next": "Siguiente",
+        "cardCounter": "Tarjeta {{current}} de {{total}}"
+    },
+    "classworkView": {
+        "emptyState": "No se asignó trabajo en clase"
+    },
+    "homeworkView": {
+        "emptyState": "No se asignó tarea para casa"
+    },
+    "toasts": {
+        "instituteDetailsUnavailable": "Los datos del instituto no están disponibles",
+        "quizGenerationStarted": "Se inició la generación del cuestionario. Esperando resultados...",
+        "quizGeneratedSuccess": "¡Cuestionario generado correctamente!",
+        "quizSavedFailed": "El cuestionario se generó, pero no se pudo guardar en el registro",
+        "quizTimedOut": "Se agotó el tiempo de generación del cuestionario",
+        "quizGenerationFailedPoll": "No se pudo generar el cuestionario",
+        "quizGenerationFailedStart": "No se pudo iniciar la generación del cuestionario",
+        "noNotesAvailable": "No hay notas disponibles para descargar",
+        "notesDownloadSuccess": "¡PDF de notas descargado correctamente!",
+        "notesDownloadFailed": "No se pudo generar el PDF de notas",
+        "noSummaryAvailable": "No hay resumen disponible para descargar",
+        "summaryDownloadSuccess": "¡PDF del resumen descargado correctamente!",
+        "summaryDownloadFailed": "No se pudo generar el PDF del resumen",
+        "noQuizAvailable": "No hay cuestionario disponible para descargar",
+        "noClassworkAvailable": "No hay trabajo en clase disponible para descargar",
+        "classworkDownloadSuccess": "¡PDF del trabajo en clase descargado correctamente!",
+        "classworkDownloadFailed": "No se pudo generar el PDF del trabajo en clase",
+        "noHomeworkAvailable": "No hay tarea para casa disponible para descargar",
+        "homeworkDownloadSuccess": "¡PDF de la tarea descargado correctamente!",
+        "homeworkDownloadFailed": "No se pudo generar el PDF de la tarea",
+        "generatingPlaceholder": "Generando {{label}}... (TODO)"
+    },
+    "tabs": {
+        "transcription": {
+            "label": "Transcripción",
+            "description": "Transcripción completa del audio"
+        },
+        "notes": {
+            "label": "Notas",
+            "description": "Notas estructuradas del contenido"
+        },
+        "summary": {
+            "label": "Resumen",
+            "description": "Resumen de los puntos clave generado por IA"
+        },
+        "flashcards": {
+            "label": "Tarjetas de estudio",
+            "description": "Tarjetas de estudio"
+        },
+        "quiz": {
+            "label": "Cuestionario",
+            "description": "Preguntas de cuestionario generadas automáticamente"
+        },
+        "slides": {
+            "label": "Diapositivas",
+            "description": "Esquema de diapositivas de la presentación"
+        },
+        "videos": {
+            "label": "Ideas de video",
+            "description": "Sugerencias de contenido en video"
+        },
+        "homework": {
+            "label": "Tarea para casa",
+            "description": "Ideas de tareas para casa"
+        },
+        "classwork": {
+            "label": "Trabajo en clase",
+            "description": "Ideas de actividades en clase"
+        }
+    },
+    "emptyState": {
+        "title": "Aún no se ha generado ningún contenido de {{label}}",
+        "hint": "Genere {{label}} a partir de su transcripción para ver el contenido aquí.",
+        "generateButton": "Generar {{label}}"
+    },
+    "downloadButton": "Descargar PDF"
+}

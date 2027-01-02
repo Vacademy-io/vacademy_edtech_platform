@@ -1,0 +1,29 @@
+{
+    "header": {
+        "title": "Aplicar descuentos al plan",
+        "subtitle": "Define descuentos para cada intervalo del plan o nivel de precio"
+    },
+    "table": {
+        "headers": {
+            "subscriptionInterval": "Intervalo de suscripción",
+            "planType": "Tipo de plan",
+            "originalPrice": "Precio original",
+            "discountType": "Tipo de descuento",
+            "discountAmount": "Monto del descuento",
+            "finalPrice": "Precio final"
+        },
+        "intervalPlanFallback": "Plan de {{value}} {{unit}}",
+        "oneTimePayment": "Pago único",
+        "savePrefix": "Ahorra"
+    },
+    "discountOptions": {
+        "none": "Sin descuento",
+        "percentage": "% de descuento",
+        "fixed": "Descuento fijo"
+    },
+    "placeholders": {
+        "percentage": "10",
+        "fixed": "50"
+    },
+    "emptyState": "No hay información de precios disponible para este tipo de plan."
+}

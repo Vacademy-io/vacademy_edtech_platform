@@ -1,0 +1,36 @@
+{
+    "typeLabel": {
+        "MCQS": "Один верный ответ",
+        "MCQM": "Несколько верных ответов",
+        "TRUE_FALSE": "Верно / неверно",
+        "ONE_WORD": "Одно слово",
+        "LONG_ANSWER": "Развёрнутый ответ",
+        "NUMERIC": "Числовой",
+        "PASSAGE": "Текст / понимание прочитанного",
+        "ASSERTION_REASON": "Утверждение–причина"
+    },
+    "difficultyLabel": {
+        "EASY": "Лёгкий",
+        "MEDIUM": "Средний",
+        "HARD": "Сложный"
+    },
+    "columns": {
+        "section": "Раздел",
+        "whatItTests": "Что проверяет",
+        "type": "Тип",
+        "questions": "Вопросы",
+        "marksEach": "Баллов за каждый",
+        "difficulty": "Сложность",
+        "total": "Всего"
+    },
+    "aria": {
+        "oneFewer": "На один вопрос меньше в «{{topic}}»",
+        "oneMore": "На один вопрос больше в «{{topic}}»",
+        "marksPer": "Баллы за вопрос в «{{topic}}»",
+        "remove": "Удалить «{{topic}}»"
+    },
+    "footer": {
+        "total": "Всего"
+    },
+    "pageRange": "с. {{range}}"
+}

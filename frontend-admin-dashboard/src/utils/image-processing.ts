@@ -1,6 +1,7 @@
 import { UploadFileInS3, getPublicUrl } from '@/services/upload_file';
 import { getTokenFromCookie, getTokenDecodedData } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 
 interface Base64Image {
     dataUrl: string;
@@ -106,7 +107,7 @@ export async function processHtmlImages(html: string): Promise<{
     // Get user credentials for S3 upload
     const accessToken = getTokenFromCookie(TokenKey.accessToken);
     const tokenData = getTokenDecodedData(accessToken);
-    const instituteId = tokenData && Object.keys(tokenData.authorities)[0];
+    const instituteId = getCurrentInstituteId();
     const userId = tokenData?.sub;
 
     if (!userId || !instituteId) {

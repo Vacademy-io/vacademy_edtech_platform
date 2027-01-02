@@ -461,7 +461,7 @@ export function VideoEditorPage(props: VideoEditorPageProps) {
             // saveConflict — the SaveConflictNotice strip handles that case,
             // so don't claim success.
             if (useVideoEditorStore.getState().saveConflict) return;
-            toast.success('Changes saved successfully');
+            toast.success('Changes saved');
         } catch (err) {
             toast.error(err instanceof Error ? err.message : 'Save failed');
         }

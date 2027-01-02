@@ -1,0 +1,36 @@
+{
+    "header": {
+        "title": "Campos disponibles",
+        "count_one": "{{count}} campo disponible",
+        "count_many": "{{count}} campos disponibles",
+        "count_other": "{{count}} campos disponibles"
+    },
+    "instructions": {
+        "label": "Instrucciones:",
+        "text": "Arrastre campos de este panel a la plantilla PDF para ubicarlos donde desea que aparezcan los datos en el certificado."
+    },
+    "sections": {
+        "systemFields": "Campos del sistema",
+        "csvFields": "Campos de datos del CSV",
+        "fieldCount": "({{count}})"
+    },
+    "noCsvFields": {
+        "title": "No hay campos del CSV disponibles",
+        "description": "Cargue un archivo CSV en el paso 1 para ver campos adicionales para asignar"
+    },
+    "legend": {
+        "title": "Tipos de campo",
+        "systemFields": "Campos del sistema: datos integrados del estudiante",
+        "csvFields": "Campos del CSV: datos personalizados del archivo cargado"
+    },
+    "fields": {
+        "userId": { "label": "ID de usuario", "sample": "USR001" },
+        "enrollmentNumber": { "label": "Número de matrícula", "sample": "ENR2024001" },
+        "studentName": { "label": "Nombre del estudiante", "sample": "John Doe" },
+        "fullName": { "label": "Nombre completo", "sample": "John Michael Doe" },
+        "email": { "label": "Correo electrónico", "sample": "john.doe@example.com" },
+        "mobileNumber": { "label": "Número de móvil", "sample": "+1 (555) 123-4567" },
+        "instituteName": { "label": "Nombre del instituto", "sample": "University of Technology" },
+        "completionDate": { "label": "Fecha de finalización" }
+    }
+}

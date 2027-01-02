@@ -1,0 +1,20 @@
+{
+    "tablistAriaLabel": "Admissions sections",
+    "tabs": {
+        "flows": "Steps",
+        "dashboard": "Dashboard",
+        "todo": "To do",
+        "applications": "Applications",
+        "intakes": "Intakes",
+        "departments": "Departments",
+        "electives": "Electives"
+    },
+    "off": {
+        "title": "Admissions is switched off",
+        "text": "Switch it on to take applications, collect papers and fees, and run tests, interviews and offers step by step.",
+        "button": "Switch on admissions",
+        "askAdmin": "Ask an admin of your institute to switch it on.",
+        "done": "Admissions is on",
+        "failed": "Could not switch it on. Please try again."
+    }
+}

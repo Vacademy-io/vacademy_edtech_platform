@@ -1,6 +1,7 @@
 import { verifyEmailWithOtp } from '@/components/common/LoginPages/VerifyEmailWithOtp';
 import { toast } from 'sonner';
 import { BASE_URL } from '@/constants/urls';
+import { OAUTH_CODE_HANDOFF } from '@/lib/auth/oauth-code-handoff';
 
 export type OAuthProvider = 'google' | 'github';
 interface OAuthLoginOptions {
@@ -19,6 +20,7 @@ export const handleOAuthSignUp = (provider: OAuthProvider, options: OAuthLoginOp
             from: `${window.location.origin}/signup/oauth/callback?assess=${assess}&lms=${lms}`,
             account_type: isSignup ? 'signup' : 'login',
             user_type: 'admin',
+            ...OAUTH_CODE_HANDOFF,
         };
 
         const base64State = btoa(JSON.stringify(stateObj));

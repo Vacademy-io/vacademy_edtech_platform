@@ -1,0 +1,12 @@
+{
+    "trigger": {
+        "uploadButton": "Загрузить"
+    },
+    "dialog": {
+        "title": "Загрузка файла",
+        "uploadButton": "Загрузить PDF/DOCX/PPT"
+    },
+    "toast": {
+        "success": "Файл успешно загружен!"
+    }
+}

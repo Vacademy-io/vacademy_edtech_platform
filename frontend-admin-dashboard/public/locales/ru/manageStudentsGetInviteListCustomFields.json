@@ -1,0 +1,7 @@
+{
+    "defaultFields": {
+        "fullName": "Полное имя",
+        "email": "Эл. почта",
+        "phoneNumber": "Номер телефона"
+    }
+}

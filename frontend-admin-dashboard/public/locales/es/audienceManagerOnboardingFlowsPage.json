@@ -1,0 +1,67 @@
+{
+    "navHeading": {
+        "onboarding": "Admisiones"
+    },
+    "loading": "Cargando…",
+    "notEnabled": {
+        "title": "Los flujos de incorporación no están habilitados",
+        "prefix": "Un administrador puede activarlos en",
+        "settingsPath": "Configuración → Configuración de incorporación"
+    },
+    "page": {
+        "title": "Pasos de admisión",
+        "subtitle": "Cada proceso es una lista de pasos que la persona sigue en orden: formularios, documentos, pagos, exámenes, entrevistas, la oferta y la matrícula."
+    },
+    "actions": {
+        "createFlow": "Nuevo proceso",
+        "manage": "Gestionar",
+        "retry": "Reintentar",
+        "cancel": "Cancelar",
+        "deleting": "Eliminando…",
+        "deleteFlow": "Eliminar proceso",
+        "settings": "Configuración de incorporación"
+    },
+    "columns": {
+        "name": "Nombre",
+        "description": "Descripción",
+        "status": "Estado",
+        "steps": "Pasos",
+        "actions": "Acciones",
+        "noSteps": "Aún no hay pasos",
+        "updated": "Actualizado"
+    },
+    "statusLabels": {
+        "draft": "Borrador",
+        "active": "Activo",
+        "archived": "Archivado"
+    },
+    "states": {
+        "noInstitute": "Seleccione una institución para ver los flujos de incorporación.",
+        "loadError": "No se pudieron cargar los procesos.",
+        "emptyTitle": "Aún no hay procesos",
+        "emptyDescription": "Cree uno para definir los pasos que la persona completa hasta incorporarse."
+    },
+    "deleteDialog": {
+        "heading": "Eliminar proceso",
+        "confirmPrefix": "¿Eliminar",
+        "confirmSuffix": "? Se archiva: nadie nuevo puede iniciarlo y sale de esta lista. Quienes ya están en él continúan."
+    },
+    "toasts": {
+        "deleted": "Proceso eliminado",
+        "deleteError": "No se pudo eliminar el flujo. Inténtelo de nuevo."
+    },
+    "summary": {
+        "activeFlows": "Procesos activos",
+        "drafts_one": "{{count}} borrador aún no publicado",
+        "drafts_many": "{{count}} borradores aún no publicados",
+        "drafts_other": "{{count}} borradores aún no publicados",
+        "inProgress": "En curso",
+        "inProgressDetail": "Personas a mitad de camino",
+        "completed": "Completados",
+        "abandoned": "Abandonados"
+    },
+    "table": {
+        "title": "Procesos",
+        "subtitle": "Eliminar un proceso lo archiva. Quienes ya están en él continúan."
+    }
+}

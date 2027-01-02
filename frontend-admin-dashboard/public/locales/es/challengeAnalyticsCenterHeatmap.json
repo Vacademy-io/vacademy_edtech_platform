@@ -1,0 +1,46 @@
+{
+    "title": "Informe de desempeño por centro",
+    "emptyState": "No hay datos de centros para el período seleccionado",
+    "kpi": {
+        "activeCenters": "Centros activos",
+        "totalEnrolled": "Total de inscritos",
+        "totalInteractions": "Total de interacciones",
+        "totalOptOuts": "Total de bajas"
+    },
+    "distribution": {
+        "title": "Distribución por centro",
+        "subtitle": "Usuarios por centro: vista general visual",
+        "barChartHeading": "Usuarios por centro",
+        "pieChartHeading": "Distribución de usuarios",
+        "tooltipEnrolled": "Inscritos",
+        "tooltipInteractions": "Interacciones",
+        "tooltipOptOuts": "Bajas",
+        "usersLabel": "Usuarios"
+    },
+    "table": {
+        "title": "Detalle de desempeño por centro",
+        "subtitlePrefix": "Inscripciones, interacciones y bajas por centro.",
+        "shareWord": "Participación",
+        "subtitleSuffix": "= % de cada centro sobre el total de inscritos.",
+        "exportCsv": "Exportar CSV",
+        "center": "Centro",
+        "enrolled": "Inscritos",
+        "shareOfEnrolled": "Participación de inscritos",
+        "shareHint": "Participación de cada centro sobre todos los leads inscritos = inscritos de este centro ÷ total de inscritos.",
+        "interactions": "Interacciones",
+        "avgPerUser": "Prom./usuario",
+        "optOuts": "Bajas",
+        "optOutPercent": "% de bajas",
+        "status": "Estado",
+        "total": "Total"
+    },
+    "csv": {
+        "center": "Centro",
+        "enrolledUsers": "Usuarios inscritos",
+        "totalInteractions": "Total de interacciones",
+        "avgPerUser": "Prom./usuario",
+        "optOuts": "Bajas",
+        "optOutPercent": "% de bajas",
+        "status": "Estado"
+    }
+}

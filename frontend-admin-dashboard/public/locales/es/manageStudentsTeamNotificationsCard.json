@@ -1,0 +1,7 @@
+{
+    "title": "Notificaciones del equipo",
+    "description": "Introduce los correos de los miembros del equipo que deben recibir una notificación cada vez que alguien complete este formulario de invitación. Déjalo vacío para no enviar notificaciones.",
+    "emailInput": {
+        "placeholder": "Introduce direcciones de correo"
+    }
+}

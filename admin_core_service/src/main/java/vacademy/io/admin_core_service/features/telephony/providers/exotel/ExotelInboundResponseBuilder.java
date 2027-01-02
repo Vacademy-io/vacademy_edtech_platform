@@ -95,8 +95,8 @@ public class ExotelInboundResponseBuilder implements InboundResponseRenderer {
     /**
      * Extract phone numbers from the decision, in waterfall order, normalised
      * to E.164 format with a leading +. Exotel's Connect-applet docs are
-     * explicit on this: numbers MUST be E.164. Sending {@code 919682419977}
-     * (E.164 without the +) or {@code 09682419977} (local Indian format) causes
+     * explicit on this: numbers MUST be E.164. Sending {@code 919000010181}
+     * (E.164 without the +) or {@code 09000010181} (local Indian format) causes
      * Exotel to silently drop the dial attempt — we confirmed this in trial-
      * account testing where routing logged correctly but the call hung up.
      *
@@ -121,7 +121,7 @@ public class ExotelInboundResponseBuilder implements InboundResponseRenderer {
      * Originally this normalised to E.164 ({@code +91...}) because Exotel's
      * Connect-applet docs explicitly show that format. But every single number
      * surfaced in Exotel's actual dashboard / call logs is local-with-0
-     * ({@code 09682419977}, {@code 09513886363}, etc.) — including their own
+     * ({@code 09000010181}, {@code 09513886363}, etc.) — including their own
      * transcription of where they routed a call. Trial-account outbound legs
      * were being silently dropped despite our E.164 response being
      * doc-compliant; switching to the format their dashboard displays is the

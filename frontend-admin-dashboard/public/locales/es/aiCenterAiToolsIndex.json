@@ -1,0 +1,57 @@
+{
+    "navHeading": "Herramientas de IA",
+    "headerSubtitle": "Lleguemos a la herramienta adecuada en un par de clics.",
+    "recentWorkHeading": "Su trabajo reciente",
+    "viewAll": "Ver todo",
+    "topicBasedQuestionsFallback": "Preguntas por tema",
+    "categories": {
+        "assessment": {
+            "title": "Crear una evaluación"
+        },
+        "lecture-plan": {
+            "title": "Planificar una clase",
+            "subtitle": "Un plan por tiempos con puntos clave y tarea opcional."
+        },
+        "lecture-review": {
+            "title": "Revisar mi enseñanza",
+            "subtitle": "Qué salió bien en una clase grabada y qué conviene cambiar."
+        }
+    },
+    "subOptions": {
+        "assessment": {
+            "fromTopic": {
+                "title": "A partir de un tema",
+                "subtitle": "Escriba un tema y obtenga un primer conjunto de preguntas."
+            },
+            "fromDocument": {
+                "title": "A partir de un archivo",
+                "subtitle": "Preguntas nuevas sobre el contenido de un archivo PDF, Word o PowerPoint."
+            },
+            "fromAudio": {
+                "title": "A partir de una grabación",
+                "subtitle": "Preguntas sobre lo que se dijo en una clase o charla grabada."
+            },
+            "fromPhoto": {
+                "title": "A partir de una foto",
+                "subtitle": "Fotografíe un examen impreso y obtenga preguntas que puede editar."
+            },
+            "fromExistingPaper": {
+                "title": "A partir de un examen existente",
+                "subtitle": "Las preguntas de un examen que ya tiene, tal como están impresas."
+            },
+            "pickQuestions": {
+                "title": "Elegir preguntas de un examen",
+                "subtitle": "Diga qué preguntas necesita y obtenga solo esas."
+            },
+            "sortQuestions": {
+                "title": "Ordenar las preguntas por tema",
+                "subtitle": "Las preguntas de un examen agrupadas por tema, listas para reutilizar."
+            },
+            "chatWithDocument": {
+                "title": "Chatear con un documento",
+                "subtitle": "Pida a un PDF un resumen, una explicación o preguntas."
+            }
+        }
+    },
+    "classesHeading": "Tus clases"
+}

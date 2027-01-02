@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { CaretDown, Check, PencilSimple, ArrowLeft } from '@phosphor-icons/react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { CALL_OUTCOMES, CALL_OUTCOME_LABELS } from './call-activity';
+import { MyButton } from '@/components/design-system/button';
 
 interface CallOutcomeSelectProps {
     value?: string;
@@ -51,7 +52,7 @@ export const CallOutcomeSelect = ({ value, onChange }: CallOutcomeSelectProps) =
                     type="button"
                     className={`flex h-7 w-52 items-center justify-between gap-2 rounded-lg border px-2.5 text-xs transition-colors ${
                         value
-                            ? 'border-primary-200 bg-primary-50 text-primary-700'
+                            ? 'border-primary-300 bg-primary-50 text-primary-700'
                             : 'border-neutral-200 bg-white text-neutral-500 hover:bg-neutral-50'
                     }`}
                 >
@@ -66,7 +67,7 @@ export const CallOutcomeSelect = ({ value, onChange }: CallOutcomeSelectProps) =
                             <button
                                 type="button"
                                 onClick={() => select(undefined)}
-                                className="rounded-md px-2 py-1.5 text-left text-xs text-neutral-400 hover:bg-neutral-100"
+                                className="rounded-md px-2 py-1.5 text-start text-xs text-neutral-500 hover:bg-neutral-100"
                             >
                                 Clear
                             </button>
@@ -130,21 +131,23 @@ export const CallOutcomeSelect = ({ value, onChange }: CallOutcomeSelectProps) =
                             className="h-8 w-full rounded-lg border border-neutral-200 px-2 text-xs text-neutral-700 focus:border-primary-300 focus:outline-none focus:ring-1 focus:ring-primary-300"
                         />
                         <div className="flex justify-end gap-2">
-                            <button
+                            <MyButton
                                 type="button"
                                 onClick={reset}
-                                className="rounded-lg px-2.5 py-1 text-xs text-neutral-500 hover:bg-neutral-100"
+                                buttonType="secondary"
+                                scale="small"
                             >
                                 Cancel
-                            </button>
-                            <button
+                            </MyButton>
+                            <MyButton
                                 type="button"
                                 onClick={submitCustom}
                                 disabled={!customText.trim()}
-                                className="rounded-lg bg-primary-500 px-2.5 py-1 text-xs text-white hover:bg-primary-600 disabled:opacity-50"
+                                buttonType="primary"
+                                scale="small"
                             >
                                 Add
-                            </button>
+                            </MyButton>
                         </div>
                     </div>
                 )}

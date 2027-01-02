@@ -1,4 +1,6 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import {
     CertificateGenerationSession,
     CertificateStudentData,
@@ -22,43 +24,47 @@ interface StudentDataStepProps {
 }
 
 // Define columns for the student table
-const studentColumns: ColumnDef<CertificateStudentData>[] = [
+const buildStudentColumns = (t: TFunction): ColumnDef<CertificateStudentData>[] => [
     {
         accessorKey: 'user_id',
-        header: 'User ID',
+        header: t('columns.userId'),
         size: 120,
     },
     {
         accessorKey: 'institute_enrollment_id',
-        header: 'Enrollment ID',
+        header: t('columns.enrollmentId'),
         size: 150,
     },
     {
         accessorKey: 'full_name',
-        header: `${getTerminology(RoleTerms.Learner, SystemTerms.Learner)} Name`,
+        header: t('columns.nameHeader', {
+            term: getTerminology(RoleTerms.Learner, SystemTerms.Learner),
+        }),
         size: 200,
     },
     {
         accessorKey: 'email',
-        header: 'Email',
+        header: t('columns.email'),
         size: 200,
     },
     {
         accessorKey: 'linked_institute_name',
-        header: 'Institute',
+        header: t('columns.institute'),
         size: 150,
     },
     {
         accessorKey: 'mobile_number',
-        header: 'Phone Number',
+        header: t('columns.phoneNumber'),
         size: 150,
     },
 ];
 
 export const StudentDataStep = ({ session, onSessionUpdate, onNextStep }: StudentDataStepProps) => {
+    const { t } = useTranslation('certificateGenerationStudentDataStep');
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [selectedStudent, setSelectedStudent] = useState<CertificateStudentData | null>(null);
     const tableRef = useRef<HTMLDivElement>(null);
+    const studentColumns = useMemo(() => buildStudentColumns(t), [t]);
 
     const handleDownloadTemplate = () => {
         // Create CSV template with the first 3 required columns
@@ -97,24 +103,29 @@ export const StudentDataStep = ({ session, onSessionUpdate, onNextStep }: Studen
     return (
         <div className="flex flex-col gap-6">
             {/* Header Section */}
-            <div className="flex flex-col gap-4 rounded-lg border border-neutral-200 bg-gradient-to-br from-white to-neutral-50/30 p-6">
+            <div className="flex flex-col gap-4 rounded-lg border border-neutral-200 bg-card p-6">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                        <div className="rounded-lg bg-blue-100 p-2">
-                            <Users className="size-5 text-blue-600" />
+                        <div className="rounded-lg bg-neutral-100 p-2 text-neutral-600">
+                            <Users className="size-5" />
                         </div>
                         <div>
                             <h2 className="text-lg font-semibold text-neutral-700">
-                                Selected {getTerminologyPlural(RoleTerms.Learner, SystemTerms.Learner)} (
-                                {session.selectedStudents.length})
+                                {t('headerSelected', {
+                                    term: getTerminologyPlural(
+                                        RoleTerms.Learner,
+                                        SystemTerms.Learner
+                                    ),
+                                    count: session.selectedStudents.length,
+                                })}
                             </h2>
                             <p className="text-sm text-neutral-500">
-                                Review{' '}
-                                {getTerminology(
-                                    RoleTerms.Learner,
-                                    SystemTerms.Learner
-                                ).toLocaleLowerCase()}{' '}
-                                data and upload dynamic information via CSV
+                                {t('reviewSubtitle', {
+                                    term: getTerminology(
+                                        RoleTerms.Learner,
+                                        SystemTerms.Learner
+                                    ).toLocaleLowerCase(),
+                                })}
                             </p>
                         </div>
                     </div>
@@ -126,7 +137,7 @@ export const StudentDataStep = ({ session, onSessionUpdate, onNextStep }: Studen
                         className="flex items-center gap-2"
                     >
                         <Download className="size-4" />
-                        Download Template
+                        {t('downloadTemplate')}
                     </MyButton>
                 </div>
 
@@ -140,7 +151,7 @@ export const StudentDataStep = ({ session, onSessionUpdate, onNextStep }: Studen
             </div>
 
             {/* Students Table */}
-            <div className="overflow-hidden rounded-xl border border-neutral-200/50 bg-gradient-to-br from-white to-neutral-50/30 shadow-sm">
+            <div>
                 <div className="max-w-full" ref={tableRef}>
                     <SidebarProvider
                         style={{ ['--sidebar-width' as string]: '565px' }}
@@ -173,7 +184,7 @@ export const StudentDataStep = ({ session, onSessionUpdate, onNextStep }: Studen
             </div>
 
             {/* Action Footer */}
-            <div className="flex justify-end rounded-lg border border-neutral-200/50 bg-gradient-to-r from-neutral-50/50 to-white p-4">
+            <div className="flex justify-end rounded-lg border border-neutral-200/50 bg-card p-4">
                 <MyButton
                     buttonType="primary"
                     scale="medium"
@@ -181,10 +192,10 @@ export const StudentDataStep = ({ session, onSessionUpdate, onNextStep }: Studen
                     disabled={!canProceedToNext}
                     className={cn(
                         'flex items-center gap-2 transition-all duration-200',
-                        canProceedToNext ? 'hover:scale-105' : 'cursor-not-allowed opacity-50'
+                        canProceedToNext ? '' : 'cursor-not-allowed opacity-50'
                     )}
                 >
-                    Next: PDF Annotation
+                    {t('nextPdfAnnotation')}
                     <ArrowRight className="size-4" />
                 </MyButton>
             </div>

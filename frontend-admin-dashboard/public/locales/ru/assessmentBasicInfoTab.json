@@ -1,0 +1,30 @@
+{
+    "basicInfo": {
+        "assessmentName": "Название оценивания",
+        "untitled": "Без названия",
+        "notAvailable": "Н/Д"
+    },
+    "instructions": {
+        "title": "Инструкции к оцениванию",
+        "description": "Показываются участникам перед началом оценивания",
+        "empty": "Инструкции не указаны."
+    },
+    "liveDateRange": {
+        "title": "Период проведения",
+        "startDateTime": "Дата и время начала",
+        "endDateTime": "Дата и время окончания"
+    },
+    "attemptSettings": {
+        "title": "Настройки попыток",
+        "description": "Определяет, как участники могут проходить оценивание",
+        "reattemptCount": "Количество повторных попыток",
+        "totalDuration": "Общая длительность",
+        "durationNotSet": "—",
+        "durationMinutes_one": "{{count}} мин",
+        "durationMinutes_few": "{{count}} мин",
+        "durationMinutes_many": "{{count}} мин",
+        "durationMinutes_other": "{{count}} мин",
+        "assessmentPreview": "Предпросмотр оценивания",
+        "allowSwitchingSections": "Разрешить переключение между разделами"
+    }
+}

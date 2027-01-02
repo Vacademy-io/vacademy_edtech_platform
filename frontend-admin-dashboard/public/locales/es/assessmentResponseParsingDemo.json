@@ -1,0 +1,53 @@
+{
+    "header": {
+        "title": "Demostración de análisis de respuestas",
+        "subtitle": "Antes y después: cómo se muestran ahora las respuestas"
+    },
+    "card": {
+        "title": "P{{number}}. Pregunta de encuesta {{number}}",
+        "beforeLabel": "❌ Antes (JSON sin procesar):",
+        "afterLabel": "✅ Después (analizado):",
+        "visited": "Visitada",
+        "markedForReview": "Marcada para revisión",
+        "timeTaken": "Tiempo empleado: {{seconds}} s",
+        "durationLeft": "Tiempo restante: {{seconds}} s",
+        "questionId": "ID de la pregunta: {{id}}"
+    },
+    "improvements": {
+        "title": "✨ Mejoras clave:",
+        "humanReadable": {
+            "bold": "Respuestas legibles",
+            "text": "en lugar de JSON sin procesar"
+        },
+        "questionTypeBadges": {
+            "bold": "Insignias de tipo de pregunta",
+            "text": "para identificarlas fácilmente"
+        },
+        "statusIndicators": {
+            "bold": "Indicadores de estado de la respuesta",
+            "text": "(Visitada, Marcada para revisión)"
+        },
+        "timeTracking": {
+            "bold": "Seguimiento del tiempo",
+            "text": "(Tiempo empleado, Tiempo restante)"
+        },
+        "questionIdReference": {
+            "bold": "Referencia del ID de la pregunta",
+            "text": "para depuración"
+        },
+        "surveySpecific": {
+            "bold": "Tratamiento específico para encuestas",
+            "text": "(sin respuestas correctas)"
+        }
+    },
+    "response": {
+        "unknown": "Desconocido",
+        "unknownType": "Tipo de respuesta desconocido",
+        "parseError": "Error al analizar los datos de la respuesta",
+        "selectedOptions": "Opciones seleccionadas: {{options}}",
+        "noOptionsSelected": "No se seleccionó ninguna opción",
+        "answerValue": "Respuesta: {{value}}",
+        "noNumericAnswer": "No se proporcionó una respuesta numérica",
+        "noTextAnswer": "No se proporcionó una respuesta de texto"
+    }
+}

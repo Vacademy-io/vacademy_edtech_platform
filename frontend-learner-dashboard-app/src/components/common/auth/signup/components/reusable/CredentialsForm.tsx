@@ -14,6 +14,7 @@ import { SignupSettings } from "@/config/signup/defaultSignupSettings";
 
 interface CredentialsFormData {
   fullName: string;
+  email?: string;
   username?: string;
   password?: string;
   confirmPassword?: string;
@@ -28,14 +29,30 @@ interface CredentialsFormProps {
   isOAuth?: boolean;
   oauthProvider?: string;
   hideFullName?: boolean;
+  /**
+   * Phone OTP signup: nothing has given us an email yet, and every account
+   * needs one, so ask for it here (with the full name).
+   */
+  askEmail?: boolean;
 }
 
 // Dynamic schema based on signup settings
-const createCredentialsSchema = (settings: SignupSettings, hideFullName: boolean = false) => {
+const createCredentialsSchema = (
+  settings: SignupSettings,
+  hideFullName: boolean = false,
+  askEmail: boolean = false
+) => {
   const baseSchema: any = {};
-  
+
   if (!hideFullName) {
     baseSchema.fullName = z.string().min(2, i18n.t("auth:validation.fullNameMin"));
+  }
+
+  if (askEmail) {
+    baseSchema.email = z
+      .string()
+      .trim()
+      .email(i18n.t("auth:validation.validEmail"));
   }
 
   if (settings.usernameStrategy === "manual" || settings.usernameStrategy === " ") {
@@ -68,19 +85,21 @@ export function CredentialsForm({
   className = "",
   isOAuth = false,
   oauthProvider = "",
-  hideFullName = false
+  hideFullName = false,
+  askEmail = false
 }: CredentialsFormProps) {
   const { t } = useTranslation("auth");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  const schema = createCredentialsSchema(settings, hideFullName);
+  const schema = createCredentialsSchema(settings, hideFullName, askEmail);
   const form = useForm<CredentialsFormData>({
     resolver: zodResolver(schema),
     defaultValues: {
       // Always set fullName if we have initial data, regardless of hideFullName
       fullName: initialData.fullName || "",
+      email: initialData.email || "",
       username: initialData.username || "",
       password: initialData.password || "",
       confirmPassword: initialData.confirmPassword || "",
@@ -114,8 +133,11 @@ export function CredentialsForm({
   // 1. hideFullName is false AND
   // 2. usernameStrategy is not "email" (when usernameStrategy is "email", we hide the field but still use OAuth name)
   // 3. OR if we have initial data and any credentials are manual
-  const showFullName = (!hideFullName && settings.usernameStrategy !== "email") || 
-                      (initialData.fullName && (needsUsername || needsPassword));
+  // 4. OR when this form also asks for the email: no earlier step has the name,
+  //    and the schema requires it.
+  const showFullName = (!hideFullName && settings.usernameStrategy !== "email") ||
+                      (initialData.fullName && (needsUsername || needsPassword)) ||
+                      (askEmail && !hideFullName);
 
   return (
     <motion.div
@@ -150,6 +172,30 @@ export function CredentialsForm({
                     <Input
                       {...field}
                       placeholder={t("emailInput.enterFullName")}
+                      className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
+
+          {askEmail && (
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm font-medium text-gray-700">
+                    {t("emailInput.emailLabel")}
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      {...field}
+                      type="email"
+                      autoComplete="email"
+                      placeholder={t("common.enterEmailAddress")}
                       className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
                     />
                   </FormControl>

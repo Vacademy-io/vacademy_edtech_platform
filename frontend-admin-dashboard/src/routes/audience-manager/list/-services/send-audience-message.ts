@@ -17,11 +17,16 @@ export interface SendAudienceMessageRequest {
     // header is IMAGE/VIDEO/DOCUMENT, else the entire blast is rejected.
     header_url?: string;
     header_type?: 'image' | 'video' | 'document';
+    /** Channel id of the WhatsApp number to send from; omitted = the default number. */
+    whatsapp_sender?: string;
     subject?: string;
     body?: string;
     email_type?: string;
     variable_mapping?: Record<string, string>;
     filters?: AudienceFilterConfig;
+    // Explicit recipient subset — audience_response ids ticked in the lead table.
+    // Omitted/empty means every active lead in the audience.
+    response_ids?: string[];
     created_by?: string;
 }
 
@@ -30,6 +35,7 @@ export interface SendAudienceMessageResponse {
     recipient_count: number;
     accepted: number;
     failed: number;
+    skipped?: number;
     batch_id?: string;
     status: string;
 }

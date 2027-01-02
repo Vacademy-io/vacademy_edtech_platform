@@ -1,0 +1,68 @@
+{
+    "toast": {
+        "bulkUpdateSuccess_one": "Успешно обновлён {{count}} запрос",
+        "bulkUpdateSuccess_few": "Успешно обновлено {{count}} запроса",
+        "bulkUpdateSuccess_many": "Успешно обновлено {{count}} запросов",
+        "bulkUpdateSuccess_other": "Успешно обновлено {{count}} запроса",
+        "bulkUpdateError": "Не удалось обновить статусы запросов",
+        "selectAtLeastOneStatus": "Выберите хотя бы один статус для обновления",
+        "downloadStarting": "Начало загрузки...",
+        "noDataToDownload": "Нет данных для скачивания",
+        "downloadSuccess": "Скачивание успешно завершено",
+        "downloadError": "Не удалось скачать данные"
+    },
+    "loading": {
+        "enquiryResponses": "Загрузка ответов на запросы..."
+    },
+    "error": {
+        "loadingEnquiryResponses": "Ошибка загрузки ответов на запросы"
+    },
+    "empty": {
+        "noResponses": "Ответов на этот запрос пока нет!",
+        "addNewEnquiryResponse": "Добавить новый ответ на запрос"
+    },
+    "header": {
+        "totalResponses": "Всего ответов:",
+        "rowsSelected_one": "Выбрана {{count}} строка",
+        "rowsSelected_few": "Выбрано {{count}} строки",
+        "rowsSelected_many": "Выбрано {{count}} строк",
+        "rowsSelected_other": "Выбрано {{count}} строки",
+        "bulkImport": "Массовый импорт",
+        "downloadCsv": "Скачать CSV",
+        "downloading": "Скачивание..."
+    },
+    "pagination": {
+        "previous": "Назад",
+        "next": "Далее",
+        "pageOf": "Страница {{page}} из {{total}}"
+    },
+    "bulkActionBar": {
+        "selectedLabel": "выбрано",
+        "enquiryStatusLabel": "Статус запроса",
+        "conversionLabel": "Конверсия",
+        "selectPlaceholder": "Выберите…",
+        "apply": "Применить",
+        "applying": "Применение…",
+        "clear": "Сбросить"
+    },
+    "csv": {
+        "headers": {
+            "enquiryId": "ID запроса",
+            "class": "Класс",
+            "studentName": "Имя ученика",
+            "gender": "Пол",
+            "dateOfBirth": "Дата рождения",
+            "parentName": "Имя родителя",
+            "parentEmail": "Эл. почта родителя",
+            "parentMobile": "Телефон родителя",
+            "trackingId": "ID отслеживания",
+            "status": "Статус",
+            "source": "Источник",
+            "counsellor": "Консультант",
+            "submittedAt": "Отправлено"
+        },
+        "assigned": "Назначен",
+        "notAssigned": "Не назначен",
+        "filenameFallback": "запросы"
+    }
+}

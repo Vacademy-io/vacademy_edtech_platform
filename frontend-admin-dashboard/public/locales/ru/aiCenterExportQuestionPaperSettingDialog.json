@@ -1,0 +1,78 @@
+{
+    "title": "Настройки экспорта",
+    "sections": {
+        "layout": "Настройки макета",
+        "display": "Настройки отображения",
+        "paper": "Настройки работы",
+        "customFields": "Настройки дополнительных полей",
+        "advanced": "Расширенные настройки"
+    },
+    "layout": {
+        "columnsPerPage": "Столбцов на странице",
+        "spaceForRoughWork": "Место для черновика",
+        "roughWorkPosition": {
+            "none": "Нет",
+            "bottom": "Внизу"
+        },
+        "roughWorkSize": {
+            "label": "Размер места для черновика",
+            "small": "Малый (50 мм)",
+            "medium": "Средний (100 мм)",
+            "large": "Большой (150 мм)"
+        },
+        "pagePadding": {
+            "label": "Поля страницы",
+            "low": "Узкие (10 мм)",
+            "medium": "Средние (20 мм)",
+            "high": "Широкие (30 мм)"
+        },
+        "fontSize": {
+            "label": "Размер шрифта",
+            "small": "Малый (10 пт)",
+            "medium": "Средний (12 пт)",
+            "large": "Большой (14 пт)"
+        },
+        "imageSize": {
+            "label": "Размер изображения",
+            "maintainAspectRatio": "Сохранять пропорции изображения"
+        }
+    },
+    "display": {
+        "showInstitutionLetterhead": "Показывать фирменный бланк учреждения",
+        "showFirstPageInstructions": "Показывать инструкции на первой странице",
+        "showAdaptiveMarkingRules": "Показывать адаптивные правила оценивания — для всего теста",
+        "showSectionInstructions": "Показывать инструкции по разделам",
+        "showSectionDuration": "Показывать длительность по разделам",
+        "showMarksPerQuestion": "Показывать баллы за каждый вопрос",
+        "showAdaptiveMarkingRulesSection": "Показывать адаптивные правила оценивания — по разделам",
+        "showCheckboxesBeforeOptions": "Показывать флажки перед вариантами",
+        "showPageNumbers": "Показывать номера страниц"
+    },
+    "paper": {
+        "createSets": "Создать варианты экзаменационной работы",
+        "includeQuestionSetCode": "Добавить код варианта",
+        "randomizeQuestions": "Перемешать вопросы",
+        "randomizeOptions": "Перемешать варианты ответов"
+    },
+    "customFields": {
+        "include": "Добавить дополнительные поля ввода",
+        "selectTypePlaceholder": "Выберите тип поля",
+        "type": {
+            "blank": "Пустое (по умолчанию)",
+            "blocks": "Блоки",
+            "input": "Поле ввода",
+            "checkbox": "Флажок"
+        },
+        "newFieldPlaceholder": "Введите название нового поля",
+        "add": "Добавить"
+    },
+    "advanced": {
+        "answerSpacing": "Место для ответов",
+        "customSpacing": "Особое место",
+        "customSpacingHint": "Настройте особое место для ответов."
+    },
+    "actions": {
+        "cancel": "Отмена",
+        "save": "Сохранить"
+    }
+}

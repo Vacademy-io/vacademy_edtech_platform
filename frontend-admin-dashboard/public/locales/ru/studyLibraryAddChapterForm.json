@@ -1,0 +1,41 @@
+{
+    "validation": {
+        "chapterNameRequired": "Укажите название главы",
+        "descriptionMaxLength": "Описание должно содержать не более {{max}} символов"
+    },
+    "toast": {
+        "invalidImageFile": "Выберите корректный файл изображения",
+        "thumbnailUploadSuccess": "Миниатюра успешно загружена",
+        "thumbnailUploadFailed": "Не удалось загрузить миниатюру",
+        "selectPackageRequired": "Выберите хотя бы один пакет для видимости",
+        "packageSessionNotFound": "Сессия пакета не найдена",
+        "chapterAddSuccess": "Глава успешно добавлена",
+        "noChapterToUpdate": "Нет главы для обновления",
+        "chapterUpdateSuccess": "Глава успешно обновлена",
+        "chapterActionFailedCreate": "Не удалось создать главу. Повторите попытку.",
+        "chapterActionFailedEdit": "Не удалось изменить главу. Повторите попытку."
+    },
+    "loadingVisibilityData": "Загрузка всех данных о видимости...",
+    "nameLabel": "Название ({{term}})",
+    "descriptionLabel": "Описание (необязательно)",
+    "descriptionPlaceholder": "Введите описание ({{term}})",
+    "descriptionCharCount": "Отображается на карточке ({{term}}) — {{current}}/{{max}} символов",
+    "thumbnailLabel": "Миниатюра ({{term}})",
+    "optional": "(Необязательно)",
+    "thumbnailHelpText": "Загрузите миниатюру для этой главы. Для единообразия она будет обрезана в соотношении 16:9 (рекомендуется 16:9).",
+    "thumbnailPreviewAlt": "Предпросмотр миниатюры",
+    "uploading": "Загрузка...",
+    "selectThumbnail": "Выбрать миниатюру",
+    "visibilityHeading": "Видимость ({{term}})",
+    "visibilityHelpText": "Выберите уровни, которым нужно дать доступ к этой главе. Содержимое смогут просматривать только выбранные уровни. Видимость можно изменить в любой момент.",
+    "academicSession": "Учебная сессия:",
+    "defaultSuffix": " (по умолчанию)",
+    "selectAllAriaLabel": "Выбрать все",
+    "loadingCompleteData": "Подождите, пока загружаются все данные...",
+    "adding": "Добавление...",
+    "updating": "Обновление...",
+    "addButton": "Добавить: {{term}}",
+    "editButton": "Изменить: {{term}}",
+    "cropDialogTitle": "Обрезать миниатюру главы",
+    "saveThumbnail": "Сохранить миниатюру"
+}

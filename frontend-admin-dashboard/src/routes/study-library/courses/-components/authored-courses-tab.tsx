@@ -1,20 +1,14 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { MyButton } from '@/components/design-system/button';
 import { Button } from '@/components/ui/button';
 import {
     PaperPlaneTilt,
-    Eye,
-    EyeSlash,
     Copy,
     CircleNotch,
     TrashSimple,
     ClockCounterClockwise,
-    PaperPlaneRight,
-    BookOpen,
-    UsersThree,
 } from '@phosphor-icons/react';
 import { convertCapitalToTitleCase } from '@/lib/utils';
 import { getTerminology, getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
@@ -26,10 +20,10 @@ import {
     getMyCourses,
     createEditableCopy,
     submitForReview,
+    publishCourse,
     getMyCourseHistory,
 } from '../-services/approval-services';
 import { formatDistanceToNow } from 'date-fns';
-import { Input } from '@/components/ui/input';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
 import { useDeleteCourse } from '@/services/study-library/course-operations/delete-course';
@@ -51,6 +45,12 @@ import {
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyPagination } from '@/components/design-system/pagination';
 import { useCourseListStateStore } from '../-stores/course-list-state-store';
+import { DuplicateCourseDialog } from './duplicate-course-dialog';
+import { StatusPill } from '@/components/design-system/status-chips';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { initialsOf } from '@/components/design-system/initials';
+import { formatDateTime } from '@/lib/formatters';
+import { SearchField } from '@/components/design-system/search-field';
 
 interface PackageEntity {
     id: string;
@@ -168,6 +168,7 @@ export const AuthoredCoursesTab: React.FC<AuthoredCoursesTabProps> = ({
     searchValue,
     setSearchValue,
 }) => {
+    const { t } = useTranslation('authoredCourses');
     const navigate = useNavigate();
     const queryClient = useQueryClient();
     const [filteredCourses, setFilteredCourses] = useState<DisplayCourse[]>([]);
@@ -201,7 +202,12 @@ export const AuthoredCoursesTab: React.FC<AuthoredCoursesTabProps> = ({
     // When the field is missing from saved/cached settings (older payloads
     // predate this toggle), default to: visible for admin, hidden for
     // teacher / sub-org / custom roles.
-    const [roleDisplay, setRoleDisplay] = useState<DisplaySettingsData | null>(null);
+    // Seeded from cache so the Publish / Submit-for-Review decision below is
+    // right on first paint; null only on a cold cache, which disables the
+    // draft action until the policy arrives.
+    const [roleDisplay, setRoleDisplay] = useState<DisplaySettingsData | null>(
+        () => getDisplaySettingsFromCache(getActiveRoleDisplaySettingsKey()) ?? null
+    );
     useEffect(() => {
         const roleKey = getActiveRoleDisplaySettingsKey();
         // Force-refresh on mount so admin policy changes (Course Permission
@@ -227,6 +233,11 @@ export const AuthoredCoursesTab: React.FC<AuthoredCoursesTabProps> = ({
     const showDelete = cardSettings ? cardSettings.showDelete !== false : Boolean(isAdmin);
     const showEnrolledStudentCount =
         roleDisplay?.courseListCard?.showEnrolledStudentCount === true;
+    // On by default (the long-standing flow): a draft's action button is
+    // "Submit for Review". Only when the admin turns this off for the role
+    // does it become "Publish" and go straight to ACTIVE.
+    const requireApproval = roleDisplay?.coursePage?.requireCourseApproval !== false;
+    const approvalPolicyKnown = roleDisplay !== null;
 
     // Fetch authored courses
     const {
@@ -277,7 +288,7 @@ export const AuthoredCoursesTab: React.FC<AuthoredCoursesTabProps> = ({
             return { sourceCourse, newCourseId };
         },
         onSuccess: ({ sourceCourse, newCourseId }) => {
-            toast.success('Editable copy created successfully');
+            toast.success(t('copyCreated'));
             setCopyingCourseId(null);
 
             const targetPage = 0;
@@ -328,22 +339,24 @@ export const AuthoredCoursesTab: React.FC<AuthoredCoursesTabProps> = ({
             navigate({ to: '/study-library/courses' });
         },
         onError: (error: Error) => {
-            toast.error(error.message || 'Failed to create editable copy');
+            toast.error(error.message || t('copyFailed'));
             setCopyingCourseId(null);
         },
     });
 
-    // Submit for review mutation
+    // Submit for review / direct publish mutation (which one depends on the
+    // role's requireCourseApproval toggle)
     const submitReviewMutation = useMutation({
-        mutationFn: submitForReview,
+        mutationFn: (courseId: string) =>
+            requireApproval ? submitForReview(courseId) : publishCourse(courseId),
         onSuccess: () => {
             setSubmittingCourseId(null);
-            toast.success('Course submitted for review');
+            toast.success(requireApproval ? t('submittedForReview') : t('published'));
             refetch();
         },
         onError: (error: Error) => {
             setSubmittingCourseId(null);
-            toast.error(error.message || 'Failed to submit for review');
+            toast.error(error.message || (requireApproval ? t('submitFailed') : t('publishFailed')));
         },
     });
 
@@ -470,7 +483,7 @@ export const AuthoredCoursesTab: React.FC<AuthoredCoursesTabProps> = ({
         // Find the course to get the packageId
         const course = filteredCourses.find((c) => c.id === entryId);
         if (!course) {
-            toast.error('Course not found');
+            toast.error(t('courseNotFound'));
             return;
         }
 
@@ -480,7 +493,7 @@ export const AuthoredCoursesTab: React.FC<AuthoredCoursesTabProps> = ({
         setDeleteDialogOpen(null); // Close the dialog
         deleteCourseMutation.mutate(course.packageId, {
             onSuccess: () => {
-                toast.success('Course deleted successfully');
+                toast.success(t('deletedSuccess'));
                 refetch();
                 setDeletingCourseId(null);
             },
@@ -489,7 +502,7 @@ export const AuthoredCoursesTab: React.FC<AuthoredCoursesTabProps> = ({
                     error && typeof error === 'object' && 'message' in error
                         ? (error as { message?: string }).message
                         : undefined;
-                toast.error(errMsg || 'Failed to delete course');
+                toast.error(errMsg || t('deleteFailed'));
                 setDeletingCourseId(null);
             },
         });
@@ -508,13 +521,13 @@ export const AuthoredCoursesTab: React.FC<AuthoredCoursesTabProps> = ({
     const getStatusBadge = (status: string) => {
         switch (status) {
             case 'ACTIVE':
-                return <Badge className="bg-green-100 text-green-800">Published</Badge>;
+                return <StatusPill tone="success">{t('status.published')}</StatusPill>;
             case 'DRAFT':
-                return <Badge>Draft</Badge>;
+                return <StatusPill tone="neutral">{t('status.draft')}</StatusPill>;
             case 'IN_REVIEW':
-                return <Badge>In Review</Badge>;
+                return <StatusPill tone="warning">{t('status.inReview')}</StatusPill>;
             default:
-                return <Badge>{status}</Badge>;
+                return <StatusPill tone="neutral">{status}</StatusPill>;
         }
     };
 
@@ -545,25 +558,22 @@ export const AuthoredCoursesTab: React.FC<AuthoredCoursesTabProps> = ({
         const displayName = convertCapitalToTitleCase(course.packageName);
 
         return (
-            <div className="relative flex aspect-[2/1] w-full flex-shrink-0 items-center justify-center overflow-hidden bg-gradient-to-br from-primary-50 via-primary-100/50 to-white">
+            <div className="relative flex aspect-[2/1] w-full flex-shrink-0 items-center justify-center overflow-hidden border-b border-neutral-200 bg-neutral-50">
                 {isLoading ? (
                     <div className="size-8 animate-spin rounded-full border-2 border-gray-300 border-t-transparent"></div>
                 ) : mediaId && imageUrl ? (
                     <img
                         src={imageUrl}
                         alt={course.packageName}
-                        className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        className="size-full object-cover"
                         onError={(e) => {
                             (e.target as HTMLImageElement).style.display = 'none';
                         }}
                     />
                 ) : (
-                    <div className="flex flex-col items-center justify-center gap-1.5 p-3 text-center">
-                        <BookOpen size={32} weight="duotone" className="text-primary-400" />
-                        <span className="line-clamp-2 text-xs font-medium text-primary-600/80">
-                            {displayName}
-                        </span>
-                    </div>
+                    <span aria-hidden className="select-none text-display text-neutral-500">
+                        {initialsOf(displayName)}
+                    </span>
                 )}
             </div>
         );
@@ -575,12 +585,10 @@ export const AuthoredCoursesTab: React.FC<AuthoredCoursesTabProps> = ({
 
     if (error) {
         return (
-            <div className="flex h-40 flex-col items-center justify-center text-red-500">
-                <p>Error loading courses</p>
-                <MyButton onClick={() => refetch()} className="mt-2">
-                    Retry
-                </MyButton>
-            </div>
+            <ErrorState
+                title={t('errorLoadingCourses')}
+                onRetry={() => refetch()}
+            />
         );
     }
 
@@ -594,26 +602,24 @@ export const AuthoredCoursesTab: React.FC<AuthoredCoursesTabProps> = ({
         <div className="space-y-4 sm:space-y-6">
             {/* Search Bar - Full width on mobile */}
             <div className="flex items-center gap-4">
-                <Input
-                    placeholder="Search courses..."
+                <SearchField
                     value={searchValue}
                     onChange={(e) => setSearchValue(e.target.value)}
-                    className="w-full sm:max-w-md"
+                    onClear={() => setSearchValue('')}
+                    placeholder={t('searchCourses')}
                 />
             </div>
 
             {/* Courses List */}
             {filteredCourses.length === 0 ? (
-                <Card>
-                    <CardContent className="flex flex-col items-center justify-center py-12">
-                        <h3 className="mb-2 text-lg font-semibold">No courses found</h3>
-                        <p className="text-gray-600">
-                            {searchValue
-                                ? `No courses match "${searchValue}"`
-                                : "You haven't created any courses yet."}
-                        </p>
-                    </CardContent>
-                </Card>
+                <EmptyState
+                    title={t('noCoursesFoundTitle')}
+                    description={
+                        searchValue
+                            ? t('noCoursesMatchSearch', { search: searchValue })
+                            : t('noCoursesCreatedYet')
+                    }
+                />
             ) : (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
                     {filteredCourses.map((course) => {
@@ -643,40 +649,33 @@ export const AuthoredCoursesTab: React.FC<AuthoredCoursesTabProps> = ({
                         return (
                             <div
                                 key={course.id}
-                                className="animate-fade-in group relative flex h-full cursor-pointer flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white p-0 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
+                                className="flex h-full cursor-pointer flex-col overflow-hidden rounded-xl border border-neutral-200 bg-card transition-colors hover:border-neutral-300"
                                 onClick={() => handleViewCourse(course)}
                             >
                                 {/* Course Preview Image */}
                                 <CourseThumbnail course={course} />
 
-                                <div className="flex flex-1 flex-col gap-1 p-3">
+                                <div className="flex flex-1 flex-col gap-1 p-4">
                                     {/* Course Name */}
-                                    <div className="line-clamp-2 min-w-0 text-sm font-bold text-neutral-800">
+                                    <div className="line-clamp-2 min-w-0 text-body font-semibold text-neutral-900">
                                         {convertCapitalToTitleCase(course.packageName)}
                                     </div>
 
                                     {/* Level & Session badges */}
                                     {(levelName || sessionName) && (
-                                        <div className="mt-1 flex flex-wrap gap-1">
-                                            {levelName && (
-                                                <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-700">
-                                                    {convertCapitalToTitleCase(levelName)}
-                                                </span>
-                                            )}
-                                            {sessionName && (
-                                                <span className="rounded bg-green-50 px-1.5 py-0.5 text-[10px] font-medium text-green-700">
-                                                    {sessionName}
-                                                </span>
-                                            )}
-                                        </div>
+                                        <p className="text-caption text-neutral-600">
+                                                {[levelName && convertCapitalToTitleCase(levelName), sessionName]
+                                                    .filter(Boolean)
+                                                    .join(' · ')}
+                                            </p>
                                     )}
 
                                     {/* Description */}
                                     <div
                                         className={
                                             description.length > 0
-                                                ? 'mt-1 line-clamp-2 text-xs text-neutral-600 sm:mt-2 sm:text-sm'
-                                                : 'text-xs text-neutral-600 sm:text-sm'
+                                                ? 'mt-1 line-clamp-2 text-body text-neutral-600'
+                                                : 'hidden'
                                         }
                                     >
                                         {description}
@@ -688,17 +687,17 @@ export const AuthoredCoursesTab: React.FC<AuthoredCoursesTabProps> = ({
                                             {tags.slice(0, MAX_VISIBLE_TAGS).map((tag) => (
                                                 <span
                                                     key={tag}
-                                                    className="flex-shrink-0 rounded bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700"
+                                                    className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                                                 >
                                                     {tag}
                                                 </span>
                                             ))}
                                             {tags.length > MAX_VISIBLE_TAGS && (
                                                 <span
-                                                    className="flex-shrink-0 rounded bg-gray-200 px-2 py-0.5 text-xs font-medium text-gray-700"
+                                                    className="shrink-0 px-1 py-0.5 text-caption text-neutral-600"
                                                     title={tags.slice(MAX_VISIBLE_TAGS).join(', ')}
                                                 >
-                                                    +{tags.length - MAX_VISIBLE_TAGS} more
+                                                    {t('moreCount', { count: tags.length - MAX_VISIBLE_TAGS })}
                                                 </span>
                                             )}
                                         </div>
@@ -708,43 +707,45 @@ export const AuthoredCoursesTab: React.FC<AuthoredCoursesTabProps> = ({
                                     <div className="mt-2 flex flex-wrap gap-2">
                                         {getStatusBadge(course.status)}
                                         {course.originalCourseId && (
-                                            <Badge className="px-2 text-xs">Copy</Badge>
+                                            <StatusPill tone="neutral">{t('copyBadge')}</StatusPill>
                                         )}
                                     </div>
 
                                     {/* In Catalog / Private indicator */}
-                                    <span className="mt-2 flex items-center gap-1 rounded py-1 text-xs font-medium text-gray-500">
+                                    <span className="mt-2 flex items-center gap-1 text-caption text-neutral-600">
                                         {course.isCoursePublishedToCatalaouge ? (
                                             <>
-                                                <Eye className="size-4" /> In Catalog
+                                                {t('inCatalog')}
                                             </>
                                         ) : (
                                             <>
-                                                <EyeSlash className="size-4" /> Private
+                                                {t('private')}
                                             </>
                                         )}
                                     </span>
 
                                     {/* Enrolled student count */}
                                     {showEnrolledStudentCount && (
-                                        <span className="flex items-center gap-1 rounded py-1 text-xs font-medium text-gray-500">
-                                            <UsersThree className="size-4" />
-                                            {course.enrolledStudentCount} Enrolled{' '}
-                                            {course.enrolledStudentCount === 1
-                                                ? getTerminology(
-                                                      RoleTerms.Learner,
-                                                      SystemTerms.Learner
-                                                  )
-                                                : getTerminologyPlural(
-                                                      RoleTerms.Learner,
-                                                      SystemTerms.Learner
-                                                  )}
+                                        <span className="flex items-center gap-1 text-caption text-neutral-600">
+                                                                                        {t('enrolledCount', {
+                                                count: course.enrolledStudentCount,
+                                                term:
+                                                    course.enrolledStudentCount === 1
+                                                        ? getTerminology(
+                                                              RoleTerms.Learner,
+                                                              SystemTerms.Learner
+                                                          )
+                                                        : getTerminologyPlural(
+                                                              RoleTerms.Learner,
+                                                              SystemTerms.Learner
+                                                          ),
+                                            })}
                                         </span>
                                     )}
 
                                     {/* Updated Date */}
-                                    <span className="text-xs text-gray-500">
-                                        Updated {formatDistanceToNow(new Date(course.updatedAt))} ago
+                                    <span className="text-caption text-neutral-600">
+                                        {t('updatedAgo', { time: formatDistanceToNow(new Date(course.updatedAt)) })}
                                     </span>
 
                                     {/* Action Buttons */}
@@ -754,54 +755,40 @@ export const AuthoredCoursesTab: React.FC<AuthoredCoursesTabProps> = ({
                                     >
                                         {/* View Course Button */}
                                         <MyButton
-                                            className="flex-1 text-sm"
-                                            buttonType="primary"
+                                            className="flex-1"
+                                            buttonType="secondary"
                                             onClick={() => handleViewCourse(course)}
                                         >
-                                            <Eye size={16} />
-                                            View Course
+                                            {t('viewCourse')}
                                         </MyButton>
 
                                         {/* Additional Actions for Draft courses */}
                                         {course.status === 'DRAFT' && !isAdmin && (
                                             <>
-                                                <Button
-                                                    variant="default"
-                                                    size="sm"
-                                                    className="bg-green-600 text-white hover:bg-green-700"
-                                                    onClick={() =>
-                                                        handleSubmitForReview(course.courseId)
-                                                    }
-                                                    disabled={
-                                                        submittingCourseId === course.courseId
+                                                <MyButton
+                                                    onClick={() => handleSubmitForReview(course.courseId)}
+                                                    disable={
+                                                        submittingCourseId === course.courseId ||
+                                                        !approvalPolicyKnown
                                                     }
                                                 >
-                                                    {submittingCourseId === course.courseId ? (
-                                                        <CircleNotch
-                                                            size={16}
-                                                            className="animate-spin"
-                                                        />
-                                                    ) : (
-                                                        <PaperPlaneRight
-                                                            size={16}
-                                                            weight="fill"
-                                                        />
+                                                    {submittingCourseId === course.courseId && (
+                                                        <CircleNotch size={16} className="animate-spin" />
                                                     )}
-                                                    Submit for Review
-                                                </Button>
+                                                    {requireApproval ? t('submitForReview') : t('publish')}
+                                                </MyButton>
 
                                                 <Button
                                                     variant="outline"
                                                     size="icon"
-                                                    className="size-8 text-blue-600 hover:bg-blue-50 hover:text-blue-700"
+                                                    className="size-9 text-neutral-600"
                                                     onClick={() =>
                                                         setHistoryDialogCourseId(course.courseId)
                                                     }
-                                                    title="View History"
+                                                    title={t('viewHistory')}
                                                 >
                                                     <ClockCounterClockwise
                                                         size={16}
-                                                        weight="fill"
                                                     />
                                                 </Button>
                                             </>
@@ -815,7 +802,7 @@ export const AuthoredCoursesTab: React.FC<AuthoredCoursesTabProps> = ({
                                                 <Button
                                                     variant="outline"
                                                     size="sm"
-                                                    className="text-blue-600 hover:bg-blue-50 hover:text-blue-700"
+                                                    className="h-9 text-neutral-800"
                                                     onClick={() => handleCopyToEdit(course)}
                                                     disabled={
                                                         copyingCourseId === course.courseId
@@ -829,9 +816,17 @@ export const AuthoredCoursesTab: React.FC<AuthoredCoursesTabProps> = ({
                                                     ) : (
                                                         <Copy size={16} />
                                                     )}
-                                                    Copy to Edit
+                                                    {t('copyToEdit')}
                                                 </Button>
                                             )}
+
+                                        {/* Duplicate: admins only (a teacher's copy would skip course approval) */}
+                                        {Boolean(isAdmin) && (
+                                            <DuplicateCourseDialog
+                                                courseId={course.packageId}
+                                                courseName={course.packageName}
+                                            />
+                                        )}
 
                                         {/* Delete Button */}
                                         {showDelete && (
@@ -845,34 +840,31 @@ export const AuthoredCoursesTab: React.FC<AuthoredCoursesTabProps> = ({
                                                 }
                                             }}
                                         >
-                                            <AlertDialogTrigger className="flex size-9 items-center justify-center rounded-md border border-red-200 bg-red-50 text-red-500 transition-colors hover:border-red-300 hover:bg-red-100 active:scale-95">
+                                            <AlertDialogTrigger className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-neutral-200 text-neutral-600 transition-colors hover:border-danger-300 hover:bg-danger-50 hover:text-danger-600">
                                                 <TrashSimple size={18} />
                                             </AlertDialogTrigger>
                                             <AlertDialogContent className="w-[calc(100%-2rem)] max-w-md">
                                                 <AlertDialogHeader>
                                                     <AlertDialogTitle>
-                                                        Are you sure you want to delete this
-                                                        course?
+                                                        {t('deleteConfirmTitle')}
                                                     </AlertDialogTitle>
                                                     <AlertDialogDescription>
-                                                        This action cannot be undone. This will
-                                                        permanently delete your course and remove
-                                                        your course data from our servers.
+                                                        {t('deleteConfirmBody')}
                                                     </AlertDialogDescription>
                                                 </AlertDialogHeader>
-                                                <AlertDialogFooter className="flex-col gap-2 sm:flex-row">
+                                                <AlertDialogFooter>
                                                     <AlertDialogCancel
                                                         disabled={deletingCourseId === course.id}
                                                         className="w-full sm:w-auto"
                                                     >
-                                                        Cancel
+                                                        {t('cancel')}
                                                     </AlertDialogCancel>
                                                     <AlertDialogAction
                                                         onClick={() =>
                                                             handleDeleteCourse(course.id)
                                                         }
                                                         disabled={deletingCourseId === course.id}
-                                                        className="w-full bg-primary-500 text-white sm:w-auto"
+                                                        className="w-full bg-danger-600 text-white hover:bg-danger-700 sm:w-auto"
                                                     >
                                                         {deletingCourseId === course.id ? (
                                                             <CircleNotch
@@ -880,7 +872,7 @@ export const AuthoredCoursesTab: React.FC<AuthoredCoursesTabProps> = ({
                                                                 className="animate-spin"
                                                             />
                                                         ) : (
-                                                            'Delete'
+                                                            t('delete')
                                                         )}
                                                     </AlertDialogAction>
                                                 </AlertDialogFooter>
@@ -908,8 +900,8 @@ export const AuthoredCoursesTab: React.FC<AuthoredCoursesTabProps> = ({
             <MyDialog
                 heading={
                     courseHistory?.courseName
-                        ? `Course History · ${courseHistory.courseName}`
-                        : 'Course History'
+                        ? t('courseHistoryWithName', { name: courseHistory.courseName })
+                        : t('courseHistory')
                 }
                 open={Boolean(historyDialogCourseId)}
                 onOpenChange={(open) => {
@@ -919,32 +911,32 @@ export const AuthoredCoursesTab: React.FC<AuthoredCoursesTabProps> = ({
             >
                 {isHistoryFetching ? (
                     <div className="flex items-center justify-center py-6 text-gray-600">
-                        <CircleNotch size={18} className="mr-2 animate-spin" /> Loading history…
+                        <CircleNotch size={18} className="mr-2 animate-spin" /> {t('loadingHistory')}
                     </div>
                 ) : historyError ? (
                     <div className="rounded-md bg-red-50 p-4 text-red-700">
-                        Failed to load course history.
+                        {t('loadHistoryFailed')}
                     </div>
                 ) : courseHistory ? (
                     <div className="space-y-4">
                         <div className="grid gap-2 sm:grid-cols-2">
                             <div className="text-sm text-gray-600">
-                                <span className="font-medium text-gray-800">Course ID:</span>{' '}
+                                <span className="font-medium text-gray-800">{t('courseIdLabel')}</span>{' '}
                                 {courseHistory.courseId}
                             </div>
                             <div className="text-sm text-gray-600">
-                                <span className="font-medium text-gray-800">Status:</span>{' '}
+                                <span className="font-medium text-gray-800">{t('statusLabel')}</span>{' '}
                                 {courseHistory.status}
                             </div>
                             {courseHistory.versionNumber != null && (
                                 <div className="text-sm text-gray-600">
-                                    <span className="font-medium text-gray-800">Version:</span>{' '}
+                                    <span className="font-medium text-gray-800">{t('versionLabel')}</span>{' '}
                                     {courseHistory.versionNumber}
                                 </div>
                             )}
                             {courseHistory.originalCourseName && (
                                 <div className="text-sm text-gray-600">
-                                    <span className="font-medium text-gray-800">Original:</span>{' '}
+                                    <span className="font-medium text-gray-800">{t('originalLabel')}</span>{' '}
                                     {courseHistory.originalCourseName}{' '}
                                     {courseHistory.originalCourseStatus && (
                                         <span>({courseHistory.originalCourseStatus})</span>
@@ -954,7 +946,7 @@ export const AuthoredCoursesTab: React.FC<AuthoredCoursesTabProps> = ({
                         </div>
 
                         <div className="pt-2">
-                            <h4 className="mb-2 text-sm font-semibold text-gray-900">Audit Logs</h4>
+                            <h4 className="mb-2 text-body font-semibold text-neutral-900">{t('auditLogs')}</h4>
                             {courseHistory.auditLogs && courseHistory.auditLogs.length > 0 ? (
                                 <ul className="space-y-3">
                                     {courseHistory.auditLogs
@@ -966,34 +958,34 @@ export const AuthoredCoursesTab: React.FC<AuthoredCoursesTabProps> = ({
                                                 className="rounded-lg border border-gray-100 bg-gray-50 p-3"
                                             >
                                                 <div className="flex items-center justify-between">
-                                                    <div className="text-xs font-medium uppercase tracking-wide text-gray-700">
+                                                    <div className="text-caption font-medium capitalize text-gray-700">
                                                         {log.action}
                                                     </div>
                                                     <div className="text-xs text-gray-500">
-                                                        {new Date(log.timestamp).toLocaleString()}
+                                                        {formatDateTime(log.timestamp)}
                                                     </div>
                                                 </div>
                                                 <div className="mt-1 text-sm text-gray-800">
                                                     {log.message}
                                                 </div>
                                                 <div className="mt-1 text-xs text-gray-600">
-                                                    By: {log.actorUserId}
+                                                    {t('byActor', { actor: log.actorUserId })}
                                                 </div>
                                                 {log.comment && (
                                                     <div className="mt-2 rounded bg-white p-2 text-xs text-gray-700">
-                                                        Comment: {log.comment}
+                                                        {t('commentLabel', { comment: log.comment })}
                                                     </div>
                                                 )}
                                             </li>
                                         ))}
                                 </ul>
                             ) : (
-                                <div className="text-sm text-gray-600">No history available.</div>
+                                <div className="text-sm text-gray-600">{t('noHistoryAvailable')}</div>
                             )}
                         </div>
                     </div>
                 ) : (
-                    <div className="text-sm text-gray-600">No history available.</div>
+                    <div className="text-sm text-gray-600">{t('noHistoryAvailable')}</div>
                 )}
             </MyDialog>
         </div>

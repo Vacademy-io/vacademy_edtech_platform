@@ -45,7 +45,7 @@ credentials.
 The file exists but does nothing until it's in each target's build.
 - Open `ios/App/App.xcworkspace` in Xcode → select `PrivacyInfo.xcprivacy` → **File Inspector →
   Target Membership**: check **App** and **all 7 per-institute targets** (the7cs, SSDC Horizon,
-  Five Sep, Uplift Teacher Training, Shiksha Nation, Chanakaya IAS Academy, Edzumo).
+  Five Sep, Uplift Teacher Training, one client, Chanakaya IAS Academy, Edzumo).
 - Archive and confirm there's no `ITMS-91053 Missing privacy manifest` warning.
 
 ### 3. APNs environment = production (2.1)

@@ -1,0 +1,12 @@
+{
+    "header": {
+        "title": "Қаржы шолуы",
+        "description": "Ақша ағыны бір көзқараста",
+        "openButton": "Ашу"
+    },
+    "tiles": {
+        "outstanding": "Төленбеген",
+        "overdue": "Мерзімі өткен",
+        "approvals": "Бекітулер"
+    }
+}

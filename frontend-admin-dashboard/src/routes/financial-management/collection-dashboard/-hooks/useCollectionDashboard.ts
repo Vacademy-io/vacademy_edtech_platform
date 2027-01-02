@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { getInstituteId } from '@/constants/helper';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import {
@@ -10,28 +11,61 @@ import {
     DashboardCollectionRequest,
     DashboardCollectionResponse
 } from '@/services/manage-finances';
-import { Target, Clock, Coins, WarningCircle, Receipt } from '@phosphor-icons/react';
 import { formatCurrency } from '@/utils/finance-utils';
+import type { TFunction } from 'i18next';
+import { useOfflinePaymentModes } from '@/services/offline-payment-modes';
+import type { CollectionSummaryCard } from '../-components/SummaryCards';
 
-const VENDOR_LABEL_MAP: Record<string, string> = {
-    RAZORPAY: 'Online Portal',
-    CASHFREE: 'Online Portal',
-    STRIPE: 'Online Portal',
-    OFFLINE: 'Cash',
-    MANUAL: 'Cash',
-    EWAY: 'Bank Transfer',
+type VendorCategory = 'ONLINE_PORTAL' | 'CASH' | 'BANK_TRANSFER' | 'OFFLINE_UNSPECIFIED' | 'OTHER';
+
+// The breakdown key is the recorded offline payment mode when there is one (UPI, CHEQUE ...),
+// otherwise the vendor. Gateways map to a category; a manual payment recorded without a mode
+// is "Offline (not specified)" — it used to be shown as Cash, which a cheque is not.
+const VENDOR_CATEGORY_MAP: Record<string, VendorCategory> = {
+    RAZORPAY: 'ONLINE_PORTAL',
+    CASHFREE: 'ONLINE_PORTAL',
+    EASEBUZZ: 'ONLINE_PORTAL',
+    STRIPE: 'ONLINE_PORTAL',
+    PHONEPE: 'ONLINE_PORTAL',
+    OFFLINE: 'OFFLINE_UNSPECIFIED',
+    MANUAL: 'OFFLINE_UNSPECIFIED',
+    EWAY: 'BANK_TRANSFER',
+    CASH: 'CASH',
+    BANK_TRANSFER: 'BANK_TRANSFER',
 };
 
-const LABEL_COLOR_MAP: Record<string, string> = {
-    'Online Portal': '#10b981',
-    'Bank Transfer': '#f59e0b',
-    'Cash': '#6366f1',
-};
+/** The server keeps fee bills that belong to no class in one row with this id (it names it 'Unassigned'). */
+export const UNLINKED_CLASS_ID = 'UNASSIGNED';
 
-const DEFAULT_COLOR = '#94a3b8';
+export interface ClassCollection {
+    className: string;
+    /** The row of fee bills that belong to no class. */
+    unlinked: boolean;
+    projectedRevenue: number;
+    expectedToDate: number;
+    collectedToDate: number;
+    collectionRate: number;
+}
 
-function vendorToLabel(vendor: string): string {
-    return VENDOR_LABEL_MAP[vendor.toUpperCase()] || 'Other';
+/** One way of paying, and its share of the money that came in, in percent. */
+export interface PaymentModeShare {
+    name: string;
+    share: number;
+}
+
+function categoryLabel(category: VendorCategory, t: TFunction): string {
+    switch (category) {
+        case 'ONLINE_PORTAL':
+            return t('vendorLabels.onlinePortal');
+        case 'CASH':
+            return t('vendorLabels.cash');
+        case 'BANK_TRANSFER':
+            return t('vendorLabels.bankTransfer');
+        case 'OFFLINE_UNSPECIFIED':
+            return t('vendorLabels.offlineUnspecified');
+        default:
+            return t('vendorLabels.other');
+    }
 }
 
 function calcRate(collected: number, expected: number): number {
@@ -40,6 +74,7 @@ function calcRate(collected: number, expected: number): number {
 }
 
 export const useCollectionDashboard = () => {
+    const { t } = useTranslation('financialManagementUseCollectionDashboard');
     const { getAllSessions } = useInstituteDetailsStore();
     const availableSessions = getAllSessions() || [];
 
@@ -62,21 +97,12 @@ export const useCollectionDashboard = () => {
         feeTypeIds: selectedFeeTypeIds
     }), [instituteId, sessionId, selectedFeeTypeIds]);
 
-    const { data: dashboardData, isLoading, isError, refetch } = useQuery({
+    const { data: dashboardData, isLoading, isFetching, isError, refetch } = useQuery({
         queryKey: getCollectionDashboardQueryKey(requestBody),
         queryFn: () => fetchDashboardCollectionData(requestBody),
         staleTime: 60000,
         enabled: !!instituteId
     });
-
-    // --- Actions ---
-    const toggleFeeType = (id: string) => {
-        setSelectedFeeTypeIds(prev =>
-            prev.includes(id) ? prev.filter(t => t !== id) : [...prev, id]
-        );
-    };
-
-    const clearFeeTypes = () => setSelectedFeeTypeIds([]);
 
     // --- Derived Data for UI ---
     const totalDue = useMemo(() => {
@@ -89,85 +115,86 @@ export const useCollectionDashboard = () => {
         return calcRate(dashboardData.collectedToDate, dashboardData.expectedToDate);
     }, [dashboardData]);
 
-    const summaryCards = useMemo(() => {
+    const summaryCards = useMemo<CollectionSummaryCard[]>(() => {
         if (!dashboardData) return [];
         return [
-            { title: 'Projected revenue', value: formatCurrency(dashboardData.projectedRevenue), icon: Target, bgColor: 'bg-blue-50', iconColor: 'text-blue-600', borderColor: 'border-blue-100' },
-            { title: 'Till now expected', value: formatCurrency(dashboardData.expectedToDate), icon: Clock, bgColor: 'bg-orange-50', iconColor: 'text-orange-500', borderColor: 'border-orange-100' },
-            { title: 'Till now collected', value: formatCurrency(dashboardData.collectedToDate), icon: Coins, bgColor: 'bg-green-50', iconColor: 'text-green-600', borderColor: 'border-green-100' },
-            { title: 'Total overdue', value: formatCurrency(dashboardData.totalOverdue), icon: WarningCircle, bgColor: 'bg-red-50', iconColor: 'text-red-500', borderColor: 'border-red-100' },
-            { title: 'Total due', value: formatCurrency(totalDue), icon: Receipt, bgColor: 'bg-purple-50', iconColor: 'text-purple-600', borderColor: 'border-purple-100' },
+            { title: t('summaryCards.projectedRevenue'), value: formatCurrency(dashboardData.projectedRevenue) },
+            { title: t('summaryCards.tillNowExpected'), value: formatCurrency(dashboardData.expectedToDate) },
+            { title: t('summaryCards.tillNowCollected'), value: formatCurrency(dashboardData.collectedToDate) },
+            {
+                title: t('summaryCards.totalOverdue'),
+                value: formatCurrency(dashboardData.totalOverdue),
+                tone: dashboardData.totalOverdue > 0 ? 'danger' : 'neutral',
+            },
+            { title: t('summaryCards.totalDue'), value: formatCurrency(totalDue) },
         ];
-    }, [dashboardData, totalDue]);
+    }, [dashboardData, totalDue, t]);
 
-    const pipelineData = useMemo(() => {
-        if (!dashboardData) return [];
-        return [
-            { name: 'PR', val: dashboardData.projectedRevenue, color: '#1e3a8a', tooltip: 'Projected Revenue' },
-            { name: 'TNE', val: dashboardData.expectedToDate, color: '#3b82f6', tooltip: 'Till Now Expected' },
-            { name: 'TNC', val: dashboardData.collectedToDate, color: '#10b981', tooltip: 'Till Now Collected' },
-            { name: 'TO', val: dashboardData.totalOverdue, color: '#ef4444', tooltip: 'Total Overdue' },
-            { name: 'TD', val: totalDue, color: '#a855f7', tooltip: 'Total Due' }
-        ];
-    }, [dashboardData, totalDue]);
+    const classRows = useMemo<ClassCollection[]>(
+        () =>
+            (dashboardData?.classWiseBreakdown ?? []).map((row) => ({
+                className:
+                    row.packageSessionId === UNLINKED_CLASS_ID ? t('unlinked.name') : row.className,
+                unlinked: row.packageSessionId === UNLINKED_CLASS_ID,
+                projectedRevenue: row.projectedRevenue,
+                expectedToDate: row.expectedToDate,
+                collectedToDate: row.collectedToDate,
+                collectionRate: calcRate(row.collectedToDate, row.expectedToDate),
+            })),
+        [dashboardData, t]
+    );
 
-    const classWiseDetails = useMemo(() => {
-        if (!dashboardData?.classWiseBreakdown) return [];
-        return dashboardData.classWiseBreakdown.map(row => ({
-            className: row.className,
-            projectedRevenue: row.projectedRevenue,
-            expectedToDate: row.expectedToDate,
-            collectedToDate: row.collectedToDate,
-            collectionRate: calcRate(row.collectedToDate, row.expectedToDate),
-            totalOverdue: row.overdue,
-        }));
-    }, [dashboardData]);
+    const { data: offlineModes } = useOfflinePaymentModes(instituteId);
 
-    const pieData = useMemo(() => {
+    const paymentModes = useMemo<PaymentModeShare[]>(() => {
         if (!dashboardData?.paymentModeBreakdown?.length) return [];
 
-        // Aggregate by label (multiple vendors can map to same label)
-        const labelTotals: Record<string, number> = {};
+        // Add up into parts: gateway categories, and one part per institute offline mode
+        // (labelled as the institute named it). Several keys can land in the same part.
+        const slices = new Map<string, { name: string; amount: number }>();
         let grandTotal = 0;
         for (const entry of dashboardData.paymentModeBreakdown) {
-            const label = vendorToLabel(entry.vendor);
-            labelTotals[label] = (labelTotals[label] || 0) + entry.amount;
+            const key = (entry.vendor || '').toUpperCase();
+            const category = VENDOR_CATEGORY_MAP[key];
+            const mode = category ? undefined : offlineModes?.modes.find((m) => m.code === key);
+            const sliceKey = category ?? (mode ? `MODE:${key}` : 'OTHER');
+            const existing = slices.get(sliceKey);
+            if (existing) {
+                existing.amount += entry.amount;
+            } else {
+                slices.set(sliceKey, {
+                    name: mode ? mode.label : categoryLabel(category ?? 'OTHER', t),
+                    amount: entry.amount,
+                });
+            }
             grandTotal += entry.amount;
         }
 
         if (grandTotal === 0) return [];
 
-        return Object.entries(labelTotals)
-            .map(([name, amount]) => ({
-                name,
-                value: parseFloat(((amount / grandTotal) * 100).toFixed(1)),
-                color: LABEL_COLOR_MAP[name] || DEFAULT_COLOR,
+        return Array.from(slices.values())
+            .map((s) => ({
+                name: s.name,
+                share: parseFloat(((s.amount / grandTotal) * 100).toFixed(1)),
             }))
-            .sort((a, b) => b.value - a.value);
-    }, [dashboardData]);
-
-    const gaugeData = useMemo(() => [
-        { name: 'Collected', value: collectionRate, color: '#10b981' },
-        { name: 'Remaining', value: 100 - collectionRate, color: '#e5e7eb' },
-    ], [collectionRate]);
+            .sort((a, b) => b.share - a.share);
+    }, [dashboardData, offlineModes, t]);
 
     return {
         sessionId,
         setSessionId,
         availableSessions,
         selectedFeeTypeIds,
+        setSelectedFeeTypeIds,
         feeTypeOptions,
-        toggleFeeType,
-        clearFeeTypes,
         dashboardData,
         isLoading,
+        isFetching,
         isError,
         refetch,
         summaryCards,
-        pipelineData,
-        classWiseDetails,
-        pieData,
+        classRows,
+        paymentModes,
         collectionRate,
-        gaugeData
     };
 };

@@ -1,0 +1,15 @@
+{
+    "trigger": {
+        "questionWise": "Por pregunta"
+    },
+    "table": {
+        "questionNumber": "N.º",
+        "question": "Pregunta"
+    },
+    "toasts": {
+        "revaluateSuccess": "El intento de esta evaluación se ha reevaluado para todos los estudiantes. ¡Los participantes deben revisar su correo!"
+    },
+    "actions": {
+        "revaluate": "Reevaluar"
+    }
+}

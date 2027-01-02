@@ -1,0 +1,37 @@
+{
+    "empty": {
+        "noData": "No hay datos de casos de prueba registrados para este envío."
+    },
+    "verdict": {
+        "accepted": "Aceptado",
+        "partial": "Parcial",
+        "rejected": "Rechazado",
+        "error": "Error",
+        "timedOut": "Tiempo agotado"
+    },
+    "score": {
+        "points": "{{score}} pts"
+    },
+    "pasteAttempts_one": "{{count}} intento de pegado",
+    "pasteAttempts_many": "{{count}} intentos de pegado",
+    "pasteAttempts_other": "{{count}} intentos de pegado",
+    "testCases": {
+        "passedLabel": "Casos de prueba superados:",
+        "gradedSuffixHidden": "ocultos",
+        "gradedSuffixSample": "de muestra",
+        "sampleBreakdown": "Muestra {{passed}}/{{total}}",
+        "hiddenTag": "(oculto)",
+        "fallbackLabel": "Prueba {{number}}"
+    },
+    "runtime": {
+        "timeLabel": "Tiempo:",
+        "memoryLabel": "Memoria:",
+        "timeValue": "{{value}} ms",
+        "memoryValue": "{{value}} KB",
+        "timeAllowed": "/ {{value}} ms permitidos",
+        "memoryAllowed": "/ {{value}} KB permitidos"
+    },
+    "sourceCode": {
+        "toggleLabel": "Mostrar el código fuente enviado"
+    }
+}

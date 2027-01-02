@@ -11,14 +11,18 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.core.security.ReadRule;
 import vacademy.io.admin_core_service.features.coding_submission.dto.CodingSubmissionDto;
 import vacademy.io.admin_core_service.features.coding_submission.dto.CodingSubmissionSummaryDto;
 import vacademy.io.admin_core_service.features.coding_submission.dto.SubmitCodingRequestDto;
 import vacademy.io.admin_core_service.features.coding_submission.entity.CodingSubmission;
 import vacademy.io.admin_core_service.features.coding_submission.repository.CodingSubmissionRepository;
+import vacademy.io.admin_core_service.features.learner_quiz.answerkey.AuthoringAnswerAccess;
 import vacademy.io.admin_core_service.features.learner_tracking.service.LearnerTrackingAsyncService;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
+import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 
 import java.util.Date;
 
@@ -31,6 +35,15 @@ public class CodingSubmissionService {
 
     @Autowired
     private LearnerTrackingAsyncService learnerTrackingAsyncService;
+
+    @Autowired
+    private ReadRule readRule;
+
+    @Autowired
+    private AuthoringAnswerAccess authoringAnswerAccess;
+
+    @Autowired
+    private InstituteAccessValidator instituteAccessValidator;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -136,7 +149,8 @@ public class CodingSubmissionService {
 
         Pageable pageable = PageRequest.of(Math.max(0, page), Math.min(Math.max(1, size), 100));
 
-        boolean privileged = isPrivileged(user);
+        boolean privileged = isPrivileged(user)
+                && readRule.allows("coding.submissions", "not_staff", user, () -> readsEveryRowOn(user, slideId));
         Page<CodingSubmission> rows;
 
         if (privileged) {
@@ -171,7 +185,9 @@ public class CodingSubmissionService {
                 .orElseThrow(() -> new VacademyException(
                         HttpStatus.NOT_FOUND, "Submission not found: " + id));
 
-        boolean privileged = isPrivileged(user);
+        boolean privileged = isPrivileged(user)
+                && readRule.allows("coding.submissionById", "not_staff", user,
+                        () -> readsEveryRowOn(user, row.getSlideId()));
         if (!privileged) {
             String selfId = user != null ? user.getUserId() : null;
             if (selfId == null || !selfId.equals(row.getLearnerId())) {
@@ -216,7 +232,9 @@ public class CodingSubmissionService {
 
     private static boolean isPrivileged(CustomUserDetails user) {
         if (user == null) return false;
-        if (user.isRootUser()) return true;
+        if (SuperAdminAuthUtil.isSuperAdminUserId(user.getUserId())) {
+            return true;
+        }
         if (user.getAuthorities() == null) return false;
         return user.getAuthorities().stream()
                 .map(a -> a.getAuthority())
@@ -229,4 +247,15 @@ public class CodingSubmissionService {
     }
     private static int safeInt(Integer i) { return i == null ? 0 : i; }
     private static double safeDouble(Double d) { return d == null ? 0d : d; }
+
+    /**
+     * Who reads every learner's rows on a slide, hidden tests included: staff of the institute the
+     * request is made in, where a course of that institute holds the slide; the creator of such a
+     * course; a platform super admin. One lookup of the slide's courses; a platform super admin
+     * needs none.
+     */
+    private boolean readsEveryRowOn(CustomUserDetails user, String slideId) {
+        return instituteAccessValidator.isPlatformSuperAdmin(user)
+                || authoringAnswerAccess.keepsAnswersOnSlide(user, slideId);
+    }
 }

@@ -5,13 +5,19 @@ import { setAuthorizationCookie } from '@/lib/auth/sessionUtility';
 import { handleLoginFlow, navigateFromLoginFlow } from '@/lib/auth/loginFlowHandler';
 import { loginSchema } from '@/schemas/login/login';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import {
+  isSecondStepChallenge,
+  type SecondStepChallenge,
+  type SignInTokens,
+} from '@/lib/auth/sign-in-step';
+import { SignInFrame } from '../-components/LoginPages/layout/sign-in-frame';
+import { SecondStepPage } from '../-components/LoginPages/sections/SecondStepPage';
+import { Working } from '../-components/LoginPages/ui/sign-in-parts';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import CryptoJS from 'crypto-js';
-import ClipLoader from 'react-spinners/ClipLoader';
-import { getCachedInstituteBranding } from '@/services/domain-routing';
-import { useTheme } from '@/providers/theme/theme-provider';
+import { useTranslation } from 'react-i18next';
 
 export const Route = createLazyFileRoute('/login/$key/')({
   component: RouteComponent,
@@ -20,6 +26,7 @@ export const Route = createLazyFileRoute('/login/$key/')({
 type FormValues = z.infer<typeof loginSchema>;
 
 function RouteComponent() {
+  const { t } = useTranslation('loginKeyIndex');
   const queryClient = useQueryClient();
   const { key } = useParams({ from: '/login/$key/' });
   const secretKey = 'asjhdjyehbadkjakykajnasdajgasdas';
@@ -29,32 +36,35 @@ function RouteComponent() {
 
   const navigate = useNavigate();
 
-  // Drive the spinner from the institute theme (never the hardcoded Vacademy
-  // orange) so it stays on-brand on white-labelled domains. Mirrors DashboardLoader.
-  const { getPrimaryColorCode } = useTheme();
-  const loaderColor = getCachedInstituteBranding()?.instituteThemeCode || getPrimaryColorCode();
+  const [secondStep, setSecondStep] = useState<SecondStepChallenge | null>(null);
+
+  const finishSignIn = async (response: SignInTokens) => {
+    const result = await handleLoginFlow({
+      loginMethod: 'demo_account',
+      accessToken: response.accessToken,
+      refreshToken: response.refreshToken,
+      queryClient
+    });
+
+    if (result.shouldShowInstituteSelection) {
+      window.location.href = '/login?showInstituteSelection=true';
+    } else {
+      navigateFromLoginFlow(result);
+    }
+  };
 
   const mutation = useMutation({
     mutationFn: (values: FormValues) => loginUser(values.username, values.password),
     onSuccess: async (response) => {
+      if (isSecondStepChallenge(response)) {
+        setSecondStep(response);
+        return;
+      }
       if (response) {
-        // Use centralized login flow
-        const result = await handleLoginFlow({
-          loginMethod: 'demo_account',
-          accessToken: response.accessToken,
-          refreshToken: response.refreshToken,
-          queryClient
-        });
-
-        if (result.shouldShowInstituteSelection) {
-          // For demo accounts, we'll redirect to institute selection page
-          window.location.href = '/login?showInstituteSelection=true';
-        } else {
-          navigateFromLoginFlow(result);
-        }
+        await finishSignIn(response);
       } else {
-        toast.error('Login Error', {
-          description: 'Invalid credentials',
+        toast.error(t('loginError'), {
+          description: t('invalidCredentials'),
           className: 'error-toast',
           duration: 3000,
         });
@@ -74,10 +84,21 @@ function RouteComponent() {
     }, 10);
   }, []);
 
+  if (secondStep) {
+    return (
+      <SecondStepPage
+        challenge={secondStep}
+        onSignedIn={finishSignIn}
+        onBack={() => navigate({ to: '/login' })}
+      />
+    );
+  }
+
   return (
-    <div className="flex h-screen w-screen flex-col items-center justify-center">
-      <h1 className="mb-4">Loading your demo account</h1>
-      <ClipLoader size={40} color={loaderColor} />
-    </div>
+    <SignInFrame>
+      <p role="status" className="flex items-center justify-center gap-2 text-body text-neutral-600">
+        <Working>{t('loadingDemoAccount')}</Working>
+      </p>
+    </SignInFrame>
   );
 }

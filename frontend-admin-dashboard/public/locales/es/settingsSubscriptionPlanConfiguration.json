@@ -1,0 +1,26 @@
+{
+    "title": "Configuración del plan de suscripción",
+    "durationUnit": {
+        "label": "Unidad de duración",
+        "days": "Días",
+        "months": "Meses",
+        "hint": "Esta unidad se usará en todos los intervalos de precio de abajo"
+    },
+    "pricingIntervals": {
+        "heading": "Intervalos de precio",
+        "addButton": "Añadir intervalo",
+        "interval": {
+            "titleLabel": "Título",
+            "titlePlaceholder": "p. ej., Plan básico",
+            "durationLabel": "Duración ({{unit}})",
+            "priceLabel": "Precio",
+            "pricePlaceholder": "0",
+            "featuresHeading": "Características",
+            "addFeaturePlaceholder": "Añadir una característica",
+            "addFeatureButton": "Añadir",
+            "removeButton": "Eliminar intervalo",
+            "planChangeLabel": "Los miembros pueden cambiarse a este plan",
+            "planChangeHint": "(activa primero el cambio de plan para esta opción)"
+        }
+    }
+}

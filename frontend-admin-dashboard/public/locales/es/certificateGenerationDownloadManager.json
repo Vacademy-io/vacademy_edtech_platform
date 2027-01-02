@@ -1,0 +1,24 @@
+{
+    "errors": {
+        "downloadFailed": "No se pudo descargar el certificado de {{name}}",
+        "noCertificatesAvailable": "No hay certificados disponibles para descargar"
+    },
+    "summary": {
+        "title": "Resumen de generación de certificados",
+        "generatedOn": "Generado el: {{timestamp}}",
+        "totalStudents": "Total de estudiantes: {{count}}",
+        "successful": "Correctos: {{count}}",
+        "errorsLabel": "Errores: {{count}}",
+        "successfulCertificatesHeading": "Certificados correctos:",
+        "errorsHeading": "Errores:"
+    },
+    "fileSize": {
+        "zeroBytes": "0 Bytes",
+        "units": {
+            "bytes": "Bytes",
+            "kb": "KB",
+            "mb": "MB",
+            "gb": "GB"
+        }
+    }
+}

@@ -2,16 +2,22 @@ package vacademy.io.admin_core_service.features.live_session.provider.controller
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.admin_core_service.features.live_session.entity.LiveSessionLogs;
 import vacademy.io.admin_core_service.features.live_session.entity.SessionSchedule;
+import vacademy.io.admin_core_service.features.live_session.util.SharedClassRoom;
 import vacademy.io.admin_core_service.features.live_session.enums.SessionLog;
 import vacademy.io.admin_core_service.features.live_session.provider.dto.ProviderMeetingCreateRequestDTO;
 import vacademy.io.admin_core_service.features.live_session.provider.dto.ProviderConnectRequestDTO;
 import vacademy.io.admin_core_service.features.live_session.provider.dto.RecordingSyncResultDTO;
 import vacademy.io.admin_core_service.features.live_session.provider.entity.LiveSessionProviderConfig;
 import vacademy.io.admin_core_service.features.live_session.provider.manager.BbbMeetingManager;
+import vacademy.io.admin_core_service.features.live_session.provider.service.BbbActivenessTokenService;
+import vacademy.io.admin_core_service.features.live_session.provider.service.BbbReportSignature;
+import vacademy.io.admin_core_service.features.live_session.provider.util.ClassEndedSignature;
 import vacademy.io.admin_core_service.features.live_session.provider.service.BbbServerRouter;
 import vacademy.io.admin_core_service.features.live_session.provider.service.LiveSessionProviderService;
 import vacademy.io.admin_core_service.features.live_session.provider.service.ProviderMeetingBatchService;
@@ -65,6 +71,50 @@ public class LiveSessionProviderController {
     private final vacademy.io.admin_core_service.features.live_session.service.RecordingAutoLinkService recordingAutoLinkService;
     private final vacademy.io.admin_core_service.core.security.InstituteAccessValidator instituteAccessValidator;
     private final vacademy.io.admin_core_service.features.live_session.service.AttendanceCriteriaEvaluator attendanceCriteriaEvaluator;
+    private final BbbActivenessTokenService activenessTokenService;
+    private final vacademy.io.admin_core_service.features.live_session.provider.service.BbbAiClassTokenService aiClassTokenService;
+    private final vacademy.io.admin_core_service.features.live_session.provider.security.LiveSessionJoinAuthorizer joinAuthorizer;
+    private final vacademy.io.admin_core_service.features.live_class_feedback.service.LiveClassFeedbackService classFeedbackService;
+    private final vacademy.io.admin_core_service.features.live_session.service.ClassCheckinService classCheckinService;
+    private final vacademy.io.admin_core_service.features.class_start.service.ClassStartService classStartService;
+    private final vacademy.io.admin_core_service.core.security.ReadRule readRule;
+    private final vacademy.io.admin_core_service.core.security.ReadTestsB2 readTests;
+
+    // Leaves the generic Vacademy Meet host link out for a class that hides students from its host.
+    // Optional: without it every stored link is returned, as before.
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.live_session.provider.manager.BbbStoredHostLink bbbStoredHostLink;
+
+    /** Largest activeness report accepted — the real payload is ~200 bytes. */
+    private static final int ACTIVENESS_MAX_BODY_CHARS = 4096;
+    /** Longest class an activeness report may claim (12h). */
+    private static final int ACTIVENESS_MAX_SECONDS = 43_200;
+    /**
+     * At most one stored report per learner per class in this window (the plugin
+     * reports once a minute); a final report gets a shorter one. Per pod — with four
+     * replicas a replaying client still gets only a handful of writes a minute.
+     */
+    private static final long ACTIVENESS_MIN_WRITE_GAP_MS = 20_000;
+    private static final long ACTIVENESS_MIN_FINAL_GAP_MS = 2_000;
+    private static final long ACTIVENESS_MIN_STATE_GAP_MS = 1_000;
+    /**
+     * Why a learner has no (or no current) activeness score, sent by the plugin as
+     * `status` and stored as engagement_data.activenessState. Codes are stable —
+     * the admin UI maps them to labels.
+     */
+    static final Map<String, Integer> ACTIVENESS_STATES = Map.of(
+            "on", 1,
+            "turned_off", 2,
+            "unsupported_device", 3,
+            "camera_blocked", 4,
+            "no_camera", 5,
+            "camera_busy", 6,
+            "too_slow", 7,
+            "load_failed", 8,
+            "camera_stopped", 9,
+            "awaiting_permission", 10);
+    private final java.util.concurrent.ConcurrentHashMap<String, Long> activenessLastWriteAt =
+            new java.util.concurrent.ConcurrentHashMap<>();
 
     // -----------------------------------------------------------------------
     // OAuth connect / status
@@ -150,7 +200,19 @@ public class LiveSessionProviderController {
     @PostMapping("/meeting/create")
     public ResponseEntity<CreateMeetingResponseDTO> createMeeting(
             @RequestBody ProviderMeetingCreateRequestDTO request) {
-        return ResponseEntity.ok(providerService.createMeeting(request));
+        CreateMeetingResponseDTO created = providerService.createMeeting(request);
+        // A Vacademy Meet answer carries the generic moderator link (stored, or just made): left out
+        // for a class that hides students from its host. Other providers are unchanged.
+        if (created != null && created.getHostUrl() != null && bbbStoredHostLink != null) {
+            String provider = created.getProvider() != null ? created.getProvider().name() : request.getProvider();
+            if (vacademy.io.admin_core_service.features.live_session.util.SharedClassRoom.isBbb(provider, null)) {
+                String visible = request.getScheduleId() != null
+                        ? bbbStoredHostLink.visibleOrNullForSchedule(created.getHostUrl(), request.getScheduleId(), "bbb")
+                        : bbbStoredHostLink.forSession(request.getSessionId()).visibleOrNull(created.getHostUrl(), "bbb");
+                created.setHostUrl(visible);
+            }
+        }
+        return ResponseEntity.ok(created);
     }
 
     /**
@@ -187,8 +249,9 @@ public class LiveSessionProviderController {
      * GET /admin-core-service/live-sessions/provider/meeting/provision-status?sessionId=xxx
      *
      * Reports how many of a session's occurrences have a provider meeting yet. The admin
-     * session view uses this to show a "Zoom: ready / N not set up" badge — surfacing the
-     * otherwise-silent async provisioning failures.
+     * session view uses this to show a "Zoom / Google Meet: ready / N not set up" badge —
+     * surfacing the otherwise-silent async provisioning failures. {@code managed} is false
+     * when no provider account is stored (e.g. a pasted link), so there is nothing to set up.
      */
     @GetMapping("/meeting/provision-status")
     public ResponseEntity<Map<String, Object>> provisionStatus(
@@ -201,16 +264,17 @@ public class LiveSessionProviderController {
                 "sessionId", sessionId,
                 "total", total,
                 "pending", pending,
-                "provisioned", total - pending));
+                "provisioned", total - pending,
+                "managed", providerMeetingBatchService.isManaged(sessionId)));
     }
 
     /**
      * POST /admin-core-service/live-sessions/provider/meeting/provision-now?sessionId=xxx
      *
      * Admin "Provision now": synchronously (re)creates meetings for any still-pending
-     * occurrence from the session's stored Zoom config, so a failed/lagging provision can be
-     * fixed in one click instead of waiting on the 5-minute retry job. Returns the updated
-     * counts.
+     * occurrence from the session's stored Zoom / Google Meet config, so a failed/lagging
+     * provision can be fixed in one click instead of waiting on the 5-minute retry job.
+     * Returns the updated counts.
      */
     @PostMapping("/meeting/provision-now")
     public ResponseEntity<Map<String, Object>> provisionNow(
@@ -225,7 +289,8 @@ public class LiveSessionProviderController {
                 "created", created,
                 "total", total,
                 "pending", pending,
-                "provisioned", total - pending));
+                "provisioned", total - pending,
+                "managed", providerMeetingBatchService.isManaged(sessionId)));
     }
 
     /**
@@ -292,8 +357,19 @@ public class LiveSessionProviderController {
      */
     @GetMapping("/meeting/session-links")
     public ResponseEntity<Map<String, String>> getSessionLinks(
-            @RequestParam String scheduleId) {
-        return ResponseEntity.ok(providerService.getSessionLinks(scheduleId));
+            @RequestParam String scheduleId,
+            @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
+        // The host link starts the class: it is for the staff of the class's institute.
+        readRule.require("liveSession.sessionLinks", "not_staff", user,
+                () -> readTests.isStaffOfLiveClass(user, null, scheduleId));
+        Map<String, String> links = providerService.getSessionLinks(scheduleId);
+        String hostUrl = links.get("hostUrl");
+        if (hostUrl != null && bbbStoredHostLink != null
+                && bbbStoredHostLink.visibleOrNullForSchedule(hostUrl, scheduleId, null) == null) {
+            links = new java.util.HashMap<>(links);
+            links.remove("hostUrl");
+        }
+        return ResponseEntity.ok(links);
     }
 
     /**
@@ -308,7 +384,9 @@ public class LiveSessionProviderController {
             @RequestParam String scheduleId,
             @RequestParam String instituteId,
             @RequestParam String participantName,
-            @RequestParam String participantEmail) {
+            @RequestParam String participantEmail,
+            @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
+        if (user != null) classStartService.assertStarted(scheduleId, user.getUserId());
         return ResponseEntity.ok(providerService.getParticipantJoinLink(
                 scheduleId, participantName, participantEmail, instituteId));
     }
@@ -367,6 +445,9 @@ public class LiveSessionProviderController {
             @RequestParam String scheduleId,
             @RequestParam(defaultValue = "VIEWER") String role,
             @RequestParam(defaultValue = "false") boolean recreate,
+            // Learner-app platform (web/android/ios/electron). Old apps don't send it
+            // and always get openMode=EXTERNAL, i.e. today's behaviour.
+            @RequestParam(required = false) String client,
             @RequestAttribute("user") CustomUserDetails user) {
 
         // NOTE: BBB join intentionally keeps its original (pre-Zoom) behaviour —
@@ -378,6 +459,17 @@ public class LiveSessionProviderController {
 
         SessionSchedule schedule = scheduleRepository.findById(scheduleId)
                 .orElseThrow(() -> new vacademy.io.common.exceptions.VacademyException("Schedule not found: " + scheduleId));
+
+        if (!"MODERATOR".equalsIgnoreCase(role) && user != null) {
+            classStartService.assertStarted(scheduleId, user.getUserId());
+        }
+
+        // A date moved into another class's slot can use that class's meeting room (Move this date →
+        // "use that class's room"). Everything about the room (meeting id, BBB server, the class's BBB
+        // options) comes from `room`; attendance and check-in stay on the date the user opened. For every
+        // date without such a link `room` is `schedule` itself, so nothing below changes for them.
+        SessionSchedule room = SharedClassRoom.roomOf(schedule, scheduleRepository, liveSessionRepository);
+        final String roomScheduleId = room.getId();
 
         // Only the host starts the class. A viewer arriving before the meeting
         // exists is told to wait rather than creating one — mirroring the rule
@@ -395,7 +487,7 @@ public class LiveSessionProviderController {
         // correctness guard against the accidental stampede, not an authorisation
         // control. Server-derived roles are tracked with the wider BBB hardening.
         if (!"MODERATOR".equalsIgnoreCase(role)
-                && (schedule.getProviderMeetingId() == null || schedule.getProviderMeetingId().isBlank())) {
+                && (room.getProviderMeetingId() == null || room.getProviderMeetingId().isBlank())) {
             log.info("[BBB] Viewer join before host started; scheduleId={}, userId={}",
                     scheduleId, user != null ? user.getUserId() : null);
             return ResponseEntity.ok(Map.of(
@@ -420,15 +512,15 @@ public class LiveSessionProviderController {
         // fails, the recreate proceeds. A class that really has ended must always
         // be restartable — blocking that would be worse than the bug.
         if (recreate && "MODERATOR".equalsIgnoreCase(role)
-                && schedule.getProviderMeetingId() != null && !schedule.getProviderMeetingId().isBlank()) {
+                && room.getProviderMeetingId() != null && !room.getProviderMeetingId().isBlank()) {
             var liveState = bbbMeetingManager.getMeetingLiveState(
-                    schedule.getProviderMeetingId(), schedule.getBbbServerId());
+                    room.getProviderMeetingId(), room.getBbbServerId());
             if (liveState.isPresent()) {
                 int participants = liveState.get().participantCount();
                 long ageMs = System.currentTimeMillis() - liveState.get().createTimeMillis();
                 if (participants > 0) {
                     log.info("[BBB] Blocked recreate: {} participant(s) still in meeting {} (scheduleId={})",
-                            participants, schedule.getProviderMeetingId(), scheduleId);
+                            participants, room.getProviderMeetingId(), scheduleId);
                     return ResponseEntity.ok(Map.of(
                             "status", "RECREATE_BLOCKED",
                             "message", participants + (participants == 1 ? " person is" : " people are")
@@ -437,7 +529,7 @@ public class LiveSessionProviderController {
                 }
                 if (liveState.get().createTimeMillis() > 0 && ageMs >= 0 && ageMs < RECREATE_GRACE_MS) {
                     log.info("[BBB] Blocked recreate: meeting {} is only {}ms old (scheduleId={})",
-                            schedule.getProviderMeetingId(), ageMs, scheduleId);
+                            room.getProviderMeetingId(), ageMs, scheduleId);
                     return ResponseEntity.ok(Map.of(
                             "status", "RECREATE_BLOCKED",
                             "message", "This class was started moments ago and has not ended. A new room always"
@@ -469,19 +561,19 @@ public class LiveSessionProviderController {
         // today, because BBB reports a freshly recreated meeting as not-running
         // until its first participant joins.
         CreateMeetingResponseDTO ensured;
-        if (!recreate && schedule.getProviderMeetingId() != null
-                && !schedule.getProviderMeetingId().isBlank()) {
+        if (!recreate && room.getProviderMeetingId() != null
+                && !room.getProviderMeetingId().isBlank()) {
             ensured = CreateMeetingResponseDTO.builder()
-                    .providerMeetingId(schedule.getProviderMeetingId())
-                    .joinUrl(schedule.getCustomMeetingLink())
-                    .hostUrl(schedule.getProviderHostUrl())
+                    .providerMeetingId(room.getProviderMeetingId())
+                    .joinUrl(room.getCustomMeetingLink())
+                    .hostUrl(room.getProviderHostUrl())
                     .justCreated(false)
                     .build();
         } else {
             try {
                 ensured = providerService.ensureMeetingForSchedule(
-                        scheduleId,
-                        () -> buildBbbCreateRequest(scheduleId),
+                        roomScheduleId,
+                        () -> buildBbbCreateRequest(roomScheduleId),
                         recreate, role);
             } catch (org.springframework.dao.PessimisticLockingFailureException e) {
                 log.warn("[BBB] Lock timeout waiting for in-flight meeting creation on scheduleId={}: {}",
@@ -496,13 +588,41 @@ public class LiveSessionProviderController {
         // Re-fetch to pick up any fields the service mutated (linkType,
         // bbbServerId), then resolve the institute for per-institute branding.
         schedule = scheduleRepository.findById(scheduleId).orElse(schedule);
+        room = roomScheduleId.equals(scheduleId) ? schedule : scheduleRepository.findById(roomScheduleId).orElse(room);
         String instituteId = resolveInstituteId(schedule);
 
         // Check if the meeting is still running (prevents joining ended meetings).
         // Skip this check if we just created the meeting — BBB reports it as "not running"
         // until the first participant joins, which would cause an infinite recreate loop.
         if (!justCreated) {
-            boolean isRunning = bbbMeetingManager.isMeetingRunning(providerMeetingId, null, schedule.getBbbServerId());
+            boolean isRunning = bbbMeetingManager.isMeetingRunning(providerMeetingId, null, room.getBbbServerId());
+            // The timetable decides when a class is over, not its room. A room opened by mistake the
+            // evening before, or closed by accident mid-class, only means "not open right now".
+            if (!isRunning && notOver(schedule, room)) {
+                if (!"MODERATOR".equalsIgnoreCase(role)) {
+                    return ResponseEntity.ok(Map.of(
+                            "status", "NOT_STARTED",
+                            "message", "Your teacher hasn't opened this class yet. Please wait a moment and try again."));
+                }
+                BbbMeetingManager.RoomState state = bbbMeetingManager.getRoomState(
+                        providerMeetingId, room.getBbbServerId());
+                if (state == BbbMeetingManager.RoomState.ENDED) {
+                    try {
+                        providerMeetingId = providerService.replaceEndedRoom(roomScheduleId, providerMeetingId,
+                                () -> buildBbbCreateRequest(roomScheduleId)).getProviderMeetingId();
+                    } catch (org.springframework.dao.PessimisticLockingFailureException e) {
+                        log.warn("[BBB] Lock timeout reopening scheduleId={}: {}", scheduleId, e.getMessage());
+                        return ResponseEntity.status(503).body(Map.of(
+                                "error", "Meeting is being created, please retry"));
+                    }
+                    schedule = scheduleRepository.findById(scheduleId).orElse(schedule);
+                    room = roomScheduleId.equals(scheduleId) ? schedule
+                            : scheduleRepository.findById(roomScheduleId).orElse(room);
+                }
+                // OPEN: the room is there and only empty, so the host simply goes in.
+                // UNKNOWN: people may be inside, so ask the host below instead of replacing the room.
+                isRunning = state != BbbMeetingManager.RoomState.UNKNOWN;
+            }
             if (!isRunning && "MODERATOR".equalsIgnoreCase(role)) {
                 // Meeting ended — tell the moderator so they can choose to recreate
                 return ResponseEntity.ok(Map.of(
@@ -533,9 +653,27 @@ public class LiveSessionProviderController {
         if (fullName == null || fullName.isBlank()) {
             fullName = user.getUsername();
         }
+        // The session's admin-set BBB options, parsed once for all join-time decisions.
+        Map<String, Object> sessionBbbConfig = resolveSessionBbbConfig(room);
+        // Activeness plugin token: learners (VIEWER) only, and only when the session
+        // opted in. A moderator never gets one, so teachers are never scored. Null when
+        // no token secret is configured — the plugin then has nothing to report with.
+        String activenessToken = !"MODERATOR".equalsIgnoreCase(role)
+                && Boolean.TRUE.equals(sessionBbbConfig.get("activeness_score"))
+                ? activenessTokenService.mint(scheduleId, user.getUserId())
+                : null;
+        // A presenter of a class with tutor feedback on is asked for it when they leave (the exit URL names the class).
+        String hostFeedbackScheduleId = "MODERATOR".equalsIgnoreCase(role) && hostFeedbackApplies(schedule, instituteId)
+                ? scheduleId : null;
+        Map<String, String> aiClass = aiClassParams(sessionBbbConfig, room, schedule, role, user, fullName);
         String joinUrl = bbbMeetingManager.buildJoinUrlForUser(
-                providerMeetingId, fullName, user.getUserId(), role, instituteId, schedule.getBbbServerId(),
-                resolveBbbViewerMicLocked(schedule));
+                providerMeetingId, fullName, user.getUserId(), role, instituteId, room.getBbbServerId(),
+                Boolean.TRUE.equals(sessionBbbConfig.get("disable_mic")), activenessToken,
+                Boolean.TRUE.equals(sessionBbbConfig.get("hide_whiteboard_on_join")),
+                hostFeedbackScheduleId,
+                BbbMeetingManager.cameraBackgroundNotOptedOut(sessionBbbConfig),
+                hostViewConfig(role, sessionBbbConfig, schedule, roomScheduleId.equals(scheduleId)),
+                aiClass);
 
         // Mark attendance with join timestamp.
         // Note: LIVE_SESSION_START is NOT emitted from here. It's dispatched
@@ -545,11 +683,76 @@ public class LiveSessionProviderController {
         // concurrent first-joins all seeing count=0) and keeps lifecycle
         // emissions in one place.
         markBbbAttendance(schedule.getSessionId(), scheduleId, user.getUserId(), fullName, role, providerMeetingId);
+        if ("MODERATOR".equalsIgnoreCase(role)) {
+            classCheckinService.recordHostJoinIfStaff(schedule, user,
+                    vacademy.io.admin_core_service.features.live_session.service.ClassCheckinService.PROVIDER_BBB);
+        }
+
+        // Only spend the extra BBB lookup when the app asked (client given).
+        String openMode = client == null || client.isBlank()
+                ? "EXTERNAL"
+                : bbbMeetingManager.resolveOpenMode(instituteId, client, providerMeetingId, room.getBbbServerId());
 
         return ResponseEntity.ok(Map.of(
                 "joinUrl", joinUrl,
                 "meetingId", providerMeetingId,
-                "role", role));
+                "role", role,
+                "openMode", openMode));
+    }
+
+    /**
+     * What the join link carries for the AI teacher in this meeting (empty when it has none). Everyone in one
+     * BBB room is in one AI class: the room's own. The role in the request is what the browser asked for, so it
+     * is not enough to run the class: only staff of the institute get that ticket, whatever their role is called
+     * there. Neither having made the class nor the TEACHER role proves it (a learner may be given that one).
+     * Somebody who is neither staff nor a learner of the class they opened comes into the meeting as before, but
+     * gets no ticket: she answers them, and the institute pays for it.
+     */
+    private Map<String, String> aiClassParams(Map<String, Object> bbbConfig, SessionSchedule room, SessionSchedule opened,
+            String role, CustomUserDetails user, String fullName) {
+        if (vacademy.io.admin_core_service.features.live_session.provider.service.BbbAiClassTokenService
+                .modeOf(bbbConfig) == null) {
+            return Map.of();
+        }
+        try {
+            var session = liveSessionRepository.findById(room.getSessionId()).orElse(null);
+            if (session == null) {
+                return Map.of();
+            }
+            boolean ownRoom = room.getSessionId().equals(opened.getSessionId());
+            var openedSession = ownRoom ? session : liveSessionRepository.findById(opened.getSessionId()).orElse(session);
+            boolean staff = instituteAccessValidator.isStaffOfInstitute(user, session.getInstituteId());
+            if (!staff && !joinAuthorizer.isLearnerOf(user, openedSession)) {
+                log.info("[BBB] AI class: no ticket for userId={} on scheduleId={}: not in this class", user.getUserId(), opened.getId());
+                return Map.of();
+            }
+            String setting = instituteRepository.findById(session.getInstituteId())
+                    .map(vacademy.io.common.institute.entity.Institute::getSetting).orElse(null);
+            var names = vacademy.io.admin_core_service.features.live_session.provider.service.BbbAiClassTokenService
+                    .namesKeptFrom(bbbConfig, ownRoom ? bbbConfig : resolveSessionBbbConfig(opened), setting);
+            return aiClassTokenService.joinParams(bbbConfig, room.getId(), session.getInstituteId(),
+                    new vacademy.io.admin_core_service.features.live_session.provider.service.BbbAiClassTokenService.Joiner(
+                            user.getUserId(), fullName, staff && "MODERATOR".equalsIgnoreCase(role), false), names);
+        } catch (Exception e) {
+            // The class goes on without the AI rather than nobody getting in.
+            log.warn("[BBB] AI class link not made for scheduleId={}: {}", room.getId(), e.getMessage());
+            return Map.of();
+        }
+    }
+
+    /** Tutor feedback is on for the institute and for this class. Never throws: a doubt means no prompt. */
+    private boolean hostFeedbackApplies(SessionSchedule schedule, String instituteId) {
+        try {
+            if (instituteId == null || !classFeedbackService.isEnabled(instituteId)) {
+                return false;
+            }
+            return liveSessionRepository.findById(schedule.getSessionId())
+                    .map(s -> Boolean.TRUE.equals(s.getTutorFeedbackEnabled()))
+                    .orElse(false);
+        } catch (Exception e) {
+            log.warn("[BBB] Could not check tutor feedback for scheduleId={}: {}", schedule.getId(), e.getMessage());
+            return false;
+        }
     }
 
     // -----------------------------------------------------------------------
@@ -561,7 +764,8 @@ public class LiveSessionProviderController {
      * ?scheduleId=xxx
      *
      * Called by BBB when a meeting ends (via meta_endCallbackUrl).
-     * No auth required — called server-to-server from BBB.
+     * Called server-to-server from BBB, so there is no user token; the request is checked by the
+     * signature in the callback URL (see ClassEndedSignature).
      *
      * Note: We do NOT call getMeetingInfo here because BBB destroys meeting
      * data once the meeting ends, so attendee info would be empty.
@@ -569,11 +773,22 @@ public class LiveSessionProviderController {
      */
     @GetMapping("/meeting/bbb-callback")
     public ResponseEntity<String> bbbMeetingEndCallback(
-            @RequestParam String scheduleId) {
+            @RequestParam String scheduleId,
+            @RequestParam(name = "sig", required = false) String signature) {
         log.info("[BBB Callback] Meeting ended for scheduleId={}", scheduleId);
 
         try {
             SessionSchedule schedule = scheduleRepository.findById(scheduleId).orElse(null);
+            if (schedule != null && !ClassEndedSignature.isValid(scheduleId, signature,
+                    bbbMeetingManager.sharedSecrets(instituteOf(schedule.getSessionId())))) {
+                boolean refuse = "enforce".equalsIgnoreCase(classEndedSignatureMode.trim());
+                log.warn("{} scheduleId={} signature={}",
+                        refuse ? "CLASS_ENDED_REFUSED" : "CLASS_ENDED_WOULD_REFUSE", schedule.getId(),
+                        signature == null || signature.isBlank() ? "missing" : "wrong");
+                if (refuse) {
+                    return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid signature");
+                }
+            }
             if (schedule != null) {
                 // Mark the sync timestamp — attendance was already recorded at join time
                 schedule.setLastAttendanceSyncAt(new java.util.Date());
@@ -603,13 +818,15 @@ public class LiveSessionProviderController {
      * ?scheduleId=xxx
      *
      * Called by BBB after meeting ends (via meta_analytics-callback-url).
-     * No auth required — server-to-server from BBB.
+     * No login, but BBB signs the report with the server's secret and it is refused without that:
+     * it writes attendance and teaching time.
      * Receives per-attendee duration and engagement data.
      * For schedule retry: merges (sums) data with existing attendance logs.
      */
     @PostMapping("/meeting/bbb-analytics-callback")
     public ResponseEntity<String> bbbAnalyticsCallback(
             @RequestParam String scheduleId,
+            @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestBody BbbAnalyticsCallbackDTO callback) {
         log.info("[BBB Analytics] Received callback for scheduleId={}, meetingId={}, attendees={}",
                 scheduleId, callback.getMeetingId(),
@@ -624,6 +841,11 @@ public class LiveSessionProviderController {
 
             String sessionId = schedule.getSessionId();
 
+            if (!isSignedByBbb(authorization, sessionId)) {
+                log.error("[BBB Analytics] Refused a report without a valid BBB signature for scheduleId={}", scheduleId);
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid signature");
+            }
+
             // Attendance criteria are opt-in per session, so everything here is
             // skipped for a class that never enabled them. The admin snapshot
             // must be read before the loop: processAnalyticsAttendee resets
@@ -635,6 +857,11 @@ public class LiveSessionProviderController {
             java.util.Set<String> adminMarked = criteriaActive
                     ? attendanceCriteriaEvaluator.snapshotAdminMarked(scheduleId)
                     : null;
+            // Learners of a date that uses this class's room (SharedClassRoom) are counted on their own
+            // date, where they joined, not on this class. Empty for every class without such dates.
+            java.util.Map<String, SessionSchedule> guestDateOf = sharedRoomGuestDates(scheduleId, callback);
+            SharedRoomCriteria guestCriteria = SharedRoomCriteria.snapshot(guestDateOf, liveSessionRepository,
+                    attendanceCriteriaEvaluator);
 
             if (callback.getAttendees() != null) {
                 for (BbbAnalyticsCallbackDTO.Attendee attendee : callback.getAttendees()) {
@@ -643,7 +870,13 @@ public class LiveSessionProviderController {
                     }
 
                     try {
-                        processAnalyticsAttendee(sessionId, scheduleId, callback.getMeetingId(), attendee);
+                        SessionSchedule guestDate = guestDateOf.get(attendee.getExtUserId());
+                        if (guestDate != null) {
+                            processAnalyticsAttendee(guestDate.getSessionId(), guestDate.getId(),
+                                    callback.getMeetingId(), attendee);
+                        } else {
+                            processAnalyticsAttendee(sessionId, scheduleId, callback.getMeetingId(), attendee);
+                        }
                     } catch (Exception e) {
                         log.warn("[BBB Analytics] Failed to process attendee {}: {}",
                                 attendee.getExtUserId(), e.getMessage());
@@ -659,17 +892,29 @@ public class LiveSessionProviderController {
                 java.util.Map<String, Boolean> roster = new java.util.HashMap<>();
                 if (callback.getAttendees() != null) {
                     for (BbbAnalyticsCallbackDTO.Attendee a : callback.getAttendees()) {
-                        if (a.getExtUserId() != null && !a.getExtUserId().isBlank()) {
+                        if (a.getExtUserId() != null && !a.getExtUserId().isBlank()
+                                && !guestDateOf.containsKey(a.getExtUserId())) {
                             roster.merge(a.getExtUserId(), Boolean.TRUE.equals(a.getModerator()),
                                     (x, y) -> x || y);
                         }
                     }
                 }
-                attendanceCriteriaEvaluator.evaluate(criteriaSession, schedule, roster, adminMarked);
+                // callback.getDuration() is how long the meeting really ran, in
+                // seconds — the threshold is capped to it so an early finish
+                // cannot fail learners who stayed for the whole class.
+                attendanceCriteriaEvaluator.evaluate(criteriaSession, schedule, roster, adminMarked,
+                        callback.getDuration());
             }
+
+            guestCriteria.evaluate(callback, attendanceCriteriaEvaluator);
+            classCheckinService.recordBbbReport(schedule, callback);
 
             schedule.setLastAttendanceSyncAt(new java.util.Date());
             scheduleRepository.save(schedule);
+            for (SessionSchedule guestDate : new java.util.LinkedHashSet<>(guestDateOf.values())) {
+                guestDate.setLastAttendanceSyncAt(new java.util.Date());
+                scheduleRepository.save(guestDate);
+            }
             log.info("[BBB Analytics] Processed callback for scheduleId={}", scheduleId);
 
         } catch (Exception e) {
@@ -679,18 +924,115 @@ public class LiveSessionProviderController {
         return ResponseEntity.ok("OK");
     }
 
+    private String instituteOf(String sessionId) {
+        return sessionId == null ? null : liveSessionRepository.findById(sessionId)
+                .map(vacademy.io.admin_core_service.features.live_session.entity.LiveSession::getInstituteId).orElse(null);
+    }
+
+    /** enforce (default) refuses; log only records it: classes created before the address was signed call back without it. */
+    @org.springframework.beans.factory.annotation.Value("${security.class-ended-signature.mode:enforce}")
+    private String classEndedSignatureMode = "enforce";
+
+    private boolean isSignedByBbb(String authorization, String sessionId) {
+        return BbbReportSignature.isValid(authorization, bbbMeetingManager.sharedSecrets(instituteOf(sessionId)),
+                java.time.Instant.now());
+    }
+
     /**
      * Process a single attendee from the BBB analytics callback.
      * Merges duration/engagement with any existing log (sums values for retry scenario).
      */
+    /**
+     * For a class whose room other dates use (SharedClassRoom): each attendee who joined through one of
+     * those dates, and not through this class, mapped to that date. One indexed lookup for every other
+     * class, which has no such dates and gets an empty map.
+     */
+    private java.util.Map<String, SessionSchedule> sharedRoomGuestDates(String scheduleId,
+                                                                        BbbAnalyticsCallbackDTO callback) {
+        if (callback.getAttendees() == null || callback.getAttendees().isEmpty()) {
+            return java.util.Map.of();
+        }
+        List<SessionSchedule> guests = scheduleRepository.findBySharedRoomScheduleIdAndStatusNot(scheduleId, "DELETED");
+        if (guests.isEmpty()) {
+            return java.util.Map.of();
+        }
+        java.util.Map<String, SessionSchedule> byUser = new java.util.HashMap<>();
+        for (BbbAnalyticsCallbackDTO.Attendee attendee : callback.getAttendees()) {
+            String userId = attendee.getExtUserId();
+            if (userId == null || userId.isBlank() || byUser.containsKey(userId)
+                    || liveSessionLogsRepository.findExistingAttendanceRecord(scheduleId, userId).isPresent()) {
+                continue;
+            }
+            for (SessionSchedule guest : guests) {
+                if (liveSessionLogsRepository.findExistingAttendanceRecord(guest.getId(), userId).isPresent()) {
+                    byUser.put(userId, guest);
+                    break;
+                }
+            }
+        }
+        return byUser;
+    }
+
+    /**
+     * The attendance rule of each date that shared this class's room, run on that date's own learners.
+     * Snapshots are taken before the attendees are written, as for the class itself.
+     */
+    private record SharedRoomCriteria(java.util.Map<String, SessionSchedule> guestDateOf,
+                                      java.util.Map<String, vacademy.io.admin_core_service.features.live_session.entity.LiveSession> sessions,
+                                      java.util.Map<String, java.util.Set<String>> adminMarked) {
+
+        static SharedRoomCriteria snapshot(java.util.Map<String, SessionSchedule> guestDateOf,
+                                           vacademy.io.admin_core_service.features.live_session.repository.LiveSessionRepository sessionRepo,
+                                           vacademy.io.admin_core_service.features.live_session.service.AttendanceCriteriaEvaluator evaluator) {
+            java.util.Map<String, vacademy.io.admin_core_service.features.live_session.entity.LiveSession> sessions =
+                    new java.util.HashMap<>();
+            java.util.Map<String, java.util.Set<String>> adminMarked = new java.util.HashMap<>();
+            for (SessionSchedule date : new java.util.LinkedHashSet<>(guestDateOf.values())) {
+                var session = sessionRepo.findById(date.getSessionId()).orElse(null);
+                if (evaluator.isActiveFor(session)) {
+                    sessions.put(date.getId(), session);
+                    adminMarked.put(date.getId(), evaluator.snapshotAdminMarked(date.getId()));
+                }
+            }
+            return new SharedRoomCriteria(guestDateOf, sessions, adminMarked);
+        }
+
+        void evaluate(BbbAnalyticsCallbackDTO callback,
+                      vacademy.io.admin_core_service.features.live_session.service.AttendanceCriteriaEvaluator evaluator) {
+            for (SessionSchedule date : new java.util.LinkedHashSet<>(guestDateOf.values())) {
+                if (!sessions.containsKey(date.getId())) {
+                    continue;
+                }
+                java.util.Map<String, Boolean> roster = new java.util.HashMap<>();
+                for (BbbAnalyticsCallbackDTO.Attendee a : callback.getAttendees()) {
+                    if (a.getExtUserId() != null && date.equals(guestDateOf.get(a.getExtUserId()))) {
+                        roster.merge(a.getExtUserId(), Boolean.TRUE.equals(a.getModerator()), (x, y) -> x || y);
+                    }
+                }
+                evaluator.evaluate(sessions.get(date.getId()), date, roster, adminMarked.get(date.getId()),
+                        callback.getDuration());
+            }
+        }
+    }
+
     private void processAnalyticsAttendee(String sessionId, String scheduleId,
                                            String providerMeetingId,
                                            BbbAnalyticsCallbackDTO.Attendee attendee) {
         Optional<LiveSessionLogs> existing = liveSessionLogsRepository
                 .findExistingAttendanceRecord(scheduleId, attendee.getExtUserId());
 
+        // Floored, as it always has been. Rounding would have shifted the minutes
+        // reported for every BBB class on the platform — including institutes
+        // that never enabled the attendance rule — and those figures are read by
+        // reports, CSV exports and the workflow query layer. Precision now lives
+        // in provider_total_duration_seconds, which is what the rule compares and
+        // what the learner's mail renders, so this column has no need to change.
         int durationMinutes = attendee.getDuration() != null
                 ? (int) (attendee.getDuration() / 60) : 0;
+        // Keep the exact seconds too — the minutes value above floors away up to
+        // 59 seconds, which decides borderline minimum-attendance verdicts.
+        int durationSeconds = attendee.getDuration() != null
+                ? attendee.getDuration().intValue() : 0;
 
         String engagementJson = buildEngagementJson(attendee.getEngagement());
 
@@ -700,7 +1042,24 @@ public class LiveSessionProviderController {
             // Sum duration with existing (for retry/recreate scenario)
             int existingDuration = log.getProviderTotalDurationMinutes() != null
                     ? log.getProviderTotalDurationMinutes() : 0;
-            log.setProviderTotalDurationMinutes(existingDuration + durationMinutes);
+            int existingSeconds = log.getProviderTotalDurationSeconds() != null
+                    ? log.getProviderTotalDurationSeconds() : 0;
+            int totalSeconds = existingSeconds + durationSeconds;
+            log.setProviderTotalDurationSeconds(totalSeconds);
+            // Derive minutes from the seconds total rather than summing a second,
+            // independent series. Two columns holding one fact will drift the
+            // moment a future edit touches only one of them — and summing
+            // per-callback floors compounded the loss: floor(90s)+floor(90s) = 2
+            // minutes for 3 minutes of attendance. floor(total) is both correct
+            // and impossible to disagree with the seconds column.
+            // floor(total) rather than sum-of-floors: identical for the single
+            // callback that virtually every meeting produces, and it stops a
+            // retry from compounding the truncation (floor(90s) + floor(90s)
+            // reported 2 minutes for 3 minutes of attendance). Still a floor, so
+            // no institute sees its existing figures move.
+            log.setProviderTotalDurationMinutes(
+                    totalSeconds > 0 ? totalSeconds / 60
+                                     : existingDuration + durationMinutes);
 
             // Merge engagement data (sum counts)
             log.setEngagementData(mergeEngagementJson(log.getEngagementData(), engagementJson));
@@ -710,8 +1069,7 @@ public class LiveSessionProviderController {
 
             // If user was absent (e.g. admin marked offline) but BBB says present, mark present
             if (!"PRESENT".equals(log.getStatus())) {
-                log.setStatus("PRESENT");
-                log.setStatusType("ONLINE");
+                log.markJoinedOnline();
             }
 
             log.setUpdatedAt(new Timestamp(System.currentTimeMillis()));
@@ -729,6 +1087,7 @@ public class LiveSessionProviderController {
                     .details(attendee.getName() + " | role=" + (Boolean.TRUE.equals(attendee.getModerator()) ? "MODERATOR" : "VIEWER"))
                     .providerMeetingId(providerMeetingId)
                     .providerTotalDurationMinutes(durationMinutes)
+                    .providerTotalDurationSeconds(durationSeconds)
                     .engagementData(engagementJson)
                     .createdAt(new Timestamp(System.currentTimeMillis()))
                     .updatedAt(new Timestamp(System.currentTimeMillis()))
@@ -777,6 +1136,177 @@ public class LiveSessionProviderController {
     }
 
     // -----------------------------------------------------------------------
+    // BBB activeness plugin report — POSTed from the learner's browser
+    // -----------------------------------------------------------------------
+
+    /**
+     * POST /admin-core-service/live-sessions/provider/meeting/bbb-activeness
+     *
+     * Report from the vacademy-activeness BBB plugin (opt-in per session via
+     * bbb_config.activeness_score): an on-device camera attention summary for one
+     * learner in one class. No JWT — the plugin runs inside the BBB client — so the
+     * request is authenticated by the HMAC token minted into that learner's join URL
+     * (BbbActivenessTokenService), which fixes the schedule and learner; nothing in
+     * the body can redirect the write.
+     *
+     * Accepts any content type: the plugin sends text/plain (no CORS preflight) and
+     * navigator.sendBeacon for the final report on leave.
+     *
+     * Body: {"token","avg","on_screen","attention","seconds","away_count","away_seconds","final"}.
+     * 204 stored (or stale/throttled/no attendance row, or the feature is switched
+     * off), 400 malformed, 401 bad/expired token, 413 oversized.
+     *
+     * The body is read by hand with a hard cap: this endpoint is unauthenticated, and
+     * @RequestBody String would buffer whatever the ingress lets through (hundreds of
+     * MB) before any size check could run.
+     */
+    @PostMapping(value = "/meeting/bbb-activeness", consumes = MediaType.ALL_VALUE)
+    public ResponseEntity<Void> bbbActivenessReport(jakarta.servlet.http.HttpServletRequest request) {
+        if (!activenessTokenService.isConfigured()) {
+            return ResponseEntity.noContent().build();
+        }
+        if (request.getContentLengthLong() > ACTIVENESS_MAX_BODY_CHARS) {
+            return ResponseEntity.status(413).build();
+        }
+        String body;
+        try {
+            byte[] bytes = request.getInputStream().readNBytes(ACTIVENESS_MAX_BODY_CHARS + 1);
+            if (bytes.length > ACTIVENESS_MAX_BODY_CHARS) {
+                return ResponseEntity.status(413).build();
+            }
+            body = new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.io.IOException e) {
+            return ResponseEntity.badRequest().build();
+        }
+        if (body.isBlank()) {
+            return ResponseEntity.badRequest().build();
+        }
+        com.fasterxml.jackson.databind.JsonNode root;
+        try {
+            root = objectMapper.readTree(body);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().build();
+        }
+        if (root == null || !root.isObject()) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        // Token first: an unauthenticated caller learns nothing about the body rules.
+        com.fasterxml.jackson.databind.JsonNode tokenNode = root.get("token");
+        Optional<BbbActivenessTokenService.Claims> claims = tokenNode != null && tokenNode.isTextual()
+                ? activenessTokenService.verify(tokenNode.asText())
+                : Optional.empty();
+        if (claims.isEmpty()) {
+            return ResponseEntity.status(401).build();
+        }
+
+        Integer avg = activenessInt(root, "avg");
+        Integer seconds = activenessInt(root, "seconds");
+        if (avg == null && seconds == null && root.path("status").isTextual()) {
+            return storeActivenessState(claims.get(), root.path("status").asText());
+        }
+        if (avg == null || seconds == null) {
+            return ResponseEntity.badRequest().build();
+        }
+        Integer onScreen = activenessInt(root, "on_screen");
+        Integer attention = activenessInt(root, "attention");
+        Integer awayCount = activenessInt(root, "away_count");
+        Integer awaySeconds = activenessInt(root, "away_seconds");
+
+        int secs = clamp(seconds, 0, ACTIVENESS_MAX_SECONDS);
+        String scheduleId = claims.get().scheduleId();
+        String userId = claims.get().userId();
+        boolean isFinal = root.path("final").asBoolean(false);
+        if (!activenessWriteAllowed(scheduleId + ":" + userId, isFinal)) {
+            return ResponseEntity.noContent().build();
+        }
+        try {
+            int updated = liveSessionLogsRepository.mergeActivenessReport(
+                    scheduleId, userId,
+                    clamp(avg, 0, 100),
+                    // -1 = not measured: the repository leaves that key out
+                    onScreen != null ? clamp(onScreen, 0, 100) : -1,
+                    attention != null ? clamp(attention, 0, 100) : -1,
+                    secs,
+                    awayCount != null ? clamp(awayCount, 0, 10_000) : 0,
+                    awaySeconds != null ? clamp(awaySeconds, 0, secs) : 0);
+            if (updated == 0) {
+                // No attendance row yet, or an older/out-of-order report than the stored one.
+                log.debug("[BBB] Activeness report not stored (stale or no attendance row); scheduleId={}, userId={}",
+                        scheduleId, userId);
+            } else if (isFinal) {
+                log.info("[BBB] Activeness final report stored; scheduleId={}, userId={}, avg={}, seconds={}",
+                        scheduleId, userId, clamp(avg, 0, 100), secs);
+            }
+        } catch (Exception e) {
+            log.warn("[BBB] Failed to store activeness report; scheduleId={}, userId={}: {}",
+                    scheduleId, userId, e.getMessage());
+            return ResponseEntity.status(500).build();
+        }
+        return ResponseEntity.noContent().build();
+    }
+
+    /** A status-only report: why this learner is not being measured (phone, turned off, camera blocked, …). */
+    private ResponseEntity<Void> storeActivenessState(BbbActivenessTokenService.Claims claims, String status) {
+        Integer state = ACTIVENESS_STATES.get(status);
+        if (state == null) {
+            return ResponseEntity.badRequest().build();
+        }
+        String key = claims.scheduleId() + ":" + claims.userId() + ":state";
+        if (!activenessWriteAllowed(key, ACTIVENESS_MIN_STATE_GAP_MS)) {
+            return ResponseEntity.noContent().build();
+        }
+        try {
+            liveSessionLogsRepository.mergeActivenessState(claims.scheduleId(), claims.userId(), state);
+        } catch (Exception e) {
+            log.warn("[BBB] Failed to store activeness status; scheduleId={}, userId={}: {}",
+                    claims.scheduleId(), claims.userId(), e.getMessage());
+            return ResponseEntity.status(500).build();
+        }
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Per-learner write throttle for activeness reports (see ACTIVENESS_MIN_WRITE_GAP_MS). */
+    private boolean activenessWriteAllowed(String key, boolean isFinal) {
+        return activenessWriteAllowed(key, isFinal ? ACTIVENESS_MIN_FINAL_GAP_MS : ACTIVENESS_MIN_WRITE_GAP_MS);
+    }
+
+    private boolean activenessWriteAllowed(String key, long gap) {
+        long now = System.currentTimeMillis();
+        boolean[] allowed = {false};
+        activenessLastWriteAt.compute(key, (k, last) -> {
+            if (last == null || now - last >= gap) {
+                allowed[0] = true;
+                return now;
+            }
+            return last;
+        });
+        // Bounded memory: a 400-learner class is 400 keys; drop anything idle 30+ minutes.
+        if (activenessLastWriteAt.size() > 20_000) {
+            activenessLastWriteAt.values().removeIf(t -> now - t > 30 * 60_000L);
+        }
+        return allowed[0];
+    }
+
+    /** A whole number from the report; null when absent, null or non-numeric. Fractions are rounded. */
+    private static Integer activenessInt(com.fasterxml.jackson.databind.JsonNode root, String field) {
+        com.fasterxml.jackson.databind.JsonNode n = root.get(field);
+        if (n == null || !n.isNumber()) {
+            return null;
+        }
+        double d = n.asDouble();
+        if (Double.isNaN(d) || Double.isInfinite(d)) {
+            return null;
+        }
+        // Clamp before the cast so a huge value can't wrap to a negative int.
+        return (int) Math.round(Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, d)));
+    }
+
+    private static int clamp(int value, int min, int max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    // -----------------------------------------------------------------------
     // BBB Recording upload — called by BBB post-publish script
     // -----------------------------------------------------------------------
 
@@ -785,8 +1315,7 @@ public class LiveSessionProviderController {
      * ?meetingId=xxx&fileName=recording.mp4&fileType=video/mp4
      *
      * Called by the BBB post-publish script to get a presigned S3 upload URL.
-     * No auth required — server-to-server from BBB.
-     * Simple secret check via X-BBB-Secret header.
+     * Server-to-server from BBB, so there is no user token; the X-BBB-Secret header is checked.
      */
     @PostMapping("/meeting/recording/init-upload")
     public ResponseEntity<Map<String, String>> initRecordingUpload(
@@ -919,6 +1448,7 @@ public class LiveSessionProviderController {
                 java.util.UUID.randomUUID().toString(),
                 sessionId,
                 scheduleId,
+                "USER",
                 userId,
                 fullName + " | role=" + role,
                 java.time.Instant.now().toString(),
@@ -1083,6 +1613,28 @@ public class LiveSessionProviderController {
     // Helpers for /meeting/join
     // -----------------------------------------------------------------------
 
+    /** The class the user opened, or the one whose room it uses, is still before the end of its slot. */
+    private boolean notOver(SessionSchedule schedule, SessionSchedule room) {
+        java.time.Instant now = java.time.Instant.now();
+        for (SessionSchedule s : room == schedule ? List.of(schedule) : List.of(schedule, room)) {
+            java.time.ZoneId zone;
+            try {
+                zone = java.time.ZoneId.of(vacademy.io.admin_core_service.features.live_session.util.TimezoneNormalizer
+                        .normalize(liveSessionRepository.findById(s.getSessionId()).map(
+                                vacademy.io.admin_core_service.features.live_session.entity.LiveSession::getTimezone)
+                                .orElse(null)));
+            } catch (Exception e) {
+                zone = java.time.ZoneId.of(
+                        vacademy.io.admin_core_service.features.live_session.util.TimezoneNormalizer.DEFAULT_TIMEZONE);
+            }
+            if (vacademy.io.admin_core_service.features.live_session.util.ScheduleWindow.notOver(
+                    s.getMeetingDate(), s.getStartTime(), s.getLastEntryTime(), zone, now)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * Builds the BBB create-meeting request for a given schedule, pulling
      * sessionTitle/instituteId/bbbConfig from the parent live_session row and
@@ -1129,13 +1681,11 @@ public class LiveSessionProviderController {
         // +30 min buffer on top so a class is never cut short; fall back to 120 only
         // when the window is missing/zero.
         int durationMinutes = 120;
-        if (schedule.getStartTime() != null && schedule.getLastEntryTime() != null) {
-            long windowMinutes = java.time.Duration.between(
-                    schedule.getStartTime().toLocalTime(),
-                    schedule.getLastEntryTime().toLocalTime()).toMinutes();
-            if (windowMinutes > 0) {
-                durationMinutes = (int) windowMinutes;
-            }
+        // ScheduleWindow counts an end before the start as the next day (class past midnight).
+        Long windowMinutes = vacademy.io.admin_core_service.features.live_session.util.ScheduleWindow
+                .minutes(schedule.getStartTime(), schedule.getLastEntryTime());
+        if (windowMinutes != null && windowMinutes > 0) {
+            durationMinutes = windowMinutes.intValue();
         }
 
         return ProviderMeetingCreateRequestDTO.builder()
@@ -1155,15 +1705,34 @@ public class LiveSessionProviderController {
      * to the generated join URL.
      */
     /**
-     * True when this schedule's meeting was created with the participant mic lock on
-     * ({@code bbb_config.disable_mic}). The join URL needs this so it doesn't also tell
-     * the client that a microphone is required — a viewer would then have no audio at
-     * all. Returns false (not null) when the config is missing or unparseable, which
-     * preserves the historical join behaviour.
+     * The session's bbb_config_json as a map (snake_case keys, see BbbConfigDTO);
+     * empty when missing or unparseable. Read at join time for:
+     * - disable_mic: the meeting was created with the participant mic lock on, so the
+     *   join URL must not also tell the client a microphone is required — a viewer
+     *   would then have no audio at all. Missing/unparseable = false, which preserves
+     *   the historical join behaviour.
+     * - activeness_score: whether viewers get a vacademy-activeness plugin token.
+     * - hide_whiteboard_on_join: everyone starts with the whiteboard minimized.
+     * - camera_background: false = this session's classes skip the institute's camera background.
      */
-    private Boolean resolveBbbViewerMicLocked(SessionSchedule schedule) {
+    /**
+     * The class options that decide what a host sees about the students (see BbbHostView). For a
+     * date moved into another class's room both classes count, the stricter one winning, so neither
+     * admin's choice is undone by the move. Viewers get the room's options unchanged (unused for them),
+     * so a class start adds no lookup for learners.
+     */
+    private Map<String, Object> hostViewConfig(String role, Map<String, Object> roomConfig,
+            SessionSchedule joinedDate, boolean ownRoom) {
+        if (ownRoom || !"MODERATOR".equalsIgnoreCase(role)) {
+            return roomConfig;
+        }
+        return vacademy.io.admin_core_service.features.live_session.provider.manager.BbbHostView
+                .stricterOf(roomConfig, resolveSessionBbbConfig(joinedDate));
+    }
+
+    private Map<String, Object> resolveSessionBbbConfig(SessionSchedule schedule) {
         if (schedule == null || schedule.getSessionId() == null) {
-            return Boolean.FALSE;
+            return Map.of();
         }
         try {
             return liveSessionRepository.findById(schedule.getSessionId())
@@ -1173,16 +1742,16 @@ public class LiveSessionProviderController {
                         try {
                             java.util.Map<String, Object> cfg = objectMapper.readValue(json,
                                     new com.fasterxml.jackson.core.type.TypeReference<java.util.Map<String, Object>>() {});
-                            return Boolean.TRUE.equals(cfg.get("disable_mic"));
+                            return cfg != null ? cfg : Map.<String, Object>of();
                         } catch (Exception e) {
-                            log.warn("[BBB] Failed to parse bbbConfigJson for mic lock: {}", e.getMessage());
-                            return Boolean.FALSE;
+                            log.warn("[BBB] Failed to parse bbbConfigJson for join: {}", e.getMessage());
+                            return Map.<String, Object>of();
                         }
                     })
-                    .orElse(Boolean.FALSE);
+                    .orElse(Map.of());
         } catch (Exception e) {
-            log.warn("[BBB] Failed to resolve mic lock for schedule {}: {}", schedule.getId(), e.getMessage());
-            return Boolean.FALSE;
+            log.warn("[BBB] Failed to resolve bbb config for schedule {}: {}", schedule.getId(), e.getMessage());
+            return Map.of();
         }
     }
 

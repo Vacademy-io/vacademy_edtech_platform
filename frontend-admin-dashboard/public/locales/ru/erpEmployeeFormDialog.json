@@ -1,0 +1,78 @@
+{
+    "validation": {
+        "joinDateRequired": "Выберите дату приёма",
+        "noticePeriodWholeNumber": "Укажите целое число дней",
+        "userIdRequired": "Для связи профиля с человеком нужен ID пользователя"
+    },
+    "noDepartment": "Нет отдела",
+    "noDesignation": "Нет должности",
+    "noReportingManager": "Нет руководителя",
+    "notSet": "Не задано",
+    "toast": {
+        "updated": "Профиль сотрудника обновлён",
+        "added": "Сотрудник добавлен"
+    },
+    "errors": {
+        "updateFailed": "Не удалось обновить профиль сотрудника",
+        "createFailed": "Не удалось добавить сотрудника"
+    },
+    "editEmployee": "Редактировать сотрудника",
+    "addEmployee": "Добавить сотрудника",
+    "cancel": "Отмена",
+    "saving": "Сохранение…",
+    "adding": "Добавление…",
+    "saveChanges": "Сохранить изменения",
+    "sections": {
+        "whoThisIsFor": "Для кого этот профиль",
+        "roleInOrganisation": "Роль в организации",
+        "emergencyContact": "Контакт на случай экстренной ситуации",
+        "statutoryIdentifiers": "Обязательные идентификаторы"
+    },
+    "fields": {
+        "userId": {
+            "label": "ID пользователя",
+            "placeholder": "ID пользователя платформы",
+            "description": "Проще: откройте «Охват персонала» и создайте HR-профиль прямо для человека из вашей команды — ID пользователя подставится сам."
+        },
+        "employeeCode": {
+            "label": "Код сотрудника",
+            "placeholder": "напр., EMP-014"
+        },
+        "joinDate": {
+            "label": "Дата приёма"
+        },
+        "department": "Отдел",
+        "designation": "Должность",
+        "reportingManager": "Руководитель",
+        "employmentType": "Тип занятости",
+        "noticePeriod": {
+            "label": "Срок уведомления (дней)",
+            "placeholder": "напр., 30"
+        },
+        "nationality": {
+            "label": "Гражданство",
+            "placeholder": "напр., Индия"
+        },
+        "contactName": {
+            "label": "Имя",
+            "placeholder": "Имя контакта"
+        },
+        "contactPhone": {
+            "label": "Телефон",
+            "placeholder": "Номер контакта"
+        },
+        "contactRelation": {
+            "label": "Кем приходится",
+            "placeholder": "напр., Супруг(а)"
+        },
+        "pan": {
+            "label": "PAN",
+            "placeholder": "напр., ABCDE1234F"
+        },
+        "uan": {
+            "label": "UAN",
+            "placeholder": "UAN пенсионного фонда"
+        }
+    },
+    "maskedHint": "Сохранённый номер скрыт. Оставьте поле пустым, чтобы не менять его."
+}

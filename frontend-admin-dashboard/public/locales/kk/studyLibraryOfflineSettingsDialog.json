@@ -1,0 +1,11 @@
+{
+    "offlineSettings": "Офлайн параметрлері",
+    "failedToLoadOfflineSettings": "Офлайн параметрлерін жүктеу мүмкін болмады",
+    "offlineSettingsSaved": "Офлайн параметрлері сақталды",
+    "failedToSaveOfflineSettings": "Офлайн параметрлерін сақтау мүмкін болмады",
+    "allowOfflineDownloadsByDefault": "Әдепкі бойынша офлайн жүктеп алуға рұқсат беру",
+    "appliesToEverythingDescription": "Бұл курста нақтырақ ережемен қамтылмағанның бәріне қолданылады.",
+    "fineTuneFromMenu": "Пән, модуль, тарау немесе слайд бойынша оның <strong>мәзірінен</strong> дәл баптаңыз",
+    "blockAlwaysWins": "<strong>Бұғаттау әрқашан басым</strong> - тарауды бұғаттау оның слайдтарын, тіпті оларға рұқсат берілсе де, бұғаттайды.",
+    "embeddedContentNeedsInternet": "YouTube/Vimeo/ендірілген контентке әрқашан интернет қажет — осы параметрлерге қарамастан оны жүктеп алу мүмкін емес."
+}

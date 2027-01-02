@@ -1,0 +1,38 @@
+{
+    "dialogTitle": "Код для встраивания — {{campaignName}}",
+    "dialogDescription": "Встройте эту форму на свой сайт или любую веб-страницу для сбора ответов.",
+    "tabs": {
+        "buttonPopup": "Кнопка + всплывающее окно",
+        "directEmbed": "Прямое встраивание"
+    },
+    "defaults": {
+        "buttonText": "Зарегистрироваться",
+        "popupTitle": "Форма регистрации"
+    },
+    "buttonPanel": {
+        "heading": "Настройка кнопки",
+        "buttonTextLabel": "Текст кнопки",
+        "bgColorLabel": "Цвет фона",
+        "textColorLabel": "Цвет текста",
+        "borderRadiusLabel": "Радиус скругления (px)",
+        "popupTitleLabel": "Заголовок окна",
+        "previewLabel": "Предпросмотр"
+    },
+    "iframePanel": {
+        "heading": "Настройка iFrame",
+        "widthLabel": "Ширина",
+        "heightLabel": "Начальная высота (px) — подстраивается под форму",
+        "previewScaledLabel": "Предпросмотр (в масштабе)",
+        "formPreviewTitle": "Предпросмотр формы",
+        "tipPrefix": "Совет: используйте",
+        "tipSuffix": "для адаптивной ширины или укажите пиксели, например"
+    },
+    "copyButton": {
+        "copy": "Копировать",
+        "copied": "Скопировано"
+    },
+    "toasts": {
+        "copiedToClipboard": "Скопировано в буфер обмена!",
+        "copyFailed": "Не удалось скопировать"
+    }
+}

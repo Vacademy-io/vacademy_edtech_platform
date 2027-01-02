@@ -1,0 +1,20 @@
+{
+    "typeSection": {
+        "title": "Tipo de anuncio",
+        "description": "Un punto de partida: más adelante puede cambiar dónde aparece y cómo se entrega."
+    },
+    "messageSection": {
+        "title": "Mensaje",
+        "description": "Lo que leerán las personas. El título también sirve como asunto del correo, a menos que lo reemplace."
+    },
+    "titleLabel": "Título",
+    "titlePlaceholder": "p. ej., Nuevo lote a partir del lunes",
+    "previewTextLabel": "Texto de vista previa",
+    "previewTextPlaceholder": "La línea que se muestra en la bandeja de entrada antes de abrir el correo",
+    "previewTextHint": "Las bandejas de entrada usan la primera línea del contenido cuando esto está vacío.",
+    "contentLabel": "Contenido",
+    "richTextTab": "Texto enriquecido",
+    "htmlTab": "HTML",
+    "editorPlaceholder": "Escriba el anuncio…",
+    "sourcePlaceholder": "Pegue o edite el HTML sin formato…"
+}

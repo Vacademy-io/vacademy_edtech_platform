@@ -1,0 +1,64 @@
+{
+    "description": "Создайте ИИ-отчёт по каждому активному ученику в выбранных группах.",
+    "form": {
+        "startDateRequired": "Укажите дату начала",
+        "endDateRequired": "Укажите дату окончания",
+        "dateRangeTooLong": "Разница между датой начала и датой окончания должна быть меньше одного месяца.",
+        "errorsHeading": "Исправьте следующие ошибки:",
+        "batchRequired": "Выберите хотя бы одну группу"
+    },
+    "range": {
+        "label": "Период:",
+        "last7Days": "Последние 7 дней",
+        "hide": "Скрыть",
+        "change": "Изменить"
+    },
+    "actions": {
+        "loadingLearners": "Загрузка учеников…",
+        "generating": "Создание…",
+        "generateReports": "Создать ИИ-отчёты",
+        "stop": "Остановить",
+        "retryFailed": "Повторить неудачные",
+        "view": "Открыть",
+        "exportCsv": "Экспорт CSV"
+    },
+    "toast": {
+        "resolveBatchFailed": "Выберите хотя бы одну группу.",
+        "noActiveLearners": "В этой группе нет активных учеников.",
+        "generationFinished": "Создание отчётов по группе завершено.",
+        "loadLearnersFailed": "Не удалось загрузить учеников группы.",
+        "stopping": "Остановка после текущего ученика…",
+        "reselectRequired": "Заново выберите группу и период, чтобы повторить.",
+        "reportNotReady": "Отчёт ещё не готов для просмотра.",
+        "loadReportFailed": "Не удалось загрузить отчёт.",
+        "generationStartFailed": "Не удалось начать создание",
+        "generationFailedOrTimedOut": "Ошибка создания или истекло время ожидания"
+    },
+    "progress": {
+        "doneCount": "Готово {{done}}/{{total}}",
+        "completedCount_one": "{{count}} завершён",
+        "completedCount_few": "{{count}} завершено",
+        "completedCount_many": "{{count}} завершено",
+        "completedCount_other": "{{count}} завершено",
+        "failedCount_one": "{{count}} с ошибкой",
+        "failedCount_few": "{{count}} с ошибкой",
+        "failedCount_many": "{{count}} с ошибкой",
+        "failedCount_other": "{{count}} с ошибкой"
+    },
+    "status": {
+        "queued": "В очереди",
+        "generating": "Создаётся",
+        "completed": "Завершён",
+        "failed": "Ошибка"
+    },
+    "csv": {
+        "fileStem": "ai-analysis-run",
+        "title": "Создание ИИ-отчётов",
+        "name": "Имя",
+        "email": "Эл. почта",
+        "status": "Статус",
+        "processId": "ID отчёта",
+        "error": "Ошибка",
+        "exportSuccess": "CSV экспортирован"
+    }
+}

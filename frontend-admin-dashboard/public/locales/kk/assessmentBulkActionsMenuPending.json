@@ -1,0 +1,11 @@
+{
+    "menu": {
+        "sendWhatsApp": "WhatsApp арқылы еске салу жіберу",
+        "sendEmail": "Электрондық пошта арқылы еске салу жіберу",
+        "removeParticipants": "Қатысушыларды жою"
+    },
+    "actionInfo": {
+        "selectedStudents_one": "{{count}} оқушы",
+        "selectedStudents_other": "{{count}} оқушы"
+    }
+}

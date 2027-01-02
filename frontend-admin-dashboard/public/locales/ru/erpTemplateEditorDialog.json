@@ -1,0 +1,72 @@
+{
+    "dialog": {
+        "headingEdit": "Шаблон зарплаты",
+        "headingNew": "Новый шаблон зарплаты",
+        "close": "Закрыть",
+        "cancel": "Отмена",
+        "saving": "Сохранение…",
+        "saveTemplate": "Сохранить шаблон",
+        "createTemplate": "Создать шаблон",
+        "loadError": "Не удалось загрузить этот шаблон.",
+        "retrying": "Повторная попытка…",
+        "retry": "Повторить"
+    },
+    "toast": {
+        "updated": "Шаблон обновлён",
+        "created": "Шаблон создан",
+        "saveError": "Не удалось сохранить шаблон зарплаты."
+    },
+    "info": "Сумма этих компонентов не обязана совпадать с CTC сотрудника — расчёт зарплаты добавит балансирующую <bold1>специальную надбавку</bold1> на оставшуюся сумму. Шаблон, компоненты которого <bold2>превышают</bold2> CTC, отклоняется, поэтому держите фиксированные суммы и проценты в его пределах.",
+    "form": {
+        "nameLabel": "Название шаблона",
+        "namePlaceholder": "Стандартная структура персонала",
+        "descriptionLabel": "Описание",
+        "descriptionPlaceholder": "Для кого предназначен этот шаблон.",
+        "defaultLabel": "Использовать как шаблон по умолчанию для новых назначений"
+    },
+    "components": {
+        "heading": "Компоненты",
+        "rowCount_one": "{{count}} строка",
+        "rowCount_few": "{{count}} строки",
+        "rowCount_many": "{{count}} строк",
+        "rowCount_other": "{{count}} строки",
+        "addRow": "Добавить строку компонента",
+        "row": "Строка {{number}}",
+        "removeRow": "Удалить строку {{number}}",
+        "componentLabel": "Компонент",
+        "componentLoading": "Загрузка компонентов…",
+        "componentSelect": "Выберите компонент",
+        "componentSearchPlaceholder": "Поиск по коду или названию",
+        "componentEmpty": "Компоненты не найдены. Добавьте их на вкладке «Компоненты».",
+        "calculationLabel": "Расчёт",
+        "monthlyAmountLabel": "Сумма в месяц",
+        "monthlyAmountPlaceholder": "25000",
+        "percentageLabel": "Процент",
+        "percentagePlaceholder": "40",
+        "percentageDescription": "Процент от базы, указанной в этом расчёте.",
+        "formulaLabel": "Формула",
+        "formulaPlaceholder": "#BASIC * 0.1 + 1500",
+        "formulaHelp": "Доступные переменные: #CTC (годовой), #CTC_MONTHLY, #BASIC, #GROSS и #<COMPONENT_CODE> для любого компонента этого шаблона. Результат — сумма в МЕСЯЦ.",
+        "minLabel": "Минимум (необязательно)",
+        "minPlaceholder": "Без нижней границы",
+        "maxLabel": "Максимум (необязательно)",
+        "maxPlaceholder": "Без ограничения",
+        "displayOrderLabel": "Порядок отображения"
+    },
+    "validation": {
+        "nameRequired": "Укажите название шаблона",
+        "descriptionMax": "Описание должно быть короче 500 символов",
+        "componentsMin": "В шаблоне должен быть хотя бы один компонент",
+        "componentRequired": "Выберите компонент",
+        "amountNumber": "Сумма должна быть числом",
+        "percentageNumber": "Процент должен быть числом",
+        "minNumber": "Минимум должен быть числом",
+        "maxNumber": "Максимум должен быть числом",
+        "wholeNumbers": "Только целые числа",
+        "enterAmount": "Введите сумму в месяц",
+        "enterPercentage": "Введите процент",
+        "percentageRange": "Проценты — от 0 до 100",
+        "enterFormula": "Введите формулу",
+        "maxAtLeastMin": "Максимум не должен быть меньше минимума"
+    }
+}

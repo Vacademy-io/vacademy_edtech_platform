@@ -6,7 +6,7 @@
  * conversion took. Pick a wider date range (90d / custom) to see more cohorts.
  */
 import { useQuery } from '@tanstack/react-query';
-import { ChartLineUp, Stack } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { fetchCohortAnalysis, cohortQueryKey } from '../-services/get-revenue-reports';
 import {
@@ -22,8 +22,10 @@ import {
     fmtPct,
     type ReportTabProps,
 } from './report-shared';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Meter } from '@/components/design-system/meter';
 
-/** "2026-06" → "Jun 2026". */
+/** "2026-06" → "Jun 2026" (locale-aware month/year formatting). */
 function fmtCohortLabel(cohort: string): string {
     const [y, m] = cohort.split('-').map(Number);
     if (!y || !m) return cohort;
@@ -38,6 +40,7 @@ export function CohortTab({
     teamId,
     counsellorUserId,
 }: ReportTabProps) {
+    const { t } = useTranslation('audienceManagerCohortTab');
     const params = { instituteId, fromDate, toDate, teamId, counsellorUserId };
     const query = useQuery({
         queryKey: cohortQueryKey(params),
@@ -57,22 +60,21 @@ export function CohortTab({
 
     return (
         <ReportSection
-            title="Cohort analysis"
-            icon={<Stack size={18} />}
+            title={t('section.title')}
             actions={
                 <ExportWithColumnPickerButton
                     filename={`cohort-analysis_${fromDate}_${toDate}.csv`}
                     disabled={cohorts.length === 0}
                     getHeadersAndRows={() => ({
                         headers: [
-                            'Cohort',
-                            'Leads',
-                            'Converted',
-                            'Conv %',
-                            'Revenue',
-                            'Avg deal value',
-                            'Revenue / lead',
-                            'Median days to convert',
+                            t('csv.headers.cohort'),
+                            t('csv.headers.leads'),
+                            t('csv.headers.converted'),
+                            t('csv.headers.convPct'),
+                            t('csv.headers.revenue'),
+                            t('csv.headers.avgDealValue'),
+                            t('csv.headers.revenuePerLead'),
+                            t('csv.headers.medianDaysToConvert'),
                         ],
                         rows: cohorts.map((c) => [
                             c.cohort,
@@ -89,80 +91,82 @@ export function CohortTab({
             }
         >
             {cohorts.length === 0 ? (
-                <EmptyHint message="No acquisition cohorts in this range. Try a wider date range." />
+                <EmptyHint message={t('emptyHint')} />
             ) : (
-                <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                        <thead>
-                            <tr className="border-b border-neutral-200 text-left text-xs uppercase tracking-wide text-neutral-500">
-                                <th className="py-2 pr-3">Cohort</th>
-                                <th className="py-2 pr-3 text-right">Leads</th>
-                                <th className="py-2 pr-3 text-right">Converted</th>
-                                <th className="py-2 pr-3 text-right">Conv %</th>
-                                <th className="py-2 pr-3 text-right">Revenue</th>
-                                <th className="py-2 pr-3 text-right">Avg deal</th>
-                                <th className="py-2 pr-3 text-right">Rev / lead</th>
-                                <th className="py-2 pr-3 text-right">Median days</th>
-                            </tr>
-                        </thead>
-                        <tbody>
+                <Table flush>
+                        <TableHeader>
+                            <TableRow className="whitespace-nowrap">
+                                <TableHead>{t('table.headers.cohort')}</TableHead>
+                                <TableHead className="text-end">{t('table.headers.leads')}</TableHead>
+                                <TableHead className="text-end">
+                                    {t('table.headers.converted')}
+                                </TableHead>
+                                <TableHead className="text-end">
+                                    {t('table.headers.convPct')}
+                                </TableHead>
+                                <TableHead className="text-end">
+                                    {t('table.headers.revenue')}
+                                </TableHead>
+                                <TableHead className="text-end">
+                                    {t('table.headers.avgDeal')}
+                                </TableHead>
+                                <TableHead className="text-end">
+                                    {t('table.headers.revPerLead')}
+                                </TableHead>
+                                <TableHead className="text-end">
+                                    {t('table.headers.medianDays')}
+                                </TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {cohorts.map((c) => (
-                                <tr
+                                <TableRow
                                     key={c.cohort}
-                                    className="border-b border-neutral-100 last:border-0 hover:bg-neutral-50"
                                 >
-                                    <td className="py-2.5 pr-3 font-medium text-neutral-900">
+                                    <TableCell className="font-medium text-neutral-900">
                                         {fmtCohortLabel(c.cohort)}
-                                    </td>
-                                    <td className="py-2.5 pr-3 text-right text-neutral-800">
+                                    </TableCell>
+                                    <TableCell className="text-end">
                                         {fmtNumber(c.leads)}
-                                    </td>
-                                    <td className="py-2.5 pr-3 text-right text-neutral-800">
+                                    </TableCell>
+                                    <TableCell className="text-end">
                                         {fmtNumber(c.converted)}
-                                    </td>
-                                    <td
+                                    </TableCell>
+                                    <TableCell
                                         className={cn(
-                                            'py-2.5 pr-3 text-right',
+                                            'text-end',
                                             convRateClass(c.conversion_rate)
                                         )}
                                     >
                                         {fmtPct(c.conversion_rate)}
-                                    </td>
-                                    <td className="py-2.5 pr-3 text-right">
+                                    </TableCell>
+                                    <TableCell className="text-end">
                                         <div className="flex items-center justify-end gap-2">
-                                            <div className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-neutral-100 sm:block">
-                                                <div
-                                                    className="h-full rounded-full bg-green-500"
-                                                    style={{
-                                                        width: `${(c.revenue / peakRevenue) * 100}%`,
-                                                    }}
-                                                />
-                                            </div>
-                                            <span className="font-semibold text-green-700">
+                                            <Meter
+                                                value={c.revenue}
+                                                max={peakRevenue}
+                                                className="hidden w-16 sm:block"
+                                            />
+                                            <span className="font-semibold text-neutral-900">
                                                 {fmtCurrency(c.revenue, currency)}
                                             </span>
                                         </div>
-                                    </td>
-                                    <td className="py-2.5 pr-3 text-right text-neutral-800">
+                                    </TableCell>
+                                    <TableCell className="text-end">
                                         {fmtCurrency(c.avg_deal_value, currency)}
-                                    </td>
-                                    <td className="py-2.5 pr-3 text-right text-neutral-800">
+                                    </TableCell>
+                                    <TableCell className="text-end">
                                         {fmtCurrency(c.revenue_per_lead, currency)}
-                                    </td>
-                                    <td className="py-2.5 pr-3 text-right text-neutral-600">
+                                    </TableCell>
+                                    <TableCell className="text-end text-neutral-600">
                                         {fmtDays(c.median_days_to_convert)}
-                                    </td>
-                                </tr>
+                                    </TableCell>
+                                </TableRow>
                             ))}
-                        </tbody>
-                    </table>
-                </div>
+                        </TableBody>
+                    </Table>
             )}
-            <p className="flex items-center gap-1.5 text-xs text-neutral-400">
-                <ChartLineUp size={13} />
-                Each cohort is the leads acquired in that month; revenue is the lifetime collected
-                revenue from those that converted.
-            </p>
+            <p className="text-caption text-neutral-500">{t('footnote')}</p>
         </ReportSection>
     );
 }

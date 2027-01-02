@@ -1,0 +1,76 @@
+{
+    "header": {
+        "applicationFormTitle": "Өтініш-анкета",
+        "institutePlaceholder": "Институт атауы",
+        "instituteLogoAlt": "Институт логотипі",
+        "pastePhoto": "Фотоны жабыстырыңыз",
+        "dateLabel": "Күні:",
+        "academicYearLabel": "Оқу жылы:"
+    },
+    "sections": {
+        "studentDetails": "Оқушы туралы мәліметтер",
+        "healthInformation": "Денсаулық туралы ақпарат",
+        "academicInformation": "Академиялық ақпарат",
+        "fathersDetails": "Әкесі туралы мәліметтер",
+        "mothersDetails": "Анасы туралы мәліметтер",
+        "guardianDetails": "Қамқоршы туралы мәліметтер",
+        "emergencyContact": "Шұғыл байланыс",
+        "addressDetails": "Мекенжай мәліметтері"
+    },
+    "fields": {
+        "fullNameBirthCertificate": "Толық аты-жөні (туу туралы куәлік бойынша)",
+        "dateOfBirth": "Туған күні",
+        "gender": "Жынысы",
+        "nationality": "Ұлты",
+        "religion": "Дін",
+        "category": "Санат",
+        "bloodGroup": "Қан тобы",
+        "motherTongue": "Ана тілі",
+        "languagesKnown": "Білетін тілдер",
+        "idType": "Құжат түрі",
+        "idNumber": "Құжат нөмірі",
+        "medicalConditions": "Медициналық жағдайлар / аллергиялар",
+        "dietaryRestrictions": "Тамақтану шектеулері",
+        "specialEducationNeeds": "Арнайы білім беру қажеттіліктері",
+        "physicallyChallenged": "Мүмкіндігі шектеулі",
+        "applyingForClass": "Өтініш берілетін сынып",
+        "preferredBoard": "Қалаулы бағдарлама (Board)",
+        "academicYear": "Оқу жылы",
+        "previousSchoolName": "Алдыңғы мектеп атауы",
+        "previousSchoolBoard": "Алдыңғы мектеп бағдарламасы (Board)",
+        "lastClassAttended": "Соңғы оқыған сынып",
+        "lastExamResult": "Соңғы емтихан нәтижесі",
+        "subjectsStudied": "Оқыған пәндер",
+        "tcNumber": "TC нөмірі",
+        "tcIssueDate": "TC берілген күні",
+        "tcPending": "TC күтілуде",
+        "name": "Аты",
+        "mobile": "Телефон",
+        "email": "Электрондық пошта",
+        "qualification": "Біліктілік",
+        "occupation": "Мамандық",
+        "annualIncome": "Жылдық табыс",
+        "relation": "Туыстық қатынас",
+        "relationship": "Қатынас",
+        "currentAddress": "Ағымдағы мекенжай",
+        "permanentAddress": "Тұрақты мекенжай",
+        "sameAsCurrentAddress": "Ағымдағы мекенжаймен бірдей"
+    },
+    "values": {
+        "yes": "Иә",
+        "no": "Жоқ"
+    },
+    "signature": {
+        "roleParentGuardian": "Ата-ана / қамқоршы",
+        "roleStudent": "Оқушы",
+        "rolePrincipal": "Директор",
+        "label": "Қолы: {{role}}"
+    },
+    "declaration": {
+        "title": "Мәлімдеме",
+        "text": "Жоғарыда берілген барлық ақпарат менің біліміме сай шынайы және дұрыс екенін мәлімдеймін. Кез келген жалған ақпарат өтініштің / қабылдаудың күшін жоюға әкелуі мүмкін екенін түсінемін."
+    },
+    "footer": {
+        "generatedOn": "Бұл құжат компьютерде жасалған. Жасалған күні: {{date}}."
+    }
+}

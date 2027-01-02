@@ -1,0 +1,14 @@
+{
+    "errors": {
+        "authRequired": "Se requiere autenticación. Actualice la página o inicie sesión de nuevo.",
+        "sessionExpired": "La sesión expiró. Inicie sesión de nuevo.",
+        "accessDenied": "Acceso denegado. No tiene permiso para ver estos datos.",
+        "notFound": "No se encontraron datos de analítica para esta institución.",
+        "tooManyRequests": "Demasiadas solicitudes. Espere un momento e inténtelo de nuevo.",
+        "serverUnavailable": "Servidor no disponible temporalmente. Estamos trabajando en ello.",
+        "serviceError": "Error del servicio ({{status}}). Inténtelo de nuevo más tarde.",
+        "connectionLost": "Se perdió la conexión. Verifique su internet e inténtelo de nuevo.",
+        "requestTimedOut": "La solicitud agotó el tiempo de espera. El servidor tarda demasiado en responder.",
+        "genericFallback": "No se pudieron cargar los datos. Inténtelo de nuevo más tarde."
+    }
+}

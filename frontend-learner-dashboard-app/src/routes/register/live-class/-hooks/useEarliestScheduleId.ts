@@ -21,5 +21,8 @@ export const useEarliestScheduleId = (sessionId: string | null) => {
     queryKey: ["earliestScheduleId", sessionId],
     queryFn: () => fetchEarliestScheduleId(sessionId!),
     enabled: !!sessionId,
+    // Which date is open changes with the clock, so coming back to the page
+    // (Back button) must ask again instead of reusing a date that has ended.
+    gcTime: 0,
   });
 };

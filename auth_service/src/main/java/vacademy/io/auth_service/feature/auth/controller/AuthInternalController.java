@@ -11,6 +11,7 @@ import vacademy.io.auth_service.feature.auth.dto.JwtResponseDto;
 import vacademy.io.auth_service.feature.auth.manager.LearnerAuthManager;
 import vacademy.io.auth_service.feature.auth.service.AuthService;
 import vacademy.io.auth_service.feature.auth.service.UserDetailsCacheService;
+import vacademy.io.auth_service.feature.user.service.UserAccountAccessGuard;
 import vacademy.io.common.auth.dto.UserDTO;
 import vacademy.io.common.auth.dto.learner.UserWithJwtDTO;
 import vacademy.io.common.auth.model.CustomUserDetails;
@@ -31,6 +32,9 @@ public class AuthInternalController {
 
     @Autowired
     private LearnerAuthManager learnerAuthManager;
+
+    @Autowired
+    private UserAccountAccessGuard accountAccessGuard;
 
     @Autowired
     private AuthService authService;
@@ -102,10 +106,20 @@ public class AuthInternalController {
         return request.getRemoteAddr();
     }
 
+    /**
+     * @param viewerUserId the signed-in person the session is for (staff, or a guardian); left out
+     *                     when there is none
+     * @param openedByStaff that person is a member of staff: their role must allow opening a
+     *                     learner's portal
+     */
     @GetMapping("/generate-token-for-learner")
     public ResponseEntity<UserWithJwtDTO> generateTokenForLearner(@RequestParam String userId,
-            @RequestParam String instituteId) {
-        return ResponseEntity.ok(learnerAuthManager.generateTokenForUserByUserId(userId, instituteId));
+            @RequestParam String instituteId, @RequestParam(required = false) String viewerUserId,
+            @RequestParam(defaultValue = "false") boolean openedByStaff) {
+        if (openedByStaff) {
+            accountAccessGuard.requireCanOpenPortal(instituteId, viewerUserId, userId);
+        }
+        return ResponseEntity.ok(learnerAuthManager.generateTokenForInstitute(userId, instituteId, viewerUserId));
     }
 
 }

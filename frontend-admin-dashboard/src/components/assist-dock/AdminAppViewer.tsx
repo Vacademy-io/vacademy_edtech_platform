@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { AndroidLogo, AppleLogo, CaretLeft, DeviceMobile } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
+import { AndroidLogo, AppleLogo, CaretLeft } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyButton } from '@/components/design-system/button';
@@ -13,6 +14,7 @@ import { requestAdminAppLink, type AdminAppPlatform } from '@/services/adminApp'
  * store link is sent over WhatsApp (from the Vidyayatan account).
  */
 export function AdminAppViewer({ open, onClose }: { open: boolean; onClose: () => void }) {
+    const { t } = useTranslation('adminAppViewer');
     const [platform, setPlatform] = useState<AdminAppPlatform | null>(null);
     const [phone, setPhone] = useState('');
     const [error, setError] = useState<string | null>(null);
@@ -41,23 +43,23 @@ export function AdminAppViewer({ open, onClose }: { open: boolean; onClose: () =
         if (!platform) return;
         const normalized = normalizePhone(phone);
         if (!normalized) {
-            setError('Enter a valid mobile number (with country code for non-India numbers).');
+            setError(t('invalidMobileNumber'));
             return;
         }
         setError(null);
         setSending(true);
         try {
             await requestAdminAppLink(platform, normalized);
-            toast.success('Link sent — check WhatsApp on that number.');
+            toast.success(t('linkSentToast'));
             onClose();
         } catch {
-            toast.error('Could not send the link. Please try again.');
+            toast.error(t('linkSendFailedToast'));
         } finally {
             setSending(false);
         }
     };
 
-    const heading = platform ? 'Send the app link' : 'Get the Admin app';
+    const heading = platform ? t('sendTheAppLink') : t('getTheAdminApp');
 
     return (
         <MyDialog
@@ -68,24 +70,16 @@ export function AdminAppViewer({ open, onClose }: { open: boolean; onClose: () =
         >
             {!platform ? (
                 <div className="flex flex-col gap-4">
-                    <div className="flex flex-col items-center gap-2 text-center">
-                        <span className="flex size-12 items-center justify-center rounded-full bg-primary-50 text-primary-500">
-                            <DeviceMobile size={26} weight="duotone" />
-                        </span>
-                        <p className="text-body text-neutral-600">
-                            Install the Vacademy Admin app on your phone. Choose your platform to
-                            get the download link over WhatsApp.
-                        </p>
-                    </div>
+                    <p className="text-body text-neutral-600">{t('installAppDescription')}</p>
                     <div className="flex flex-col gap-3 sm:flex-row">
                         <PlatformChoice
-                            label="Android"
-                            icon={<AndroidLogo size={28} weight="duotone" />}
+                            label={t('android')}
+                            icon={<AndroidLogo size={28} />}
                             onClick={() => setPlatform('ANDROID')}
                         />
                         <PlatformChoice
-                            label="iOS"
-                            icon={<AppleLogo size={28} weight="duotone" />}
+                            label={t('ios')}
+                            icon={<AppleLogo size={28} />}
                             onClick={() => setPlatform('IOS')}
                         />
                     </div>
@@ -94,30 +88,30 @@ export function AdminAppViewer({ open, onClose }: { open: boolean; onClose: () =
                 <div className="flex flex-col gap-4">
                     <div className="flex items-center gap-2 rounded-md bg-primary-50 px-3 py-2 text-primary-600">
                         {platform === 'ANDROID' ? (
-                            <AndroidLogo size={20} weight="duotone" />
+                            <AndroidLogo size={20} />
                         ) : (
-                            <AppleLogo size={20} weight="duotone" />
+                            <AppleLogo size={20} />
                         )}
                         <span className="text-body font-medium">
-                            {platform === 'ANDROID' ? 'Android' : 'iOS'} app
+                            {t('appNameSuffix', {
+                                platformName: platform === 'ANDROID' ? t('android') : t('ios'),
+                            })}
                         </span>
                     </div>
                     <MyInput
                         inputType="tel"
-                        label="Mobile number"
+                        label={t('mobileNumberLabel')}
                         required
                         input={phone}
                         onChangeFunction={(e) => {
                             setPhone(e.target.value);
                             if (error) setError(null);
                         }}
-                        inputPlaceholder="e.g. 9876543210"
+                        inputPlaceholder={t('mobileNumberPlaceholder')}
                         error={error}
                         className="w-full"
                     />
-                    <p className="text-caption text-neutral-500">
-                        We&apos;ll send the app link to your mobile number over WhatsApp.
-                    </p>
+                    <p className="text-caption text-neutral-500">{t('sendOverWhatsappNote')}</p>
                     <div className="flex items-center justify-between gap-3 pt-1">
                         <MyButton
                             buttonType="secondary"
@@ -129,7 +123,7 @@ export function AdminAppViewer({ open, onClose }: { open: boolean; onClose: () =
                             disable={sending}
                         >
                             <span className="flex items-center gap-1">
-                                <CaretLeft size={14} /> Back
+                                <CaretLeft size={14} /> {t('back')}
                             </span>
                         </MyButton>
                         <MyButton
@@ -138,7 +132,7 @@ export function AdminAppViewer({ open, onClose }: { open: boolean; onClose: () =
                             onClick={handleSend}
                             disable={sending || phone.trim().length === 0}
                         >
-                            {sending ? 'Sending…' : 'Send link'}
+                            {sending ? t('sending') : t('sendLink')}
                         </MyButton>
                     </div>
                 </div>

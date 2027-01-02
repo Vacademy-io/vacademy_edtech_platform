@@ -1,0 +1,75 @@
+{
+    "dialog": {
+        "titleCreate": "Zoom аккаунтын қосу",
+        "titleEdit": "Zoom аккаунтын өзгерту",
+        "description": "Zoom Marketplace ішінен Server-to-Server OAuth қолданбаңыздың тіркелгі деректерін қойыңыз. Әр аккаунтқа жеке Meeting SDK қолданбасы міндетті емес (төменнен қараңыз). Қолданбалар бір Zoom аккаунтында болуы тиіс.",
+        "editWarning": "Бар мәндерді сақтау үшін құпия өрістерді бос қалдырыңыз."
+    },
+    "sections": {
+        "s2sCredentials": {
+            "title": "S2S OAuth тіркелгі деректері"
+        },
+        "sdkCredentials": {
+            "title": "Meeting SDK тіркелгі деректері (міндетті емес)",
+            "description": "Платформа ұсынатын ортақ Meeting SDK қолданбасын пайдалану үшін бос қалдырыңыз. Білім алушылар анонимді қосылуы үшін Meeting SDK қолданбасы осы Zoom аккаунтына тиесілі болуы керек — платформаңызда ортақ қолданба бапталмаған болса, өз SDK қолданбаңызды осында қосыңыз."
+        },
+        "webhook": {
+            "title": "Webhook (міндетті емес — кейін қатысу/жазбалар үшін қажет болады)"
+        }
+    },
+    "fields": {
+        "label": {
+            "label": "Белгі",
+            "placeholder": "мыс. Академияның негізгі аккаунты"
+        },
+        "zoomAccountId": {
+            "label": "Zoom Account ID"
+        },
+        "s2sClientId": {
+            "label": "S2S Client ID"
+        },
+        "s2sClientSecret": {
+            "label": "S2S Client Secret"
+        },
+        "sdkClientKey": {
+            "label": "SDK Client Key"
+        },
+        "sdkClientSecret": {
+            "label": "SDK Client Secret"
+        },
+        "webhookToken": {
+            "label": "Webhook растау токені",
+            "placeholder": "Zoom Marketplace → S2S қолданбаңыз → Feature → Event Subscriptions бөлімінен көшіріңіз"
+        },
+        "common": {
+            "leaveBlankToKeepExisting": "Барын сақтау үшін бос қалдырыңыз"
+        }
+    },
+    "setDefault": {
+        "title": "Әдепкі аккаунт етіп орнату",
+        "description": "Әкімшілер жаңа Zoom кездесуін жасағанда әдепкі аккаунт алдын ала таңдалып тұрады."
+    },
+    "footer": {
+        "testConnection": "Қосылымды тексеру",
+        "cancel": "Бас тарту",
+        "addAccount": "Аккаунт қосу",
+        "saveChanges": "Өзгерістерді сақтау"
+    },
+    "common": {
+        "show": "Көрсету",
+        "hide": "Жасыру"
+    },
+    "validation": {
+        "required": "Міндетті"
+    },
+    "toasts": {
+        "accountAdded": "Zoom аккаунты қосылды",
+        "accountUpdated": "Zoom аккаунты жаңартылды",
+        "saveFailed": "Zoom аккаунтын сақтау мүмкін болмады",
+        "connected": "{{email}} ретінде қосылды",
+        "connectedWithPlan": "{{email}} ретінде қосылды ({{planType}})",
+        "unknownAccount": "белгісіз",
+        "connectionFailed": "Қосылу сәтсіз аяқталды",
+        "connectionTestFailed": "Қосылымды тексеру сәтсіз аяқталды"
+    }
+}

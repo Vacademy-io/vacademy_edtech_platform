@@ -4,41 +4,12 @@ import {
     getLiveSessionSettings,
     type LiveSessionSettings,
 } from '@/services/live-session-settings';
-import {
-    ADMIN_DISPLAY_SETTINGS_KEY,
-    TEACHER_DISPLAY_SETTINGS_KEY,
-    DEFAULT_LIVE_CLASS_SCHEDULING_SETTINGS,
-} from '@/types/display-settings';
+import { DEFAULT_LIVE_CLASS_SCHEDULING_SETTINGS } from '@/types/display-settings';
 import { getDisplaySettingsWithFallback } from '@/services/display-settings';
-import { TokenKey } from '@/constants/auth/tokens';
-import {
-    getTokenDecodedData,
-    getTokenFromCookie,
-} from '@/lib/auth/sessionUtility';
+import { getActiveRoleDisplaySettingsKey } from '@/lib/auth/instituteUtils';
 
 export const LIVE_SESSION_SETTINGS_QUERY_KEY = ['institute-settings', 'LIVE_SESSION_SETTING'];
 export const ROLE_DISPLAY_SETTINGS_QUERY_KEY = ['role-display-settings'];
-
-/** Pick the display-settings key for the current admin's role from the JWT. */
-const resolveRoleKey = (): string => {
-    try {
-        const accessToken = getTokenFromCookie(TokenKey.accessToken);
-        const tokenData = getTokenDecodedData(accessToken);
-        const roles: string[] = [];
-        if (tokenData?.authorities) {
-            for (const authority of Object.values(tokenData.authorities) as Array<{
-                roles?: string[];
-            }>) {
-                if (authority.roles) roles.push(...authority.roles);
-            }
-        }
-        if (roles.includes('ADMIN')) return ADMIN_DISPLAY_SETTINGS_KEY;
-        if (roles.includes('TEACHER')) return TEACHER_DISPLAY_SETTINGS_KEY;
-    } catch {
-        // fall through
-    }
-    return ADMIN_DISPLAY_SETTINGS_KEY;
-};
 
 /**
  * Reads the institute-level LiveSessionSettings document AND the current
@@ -65,7 +36,7 @@ export const useLiveSessionSettings = (): {
 
     const { data: roleDisplay, isLoading: roleLoading } = useQuery({
         queryKey: ROLE_DISPLAY_SETTINGS_QUERY_KEY,
-        queryFn: () => getDisplaySettingsWithFallback(resolveRoleKey()),
+        queryFn: () => getDisplaySettingsWithFallback(getActiveRoleDisplaySettingsKey()),
         staleTime: 5 * 60 * 1000,
     });
 

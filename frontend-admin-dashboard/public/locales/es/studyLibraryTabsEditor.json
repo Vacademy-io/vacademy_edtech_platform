@@ -1,0 +1,26 @@
+{
+    "tabbedContent": "Contenido con pestañas",
+    "addTab": "+ Añadir pestaña",
+    "preview": "Vista previa",
+    "edit": "Editar",
+    "switchOrRenameHint": "Clic para cambiar · Doble clic para renombrar",
+    "untitled": "Sin título",
+    "renameTab": "Renombrar pestaña",
+    "removeTab": "Quitar pestaña",
+    "tabColorLabel": "Color de la pestaña:",
+    "defaultTabLabel": "Pestaña {{number}}",
+    "genericTab": "Pestaña",
+    "contentPlaceholder": "Contenido de \"{{label}}\"…",
+    "emptyTabContent": "Contenido de pestaña vacío",
+    "tabColors": {
+        "default": "Predeterminado",
+        "blue": "Azul",
+        "green": "Verde",
+        "red": "Rojo",
+        "orange": "Naranja",
+        "purple": "Morado",
+        "teal": "Turquesa",
+        "pink": "Rosa",
+        "gray": "Gris"
+    }
+}

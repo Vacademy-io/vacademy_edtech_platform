@@ -1,0 +1,86 @@
+{
+  "project_info": {
+    "project_number": "655804869801",
+    "project_id": "vacademy-app-3",
+    "storage_bucket": "vacademy-app-3.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:655804869801:android:f40e2d34469b58eaf24db8",
+        "android_client_info": {
+          "package_name": "com.aceoptio.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCtFX4XhCM2GgGANJpDqoMX_Q7jZUuYeZo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:655804869801:android:e2fb9cecfb9acf1ef24db8",
+        "android_client_info": {
+          "package_name": "com.genalphaacademy.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCtFX4XhCM2GgGANJpDqoMX_Q7jZUuYeZo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:655804869801:android:a9120d57f023de22f24db8",
+        "android_client_info": {
+          "package_name": "com.m1world.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCtFX4XhCM2GgGANJpDqoMX_Q7jZUuYeZo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:655804869801:android:24a9fdc9a59f293af24db8",
+        "android_client_info": {
+          "package_name": "com.prepperlearn.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCtFX4XhCM2GgGANJpDqoMX_Q7jZUuYeZo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

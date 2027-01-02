@@ -1,0 +1,41 @@
+{
+    "source": {
+        "pdf": "De un PDF",
+        "audio": "De un audio",
+        "image": "De una foto",
+        "doc": "De un documento",
+        "none": "De un tema"
+    },
+    "status": {
+        "completed": "Listo",
+        "failed": "Fallido",
+        "inProgress": "En curso"
+    },
+    "relativeTime": {
+        "justNow": "justo ahora",
+        "minutesAgo_one": "hace {{count}} min",
+        "minutesAgo_many": "hace {{count}} min",
+        "minutesAgo_other": "hace {{count}} min",
+        "hoursAgo_one": "hace {{count}} h",
+        "hoursAgo_many": "hace {{count}} h",
+        "hoursAgo_other": "hace {{count}} h",
+        "daysAgo_one": "hace {{count}} d",
+        "daysAgo_many": "hace {{count}} d",
+        "daysAgo_other": "hace {{count}} d"
+    },
+    "taskDisplayName": {
+        "untitledDraft": "Borrador sin título"
+    },
+    "taskListTitle": {
+        "upload": "Sus exámenes",
+        "extract": "Exámenes leídos por la IA",
+        "image": "Sus fotos",
+        "audio": "Sus grabaciones",
+        "prompt": "Sus temas",
+        "chat": "Sus chats",
+        "organizer": "Exámenes de los que eligió preguntas",
+        "sorter": "Exámenes ordenados por tema",
+        "lecture": "Sus planes de clase",
+        "feedback": "Sus revisiones de clases"
+    }
+}

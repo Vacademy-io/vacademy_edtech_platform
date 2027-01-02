@@ -59,6 +59,8 @@ public interface CustomFieldRepository extends JpaRepository<CustomFields, Strin
     Boolean getRequirePhoneVerification();
 
     String getWhatsappOtpTemplateName();
+
+    String getWhatsappOtpSender();
   }
 
   @Query(value = """
@@ -85,7 +87,8 @@ public interface CustomFieldRepository extends JpaRepository<CustomFields, Strin
         s.cover_file_id     AS coverFileId,
         s.require_email_verification AS requireEmailVerification,
         s.require_phone_verification AS requirePhoneVerification,
-        s.whatsapp_otp_template_name AS whatsappOtpTemplateName
+        s.whatsapp_otp_template_name AS whatsappOtpTemplateName,
+        s.whatsapp_otp_sender AS whatsappOtpSender
       FROM live_session s
       INNER JOIN institute_custom_fields icf
              ON icf.type     = 'SESSION'

@@ -1,0 +1,98 @@
+{
+    "heading": "Добавить в эту базу знаний",
+    "cancelButton": "Отмена",
+    "addButton": "Добавить",
+    "addingButton": "Добавление…",
+    "uploadingButton": "Загрузка…",
+    "typedNotesFree": "Набранные заметки добавляются бесплатно.",
+    "tabs": {
+        "document": "Документ",
+        "webPage": "Веб-страница",
+        "youtube": "YouTube",
+        "note": "Заметка"
+    },
+    "pdf": {
+        "choosePdf": "Выберите PDF",
+        "dropHint": "Учебники, конспекты, прошлые работы. Сканированные книги тоже подходят.",
+        "uploaded": "Загружено",
+        "uploading": "Загрузка…",
+        "pagesRead_one": "{{formatted}} страница",
+        "pagesRead_few": "{{formatted}} страницы",
+        "pagesRead_many": "{{formatted}} страниц",
+        "pagesRead_other": "{{formatted}} страницы",
+        "pageCountOnServer": "число страниц будет определено на сервере",
+        "titleLabel": "Название",
+        "titlePlaceholder": "напр., Естествознание, 9 класс",
+        "untitledDocument": "Документ без названия",
+        "ocrNote": "Страницы с выделяемым текстом читаются бесплатно. Платное распознавание (OCR) нужно только для сканов, а страницы с ненадёжным результатом отмечаются для вас, а не используются молча."
+    },
+    "url": {
+        "linkLabel": "Ссылка на веб-страницу",
+        "linkPlaceholder": "https://…",
+        "titlePlaceholder": "Необязательно",
+        "hint": "Подходит для страниц с программой и объявлений. Длинные страницы сокращаются, поэтому книгу лучше загрузить как PDF.",
+        "showCostButton": "Показать стоимость"
+    },
+    "youtube": {
+        "linkLabel": "Ссылка на YouTube",
+        "linkPlaceholder": "https://www.youtube.com/watch?v=…",
+        "hint": "Используются субтитры видео, поэтому работает только для видео с субтитрами.",
+        "showCostButton": "Показать стоимость"
+    },
+    "text": {
+        "titlePlaceholder": "напр., Правила возврата оплаты",
+        "contentLabel": "Содержимое",
+        "contentPlaceholder": "Введите или вставьте всё, что должен знать ИИ — правила, расписание, экзаменационные правила, частые вопросы…"
+    },
+    "costPreview": {
+        "loading": "Рассчитываем стоимость…",
+        "pagesCount_one": "{{formatted}} страница",
+        "pagesCount_few": "{{formatted}} страницы",
+        "pagesCount_many": "{{formatted}} страниц",
+        "pagesCount_other": "{{formatted}} страницы",
+        "creditsApprox_one": "≈{{formatted}} кредит",
+        "creditsApprox_few": "≈{{formatted}} кредита",
+        "creditsApprox_many": "≈{{formatted}} кредитов",
+        "creditsApprox_other": "≈{{formatted}} кредита",
+        "creditsAbout_one": "Около {{formatted}} кредита",
+        "creditsAbout_few": "Около {{formatted}} кредитов",
+        "creditsAbout_many": "Около {{formatted}} кредитов",
+        "creditsAbout_other": "Около {{formatted}} кредита",
+        "balance_one": "У вас {{formatted}} кредит",
+        "balance_few": "У вас {{formatted}} кредита",
+        "balance_many": "У вас {{formatted}} кредитов",
+        "balance_other": "У вас {{formatted}} кредита",
+        "balanceAfter_one": " — после этого останется {{formatted}}.",
+        "balanceAfter_few": " — после этого останется {{formatted}}.",
+        "balanceAfter_many": " — после этого останется {{formatted}}.",
+        "balanceAfter_other": " — после этого останется {{formatted}}.",
+        "balanceEnd": ".",
+        "notEnough": "Недостаточно кредитов. Пополните баланс в разделе «Кредиты ИИ» перед добавлением.",
+        "chargedNote": "Списывается один раз за фактически прочитанные страницы. Повторная индексация позже бесплатна."
+    },
+    "errors": {
+        "onlyPdf": "Сейчас можно добавлять только PDF-файлы",
+        "tooManyPages_one": "В документе {{formatted}} страница.",
+        "tooManyPages_few": "В документе {{formatted}} страницы.",
+        "tooManyPages_many": "В документе {{formatted}} страниц.",
+        "tooManyPages_other": "В документе {{formatted}} страницы.",
+        "pageLimit_one": "Лимит на одну загрузку — {{formatted}}. Разделите документ.",
+        "pageLimit_few": "Лимит на одну загрузку — {{formatted}}. Разделите документ.",
+        "pageLimit_many": "Лимит на одну загрузку — {{formatted}}. Разделите документ.",
+        "pageLimit_other": "Лимит на одну загрузку — {{formatted}}. Разделите документ.",
+        "identifyAccountFailed": "Не удалось определить ваш аккаунт. Войдите снова.",
+        "uploadFailed": "Не удалось загрузить. Попробуйте ещё раз.",
+        "stillUploading": "Загрузка ещё идёт — минуту",
+        "choosePdfFirst": "Сначала выберите PDF",
+        "pasteLinkFirst": "Сначала вставьте ссылку",
+        "typeSomethingFirst": "Сначала введите или вставьте текст",
+        "notEnoughCredits": "Недостаточно кредитов.",
+        "addFailed": "Не удалось добавить этот источник"
+    },
+    "toasts": {
+        "alreadyAdded": "Уже добавлено — плата не взималась.",
+        "addedProcessing": "Добавлено. Идёт чтение — это может занять несколько минут.",
+        "addedProcessingShort": "Добавлено. Идёт чтение.",
+        "added": "Добавлено."
+    }
+}

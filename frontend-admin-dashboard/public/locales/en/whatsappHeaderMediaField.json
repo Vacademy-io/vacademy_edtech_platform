@@ -1,0 +1,23 @@
+{
+    "label": "Header {{kind}}",
+    "upload": "Upload",
+    "uploading": "Uploading…",
+    "helpText": "This template has a {{kind}} header, which WhatsApp requires on every send — the message fails without it. Upload a file or paste a link ({{formats}}). Pre-filled with the media approved alongside the template.",
+    "previewAlt": "Header preview",
+    "mediaKind": {
+        "image": "image",
+        "video": "video",
+        "document": "document"
+    },
+    "formats": {
+        "image": "JPG or PNG, up to 5 MB",
+        "video": "MP4 or 3GP, up to 16 MB",
+        "document": "PDF, up to 100 MB"
+    },
+    "toast": {
+        "wrongType": "That file isn't a valid {{kind}} for WhatsApp. Use: {{formats}}.",
+        "tooLarge": "File is too large. Use: {{formats}}.",
+        "uploaded": "Header {{kind}} uploaded.",
+        "uploadFailed": "Couldn't upload the header {{kind}}. Please try again."
+    }
+}

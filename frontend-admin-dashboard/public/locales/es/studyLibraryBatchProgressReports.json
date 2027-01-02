@@ -1,0 +1,43 @@
+{
+    "validation": {
+        "batchRequired": "Selecciona al menos un lote"
+    },
+    "toast": {
+        "noDataToExport": "Aún no hay datos para exportar",
+        "exportSuccess": "Informe exportado",
+        "exportFailed": "No se pudo exportar el PDF",
+        "csvExportSuccess": "CSV exportado",
+        "csvExportFailed": "No se pudo exportar el CSV"
+    },
+    "form": {
+        "generateReport": "Generar informe"
+    },
+    "report": {
+        "exporting": "Exportando...",
+        "exportPdf": "Exportar PDF",
+        "subjectWiseOverview": "Resumen por {{term}}",
+        "exportCsv": "Exportar CSV",
+        "multiBatchTitle": "Informe de {{term}} · {{count}} seleccionados",
+        "batchLoadFailed": "No se pudo cargar el informe de {{name}}."
+    },
+    "pdf": {
+        "batchSubjectWiseProgress": "Progreso de {{batchTerm}} por {{subjectTerm}}",
+        "learnerProgressReport": "Informe de progreso del estudiante",
+        "learnerLabel": "Estudiante",
+        "termCompleted": "{{term}} completado",
+        "termsTracked": "{{term}} en seguimiento",
+        "termWiseProgress": "Progreso por {{term}}",
+        "termColonName": "{{term}}: {{name}}",
+        "completed": "Completado",
+        "dailyTimeAvg": "Tiempo diario (media)",
+        "termDailyTimeAvg": "Tiempo diario de {{term}} (media)",
+        "termWiseProgressReport": "Informe de progreso por {{term}}",
+        "learningProgressReport": "Informe de progreso de aprendizaje"
+    },
+    "csv": {
+        "fileStem": "learning-progress",
+        "title": "Progreso por {{term}}",
+        "moduleCompletedByBatch": "{{module}} completado por {{batch}} (%)",
+        "dailyTimeByBatchMin": "Tiempo diario medio de {{batch}} (min)"
+    }
+}

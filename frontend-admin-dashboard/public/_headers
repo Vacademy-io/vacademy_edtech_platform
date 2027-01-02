@@ -1,0 +1,35 @@
+# Cloudflare Pages headers. Apple fetches the app-site-association file without
+# an extension; serve it as JSON so Universal Links verify (Evalezy app).
+/.well-known/apple-app-site-association
+  Content-Type: application/json
+/.well-known/assetlinks.json
+  Content-Type: application/json
+
+# The admin dashboard is shown in frames only by itself and Vacademy's own sites.
+# Content-Security-Policy-Report-Only is REPORT-ONLY (blocks nothing; violations show in
+# the browser console): built from what the app loads, script-src is the list to tighten
+# before enforcing. Referrer-Policy strict-origin: other sites (and players such as
+# YouTube, which need a Referer) see the origin only, never a path or query.
+# Violations are also sent to admin-core (report-uri, and report-to via Reporting-Endpoints),
+# which logs one BROWSER_POLICY_REPORT line each: directive, blocked host, page host + path.
+/*
+  Content-Security-Policy: frame-ancestors 'self' https://vacademy.io https://*.vacademy.io
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://esm.sh https://code.iconify.design https://www.googletagmanager.com https://www.google-analytics.com https://connect.facebook.net https://challenges.cloudflare.com https://accounts.google.com https://apis.google.com https://www.gstatic.com https://www.youtube.com https://player.vimeo.com https://source.zoom.us https://checkout.razorpay.com https://cdn.tailwindcss.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https: wss: blob: data:; frame-src 'self' https: blob: data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https:; frame-ancestors 'self' https://vacademy.io https://*.vacademy.io; report-uri https://backend-stage.vacademy.io/admin-core-service/open/v1/browser-policy-report?app=admin; report-to csp-endpoint
+  Reporting-Endpoints: csp-endpoint="https://backend-stage.vacademy.io/admin-core-service/open/v1/browser-policy-report?app=admin"
+
+# Build output under /assets/ is content-hashed: every build writes new file names and a
+# file never changes in place. Let browsers and the Cloudflare edge keep it for a year instead
+# of re-checking every chunk with Pages on each load (Pages sends max-age=0 by default).
+# Files copied from public/ are not under /assets/, so they keep the default.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Embeddable on any site: the public AI content player, and the demo app the demo stage frames.
+/content/*
+  ! Content-Security-Policy
+  ! Content-Security-Policy-Report-Only
+https://demo-app.vacademy.io/*
+  ! Content-Security-Policy
+  ! Content-Security-Policy-Report-Only

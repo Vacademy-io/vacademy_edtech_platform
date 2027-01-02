@@ -1,0 +1,157 @@
+/* =====================================================================
+   Coaching: the app of a coaching class
+   =====================================================================
+   On <html>: ui-corporate AND ui-coaching (lib/app-skin.ts). Corporate's pages
+   and its `corp:` classes are the base; this sheet and the `coach:` classes
+   repaint them:
+
+   - A white page. Rows and cards are flat: one hairline, 12px corners, no
+     shadow, room between them.
+   - A dark band opens the home, in a deep ink of the institute's own colour.
+   - Icons keep their second tone (Corporate draws them as plain lines), and
+     the home's tiles each carry a hue.
+   - The institute's colour is on the open tab, the code chips, the initials
+     and the main button, nowhere else.
+
+   Every rule starts with html.ui-coaching, which only this skin puts on <html>.
+   The brand shades are worked out in components/design-system/coaching.
+   ===================================================================== */
+
+html.ui-coaching {
+  --canvas: 0 0% 100%;
+  --border: 222 16% 89%;
+  --input: 222 14% 84%;
+  --muted: 222 24% 96.5%;
+  --muted-foreground: 222 10% 41%;
+
+  /* Flat: menus and dialogs (md and up) still lift off the page. */
+  --shadow-xs: 0 0 0 0 transparent;
+  --shadow-sm: 0 0 0 0 transparent;
+
+  /* First paint only: useCoachingSkinRuntime writes the exact shades. */
+  --coach-header: #141a2e;
+  --coach-header-raised: #30354a;
+  --coach-header-accent: #a5b4fc;
+  --coach-ink: hsl(var(--primary-500));
+  --coach-soft: hsl(var(--primary-50));
+  --coach-tint: hsl(var(--primary-100));
+}
+
+/* The hue of a home tile: its icon and the wash behind it. */
+html.ui-coaching [data-coach-tone="blue"] { --coach-tone: #2563c9; --coach-tone-soft: #e8f0fd; }
+html.ui-coaching [data-coach-tone="violet"] { --coach-tone: #6b46c9; --coach-tone-soft: #f0ebfc; }
+html.ui-coaching [data-coach-tone="coral"] { --coach-tone: #c43f30; --coach-tone-soft: #fdecea; }
+html.ui-coaching [data-coach-tone="green"] { --coach-tone: #1a7d4b; --coach-tone-soft: #e6f5ed; }
+html.ui-coaching [data-coach-tone="amber"] { --coach-tone: #9c5c00; --coach-tone-soft: #fdf2dd; }
+html.ui-coaching [data-coach-tone="teal"] { --coach-tone: #0f7f86; --coach-tone-soft: #e2f4f5; }
+html.ui-coaching [data-coach-tone="pink"] { --coach-tone: #b93a7e; --coach-tone-soft: #fce9f3; }
+html.ui-coaching [data-coach-tone="slate"] { --coach-tone: #4a5873; --coach-tone-soft: #edf0f5; }
+
+/* Corporate drops the second tone of duotone icons; this skin draws it. */
+html.ui-coaching svg[viewBox="0 0 256 256"] path[opacity] {
+  opacity: 0.2;
+}
+
+/* Brand-coloured words and icons take the shade that reads on white: a pale
+   brand is not seen there. One step above the plain utility, so a class with a
+   state of its own (hover, open) still wins. */
+html:where(.ui-coaching) .text-primary-400,
+html:where(.ui-coaching) .text-primary-500 {
+  color: var(--coach-ink);
+}
+
+/* The main button is a flat fill. */
+html.ui-coaching :is(button, a).bg-primary,
+html.ui-coaching :is(button, a).bg-primary-500 {
+  background-image: none;
+  box-shadow: none;
+}
+
+@layer components {
+  .ui-corporate.ui-coaching .card:hover,
+  .ui-corporate.ui-coaching .Card:hover,
+  .ui-corporate.ui-coaching .cp-card:hover {
+    box-shadow: none;
+  }
+}
+
+/* ── The dark band of the home ──────────────────────────────────────────
+   Squares of a maths notebook, barely there, fading toward the text. */
+html.ui-coaching .coach-band {
+  background-color: var(--coach-header);
+  color: #fff;
+  position: relative;
+  isolation: isolate;
+}
+html.ui-coaching .coach-band::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.07) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: right top;
+  -webkit-mask-image: linear-gradient(to left, #000, transparent 75%);
+  mask-image: linear-gradient(to left, #000, transparent 75%);
+}
+[dir="rtl"].ui-coaching .coach-band::before {
+  background-position: left top;
+  -webkit-mask-image: linear-gradient(to right, #000, transparent 75%);
+  mask-image: linear-gradient(to right, #000, transparent 75%);
+}
+
+/* On a phone or a tablet the top bar of the home is the top of that band.
+   The !important answers the one the layout puts on the bar's ground there. */
+@media (max-width: 1023px) {
+  html.ui-coaching .navbar.coach-navbar {
+    background-color: var(--coach-header) !important;
+    border-color: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  html.ui-coaching .navbar.coach-navbar :is(button, [role="button"], h1),
+  html.ui-coaching .navbar.coach-navbar .group,
+  html.ui-coaching .navbar.coach-navbar :is(button, .group) > svg {
+    color: #fff;
+  }
+  html.ui-coaching .navbar.coach-navbar .group {
+    background-color: transparent;
+    border-color: transparent;
+  }
+  html.ui-coaching .navbar.coach-navbar :is(button, .group):hover {
+    background-color: var(--coach-header-raised);
+  }
+  /* The institute's letter, shown while it has no logo. */
+  html.ui-coaching .navbar.coach-navbar .rounded-sm.text-primary-700 {
+    background-color: var(--coach-header-raised);
+    color: #fff;
+  }
+  /* A logo keeps the white ground it was drawn for. */
+  html.ui-coaching .navbar.coach-navbar img {
+    background-color: #fff;
+    border-radius: 6px;
+    padding: 2px;
+  }
+}
+
+/* ── A subject or chapter opened on the course page ─────────────────────
+   The outline becomes the page: what surrounds it on the course's first page
+   (its cover, offers, cards) steps aside until the learner goes back. */
+html.ui-coaching [data-coach-drill] .coach-main > :not(.coach-structure),
+html.ui-coaching [data-coach-drill] .coach-structure > :not(.coach-outline-slot, [role="status"]),
+html.ui-coaching [data-coach-drill] .coach-course-tabs {
+  display: none;
+}
+html.ui-coaching [data-coach-drill] .coach-structure,
+html.ui-coaching [data-coach-drill] .coach-outline-slot [role="tabpanel"] {
+  margin-top: 0;
+}
+@media (max-width: 1023px) {
+  html.ui-coaching [data-coach-drill] .coach-aside {
+    display: none;
+  }
+}

@@ -10,6 +10,7 @@
  */
 
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import {
     Dialog,
@@ -22,11 +23,11 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { MyButton } from '@/components/design-system/button';
-import { CheckCircle, Plus } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { deleteWorkflow } from '@/services/workflow-service';
 import type { AutomationFeature, AutomationRecipe } from './automation-recipes';
 import { RecipeConfigureForm } from './RecipeConfigureForm';
+import { Glyph } from '@/components/design-system/glyph';
 
 interface Props {
     feature: AutomationFeature | null;
@@ -37,6 +38,7 @@ interface Props {
 }
 
 export function FeatureRecipesDialog({ feature, enabledMap, onClose, onChanged }: Props) {
+    const { t } = useTranslation('settingsFeatureRecipesDialog');
     const queryClient = useQueryClient();
     const [configuring, setConfiguring] = useState<string | null>(null);
     const [confirmOff, setConfirmOff] = useState<AutomationRecipe | null>(null);
@@ -66,12 +68,12 @@ export function FeatureRecipesDialog({ feature, enabledMap, onClose, onChanged }
                 queryKey: ['GET_ACTIVE_WORKFLOWS_WITH_SCHEDULES'],
                 refetchType: 'all',
             });
-            toast.success('Automation turned off.');
+            toast.success(t('toasts.turnedOff'));
             onChanged();
             setConfirmOff(null);
         } catch (err) {
-            const msg = err instanceof Error ? err.message : 'Unknown error';
-            toast.error(`Could not turn it off: ${msg}`);
+            const msg = err instanceof Error ? err.message : t('toasts.unknownError');
+            toast.error(t('toasts.turnOffFailed', { message: msg }));
         } finally {
             setBusy(false);
         }
@@ -80,13 +82,10 @@ export function FeatureRecipesDialog({ feature, enabledMap, onClose, onChanged }
     return (
         <>
             <Dialog open={!!feature} onOpenChange={(open) => { if (!open) onClose(); }}>
-                <DialogContent className="w-[640px] max-h-[85vh] overflow-y-auto">
+                <DialogContent className="w-dialog-md max-h-dialog-tall overflow-y-auto">
                     <DialogHeader>
-                        <DialogTitle className="flex items-center gap-2 text-lg">
-                            <span className="text-2xl">{feature.icon}</span>
-                            {feature.title}
-                        </DialogTitle>
-                        <DialogDescription className="text-sm text-gray-500">
+                        <DialogTitle>{feature.title}</DialogTitle>
+                        <DialogDescription>
                             {feature.description}
                         </DialogDescription>
                     </DialogHeader>
@@ -98,23 +97,18 @@ export function FeatureRecipesDialog({ feature, enabledMap, onClose, onChanged }
                             return (
                                 <div
                                     key={recipe.id}
-                                    className={
-                                        isOn
-                                            ? 'rounded-lg border border-green-200 bg-green-50/60 p-4'
-                                            : 'rounded-lg border border-gray-200 bg-white p-4 hover:border-primary-300 hover:bg-primary-50/20 transition-colors'
-                                    }
+                                    className="rounded-lg border border-neutral-200 bg-white p-4"
                                 >
                                     <div className="flex items-start gap-3">
-                                        <span className="text-2xl">{recipe.icon}</span>
+                                        <Glyph of={recipe.icon} className="mt-0.5" />
                                         <div className="flex-1">
                                             <div className="flex items-center justify-between gap-3">
-                                                <h4 className="text-sm font-semibold text-gray-800">
+                                                <h4 className="text-body font-semibold text-neutral-900">
                                                     {recipe.label}
                                                 </h4>
                                                 {isOn ? (
                                                     <div className="flex items-center gap-2">
-                                                        <CheckCircle weight="fill" className="size-4 text-green-600" />
-                                                        <Switch
+                                                        <Switch aria-label={recipe.label}
                                                             checked
                                                             onCheckedChange={(checked) => {
                                                                 if (!checked) handleTurnOffRequested(recipe);
@@ -125,11 +119,10 @@ export function FeatureRecipesDialog({ feature, enabledMap, onClose, onChanged }
                                                     !isConfiguring && (
                                                         <Button
                                                             size="sm"
-                                                            className="h-8 gap-1 bg-primary-500 px-3 text-xs text-white hover:bg-primary-600"
+                                                            variant="outline"
                                                             onClick={() => handleStartSetup(recipe)}
                                                         >
-                                                            <Plus size={12} weight="bold" />
-                                                            Set up
+                                                            {t('recipe.setUpButton')}
                                                         </Button>
                                                     )
                                                 )}
@@ -137,10 +130,10 @@ export function FeatureRecipesDialog({ feature, enabledMap, onClose, onChanged }
                                             <p className="mt-1 text-xs text-gray-500">
                                                 {recipe.whatHappens}
                                             </p>
-                                            <p className="mt-1 text-[11px] uppercase tracking-wide text-gray-400">
+                                            <p className="mt-1 text-caption text-neutral-500">
                                                 {recipe.mode === 'scheduled'
-                                                    ? 'Runs on a schedule'
-                                                    : 'Runs automatically when triggered'}
+                                                    ? t('recipe.modeScheduled')
+                                                    : t('recipe.modeTriggered')}
                                             </p>
                                         </div>
                                     </div>
@@ -168,19 +161,19 @@ export function FeatureRecipesDialog({ feature, enabledMap, onClose, onChanged }
             <Dialog open={!!confirmOff} onOpenChange={(open) => { if (!open) setConfirmOff(null); }}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Turn off automation?</DialogTitle>
+                        <DialogTitle>{t('turnOffDialog.title')}</DialogTitle>
                         <DialogDescription>
-                            This stops <strong>{confirmOff?.label}</strong>. Any scheduled or
-                            event-based emails set up by this automation will no longer be sent.
-                            You can turn it back on any time.
+                            {t('turnOffDialog.descriptionPart1')}
+                            <strong>{confirmOff?.label}</strong>
+                            {t('turnOffDialog.descriptionPart2')}
                         </DialogDescription>
                     </DialogHeader>
-                    <DialogFooter className="gap-2">
+                    <DialogFooter>
                         <Button variant="ghost" onClick={() => setConfirmOff(null)} disabled={busy}>
-                            Cancel
+                            {t('turnOffDialog.cancel')}
                         </Button>
                         <MyButton buttonType="primary" disabled={busy} onClick={handleTurnOff}>
-                            {busy ? 'Turning off…' : 'Turn off'}
+                            {busy ? t('turnOffDialog.turningOff') : t('turnOffDialog.turnOff')}
                         </MyButton>
                     </DialogFooter>
                 </DialogContent>

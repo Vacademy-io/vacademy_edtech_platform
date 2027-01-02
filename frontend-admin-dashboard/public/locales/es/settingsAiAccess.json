@@ -1,0 +1,144 @@
+{
+    "loading": "Cargando configuración…",
+    "header": {
+        "title": "Acceso de IA",
+        "description": "Elige en un solo lugar lo que la IA puede hacer con los datos de tu instituto: el asistente dentro de tu portal de administración y las aplicaciones de IA que conecta tu equipo, como Claude, ChatGPT y Cursor. Cada capacidad aparece una sola vez, con ambas opciones lado a lado. El acceso siempre se limita a este instituto y cada persona solo alcanza lo que su rol permite."
+    },
+    "capabilities": {
+        "title": "Qué puede hacer la IA",
+        "description": "Define cada área como Desactivado, Ver o Editar para el asistente del producto y para las aplicaciones de IA. Abre una fila para ver exactamente lo que permite y para activar o desactivar capacidades individuales."
+    },
+    "doors": {
+        "assistant": "Asistente del producto",
+        "mcp": "Aplicaciones de IA",
+        "levelAria": "{{area}}: {{door}}"
+    },
+    "door": {
+        "none": "No ofrecido",
+        "outsidePlan": "No incluido en tu plan",
+        "everyoneOn": "Activado para todos",
+        "outsidePlanHint": "Tu plan no incluye esto. Todo lo guardado para esta opción se conserva tal cual.",
+        "assistantEdits": "El asistente solo propone estos cambios. No se aplica nada hasta que la persona pulse Confirmar."
+    },
+    "scope": {
+        "label": "Configuración para",
+        "everyone": "Todos",
+        "customized": "{{role}} (personalizado)",
+        "everyoneHint": "Se aplica a todos los roles del personal. Elige un rol para darle capacidades adicionales.",
+        "roleHint": "Todo lo que tiene {{role}}: lo que tienen todos más sus extras. Lo que está activado para todos aparece marcado y solo se puede desactivar en Todos.",
+        "customizeAssistant": "Personalizar el asistente para este rol",
+        "customizeMcp": "Personalizar las aplicaciones de IA para este rol",
+        "notAllowedMcp": "Este rol no puede conectar aplicaciones de IA. Añádelo primero en Quién puede conectar.",
+        "applyPreset": "Aplicar el conjunto sugerido",
+        "presetApplied": "Conjunto sugerido aplicado. Haz clic en Guardar configuración para conservarlo."
+    },
+    "mcpOff": "El servidor MCP está desactivado, por lo que las aplicaciones de IA aún no pueden conectarse. Aun así, puedes elegir lo que podrán hacer.",
+    "mcpPresetsLabel": "Aplicaciones de IA",
+    "section": {
+        "mcpTitle": "Aplicaciones de IA conectadas",
+        "mcpDescription": "Activa el servidor MCP, elige quién puede conectarse y comparte los datos de conexión."
+    },
+    "footer": {
+        "save": "Guardar configuración",
+        "saving": "Guardando…",
+        "unsaved": "Tienes cambios sin guardar."
+    },
+    "toasts": {
+        "saved": "Configuración de acceso de IA guardada",
+        "saveFailed": "No se pudo guardar la configuración. Inténtalo de nuevo."
+    },
+    "errors": {
+        "catalogUnavailable": "No se pudo cargar la lista de capacidades de IA. Tu configuración guardada no se ve afectada. Inténtalo de nuevo en un momento.",
+        "settingsUnavailable": "No se pudo cargar tu configuración de IA guardada, por lo que aún no se puede cambiar nada aquí. Inténtalo de nuevo en un momento."
+    },
+    "areas": {
+        "identity": {
+            "label": "Quién está conectado",
+            "summary": "Nombre, datos de contacto y la marca del instituto."
+        },
+        "help": {
+            "label": "Ayuda práctica",
+            "summary": "Guías paso a paso para el portal de administración, con enlaces."
+        },
+        "institute": {
+            "label": "Estadísticas del instituto",
+            "summary": "Perfil, cuotas pendientes, clases en vivo, número de estudiantes."
+        },
+        "website": {
+            "label": "Sitio web",
+            "summary": "Páginas, secciones, tema, SEO y tráfico del sitio."
+        },
+        "lead_forms": {
+            "label": "Formularios de leads",
+            "summary": "Campañas de leads, sus campos de formulario y los leads recibidos."
+        },
+        "automations": {
+            "label": "Automatizaciones",
+            "summary": "Flujos de trabajo, sus ejecuciones y plantillas de correo / WhatsApp."
+        },
+        "blog": {
+            "label": "Blog",
+            "summary": "Entradas del blog y las páginas que las muestran."
+        },
+        "courses": {
+            "label": "Cursos",
+            "summary": "Contenido de los cursos, reglas de goteo, enlaces de invitación y precios."
+        },
+        "learners": {
+            "label": "Estudiantes",
+            "summary": "Buscar estudiantes, matricularlos en cursos, editar sus datos y cambiar las matrículas."
+        },
+        "batches": {
+            "label": "Lotes",
+            "summary": "Buscar lotes, ver quién está en cada uno y quién se matriculó recientemente."
+        },
+        "learner_reports": {
+            "label": "Informes de progreso",
+            "summary": "Asistencia, calificaciones, tiempo de estudio y progreso de un estudiante, para que la aplicación de IA redacte su informe."
+        },
+        "assessments": {
+            "label": "Evaluaciones",
+            "summary": "Pruebas, el resultado de cada participante y la clasificación."
+        },
+        "live_classes": {
+            "label": "Clases en vivo",
+            "summary": "Clases en curso, próximas clases y las tuyas."
+        },
+        "fees": {
+            "label": "Cuotas y pagos",
+            "summary": "Deudas, pagos y planes de los estudiantes, registros de cuotas y cobros."
+        },
+        "announcements": {
+            "label": "Anuncios",
+            "summary": "Anuncios programados y enviados; envío de anuncios."
+        },
+        "sub_orgs": {
+            "label": "Suborganizaciones",
+            "summary": "Organizaciones asociadas / centros: sus cursos, plazas, administradores y estudiantes."
+        },
+        "crm_leads": {
+            "label": "CRM: Leads",
+            "summary": "Buscar y gestionar leads: detalles, seguimientos, estado, responsables y nuevas consultas."
+        },
+        "crm_calls": {
+            "label": "CRM: Llamadas",
+            "summary": "Llamadas, transcripciones y devoluciones de llamada; llamadas a leads y campañas de IA."
+        },
+        "crm_meetings": {
+            "label": "CRM: Reuniones",
+            "summary": "Reuniones de orientación, horarios libres y páginas de reservas."
+        },
+        "crm_messages": {
+            "label": "CRM: Mensajes",
+            "summary": "Historial de WhatsApp y correo de los leads, bandeja de entrada y plantillas."
+        },
+        "crm_reports": {
+            "label": "CRM: Informes",
+            "summary": "Fuentes, embudo, cuellos de botella, orientadores, llamadas, seguimientos, SLA, informes personalizados, actividad en vivo."
+        },
+        "crm_payments": {
+            "label": "CRM: Pagos",
+            "summary": "Informe y archivo de admisiones, deudas, cuotas vencidas, cobros y recordatorios de pago."
+        }
+    }
+}

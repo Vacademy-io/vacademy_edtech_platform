@@ -1,0 +1,84 @@
+{
+    "dialog": {
+        "title": "Configuración de exportación"
+    },
+    "sections": {
+        "layout": {
+            "title": "Configuración de diseño",
+            "columnsPerPage": "Columnas por página",
+            "roughWork": {
+                "label": "Espacio para borrador",
+                "none": "Ninguno",
+                "bottom": "Al final"
+            },
+            "roughWorkSize": {
+                "label": "Tamaño del espacio para borrador",
+                "small": "Pequeño (50 mm)",
+                "medium": "Mediano (100 mm)",
+                "large": "Grande (150 mm)"
+            },
+            "pagePadding": {
+                "label": "Márgenes de página",
+                "low": "Bajo (10 mm)",
+                "medium": "Medio (20 mm)",
+                "high": "Alto (30 mm)"
+            },
+            "fontSize": {
+                "label": "Tamaño de fuente",
+                "small": "Pequeña (10 pt)",
+                "medium": "Mediana (12 pt)",
+                "large": "Grande (14 pt)"
+            },
+            "imageSize": {
+                "label": "Tamaño de imagen",
+                "maintainAspectRatio": "Mantener la proporción de la imagen"
+            }
+        },
+        "display": {
+            "title": "Configuración de visualización",
+            "options": {
+                "showInstitutionLetterhead": "Mostrar membrete del instituto",
+                "showFirstPageInstructions": "Mostrar instrucciones en la primera página",
+                "showAdaptiveMarkingRules": "Mostrar reglas de puntuación adaptativa: toda la evaluación",
+                "showSectionInstructions": "Mostrar instrucciones por sección",
+                "showSectionDuration": "Mostrar duración por sección",
+                "showMarksPerQuestion": "Mostrar puntaje por pregunta",
+                "showAdaptiveMarkingRulesSection": "Mostrar reglas de puntuación adaptativa: por sección",
+                "showCheckboxesBeforeOptions": "Mostrar casillas antes de las opciones",
+                "showPageNumbers": "Mostrar números de página"
+            }
+        },
+        "paper": {
+            "title": "Configuración del examen",
+            "questionPaperSets": "Crear juegos de exámenes",
+            "includeQuestionSetCode": "Incluir código del juego de preguntas",
+            "randomizeQuestions": "Aleatorizar preguntas",
+            "randomizeOptions": "Aleatorizar opciones"
+        },
+        "customFields": {
+            "title": "Configuración de campos personalizados",
+            "includeCustomInputFields": "Incluir campos de entrada personalizados",
+            "fieldTypePlaceholder": "Seleccionar tipo de campo",
+            "fieldTypes": {
+                "blank": "En blanco (predeterminado)",
+                "blocks": "Bloques",
+                "input": "Cuadro de texto",
+                "checkbox": "Casilla de verificación"
+            },
+            "newFieldPlaceholder": "Ingrese la etiqueta del nuevo campo",
+            "addButton": "Agregar"
+        },
+        "advanced": {
+            "title": "Configuración avanzada",
+            "answerSpacing": {
+                "label": "Espacio para respuestas",
+                "customSpacingButton": "Espacio personalizado",
+                "description": "Configure un espacio personalizado para las respuestas."
+            }
+        }
+    },
+    "footer": {
+        "cancel": "Cancelar",
+        "save": "Guardar"
+    }
+}

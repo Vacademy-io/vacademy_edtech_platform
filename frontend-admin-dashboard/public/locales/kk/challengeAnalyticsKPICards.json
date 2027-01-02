@@ -1,0 +1,14 @@
+{
+    "activeUsers": "Белсенді пайдаланушылар",
+    "reachedSuffix": "{{total}} ішінен қол жеткізілді",
+    "usersReached": "Қол жеткізілген пайдаланушылар",
+    "totalUniqueUsers": "Барлық бірегей пайдаланушылар",
+    "totalMessages": "Барлық хабарламалар",
+    "sentAndReceived": "Жіберілген және алынған",
+    "responseRate": "Жауап беру үлесі",
+    "overallEngagement": "Жалпы белсенділік",
+    "completionRate": "Аяқтау үлесі",
+    "challengeCompleted": "Челлендж аяқталды",
+    "totalDays": "Барлық күндер",
+    "challengeDuration": "Челлендж ұзақтығы"
+}

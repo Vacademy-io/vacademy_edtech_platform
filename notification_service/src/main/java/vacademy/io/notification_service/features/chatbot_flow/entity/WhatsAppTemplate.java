@@ -61,6 +61,10 @@ public class WhatsAppTemplate {
     @Column(name = "header_sample_url", columnDefinition = "TEXT")
     private String headerSampleUrl;
 
+    /** Channel id of the WhatsApp number whose account holds this template; null = the default number. */
+    @Column(name = "sender_channel_id")
+    private String senderChannelId;
+
     @Column(name = "body_text", columnDefinition = "TEXT")
     private String bodyText;
 

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { TemplateSelector } from '@/components/templates';
 import { MessageTemplate } from '@/types/message-template-types';
@@ -14,6 +14,8 @@ import {
     clearCredentialTemplateConfig,
     type CredentialChannel,
 } from '@/services/student-list-section/updateStudentCredentials';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
 
 /**
  * Picks the template used whenever a learner is sent their portal credentials —
@@ -37,6 +39,7 @@ function CredentialTemplateChannel({
     label: string;
     description: string;
 }) {
+    const { t } = useTranslation('settingsLearnerCredential');
     const queryClient = useQueryClient();
     const instituteId = getInstituteId() ?? '';
     const [selectedTemplate, setSelectedTemplate] = useState<MessageTemplate | null>(null);
@@ -60,23 +63,40 @@ function CredentialTemplateChannel({
             .catch(() => setSelectedTemplate(null));
     }, [config?.template_id]);
 
+    // WhatsApp: the number credentials go from ('' = the default), saved with the template.
+    const [sender, setSender] = useState('');
+    useEffect(() => {
+        setSender(config?.whatsapp_sender ?? '');
+    }, [config?.whatsapp_sender]);
+
     const { mutate: saveSelection } = useMutation({
-        mutationFn: (templateId: string | null) =>
+        mutationFn: ({ templateId, from }: { templateId: string | null; from?: string }) =>
             templateId
-                ? setCredentialTemplateConfig(instituteId, channel, templateId)
+                ? setCredentialTemplateConfig(
+                      instituteId,
+                      channel,
+                      templateId,
+                      channel === 'WHATSAPP' ? from : undefined
+                  )
                 : clearCredentialTemplateConfig(instituteId, channel),
         onSuccess: () => {
-            toast.success(`${label} updated`);
+            toast.success(t('toasts.updated', { label }));
             queryClient.invalidateQueries({ queryKey });
         },
         onError: () => {
-            toast.error(`Failed to update ${label.toLowerCase()}`);
+            toast.error(t('toasts.updateFailed', { label: label.toLowerCase() }));
         },
     });
 
     const handleTemplateSelect = (template: MessageTemplate | null) => {
         setSelectedTemplate(template);
-        saveSelection(template?.id ?? null);
+        saveSelection({ templateId: template?.id ?? null, from: sender });
+    };
+
+    const handleSenderChange = (next: string) => {
+        setSender(next);
+        // A chosen template moves with the number.
+        if (selectedTemplate?.id) saveSelection({ templateId: selectedTemplate.id, from: next });
     };
 
     return (
@@ -84,14 +104,20 @@ function CredentialTemplateChannel({
             <Label>{label}</Label>
             <p className="text-caption text-neutral-500">{description}</p>
             {isLoading ? (
-                <div className="text-body text-neutral-500">Loading template selection…</div>
+                <div className="text-body text-neutral-500">{t('templateSelector.loading')}</div>
             ) : (
                 <TemplateSelector
                     templateType={channel}
                     selectedTemplate={selectedTemplate}
                     onTemplateSelect={handleTemplateSelect}
+                    senderValue={sender}
+                    onSenderChange={channel === 'WHATSAPP' ? handleSenderChange : undefined}
                     variant="dropdown"
-                    placeholder={`No template selected — ${channel === 'EMAIL' ? 'emails' : 'WhatsApp messages'} are skipped until one is chosen`}
+                    placeholder={t('templateSelector.placeholder', {
+                        channelNoun: t(
+                            channel === 'EMAIL' ? 'channelNoun.email' : 'channelNoun.whatsapp'
+                        ),
+                    })}
                 />
             )}
         </div>
@@ -99,29 +125,33 @@ function CredentialTemplateChannel({
 }
 
 export default function LearnerCredentialSettings() {
+    const { t } = useTranslation('settingsLearnerCredential');
+
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Learner Credential Messages</CardTitle>
-                <CardDescription>
-                    Choose the template used when an admin sends a learner their username and
-                    password. Templates can use <code>{'{{user_name}}'}</code>,{' '}
-                    <code>{'{{user_password}}'}</code>, <code>{'{{user_full_name}}'}</code>,{' '}
-                    <code>{'{{portal_url}}'}</code> and <code>{'{{institute_name}}'}</code>.
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-6">
+        <div className="flex flex-col gap-6">
+            <PageHeader
+                title={t('title')}
+                description={
+                    <>
+                        {t('description.intro')} <code>{'{{user_name}}'}</code>,{' '}
+                        <code>{'{{user_password}}'}</code>, <code>{'{{user_full_name}}'}</code>,{' '}
+                        <code>{'{{portal_url}}'}</code> {t('description.and')}{' '}
+                        <code>{'{{institute_name}}'}</code>.
+                    </>
+                }
+            />
+            <SectionCard bodyClassName="flex flex-col gap-6">
                 <CredentialTemplateChannel
                     channel="EMAIL"
-                    label="Credential Email Template"
-                    description="Sent from the Edit Credentials dialog when an admin picks Email."
+                    label={t('channels.email.label')}
+                    description={t('channels.email.description')}
                 />
                 <CredentialTemplateChannel
                     channel="WHATSAPP"
-                    label="Credential WhatsApp Template"
-                    description="Must be a template your WhatsApp provider has already approved — it is dispatched by name."
+                    label={t('channels.whatsapp.label')}
+                    description={t('channels.whatsapp.description')}
                 />
-            </CardContent>
-        </Card>
+            </SectionCard>
+        </div>
     );
 }

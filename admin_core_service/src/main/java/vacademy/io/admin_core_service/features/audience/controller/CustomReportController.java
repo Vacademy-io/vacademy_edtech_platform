@@ -25,12 +25,15 @@ import vacademy.io.common.auth.model.CustomUserDetails;
 public class CustomReportController {
 
     private final CustomReportService customReportService;
+    /** These reports are for institute staff. */
+    private final vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
 
     /** The whitelisted fields the builder understands, with pre-resolved filter options. */
     @GetMapping("/catalog")
     public ResponseEntity<CustomReportCatalogDTO> getCatalog(
             @RequestParam String instituteId,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("crmReports.getCatalog", user, instituteId);
         return ResponseEntity.ok(customReportService.getCatalog(instituteId, user.getUserId()));
     }
 
@@ -39,6 +42,7 @@ public class CustomReportController {
     public ResponseEntity<CustomReportResponseDTO> run(
             @RequestBody CustomReportRequest request,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("crmReports.run", user, request == null ? null : request.getInstituteId());
         return ResponseEntity.ok(customReportService.run(request, user.getUserId()));
     }
 }

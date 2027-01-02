@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Export } from '@phosphor-icons/react';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -15,12 +16,18 @@ import {
     getStudentExportColumns,
     type ExportColumn,
 } from '../../../-utils/student-export';
+import { nudgeAssistant } from '@/components/vacademy-assistant/page-ask';
+import { useLoginsWithheld } from '@/services/learner-login-rights';
 
 interface ExportColumnsDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     appliedFilters: StudentFilterRequest;
     totalElements: number;
+    /** Column ids to pre-check on top of each column's own default (e.g. the Sub-Org column). */
+    preselectColumnIds?: string[];
+    /** Download file name prefix; the date and .csv are appended. */
+    fileNamePrefix?: string;
 }
 
 export const ExportColumnsDialog = ({
@@ -28,12 +35,24 @@ export const ExportColumnsDialog = ({
     onOpenChange,
     appliedFilters,
     totalElements,
+    preselectColumnIds,
+    fileNamePrefix = 'students_export',
 }: ExportColumnsDialogProps) => {
     const { getDetailsFromPackageSessionId } = useInstituteDetailsStore();
+    const { t } = useTranslation(['manageStudentsExportUtil']);
 
     // Recompute on open so column labels always reflect the latest naming
     // settings (Course/Level/Session/Learner custom terms).
-    const columns = useMemo(() => getStudentExportColumns(), [open]);
+    // The username and password columns are offered only to whoever may see logins.
+    const hideLogin = useLoginsWithheld();
+    const columns = useMemo(
+        () =>
+            getStudentExportColumns(t).filter(
+                (col) => !hideLogin || (col.id !== 'username' && col.id !== 'password')
+            ),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [open, t, hideLogin]
+    );
     const groupedColumns = useMemo(() => {
         const groups = new Map<string, ExportColumn[]>();
         columns.forEach((col) => {
@@ -46,7 +65,7 @@ export const ExportColumnsDialog = ({
 
     const [selected, setSelected] = useState<Record<string, boolean>>(() =>
         columns.reduce<Record<string, boolean>>((acc, col) => {
-            acc[col.id] = col.defaultSelected;
+            acc[col.id] = col.defaultSelected || !!preselectColumnIds?.includes(col.id);
             return acc;
         }, {})
     );
@@ -79,8 +98,11 @@ export const ExportColumnsDialog = ({
             return;
         }
         setIsExporting(true);
+        nudgeAssistant('learners');
         try {
-            const students = await fetchAllStudentsForExport(appliedFilters, totalElements);
+            const students = await fetchAllStudentsForExport(appliedFilters, totalElements, {
+                includeCredentials: chosen.some((col) => col.id === 'password'),
+            });
             if (students.length === 0) {
                 toast.error('No data to export for the current filters');
                 return;
@@ -89,7 +111,7 @@ export const ExportColumnsDialog = ({
                 getBatch: (packageSessionId) =>
                     getDetailsFromPackageSessionId({ packageSessionId }),
             });
-            downloadCsv(`students_export_${new Date().toISOString().split('T')[0]}.csv`, csv);
+            downloadCsv(`${fileNamePrefix}_${new Date().toISOString().split('T')[0]}.csv`, csv);
             toast.success(`Exported ${students.length} record(s)`);
             onOpenChange(false);
         } catch {
@@ -155,7 +177,7 @@ export const ExportColumnsDialog = ({
 
                     {groupedColumns.map(([group, cols]) => (
                         <div key={group} className="flex flex-col gap-2">
-                            <h4 className="text-xs font-semibold uppercase tracking-wide text-neutral-400">
+                            <h4 className="text-caption font-medium capitalize text-neutral-500">
                                 {group}
                             </h4>
                             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -165,7 +187,7 @@ export const ExportColumnsDialog = ({
                                         className={cn(
                                             'flex cursor-pointer items-center gap-2 rounded-md border px-2.5 py-2 transition-colors',
                                             selected[col.id]
-                                                ? 'border-primary-200 bg-primary-50'
+                                                ? 'border-primary-300 bg-primary-50'
                                                 : 'border-neutral-200 hover:bg-neutral-50'
                                         )}
                                     >

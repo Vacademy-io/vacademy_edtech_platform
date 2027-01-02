@@ -172,7 +172,7 @@ export const PreviewPanel = ({ tagName, onComponentSelected, selectedComponentId
                                 value={selectedPageRoute}
                                 onValueChange={(value) => setSelectedPageRoute(value)}
                             >
-                                <SelectTrigger className="h-8 w-48">
+                                <SelectTrigger aria-label="Select page" className="h-8 w-48">
                                     <SelectValue placeholder="Select page" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -195,7 +195,7 @@ export const PreviewPanel = ({ tagName, onComponentSelected, selectedComponentId
                             if (iframeRef.current) iframeRef.current.src = previewUrl;
                         }}
                     >
-                        <RefreshCw className="mr-1 size-4" />
+                        <RefreshCw className="size-4" />
                         Refresh
                     </Button>
                     <Button variant="ghost" size="sm" asChild>

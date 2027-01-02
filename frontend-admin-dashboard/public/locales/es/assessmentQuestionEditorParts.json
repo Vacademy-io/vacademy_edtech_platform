@@ -1,0 +1,21 @@
+{
+    "answerOptions": {
+        "addOption": "Agregar opción",
+        "hint": {
+            "survey": "Los encuestados eligen una opción: las preguntas de encuesta no tienen respuesta correcta.",
+            "single": "Marque exactamente una opción como correcta.",
+            "multiple": "Marque todas las opciones que cuenten como correctas."
+        },
+        "ariaLabel": "Opciones de respuesta",
+        "markCorrect": {
+            "ariaLabel": "Marcar la opción {{letter}} como correcta",
+            "titleCorrect": "Respuesta correcta",
+            "titleMark": "Marcar como correcta"
+        },
+        "optionPlaceholder": "Opción {{letter}}",
+        "removeOption": {
+            "ariaLabel": "Quitar la opción {{letter}}",
+            "title": "Quitar opción"
+        }
+    }
+}

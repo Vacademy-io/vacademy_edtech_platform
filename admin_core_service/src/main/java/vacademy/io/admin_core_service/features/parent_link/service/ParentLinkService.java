@@ -33,6 +33,9 @@ import vacademy.io.common.auth.dto.BackfillCreatedPairDTO;
 import vacademy.io.common.auth.dto.BackfillParentItemDTO;
 import vacademy.io.common.auth.dto.BackfillParentsResultDTO;
 import vacademy.io.common.auth.dto.UserDTO;
+import vacademy.io.common.auth.model.CustomUserDetails;
+import vacademy.io.admin_core_service.features.learner.service.LearnerProfileEditGuard;
+import vacademy.io.admin_core_service.features.learner_credentials.service.CredentialSendGuard;
 import vacademy.io.common.exceptions.VacademyException;
 
 import java.util.ArrayList;
@@ -75,6 +78,70 @@ public class ParentLinkService {
 
     @Autowired
     private DynamicNotificationService dynamicNotificationService;
+
+    @Autowired
+    private LearnerProfileEditGuard learnerProfileEditGuard;
+
+    @Autowired
+    private CredentialSendGuard credentialSendGuard;
+
+    private static final String NOT_IN_INSTITUTE = "Both the guardian and the learner must belong to this institute";
+    private static final String GUARDIAN_LINK_REFUSED =
+            "Only an admin of every institute this learner belongs to can change their guardian";
+
+    /**
+     * Checks a staff member's {@link #link} request (the guardian screens): every existing
+     * account named must belong to the request's institute, and an existing learner's guardian
+     * link, which applies to the learner's whole account, is changed only as
+     * {@link LearnerProfileEditGuard#requireCanChangeAccountFrom} allows. The caller's staff
+     * role in the institute is checked by the controller.
+     */
+    public void requireCanLink(CustomUserDetails caller, ParentLinkActionRequestDTO request) {
+        if (request == null || !StringUtils.hasText(request.getInstituteId())
+                || !StringUtils.hasText(request.getAnchorUserId())) {
+            throw new VacademyException("instituteId, anchorUserId, direction and mode are required");
+        }
+        String instituteId = request.getInstituteId();
+        boolean parentAddsStudent = "PARENT_ADDS_STUDENT".equalsIgnoreCase(request.getDirection());
+        boolean linkExisting = "LINK_EXISTING".equalsIgnoreCase(request.getMode());
+        String existingParent = parentAddsStudent ? request.getAnchorUserId()
+                : (linkExisting ? request.getExistingUserId() : null);
+        String existingStudent = parentAddsStudent ? (linkExisting ? request.getExistingUserId() : null)
+                : request.getAnchorUserId();
+        requireBelongs(existingParent, instituteId);
+        requireBelongs(existingStudent, instituteId);
+        if (StringUtils.hasText(existingStudent)) {
+            learnerProfileEditGuard.requireCanChangeAccountFrom(caller, existingStudent, instituteId,
+                    GUARDIAN_LINK_REFUSED);
+        }
+    }
+
+    /** Same checks for {@link #linkNewGuardian}: only an existing learner can be named there. */
+    public void requireCanLinkNewGuardian(CustomUserDetails caller, NewGuardianLinkRequestDTO request) {
+        if (request == null || !StringUtils.hasText(request.getInstituteId())) {
+            throw new VacademyException("instituteId and mode are required");
+        }
+        if ("LINK_EXISTING".equalsIgnoreCase(request.getMode())
+                && StringUtils.hasText(request.getStudentExistingUserId())) {
+            requireBelongs(request.getStudentExistingUserId(), request.getInstituteId());
+            learnerProfileEditGuard.requireCanChangeAccountFrom(caller, request.getStudentExistingUserId(),
+                    request.getInstituteId(), GUARDIAN_LINK_REFUSED);
+        }
+    }
+
+    /** A role in the institute (auth-service), or an active enrolment in it. */
+    private void requireBelongs(String userId, String instituteId) {
+        if (!StringUtils.hasText(userId)) {
+            return;
+        }
+        if (learnerProfileEditGuard.belongsTo(userId, instituteId)) {
+            return;
+        }
+        List<String> enrolled = ssigmRepository.findPackageSessionIdsByUserIdAndInstituteId(userId, instituteId);
+        if (enrolled == null || enrolled.isEmpty()) {
+            throw new VacademyException(org.springframework.http.HttpStatus.FORBIDDEN, NOT_IN_INSTITUTE);
+        }
+    }
 
     public UserDTO getParentOfStudent(String studentUserId) {
         if (!StringUtils.hasText(studentUserId)) {
@@ -519,12 +586,23 @@ public class ParentLinkService {
      * <p>The guardian's password isn't held locally, so it's re-fetched from
      * auth_service — the create-time flows get it back inline, a later share
      * has to look it up.
+     *
+     * <p>{@link CredentialSendGuard} decides for whom: the student belongs to the institute, the
+     * bound template is the institute's own or a platform template, and {@code caller}, the staff
+     * member who asks, may see the guardian's login.
      */
-    public ShareCredentialsResultDTO shareGuardianCredentials(String instituteId, String studentUserId,
-            String recipientOverride) {
+    public ShareCredentialsResultDTO shareGuardianCredentials(CustomUserDetails caller, String instituteId,
+            String studentUserId, String recipientOverride) {
         if (!StringUtils.hasText(instituteId) || !StringUtils.hasText(studentUserId)) {
             throw new VacademyException("instituteId and studentUserId are required");
         }
+        credentialSendGuard.requirePersonOfInstitute(CredentialSendGuard.GUARDIAN_SHARE_CREDENTIALS, caller,
+                instituteId, studentUserId);
+        credentialSendGuard.requireOwnTemplates(CredentialSendGuard.GUARDIAN_SHARE_CREDENTIALS, caller,
+                instituteId, studentUserId,
+                () -> java.util.Collections.singletonList(dynamicNotificationService.templateIdForSend(
+                        NotificationEventType.GUARDIAN_ACCOUNT_CREATED, instituteId,
+                        NotificationTemplateType.EMAIL, null)));
         UserDTO guardian = getParentOfStudent(studentUserId);
         if (guardian == null) {
             throw new VacademyException("No guardian is linked to this student");
@@ -552,8 +630,9 @@ public class ParentLinkService {
                     .build();
         }
 
-        UserCredentials guardianCreds = firstOrNullCreds(
-                authService.getUsersCredentials(List.of(guardian.getId())));
+        UserCredentials guardianCreds = credentialSendGuard.guardianLoginToSend(
+                CredentialSendGuard.GUARDIAN_SHARE_CREDENTIALS, caller, instituteId, studentUserId,
+                guardian.getId());
 
         dynamicNotificationService.sendGuardianAccountCreatedNotification(
                 instituteId,
@@ -572,10 +651,6 @@ public class ParentLinkService {
                 .build();
     }
 
-    private static UserCredentials firstOrNullCreds(List<UserCredentials> creds) {
-        return (creds == null || creds.isEmpty()) ? null : creds.get(0);
-    }
-
     /**
      * Institute-wide guardian credential export — one row PER GUARDIAN (not
      * per student), since a guardian can cover several children; their linked
@@ -591,8 +666,11 @@ public class ParentLinkService {
      * can't receive the credential email. The caller is expected to gate this
      * on the same {@code allowViewPassword} setting that guards credential
      * reveal elsewhere.
+     *
+     * <p>A login {@code caller}, the staff member who asks, may not see is withheld
+     * ({@link CredentialSendGuard#loginsToExport}): the guardian's row stays, without a password.
      */
-    public String exportGuardianCredentialsCsv(String instituteId) {
+    public String exportGuardianCredentialsCsv(CustomUserDetails caller, String instituteId) {
         List<String> studentUserIds = getEnrolledStudentUserIds(instituteId);
         StringBuilder csv = new StringBuilder();
         csv.append("Guardian Name,Guardian Username,Guardian Password,Guardian Email,Linked Students,Student Emails\n");
@@ -617,7 +695,8 @@ public class ParentLinkService {
             guardiansById.put(guardian.getId(), guardian);
         }
         Map<String, UserCredentials> credsById = new HashMap<>();
-        for (UserCredentials cred : authService.getUsersCredentials(guardianIds)) {
+        for (UserCredentials cred : credentialSendGuard.loginsToExport(
+                CredentialSendGuard.GUARDIAN_EXPORT_CREDENTIALS, caller, instituteId, guardianIds)) {
             credsById.put(cred.getUserId(), cred);
         }
         List<String> linkedStudentIds = guardianToStudents.values().stream().flatMap(List::stream).distinct().toList();

@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Check, Sparkle, MicrophoneStage } from '@phosphor-icons/react';
+import { Check } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import type { DecisionAnswer, DecisionRequest } from '../../../-services/video-generation';
 
 interface NarrationDecisionProps {
@@ -30,6 +32,7 @@ function wordCount(s: string): number {
  * shot_plan.json) plus a concatenated script for v2 compatibility.
  */
 export function NarrationDecision({ decision, isSubmitting, onSubmit }: NarrationDecisionProps) {
+    const { t } = useTranslation('videoApiStudioNarrationDecision');
     const initial = useMemo<Row[]>(() => {
         const shots = decision.payload?.shots ?? [];
         if (shots.length > 0) {
@@ -98,23 +101,20 @@ export function NarrationDecision({ decision, isSubmitting, onSubmit }: Narratio
     };
 
     return (
-        <div className="rounded-xl border bg-white shadow-sm dark:bg-card">
+        <div className="rounded-xl border bg-white dark:bg-card">
             <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
                 <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                    <span className="flex size-7 items-center justify-center rounded-md bg-violet-100 dark:bg-violet-900/30">
-                        <MicrophoneStage className="size-4 text-violet-600" />
-                    </span>
-                    Narration ({rows.length} {rows.length === 1 ? 'shot' : 'shots'})
+                    {t('header.title', { count: rows.length })}
                 </div>
                 <div className="text-xs text-muted-foreground">
-                    {totalWords} words · ≈ {estSeconds}s
+                    {t('header.wordsEstimate', { count: totalWords, seconds: estSeconds })}
                 </div>
             </div>
 
             {hookVariants.length > 0 && (
                 <div className="space-y-1.5 border-b bg-violet-50/50 px-4 py-2.5 dark:bg-violet-950/20">
                     <p className="text-xs font-medium text-muted-foreground">
-                        Opening line — pick a hook:
+                        {t('hooks.pickLabel')}
                     </p>
                     <div className="flex flex-wrap gap-1.5">
                         <button
@@ -127,7 +127,7 @@ export function NarrationDecision({ decision, isSubmitting, onSubmit }: Narratio
                                     : 'text-muted-foreground hover:text-foreground'
                             }`}
                         >
-                            Draft
+                            {t('hooks.draft')}
                         </button>
                         {hookVariants.map((v, i) => (
                             <button
@@ -152,16 +152,14 @@ export function NarrationDecision({ decision, isSubmitting, onSubmit }: Narratio
             <div className="max-h-96 divide-y overflow-y-auto">
                 {rows.map((r, i) => (
                     <div key={r.shot_index} className="flex gap-3 px-4 py-3">
-                        <span className="mt-1.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold tabular-nums text-muted-foreground">
-                            {i + 1}
-                        </span>
+                        <span className="w-5 shrink-0 mt-1.5 text-body font-medium text-neutral-500 tabular-nums">{i + 1}</span>
                         <Textarea
                             value={r.narration_text}
                             disabled={isSubmitting}
                             onChange={(e) => update(i, e.target.value)}
                             rows={2}
                             className="min-h-0 resize-y text-sm leading-relaxed"
-                            placeholder="No narration for this shot"
+                            placeholder={t('shot.placeholder')}
                         />
                     </div>
                 ))}
@@ -175,17 +173,17 @@ export function NarrationDecision({ decision, isSubmitting, onSubmit }: Narratio
                     onClick={() => onSubmit({ kind: 'auto' })}
                     className="gap-1.5 text-muted-foreground"
                 >
-                    <Sparkle className="size-3.5" />
-                    Let AI decide
+                    <AiMark className="size-3.5" />
+                    {t('actions.letAiDecide')}
                 </Button>
                 <Button
                     size="sm"
                     disabled={isSubmitting}
                     onClick={approve}
-                    className="gap-1.5 bg-gradient-to-r from-violet-600 to-indigo-600 text-white hover:from-violet-700 hover:to-indigo-700"
+                    className="gap-1.5 bg-primary-500 hover:bg-primary-solid-hover text-primary-foreground"
                 >
                     <Check className="size-4" />
-                    {dirty ? 'Save & continue' : 'Approve & continue'}
+                    {dirty ? t('actions.saveAndContinue') : t('actions.approveAndContinue')}
                 </Button>
             </div>
         </div>

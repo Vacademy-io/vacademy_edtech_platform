@@ -1,0 +1,26 @@
+{
+    "sessionsAndAnalytics": "Сессиялар және аналитика",
+    "statusFilter": {
+        "all": "Барлық күйлер",
+        "active": "Белсенді",
+        "completed": "Аяқталған",
+        "error": "Қате",
+        "timedOut": "Уақыты аяқталған"
+    },
+    "refresh": "Жаңарту",
+    "stats": {
+        "total": "Барлығы",
+        "active": "Белсенді",
+        "completed": "Аяқталған",
+        "errors": "Қателер",
+        "timedOut": "Уақыты аяқталған"
+    },
+    "loadingSessions": "Сессиялар жүктелуде...",
+    "noSessionsFound": "Сессиялар табылмады",
+    "userId": "ID: {{id}}",
+    "nodeLabel": "Түйін:",
+    "noMessages": "Бұл сессия үшін хабарламалар жазылмаған",
+    "selectSessionPrompt": "Сөйлесуді көру үшін сессияны таңдаңыз",
+    "bot": "Бот",
+    "user": "Пайдаланушы"
+}

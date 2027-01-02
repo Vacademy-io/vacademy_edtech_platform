@@ -1,0 +1,13 @@
+{
+    "flashcard": {
+        "front": "Лицевая",
+        "back": "Оборот"
+    },
+    "quiz": {
+        "label": "ТЕСТ"
+    },
+    "multiLangCode": {
+        "editorHeading": "Редактор кода {{language}}",
+        "outputLabel": "Вывод:"
+    }
+}

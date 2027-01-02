@@ -1,13 +1,15 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { MyButton } from '@/components/design-system/button';
-import { BookOpen, GraduationCap, Users } from 'lucide-react';
 import { BASE_URL_LEARNER_DASHBOARD } from '@/constants/urls';
+import { useTranslation } from 'react-i18next';
 
 interface LearnerTabProps {
     onClose: () => void;
 }
 
 export function LearnerTab({ onClose }: LearnerTabProps) {
+    const { t } = useTranslation('dashboardLearnerTab');
+
     const handleSwitchToLearner = () => {
         // Navigate to learner platform
         window.location.href = BASE_URL_LEARNER_DASHBOARD;
@@ -25,39 +27,27 @@ export function LearnerTab({ onClose }: LearnerTabProps) {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
             <Card className="w-full max-w-md">
                 <CardHeader className="text-center">
-                    <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-blue-100">
-                        <GraduationCap className="size-8 text-blue-600" />
-                    </div>
-                    <CardTitle className="text-xl">Welcome</CardTitle>
-                    <CardDescription>
-                        You have access to both admin and learner features. Choose how you&apos;d
-                        like to proceed:
-                    </CardDescription>
+                    <CardTitle className="text-h3 text-neutral-900">{t('header.title')}</CardTitle>
+                    <CardDescription>{t('header.description')}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <div className="space-y-3">
-                        <div className="flex items-center space-x-3 rounded-lg border p-3">
-                            <div className="flex size-10 items-center justify-center rounded-full bg-green-100">
-                                <BookOpen className="size-5 text-green-600" />
-                            </div>
-                            <div className="flex-1">
-                                <h3 className="font-medium">Continue as Learner</h3>
-                                <p className="text-sm text-gray-500">
-                                    Access your courses and learning materials
-                                </p>
-                            </div>
+                        <div>
+                            <h3 className="text-body font-semibold text-neutral-900">
+                                {t('options.learner.title')}
+                            </h3>
+                            <p className="text-body text-neutral-600">
+                                {t('options.learner.description')}
+                            </p>
                         </div>
 
-                        <div className="flex items-center space-x-3 rounded-lg border p-3">
-                            <div className="flex size-10 items-center justify-center rounded-full bg-purple-100">
-                                <Users className="size-5 text-purple-600" />
-                            </div>
-                            <div className="flex-1">
-                                <h3 className="font-medium">Continue as Admin</h3>
-                                <p className="text-sm text-gray-500">
-                                    Manage your institute and courses
-                                </p>
-                            </div>
+                        <div>
+                            <h3 className="text-body font-semibold text-neutral-900">
+                                {t('options.admin.title')}
+                            </h3>
+                            <p className="text-body text-neutral-600">
+                                {t('options.admin.description')}
+                            </p>
                         </div>
                     </div>
 
@@ -70,8 +60,7 @@ export function LearnerTab({ onClose }: LearnerTabProps) {
                             onClick={handleSwitchToLearner}
                             className="flex-1"
                         >
-                            <BookOpen className="mr-2 size-4" />
-                            Go to Learner Portal
+                            {t('actions.goToLearnerPortal')}
                         </MyButton>
 
                         <MyButton
@@ -82,8 +71,7 @@ export function LearnerTab({ onClose }: LearnerTabProps) {
                             onClick={handleContinueAsAdmin}
                             className="flex-1"
                         >
-                            <Users className="mr-2 size-4" />
-                            Stay as Admin
+                            {t('actions.stayAsAdmin')}
                         </MyButton>
                     </div>
 
@@ -91,9 +79,9 @@ export function LearnerTab({ onClose }: LearnerTabProps) {
                         <button
                             type="button"
                             onClick={handleContinueAsAdmin}
-                            className="text-sm text-gray-500 hover:text-gray-700"
+                            className="text-body text-neutral-600 hover:text-neutral-900"
                         >
-                            Don&apos;t show this again
+                            {t('actions.dontShowAgain')}
                         </button>
                     </div>
                 </CardContent>

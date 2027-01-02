@@ -1,20 +1,22 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import {
     Plus,
-    Droplet,
+    Drop,
     Calendar,
     CheckCircle,
     Lock,
     ArrowRight,
     Pencil,
     Trash,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { DripCondition } from '@/types/course-settings';
 import { formatDripRule } from '@/utils/drip-conditions';
 import { PackageDripConditionDialog } from './PackageDripConditionDialog';
 import { MyButton } from '@/components/design-system/button';
+import { actionName } from '@/lib/action-names';
 
 interface PackageDripConditionsCardProps {
     packageId: string;
@@ -33,6 +35,7 @@ export const PackageDripConditionsCard: React.FC<PackageDripConditionsCardProps>
     onUpdate,
     onDelete,
 }) => {
+    const { t } = useTranslation('studyLibraryPackageDripConditionsCard');
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingCondition, setEditingCondition] = useState<DripCondition | undefined>();
     const [editingTarget, setEditingTarget] = useState<'chapter' | 'slide' | undefined>();
@@ -86,14 +89,13 @@ export const PackageDripConditionsCard: React.FC<PackageDripConditionsCardProps>
         config: DripCondition['drip_condition'][number]
     ) => {
         // Only allow deletion of disabled conditions
+        const targetLabel = target === 'chapter' ? t('target.chapter') : t('target.slide');
         if (config.is_enabled) {
-            alert(
-                `Cannot delete an enabled condition. Please disable the ${target} drip condition first.`
-            );
+            alert(t('alerts.cannotDeleteEnabled', { target: targetLabel }));
             return;
         }
 
-        if (confirm(`Are you sure you want to delete this ${target} drip condition?`)) {
+        if (confirm(t('alerts.confirmDelete', { target: targetLabel }))) {
             // If this is the only config, delete the entire condition
             if (condition.drip_condition.length === 1) {
                 onDelete(condition.id);
@@ -117,7 +119,7 @@ export const PackageDripConditionsCard: React.FC<PackageDripConditionsCardProps>
             case 'hide':
                 return <ArrowRight className="size-4" />;
             default:
-                return <Droplet className="size-4" />;
+                return <Drop className="size-4" />;
         }
     };
 
@@ -128,7 +130,7 @@ export const PackageDripConditionsCard: React.FC<PackageDripConditionsCardProps>
             case 'hide':
                 return 'bg-gray-100 text-gray-800';
             default:
-                return 'bg-blue-100 text-blue-800';
+                return 'bg-info-50 text-info-700';
         }
     };
 
@@ -136,38 +138,40 @@ export const PackageDripConditionsCard: React.FC<PackageDripConditionsCardProps>
         <>
             <div className="mb-2 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                    <h1>Drip Conditions</h1>
+                    <p>{t('heading')}</p>
                 </div>
                 <MyButton scale="small" onClick={handleAddCondition}>
-                    <Plus className="mr-2 size-4" />
-                    Add
+                    <Plus className="size-4" />
+                    {t('add')}
                 </MyButton>
             </div>
 
             {flattenedConditions.length === 0 ? (
-                <div className="rounded-lg border border-dashed p-8 text-center">
-                    <h3 className="mt-4 text-base font-medium">No drip conditions</h3>
-                    <p className="mt-2 text-sm text-muted-foreground">
-                        Add conditions to control when content becomes available to learners.
-                    </p>
+                <div className="px-4 py-8 text-center text-body text-neutral-600">
+                    <h3 className="mt-4 text-title text-neutral-900">{t('emptyTitle')}</h3>
+                    <p className="mt-2 text-sm text-muted-foreground">{t('emptyHint')}</p>
                 </div>
             ) : (
                 <div className="space-y-3">
                     {flattenedConditions.map(({ condition, config, target }, index) => (
                         <div
                             key={`${condition.id}-${target}-${index}`}
-                            className="rounded-lg border bg-white p-4 shadow-sm"
+                            className="rounded-lg border bg-white p-4"
                         >
                             <div className="flex items-start gap-4">
                                 <div className="min-w-0 flex-1 space-y-2">
                                     <div className="flex flex-wrap items-center gap-2">
                                         <Badge variant="outline" className="capitalize">
-                                            {target}
+                                            {target === 'chapter'
+                                                ? t('target.chapter')
+                                                : t('target.slide')}
                                         </Badge>
                                         <Badge className={getBehaviorColor(config.behavior)}>
                                             {getBehaviorIcon(config.behavior)}
-                                            <span className="ml-1 capitalize">
-                                                {config.behavior}
+                                            <span className="ms-1 capitalize">
+                                                {t(`behavior.${config.behavior}`, {
+                                                    defaultValue: config.behavior,
+                                                })}
                                             </span>
                                         </Badge>
                                         {config.is_enabled !== undefined && !config.is_enabled && (
@@ -175,7 +179,7 @@ export const PackageDripConditionsCard: React.FC<PackageDripConditionsCardProps>
                                                 variant="outline"
                                                 className="bg-gray-100 text-gray-600"
                                             >
-                                                Disabled
+                                                {t('disabled')}
                                             </Badge>
                                         )}
                                     </div>
@@ -187,7 +191,7 @@ export const PackageDripConditionsCard: React.FC<PackageDripConditionsCardProps>
                                                 className="flex items-start gap-1 text-sm text-gray-700"
                                             >
                                                 {rule.type === 'date_based' && (
-                                                    <Calendar className="mt-0.5 size-4 shrink-0 text-blue-600" />
+                                                    <Calendar className="mt-0.5 size-4 shrink-0 text-neutral-500" />
                                                 )}
                                                 {rule.type === 'completion_based' && (
                                                     <CheckCircle className="mt-0.5 size-4 shrink-0 text-green-600" />
@@ -205,6 +209,7 @@ export const PackageDripConditionsCard: React.FC<PackageDripConditionsCardProps>
 
                                 <div className="flex shrink-0 gap-1">
                                     <Button
+                                        title={actionName('edit')}
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => handleEditCondition(condition, target)}
@@ -219,7 +224,7 @@ export const PackageDripConditionsCard: React.FC<PackageDripConditionsCardProps>
                                             onClick={() =>
                                                 handleDeleteCondition(condition, target, config)
                                             }
-                                            title="Delete condition"
+                                            title={t('deleteCondition')}
                                             className="size-8 p-0"
                                         >
                                             <Trash className="size-4" />

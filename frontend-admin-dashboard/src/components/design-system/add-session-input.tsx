@@ -4,6 +4,7 @@ import { Plus, X } from '@phosphor-icons/react';
 import { Dispatch, SetStateAction, useState } from 'react';
 import { getTerminology } from '../common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { actionName } from '@/lib/action-names';
 
 interface AddSessionInputProps {
     newSessionName: string;
@@ -29,7 +30,7 @@ export const AddSessionInput = ({
                         <MyInput
                             inputType="text"
                             inputPlaceholder="Eg. 2024-2025"
-                            className="w-[230]"
+                            className="w-60"
                             input={newSessionName}
                             onChangeFunction={(e) => setNewSessionName(e.target.value)}
                             required={true}
@@ -38,7 +39,7 @@ export const AddSessionInput = ({
                         <MyInput
                             inputType="date"
                             inputPlaceholder="DD/MM/YYYY"
-                            className="w-[200px] text-neutral-500"
+                            className="w-60"
                             input={newSessionStartDate}
                             onChangeFunction={(e) => setNewSessionStartDate(e.target.value)}
                             required={true}
@@ -47,6 +48,7 @@ export const AddSessionInput = ({
                     </div>
                     <div className="flex items-center gap-4">
                         <MyButton
+                            title={actionName('add')}
                             onClick={() => {
                                 if (newSessionName && newSessionStartDate) {
                                     handleAddSession(newSessionName, newSessionStartDate);
@@ -62,6 +64,7 @@ export const AddSessionInput = ({
                             <Plus />
                         </MyButton>
                         <MyButton
+                            title={actionName('close')}
                             onClick={() => {
                                 setShowNewSessionInput(false);
                             }}

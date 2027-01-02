@@ -1,0 +1,19 @@
+{
+    "totalAwarded": "Жиынтық балл",
+    "marksAwarded": "Қойылған балл",
+    "viewTask": "Тапсырманы қарау",
+    "outOf": "{{max}} ішінен",
+    "enterOverallScoreHint": "Осы жұмыс үшін жалпы баллды енгізіңіз. 0 — жарамды балл: нөл жіберу үшін оны теріңіз.",
+    "sectionNumber": "{{number}}-бөлім",
+    "questionNo": "Сұрақ №",
+    "scoredMarks": "Жиналған балл",
+    "maxMarks": "Ең көп балл",
+    "remarks": "Ескертпелер",
+    "addRemarksPlaceholder": "Ескертпе қосу…",
+    "pagesReviewed": "Қаралған беттер",
+    "notVisited": "Қаралмаған",
+    "timeOnEvaluation": "Бағалауға кеткен уақыт",
+    "timeFormat": "{{mins}} мин {{secs}} с",
+    "previewQuestionHeading": "Сұрақты алдын ала қарау",
+    "questionLabel": "Сұрақ :"
+}

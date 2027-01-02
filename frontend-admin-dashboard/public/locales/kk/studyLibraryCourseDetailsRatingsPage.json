@@ -1,0 +1,10 @@
+{
+    "unknownUser": "Белгісіз",
+    "title": "Рейтингтер мен пікірлер",
+    "errorMissingCourse": "Рейтингтерді жүктеу мүмкін емес - курс туралы ақпарат жоқ",
+    "errorGeneric": "Рейтингтерді жүктеу мүмкін емес. Кейінірек қайталап көріңіз.",
+    "notAvailable": "Жоқ",
+    "reviewsCount_one": "{{count}} пікір",
+    "reviewsCount_other": "{{count}} пікір",
+    "noReviewsYet": "Әзірге пікірлер жоқ"
+}

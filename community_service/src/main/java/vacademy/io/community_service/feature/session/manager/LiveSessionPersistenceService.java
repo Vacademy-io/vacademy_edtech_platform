@@ -2,6 +2,8 @@ package vacademy.io.community_service.feature.session.manager;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,6 +30,10 @@ import java.util.stream.Collectors;
  */
 @Service
 public class LiveSessionPersistenceService {
+
+    private static final Logger log = LoggerFactory.getLogger(LiveSessionPersistenceService.class);
+    /** A LIVE/INIT row older than this belongs to a session no pod still holds (24 h in-memory expiry). */
+    static final long STALE_LIVE_MS = 24L * 60 * 60 * 1000;
 
     @Autowired
     private LiveSessionRecordRepository sessionRepo;
@@ -56,7 +62,7 @@ public class LiveSessionPersistenceService {
             try {
                 sessionRepo.save(record);
             } catch (Exception e) {
-                System.err.println("[SessionPersistence] Failed to save session " + record.getId() + ": " + e.getMessage());
+                log.error("[SessionPersistence] Failed to save session {}", record.getId(), e);
             }
         });
     }
@@ -71,9 +77,55 @@ public class LiveSessionPersistenceService {
                     sessionRepo.save(record);
                 });
             } catch (Exception e) {
-                System.err.println("[SessionPersistence] Failed to update status for session " + sessionId + ": " + e.getMessage());
+                log.error("[SessionPersistence] Failed to update status for session {}", sessionId, e);
             }
         });
+    }
+
+    /** Status only moves forward: a session already FINISHED in the DB is not touched. */
+    public void asyncMarkFinishedIfOpen(String sessionId, Date endedAt) {
+        dbWriter.submit(() -> {
+            try {
+                sessionRepo.findById(sessionId).ifPresent(record -> {
+                    if ("FINISHED".equals(record.getStatus())) {
+                        return;
+                    }
+                    record.setStatus("FINISHED");
+                    if (record.getEndedAt() == null) record.setEndedAt(endedAt);
+                    sessionRepo.save(record);
+                });
+            } catch (Exception e) {
+                log.error("[SessionPersistence] Failed to mark session {} finished", sessionId, e);
+            }
+        });
+    }
+
+    /** Slides added mid-session change how many graded MCQs the DB leaderboard expects. */
+    public void asyncUpdateTotalMcqSlides(String sessionId, int totalMcqSlides) {
+        dbWriter.submit(() -> {
+            try {
+                sessionRepo.findById(sessionId).ifPresent(record -> {
+                    record.setTotalMcqSlides(totalMcqSlides);
+                    sessionRepo.save(record);
+                });
+            } catch (Exception e) {
+                log.error("[SessionPersistence] Failed to update MCQ count for session {}", sessionId, e);
+            }
+        });
+    }
+
+    /** The stored session, for sessions no longer in memory. Empty when unknown or the DB fails. */
+    @Transactional(readOnly = true)
+    public Optional<LiveSessionRecord> findSession(String sessionId) {
+        if (sessionId == null) {
+            return Optional.empty();
+        }
+        try {
+            return sessionRepo.findById(sessionId);
+        } catch (Exception e) {
+            log.error("[SessionPersistence] Failed to read session {}", sessionId, e);
+            return Optional.empty();
+        }
     }
 
     public void asyncUpsertParticipant(String sessionId, ParticipantDto participant) {
@@ -99,8 +151,7 @@ public class LiveSessionPersistenceService {
                     participantRepo.save(rec);
                 }
             } catch (Exception e) {
-                System.err.println("[SessionPersistence] Failed to upsert participant " + participant.getUsername()
-                        + " in session " + sessionId + ": " + e.getMessage());
+                log.error("[SessionPersistence] Failed to upsert a participant in session {}", sessionId, e);
             }
         });
     }
@@ -129,8 +180,7 @@ public class LiveSessionPersistenceService {
                         .build();
                 responseRepo.save(rec);
             } catch (Exception e) {
-                System.err.println("[SessionPersistence] Failed to save response for " + username
-                        + " slide " + slideId + " session " + sessionId + ": " + e.getMessage());
+                log.error("[SessionPersistence] Failed to save a response for slide {} session {}", slideId, sessionId, e);
             }
         });
     }
@@ -180,9 +230,11 @@ public class LiveSessionPersistenceService {
         List<LiveSessionResponseRecord> allResponses = responseRepo.findBySessionId(sessionId);
 
         // Only consider MCQ responses for scoring
+        // Polls (MCQ with no correct option) are stored ungraded (null) and are not scored.
         List<LiveSessionResponseRecord> mcqResponses = allResponses.stream()
                 .filter(r -> "MCQS".equalsIgnoreCase(r.getResponseType())
                           || "MCQM".equalsIgnoreCase(r.getResponseType()))
+                .filter(r -> r.getIsCorrect() != null)
                 .collect(Collectors.toList());
 
         // Group by username
@@ -274,6 +326,7 @@ public class LiveSessionPersistenceService {
             responseCounts.put((String) row[0], (Long) row[1]);
         }
 
+        long now = System.currentTimeMillis();
         List<Map<String, Object>> result = new ArrayList<>();
         for (LiveSessionRecord s : sessions) {
             Map<String, Object> item = new LinkedHashMap<>();
@@ -281,7 +334,7 @@ public class LiveSessionPersistenceService {
             item.put("presentation_id", s.getPresentationId());
             item.put("presentation_title", s.getPresentationTitle());
             item.put("invite_code", s.getInviteCode());
-            item.put("status", s.getStatus());
+            item.put("status", reportedStatus(s, now));
             item.put("created_at", s.getCreatedAt());
             item.put("started_at", s.getStartedAt());
             item.put("ended_at", s.getEndedAt());
@@ -290,6 +343,20 @@ public class LiveSessionPersistenceService {
             result.add(item);
         }
         return result;
+    }
+
+    /**
+     * LIVE/INIT rows older than the in-memory expiry were left by a restart or deploy; no pod can
+     * still be running them, so history shows them as FINISHED. The row itself is not rewritten
+     * here (another pod may own a younger LIVE row).
+     */
+    static String reportedStatus(LiveSessionRecord s, long now) {
+        String status = s.getStatus();
+        if (("LIVE".equals(status) || "INIT".equals(status)) && s.getCreatedAt() != null
+                && now - s.getCreatedAt().getTime() > STALE_LIVE_MS) {
+            return "FINISHED";
+        }
+        return status;
     }
 
     // -----------------------------------------------------------------------

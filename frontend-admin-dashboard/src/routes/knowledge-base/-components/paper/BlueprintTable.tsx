@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { Minus, Plus, Trash, WarningCircle } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { Card } from '@/components/ui/card';
@@ -14,19 +16,26 @@ import type {
     PaperDifficulty,
     PaperQuestionType,
 } from '../../-types/paper';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
-const TYPE_LABEL: Record<PaperQuestionType, string> = {
-    MCQS: 'Multiple choice',
-    ONE_WORD: 'One word',
-    LONG_ANSWER: 'Long answer',
-    NUMERIC: 'Numerical',
-};
+// Doubles as the type picker's option list (see Object.keys below), so adding an
+// entry here is all it takes to offer a new question type in the plan.
+const buildTypeLabel = (t: TFunction): Record<PaperQuestionType, string> => ({
+    MCQS: t('typeLabel.MCQS'),
+    MCQM: t('typeLabel.MCQM'),
+    TRUE_FALSE: t('typeLabel.TRUE_FALSE'),
+    ONE_WORD: t('typeLabel.ONE_WORD'),
+    LONG_ANSWER: t('typeLabel.LONG_ANSWER'),
+    NUMERIC: t('typeLabel.NUMERIC'),
+    PASSAGE: t('typeLabel.PASSAGE'),
+    ASSERTION_REASON: t('typeLabel.ASSERTION_REASON'),
+});
 
-const DIFFICULTY_LABEL: Record<PaperDifficulty, string> = {
-    EASY: 'Easy',
-    MEDIUM: 'Medium',
-    HARD: 'Hard',
-};
+const buildDifficultyLabel = (t: TFunction): Record<PaperDifficulty, string> => ({
+    EASY: t('difficultyLabel.EASY'),
+    MEDIUM: t('difficultyLabel.MEDIUM'),
+    HARD: t('difficultyLabel.HARD'),
+});
 
 interface BlueprintTableProps {
     blueprint: Blueprint;
@@ -48,6 +57,10 @@ const recompute = (rows: BlueprintRow[]): Pick<Blueprint, 'total_questions' | 't
  * they're deciding, not after generating.
  */
 export const BlueprintTable = ({ blueprint, onChange, disabled }: BlueprintTableProps) => {
+    const { t, i18n } = useTranslation('knowledgeBaseBlueprintTable');
+    const TYPE_LABEL = buildTypeLabel(t);
+    const DIFFICULTY_LABEL = buildDifficultyLabel(t);
+
     const patchRow = (rowId: string, patch: Partial<BlueprintRow>) => {
         const rows = blueprint.rows.map((r) => {
             if (r.id !== rowId) return r;
@@ -83,56 +96,58 @@ export const BlueprintTable = ({ blueprint, onChange, disabled }: BlueprintTable
                     {/* w-max lets the eight columns take the width they need instead
                         of crushing; min-w-full keeps it filling a wide container.
                         The wrapper scrolls horizontally on narrow screens. */}
-                    <table className="w-max min-w-full border-collapse">
-                        <thead>
-                            <tr className="border-b border-neutral-200 bg-neutral-50">
-                                <th className="px-3 py-2 text-left text-caption font-semibold text-neutral-600">
-                                    Section
-                                </th>
-                                <th className="px-3 py-2 text-left text-caption font-semibold text-neutral-600">
-                                    What it tests
-                                </th>
-                                <th className="px-3 py-2 text-left text-caption font-semibold text-neutral-600">
-                                    Type
-                                </th>
-                                <th className="px-3 py-2 text-center text-caption font-semibold text-neutral-600">
-                                    Questions
-                                </th>
-                                <th className="px-3 py-2 text-center text-caption font-semibold text-neutral-600">
-                                    Marks each
-                                </th>
-                                <th className="px-3 py-2 text-left text-caption font-semibold text-neutral-600">
-                                    Difficulty
-                                </th>
-                                <th className="px-3 py-2 text-right text-caption font-semibold text-neutral-600">
-                                    Total
-                                </th>
-                                <th className="w-10 px-2" />
-                            </tr>
-                        </thead>
-                        <tbody>
+                    <Table className="w-max min-w-full">
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>
+                                    {t('columns.section')}
+                                </TableHead>
+                                <TableHead>
+                                    {t('columns.whatItTests')}
+                                </TableHead>
+                                <TableHead>
+                                    {t('columns.type')}
+                                </TableHead>
+                                <TableHead className="text-center">
+                                    {t('columns.questions')}
+                                </TableHead>
+                                <TableHead className="text-center">
+                                    {t('columns.marksEach')}
+                                </TableHead>
+                                <TableHead>
+                                    {t('columns.difficulty')}
+                                </TableHead>
+                                <TableHead className="text-end">
+                                    {t('columns.total')}
+                                </TableHead>
+                                <TableHead className="w-10" />
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {blueprint.rows.map((row) => (
-                                <tr
+                                <TableRow
                                     key={row.id}
-                                    className="border-b border-neutral-100 last:border-b-0"
                                 >
-                                    <td className="px-3 py-2 text-body text-neutral-700">
+                                    <TableCell>
                                         {row.section}
-                                    </td>
-                                    <td className="px-3 py-2">
+                                    </TableCell>
+                                    <TableCell>
                                         <p className="max-w-xs break-words text-body text-neutral-700">
                                             {row.topic}
                                         </p>
                                         {row.page_start && (
-                                            <p className="text-caption text-neutral-400">
-                                                p. {row.page_start}
-                                                {row.page_end && row.page_end !== row.page_start
-                                                    ? `-${row.page_end}`
-                                                    : ''}
+                                            <p className="text-caption text-neutral-500">
+                                                {t('pageRange', {
+                                                    range:
+                                                        row.page_end &&
+                                                        row.page_end !== row.page_start
+                                                            ? `${row.page_start}-${row.page_end}`
+                                                            : row.page_start,
+                                                })}
                                             </p>
                                         )}
-                                    </td>
-                                    <td className="px-3 py-2">
+                                    </TableCell>
+                                    <TableCell>
                                         <Select
                                             value={row.question_type}
                                             disabled={disabled}
@@ -155,15 +170,15 @@ export const BlueprintTable = ({ blueprint, onChange, disabled }: BlueprintTable
                                                 ))}
                                             </SelectContent>
                                         </Select>
-                                    </td>
-                                    <td className="px-3 py-2">
+                                    </TableCell>
+                                    <TableCell>
                                         <div className="flex items-center justify-center gap-1">
                                             <MyButton
                                                 buttonType="secondary"
                                                 layoutVariant="icon"
                                                 scale="small"
                                                 disable={disabled || row.count <= 0}
-                                                aria-label={`One fewer question in ${row.topic}`}
+                                                aria-label={t('aria.oneFewer', { topic: row.topic })}
                                                 onClick={() =>
                                                     patchRow(row.id, {
                                                         count: Math.max(0, row.count - 1),
@@ -180,7 +195,7 @@ export const BlueprintTable = ({ blueprint, onChange, disabled }: BlueprintTable
                                                 layoutVariant="icon"
                                                 scale="small"
                                                 disable={disabled}
-                                                aria-label={`One more question in ${row.topic}`}
+                                                aria-label={t('aria.oneMore', { topic: row.topic })}
                                                 onClick={() =>
                                                     patchRow(row.id, { count: row.count + 1 })
                                                 }
@@ -188,15 +203,15 @@ export const BlueprintTable = ({ blueprint, onChange, disabled }: BlueprintTable
                                                 <Plus className="size-3" />
                                             </MyButton>
                                         </div>
-                                    </td>
-                                    <td className="px-3 py-2 text-center">
+                                    </TableCell>
+                                    <TableCell className="text-center">
                                         <input
                                             type="number"
                                             min={0}
                                             step={0.5}
                                             value={row.marks_each}
                                             disabled={disabled}
-                                            aria-label={`Marks per question in ${row.topic}`}
+                                            aria-label={t('aria.marksPer', { topic: row.topic })}
                                             onChange={(e) =>
                                                 patchRow(row.id, {
                                                     marks_each: Number(e.target.value) || 0,
@@ -204,8 +219,8 @@ export const BlueprintTable = ({ blueprint, onChange, disabled }: BlueprintTable
                                             }
                                             className="h-8 w-16 rounded-md border border-neutral-300 px-2 text-center text-body focus:border-primary-300 focus:outline-none"
                                         />
-                                    </td>
-                                    <td className="px-3 py-2">
+                                    </TableCell>
+                                    <TableCell>
                                         <Select
                                             value={row.difficulty}
                                             disabled={disabled}
@@ -230,45 +245,45 @@ export const BlueprintTable = ({ blueprint, onChange, disabled }: BlueprintTable
                                                 ))}
                                             </SelectContent>
                                         </Select>
-                                    </td>
-                                    <td className="px-3 py-2 text-right text-body text-neutral-600">
-                                        {(row.count * row.marks_each).toLocaleString('en-IN')}
-                                    </td>
-                                    <td className="p-2">
+                                    </TableCell>
+                                    <TableCell className="text-end text-neutral-600">
+                                        {(row.count * row.marks_each).toLocaleString(i18n.language)}
+                                    </TableCell>
+                                    <TableCell>
                                         <MyButton
                                             buttonType="secondary"
                                             layoutVariant="icon"
                                             scale="small"
                                             disable={disabled}
-                                            aria-label={`Remove ${row.topic}`}
+                                            aria-label={t('aria.remove', { topic: row.topic })}
                                             onClick={() => removeRow(row.id)}
                                         >
                                             <Trash className="size-3 text-danger-600" />
                                         </MyButton>
-                                    </td>
-                                </tr>
+                                    </TableCell>
+                                </TableRow>
                             ))}
-                        </tbody>
-                        <tfoot>
-                            <tr className="border-t border-neutral-200 bg-neutral-50">
-                                <td
+                        </TableBody>
+                        <TableFooter>
+                            <TableRow className="bg-neutral-50">
+                                <TableCell
                                     colSpan={3}
-                                    className="px-3 py-2 text-body font-semibold text-neutral-700"
+                                    className="font-semibold"
                                 >
-                                    Total
-                                </td>
-                                <td className="px-3 py-2 text-center text-body font-semibold text-neutral-700">
+                                    {t('footer.total')}
+                                </TableCell>
+                                <TableCell className="text-center font-semibold">
                                     {blueprint.total_questions}
-                                </td>
-                                <td />
-                                <td />
-                                <td className="px-3 py-2 text-right text-body font-semibold text-neutral-700">
-                                    {blueprint.total_marks.toLocaleString('en-IN')}
-                                </td>
-                                <td />
-                            </tr>
-                        </tfoot>
-                    </table>
+                                </TableCell>
+                                <TableCell />
+                                <TableCell />
+                                <TableCell className="text-end font-semibold">
+                                    {blueprint.total_marks.toLocaleString(i18n.language)}
+                                </TableCell>
+                                <TableCell />
+                            </TableRow>
+                        </TableFooter>
+                    </Table>
                 </div>
             </Card>
         </div>

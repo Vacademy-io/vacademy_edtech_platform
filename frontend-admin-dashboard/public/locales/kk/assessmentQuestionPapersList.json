@@ -1,0 +1,32 @@
+{
+    "config": {
+        "backToList": "Тізімге оралу",
+        "createdOn": "Жасалған күні: {{date}}",
+        "selectQuestionCount": "Қанша сұрақ қосу керек?",
+        "modeAll": "Барлық сұрақ",
+        "modeRandom": "Кездейсоқ таңдау",
+        "modeTags": "Тег бойынша кездейсоқ",
+        "modeManual": "Қолмен таңдау",
+        "modeManualHint": "— нақты сұрақтарды келесі экранда таңдаңыз",
+        "randomPlaceholder": "мысалы, 20",
+        "questionsLabel": "сұрақ",
+        "tagAvailable_one": "{{count}} қолжетімді",
+        "tagAvailable_other": "{{count}} қолжетімді",
+        "total": "Барлығы",
+        "totalQuestions_one": "{{count}} сұрақ",
+        "totalQuestions_other": "{{count}} сұрақ",
+        "cancel": "Болдырмау",
+        "chooseQuestions": "Сұрақтарды таңдау",
+        "addRandomCount_one": "{{count}} кездейсоқ сұрақ қосу",
+        "addRandomCount_other": "{{count}} кездейсоқ сұрақ қосу",
+        "addAllQuestions": "Барлық сұрақты қосу"
+    },
+    "list": {
+        "viewButton": "Қарау",
+        "deleteQuestionPaper": "Сұрақ қағазын жою",
+        "createdOnLabel": "Жасалған күні:",
+        "notAvailable": "Жоқ",
+        "yearClassLabel": "Жыл/Сынып:",
+        "subjectLabel": "Пән:"
+    }
+}

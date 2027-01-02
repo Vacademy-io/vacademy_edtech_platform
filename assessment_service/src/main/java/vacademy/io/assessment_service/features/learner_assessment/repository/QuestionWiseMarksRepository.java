@@ -106,6 +106,19 @@ public interface QuestionWiseMarksRepository extends JpaRepository<QuestionWiseM
             @Param("attemptId") String attemptId,
             @Param("questionId") String questionId);
 
+    /**
+     * Every marks row of one question in an attempt: one per section the question sits
+     * in (normally one). An AI verdict or a teacher's override applies to each of them.
+     */
+    @Query(value = """
+            SELECT qwm.* FROM question_wise_marks qwm
+            WHERE qwm.attempt_id = :attemptId
+            AND qwm.question_id = :questionId
+            """, nativeQuery = true)
+    List<QuestionWiseMarks> findAllByAttemptIdAndQuestionId(
+            @Param("attemptId") String attemptId,
+            @Param("questionId") String questionId);
+
     @Query(value = """
             SELECT qwm.* FROM question_wise_marks qwm
             WHERE qwm.attempt_id = :attemptId
@@ -138,6 +151,22 @@ public interface QuestionWiseMarksRepository extends JpaRepository<QuestionWiseM
             GROUP BY qwm.section_id
             """, nativeQuery = true)
     List<Object[]> findSectionWiseAggregation(
+            @Param("assessmentId") String assessmentId,
+            @Param("instituteId") String instituteId,
+            @Param("sectionIds") List<String> sectionIds);
+
+    /** attempt_id, section_id, question_id, marks, attempt total of the cohort of {@link #findSectionWiseAggregation}. */
+    @Query(value = """
+            SELECT qwm.attempt_id, qwm.section_id, qwm.question_id, qwm.marks, sa.total_marks
+            FROM question_wise_marks qwm
+            JOIN student_attempt sa ON sa.id = qwm.attempt_id
+            JOIN assessment_user_registration aur ON aur.id = sa.registration_id
+            WHERE aur.assessment_id = :assessmentId
+            AND aur.institute_id = :instituteId
+            AND sa.status IN ('LIVE', 'ENDED')
+            AND qwm.section_id IN (:sectionIds)
+            """, nativeQuery = true)
+    List<Object[]> findSectionAnswerMarks(
             @Param("assessmentId") String assessmentId,
             @Param("instituteId") String instituteId,
             @Param("sectionIds") List<String> sectionIds);
@@ -323,4 +352,16 @@ public interface QuestionWiseMarksRepository extends JpaRepository<QuestionWiseM
     List<QuestionClassStatsDto> findQuestionClassStatsForAssessment(
             @Param("assessmentId") String assessmentId,
             @Param("instituteId") String instituteId);
+
+    /**
+     * Submission review - every marks row of an attempt, row-locked, in the global lock
+     * order (taken after the attempt row lock). Newest first within an answer.
+     */
+    @Query(value = """
+            SELECT qwm.* FROM question_wise_marks qwm
+            WHERE qwm.attempt_id = :attemptId
+            ORDER BY qwm.section_id NULLS FIRST, qwm.question_id, qwm.created_at DESC
+            FOR UPDATE
+            """, nativeQuery = true)
+    List<QuestionWiseMarks> lockAllForAttempt(@Param("attemptId") String attemptId);
 }

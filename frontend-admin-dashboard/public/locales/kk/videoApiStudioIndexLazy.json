@@ -1,0 +1,40 @@
+{
+    "header": {
+        "title": "Бейне API",
+        "subtitle": "Өз бағдарламаңыздан бейне жасаңыз. Мұнда кілт жасап, оны кодта қолданыңыз.",
+        "consoleButton": "Бейне студиясын ашу"
+    },
+    "tabs": {
+        "keys": "API кілттері",
+        "docs": "Құжаттама"
+    },
+    "keysTab": {
+        "empty": {
+            "title": "Әзірге API кілттері жоқ",
+            "description": "Өз кодыңыздан бейне жасау үшін кілт жасаңыз.",
+            "createButton": "Кілт жасау"
+        },
+        "list": {
+            "title": "API кілттеріңіз",
+            "activeKeys_one": "{{count}} белсенді кілт",
+            "activeKeys_other": "{{count}} белсенді кілт",
+            "createButton": "Кілт жасау"
+        },
+        "securityTip": {
+            "title": "Қауіпсіздік кеңесі",
+            "description": "Кілтті құпия сақтаңыз: ол кімде болса, кредиттеріңізді жұмсай алады. Оны ешқашан веб-бетке қоймаңыз."
+        }
+    },
+    "docsTab": {
+        "cardTitle": "Vacademy ЖИ контент жасау API",
+        "cardDescription": "Мәтінді бейнеге айналдыру жолы, қадам-қадаммен."
+    },
+    "toasts": {
+        "fetchKeysFailed": "API кілттерін алу мүмкін болмады",
+        "instituteIdMissing": "Институт ID-і табылмады",
+        "generateSuccess": "API кілті сәтті жасалды",
+        "generateFailed": "API кілтін жасау мүмкін болмады",
+        "revokeSuccess": "API кілтінің күші сәтті жойылды",
+        "revokeFailed": "API кілтінің күшін жою мүмкін болмады"
+    }
+}

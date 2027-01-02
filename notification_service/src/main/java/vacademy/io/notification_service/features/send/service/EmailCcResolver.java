@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import vacademy.io.notification_service.features.announcements.entity.InstituteAnnouncementSettings;
 import vacademy.io.notification_service.features.announcements.repository.InstituteAnnouncementSettingsRepository;
+import vacademy.io.notification_service.features.email_inbox.service.EmailThreadMerger;
 import vacademy.io.notification_service.features.send.dto.EmailCcSettings;
 
 import java.util.ArrayList;
@@ -14,6 +15,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Resolves the copy (CC/BCC) recipients for an outgoing email from the institute's
@@ -32,6 +34,13 @@ public class EmailCcResolver {
 
     private static final String SETTINGS_KEY = "emailCc";
     private static final String DEFAULT_MODE = "BCC";
+
+    /**
+     * Password reset, login details, one-time codes, and announcements, whose text can hold the
+     * recipient's own login: never copied, whatever is configured.
+     */
+    private static final Set<String> LOGIN_MAILS = Set.of("auth-service", "USER_CREDENTIALS", "OTP_SERVICE",
+            "LEARNER_CREDENTIALS_SHARED", "GUARDIAN_ACCOUNT_CREATED", EmailThreadMerger.ANNOUNCEMENT_SOURCE);
 
     private final InstituteAnnouncementSettingsRepository settingsRepository;
     private final ObjectMapper objectMapper;
@@ -57,7 +66,8 @@ public class EmailCcResolver {
      *                    stripped before matching.
      */
     public CopyRecipients resolve(String instituteId, String eventKey) {
-        if (!StringUtils.hasText(instituteId) || !StringUtils.hasText(eventKey)) {
+        if (!StringUtils.hasText(instituteId) || !StringUtils.hasText(eventKey)
+                || LOGIN_MAILS.contains(normalizeEventKey(eventKey))) {
             return CopyRecipients.none();
         }
         try {
@@ -95,6 +105,28 @@ public class EmailCcResolver {
             log.warn("Failed to resolve email copy recipients for institute {} event {} — sending without copies: {}",
                     instituteId, eventKey, e.getMessage());
             return CopyRecipients.none();
+        }
+    }
+
+    /**
+     * The sender the institute picked for this kind of email, or null when it goes from the main
+     * one. Like {@link #resolve}, called once per send and never throws.
+     */
+    public String resolveSender(String instituteId, String eventKey) {
+        if (!StringUtils.hasText(instituteId) || !StringUtils.hasText(eventKey)) {
+            return null;
+        }
+        try {
+            EmailCcSettings config = loadConfig(instituteId);
+            if (config == null || config.getSenders() == null) {
+                return null;
+            }
+            String sender = config.getSenders().get(normalizeEventKey(eventKey));
+            return StringUtils.hasText(sender) ? sender.trim() : null;
+        } catch (Exception e) {
+            log.warn("Failed to resolve the sender for institute {} event {} — using the main one: {}",
+                    instituteId, eventKey, e.getMessage());
+            return null;
         }
     }
 

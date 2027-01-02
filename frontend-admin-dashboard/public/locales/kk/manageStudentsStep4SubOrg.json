@@ -1,0 +1,53 @@
+{
+    "adminList": {
+        "noAdmins": "Бұл ұйымда әзірге тіркелген әкімші жоқ.",
+        "unnamedAdmin": "Аты көрсетілмеген әкімші",
+        "noEmailOnRecord": "email көрсетілмеген"
+    },
+    "picker": {
+        "label": "Қосалқы ұйым *",
+        "placeholder": "Ұйымды таңдаңыз",
+        "memberCount_one": " · {{count}} мүше",
+        "memberCount_other": " · {{count}} мүше",
+        "createNewOption": "+ Жаңа ұйым құру",
+        "skipOption": "Ұйыммен байланыстырмау",
+        "emptyState": "Бұл топқа әзірге ешбір ұйым тіркелмеген — алғашқысын құрыңыз.",
+        "searchPlaceholder": "Ұйымдарды іздеу…",
+        "noMatches": "Сәйкес ұйым жоқ.",
+        "inBatchHeading": "Осы топта",
+        "otherOrgsHeading": "Басқа ұйымдар (әзірге бұл топта жоқ)",
+        "searching": "Барлық ұйымдардан ізделуде…",
+        "searchHint": "Барлық ұйымдардан іздеу үшін кемінде {{count}} әріп енгізіңіз.",
+        "notInBatchNotice": "Бұл ұйымның осы топта әзірге мүшесі жоқ. Таңдалған білім алушылар алғашқылары болады."
+    },
+    "skippedNotice": "Ұйыммен байланыссыз қарапайым {{learnerTerm}} ретінде тіркеледі. Қосалқы ұйым мүшесінің емес, стандартты тіркеу автоматтандыруы орындалады.",
+    "adminInfo": {
+        "heading": "Ұйым әкімшілері",
+        "contactLine": "Ұйымның байланыс деректері: {{email}}{{mobile}}"
+    },
+    "newOrgForm": {
+        "heading": "Жаңа ұйым мәліметтері",
+        "nameLabel": "Ұйым атауы *",
+        "namePlaceholder": "мысалы, Green Valley Clinic",
+        "emailLabel": "Email",
+        "emailPlaceholder": "contact@organisation.com",
+        "phoneLabel": "Телефон",
+        "phonePlaceholder": "Байланыс нөмірі"
+    },
+    "role": {
+        "label": "Ұйым ішіндегі рөлі",
+        "staffOption": "Қызметкер — {{learnerTerm}} (әдепкі)",
+        "adminOption": "Әкімші + {{learnerTerm}}",
+        "adminOnlyOption": "Тек әкімші",
+        "adminOnlyDescription": "Курсқа қолжетімділіксіз ұйым тізімін басқарады. Тек әкімші болатын мүшелер үшін мүшені тіркеу автоматтандырулары орындалмайды.",
+        "adminDescription": "Курсқа қолжетімділік алады ӘРІ ұйым тізімін басқарады — ұйым әкімшісі ретінде көрсетіледі.",
+        "staffDescription": "Тек курсқа қолжетімділік. Ұйым бойынша әкімші құқықтары жоқ."
+    },
+    "emptyState": {
+        "heading": "Ұйыммен байланысқан {{batchTerm}} таңдалмаған"
+    },
+    "warningBanner": {
+        "message_one": "Бұл топ ұйымдарға сатылады. Әрбір таңдалған {{learnerSingular}} қосылатын ұйымды және ондағы рөлін таңдаңыз. Сол таңдау осы іске қосудағы барлық {{learnerPlural}} үшін қолданылады.",
+        "message_other": "Бұл топтар ұйымдарға сатылады. Әрбір таңдалған {{learnerSingular}} қосылатын ұйымды және ондағы рөлін таңдаңыз. Сол таңдау осы іске қосудағы барлық {{learnerPlural}} үшін қолданылады."
+    }
+}

@@ -1,26 +1,70 @@
-import React, { useState } from 'react';
-import { createPortal } from 'react-dom';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { useState, type FC } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { Copy, PencilSimple, Plus, Trash } from '@phosphor-icons/react';
 import {
-    Plus,
-    Edit,
-    Trash2,
-    TrendingUp,
-    Users,
-    Gift,
-    Copy,
-    Eye,
-    Settings,
-    Star,
-    Award,
-    Percent,
-    DollarSign,
-    Calendar,
-} from 'lucide-react';
-import { UnifiedReferralSettings as UnifiedReferralSettingsType } from './UnifiedReferralSettings';
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { MyButton } from '@/components/design-system/button';
+import { MyDialog } from '@/components/design-system/dialog';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SectionCard } from '@/components/design-system/section-card';
+import { StatusPill } from '@/components/design-system/status-chips';
+import type {
+    ReferrerTier,
+    UnifiedReferralSettings as UnifiedReferralSettingsType,
+} from './UnifiedReferralSettings';
+
+/** Symbol written before a fixed reward amount. Rewards saved without a currency are rupees. */
+const currencySymbol = (currency?: string) =>
+    !currency || currency === 'INR' ? '₹' : currency === 'USD' ? '$' : `${currency} `;
+
+type Reward = NonNullable<UnifiedReferralSettingsType['refereeReward']> & {
+    pointsPerReferral?: number;
+};
+
+/** A reward in a few words: "10% off", "₹500 off", "7 free days". */
+const rewardText = (reward: Reward, t: TFunction): string => {
+    switch (reward.type) {
+        case 'discount_percentage':
+            return t('programCard.refereeBenefit.percentOff', { value: reward.value ?? 0 });
+        case 'discount_fixed':
+            return t('programCard.refereeBenefit.moneyOff', {
+                amount: `${currencySymbol(reward.currency)}${reward.value ?? 0}`,
+            });
+        case 'free_days':
+            return t('programCard.refereeBenefit.freeDays', { value: reward.value ?? 0 });
+        case 'points_system':
+            return t('programCard.refereeBenefit.points', {
+                value: reward.pointsPerReferral ?? reward.value ?? 0,
+            });
+        case 'bonus_content':
+            return (
+                reward.content?.content?.title ||
+                t('programCard.refereeBenefit.bonusContentFallback')
+            );
+        default:
+            return reward.type;
+    }
+};
+
+const byCount = (tiers: ReferrerTier[] | undefined) =>
+    [...(tiers ?? [])].sort((a, b) => a.referralCount - b.referralCount);
+
+/** One line of a programme: what it is about on the left, the answer on the right. */
+const Line = ({ label, children }: { label: string; children: React.ReactNode }) => (
+    <div className="grid gap-x-4 gap-y-0.5 py-2.5 sm:grid-cols-3">
+        <dt className="text-body text-neutral-600">{label}</dt>
+        <dd className="min-w-0 text-body text-neutral-900 sm:col-span-2">{children}</dd>
+    </div>
+);
 
 interface ReferralManagerProps {
     programs: UnifiedReferralSettingsType[];
@@ -30,716 +74,337 @@ interface ReferralManagerProps {
     onDuplicateProgram: (program: UnifiedReferralSettingsType) => void;
 }
 
-export const ReferralManager: React.FC<ReferralManagerProps> = ({
+export const ReferralManager: FC<ReferralManagerProps> = ({
     programs,
     onCreateProgram,
     onEditProgram,
     onDeleteProgram,
     onDuplicateProgram,
 }) => {
-    const [selectedProgram, setSelectedProgram] = useState<UnifiedReferralSettingsType | null>(
-        null
+    const { t } = useTranslation('settingsReferralManager');
+    const [opened, setOpened] = useState<UnifiedReferralSettingsType | null>(null);
+    const [deleting, setDeleting] = useState<UnifiedReferralSettingsType | null>(null);
+
+    const createButton = (
+        <MyButton type="button" buttonType="primary" onClick={onCreateProgram}>
+            <Plus className="size-4" />
+            {t('header.createNewProgram')}
+        </MyButton>
     );
-    const [showProgramDetails, setShowProgramDetails] = useState(false);
-
-    const getRewardTypeIcon = (type: string) => {
-        switch (type) {
-            case 'discount_percentage':
-                return <Percent className="size-4 text-green-600" />;
-            case 'discount_fixed':
-                return <DollarSign className="size-4 text-green-600" />;
-            case 'bonus_content':
-                return <Gift className="size-4 text-purple-600" />;
-            case 'free_days':
-                return <Calendar className="size-4 text-blue-600" />;
-            case 'points_system':
-                return <Star className="size-4 text-yellow-600" />;
-            default:
-                return <Gift className="size-4 text-purple-600" />;
-        }
-    };
-
-    const handleViewProgram = (program: UnifiedReferralSettingsType) => {
-        setSelectedProgram(program);
-        setShowProgramDetails(true);
-    };
 
     return (
-        <div className="space-y-6">
-            {/* Header */}
-            <div className="flex items-center justify-between">
-                <div>
-                    <h2 className="text-2xl font-bold text-gray-900">Referral Programs</h2>
-                    <p className="text-gray-600">
-                        Manage multiple referral programs with different reward structures
-                    </p>
-                </div>
-                <MyButton
-                    buttonType="primary"
-                    onClick={onCreateProgram}
-                    className="flex items-center gap-2"
-                >
-                    <Plus className="size-4" />
-                    Create New Program
-                </MyButton>
-            </div>
-
-            {/* Programs Grid */}
+        <div className="flex flex-col gap-6">
             {programs.length === 0 ? (
-                <Card className="py-12 text-center">
-                    <CardContent>
-                        <h3 className="mb-2 text-lg font-medium">No referral programs created</h3>
-                        <p className="mb-4 text-gray-600">
-                            Create your first referral program to start incentivizing referrals
-                        </p>
-                    </CardContent>
-                </Card>
+                <SectionCard>
+                    <EmptyState
+                        title={t('emptyState.title')}
+                        description={t('emptyState.description')}
+                        action={createButton}
+                    />
+                </SectionCard>
             ) : (
-                <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                    {programs.map((program) => (
-                        <Card
-                            key={program.id}
-                            className={`relative overflow-hidden transition-all duration-300 hover:shadow-lg ${
-                                program.isDefault
-                                    ? 'border-primary-200 bg-gradient-to-br from-primary-50 to-primary-100 shadow-sm'
-                                    : 'border-gray-200 bg-gradient-to-br from-gray-50 to-slate-50'
-                            }`}
-                        >
-                            <CardHeader className="pb-3">
-                                <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-2">
-                                        <div
-                                            className={`rounded-lg p-2 ${program.isDefault ? 'bg-primary-100' : 'bg-gray-100'}`}
-                                        >
-                                            <TrendingUp
-                                                className={`size-5 ${program.isDefault ? 'text-primary-500' : 'text-gray-500'}`}
-                                            />
-                                        </div>
-                                        <CardTitle className="text-lg">{program.label}</CardTitle>
-                                    </div>
-                                    <div className="flex items-center gap-1">
-                                        {program.isDefault && (
-                                            <Badge
-                                                variant="default"
-                                                className="flex items-center gap-1 bg-primary-500 text-xs text-white"
-                                            >
-                                                <Award className="size-3" />
-                                                Default
-                                            </Badge>
-                                        )}
-                                    </div>
-                                </div>
-                            </CardHeader>
-
-                            <CardContent className="space-y-4">
-                                {/* Referee Benefit Summary */}
-                                <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
-                                    <div className="mb-3 flex items-center gap-2">
-                                        <div className="rounded-md bg-green-100 p-1.5">
-                                            <Gift className="size-4 text-green-600" />
-                                        </div>
-                                        <span className="text-sm font-medium text-gray-800">
-                                            Referee Benefit
-                                        </span>
-                                    </div>
-                                    {program.refereeReward ? (
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-lg">
-                                                {getRewardTypeIcon(program.refereeReward.type)}
-                                            </span>
-                                            <div className="text-sm">
-                                                {program.refereeReward.type === 'discount_percentage' &&
-                                                    `${program.refereeReward.value}% off`}
-                                                {program.refereeReward.type === 'discount_fixed' &&
-                                                    `₹${program.refereeReward.value} off`}
-                                                {program.refereeReward.type === 'free_days' &&
-                                                    `${program.refereeReward.value} free days`}
-                                                {program.refereeReward.type === 'points_system' &&
-                                                    `${program.refereeReward.value} points`}
-                                                {program.refereeReward.type === 'bonus_content' && (
-                                                    <div className="flex flex-col gap-1">
-                                                        <span>
-                                                            {program.refereeReward.content?.content
-                                                                ?.title || 'Bonus content'}
-                                                        </span>
-                                                        {program.refereeReward.content?.content
-                                                            ?.template && (
-                                                            <span className="text-xs text-gray-500">
-                                                                Template:{' '}
-                                                                {program.refereeReward.content.content.template.replace(
-                                                                    'template_',
-                                                                    'Template '
-                                                                )}
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                )}
-                                            </div>
-                                        </div>
-                                    ) : (
-                                        <div className="text-sm italic text-gray-500">
-                                            No referee benefit configured
-                                        </div>
-                                    )}
-                                </div>
-
-                                {/* Referrer Tiers Summary */}
-                                <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
-                                    <div className="mb-3 flex items-center gap-2">
-                                        <div className="rounded-md bg-blue-100 p-1.5">
-                                            <Users className="size-4 text-blue-600" />
-                                        </div>
-                                        <span className="text-sm font-medium text-gray-800">
-                                            Referrer Tiers
-                                        </span>
-                                    </div>
-                                    {program.referrerRewards && program.referrerRewards.length > 0 ? (
-                                        <div className="space-y-1">
-                                            {program.referrerRewards.slice(0, 2).map((tier) => (
-                                                <div
-                                                    key={tier.id}
-                                                    className="flex items-center justify-between text-xs"
-                                                >
-                                                    <span>
-                                                        {tier.referralCount} referral
-                                                        {tier.referralCount !== 1 ? 's' : ''}
+                programs.map((program) => (
+                    <SectionCard
+                        key={program.id}
+                        title={
+                            <span className="flex flex-wrap items-center gap-2">
+                                {program.label}
+                                {program.isDefault && (
+                                    <StatusPill tone="success">
+                                        {t('programCard.defaultBadge')}
+                                    </StatusPill>
+                                )}
+                            </span>
+                        }
+                        actions={
+                            <>
+                                <MyButton
+                                    type="button"
+                                    buttonType="text"
+                                    scale="small"
+                                    onClick={() => setOpened(program)}
+                                >
+                                    {t('programCard.actions.view')}
+                                </MyButton>
+                                <MyButton
+                                    type="button"
+                                    buttonType="secondary"
+                                    scale="small"
+                                    onClick={() => onEditProgram(program)}
+                                >
+                                    <PencilSimple className="size-4" />
+                                    {t('programCard.actions.edit')}
+                                </MyButton>
+                                <MyButton
+                                    type="button"
+                                    buttonType="secondary"
+                                    layoutVariant="icon"
+                                    scale="small"
+                                    aria-label={t('programCard.actions.duplicate')}
+                                    title={t('programCard.actions.duplicate')}
+                                    onClick={() => onDuplicateProgram(program)}
+                                >
+                                    <Copy className="size-4" />
+                                </MyButton>
+                                <MyButton
+                                    type="button"
+                                    buttonType="secondary"
+                                    layoutVariant="icon"
+                                    scale="small"
+                                    aria-label={t('programCard.actions.delete')}
+                                    title={t('programCard.actions.delete')}
+                                    onClick={() => setDeleting(program)}
+                                >
+                                    <Trash className="size-4" />
+                                </MyButton>
+                            </>
+                        }
+                    >
+                        <dl className="-my-2.5 divide-y divide-neutral-100">
+                            <Line label={t('programCard.refereeBenefit.title')}>
+                                {program.refereeReward ? (
+                                    rewardText(program.refereeReward, t)
+                                ) : (
+                                    <span className="text-neutral-500">
+                                        {t('programCard.refereeBenefit.empty')}
+                                    </span>
+                                )}
+                            </Line>
+                            <Line label={t('programCard.referrerTiers.title')}>
+                                {program.referrerRewards?.length ? (
+                                    <ul className="flex flex-col gap-0.5">
+                                        {byCount(program.referrerRewards)
+                                            .slice(0, 3)
+                                            .map((tier) => (
+                                                <li key={tier.id}>
+                                                    {t('programCard.referrerTiers.referralCount', {
+                                                        count: tier.referralCount,
+                                                    })}
+                                                    {': '}
+                                                    <span className="font-medium">
+                                                        {rewardText(tier.reward, t)}
                                                     </span>
-                                                    <div className="flex items-center gap-1">
-                                                        <span>
-                                                            {getRewardTypeIcon(tier.reward.type)}
-                                                        </span>
-                                                        {tier.reward.type === 'points_system' &&
-                                                            tier.reward.pointsPerReferral && (
-                                                                <span className="font-medium text-blue-600 text-xs">
-                                                                    +{tier.reward.pointsPerReferral}pts
-                                                                </span>
-                                                            )}
-                                                        {tier.reward.type === 'bonus_content' &&
-                                                            tier.reward.content?.content?.title && (
-                                                                <span className="font-medium text-purple-600 text-xs">
-                                                                    {tier.reward.content.content.title}
-                                                                </span>
-                                                            )}
-                                                        {(tier.reward.type === 'discount_percentage' ||
-                                                            tier.reward.type === 'discount_fixed' ||
-                                                            tier.reward.type === 'free_days') &&
-                                                            tier.reward.value && (
-                                                                <span className="font-medium text-xs">
-                                                                    {tier.reward.value}
-                                                                    {tier.reward.type ===
-                                                                    'discount_percentage'
-                                                                        ? '%'
-                                                                        : tier.reward.type ===
-                                                                          'free_days'
-                                                                          ? 'd'
-                                                                          : '₹'}
-                                                                </span>
-                                                            )}
-                                                    </div>
-                                                </div>
+                                                </li>
                                             ))}
-                                            {program.referrerRewards.length > 2 && (
-                                                <div className="text-xs text-gray-500">
-                                                    +{program.referrerRewards.length - 2} more tiers
-                                                </div>
-                                            )}
-                                        </div>
-                                    ) : (
-                                        <div className="text-sm italic text-gray-500">
-                                            No referrer tiers configured
-                                        </div>
-                                    )}
-                                </div>
-
-                                {/* Program Settings Summary */}
-                                <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
-                                    <div className="mb-3 flex items-center gap-2">
-                                        <div className="rounded-md bg-gray-100 p-1.5">
-                                            <Settings className="size-4 text-gray-600" />
-                                        </div>
-                                        <span className="text-sm font-medium text-gray-800">
-                                            Program Settings
-                                        </span>
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-3 text-xs">
-                                        <div className="rounded bg-gray-50 p-2">
-                                            <span className="mb-1 block text-gray-500">
-                                                Vesting Period
-                                            </span>
-                                            <div className="font-medium text-gray-800">
-                                                {program.payoutVestingDays} days
-                                            </div>
-                                        </div>
-                                        <div className="rounded bg-gray-50 p-2">
-                                            <span className="mb-1 block text-gray-500">
-                                                Combine Offers
-                                            </span>
-                                            <div className="font-medium text-gray-800">
-                                                {program.allowCombineOffers === true ? 'Yes' : 'No'}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Action Buttons */}
-                                <div className="flex items-center gap-2 pt-2">
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => handleViewProgram(program)}
-                                        className="flex-1 transition-colors hover:border-blue-300 hover:bg-blue-50"
-                                    >
-                                        <Eye className="mr-1 size-4" />
-                                        View
-                                    </Button>
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => onEditProgram(program)}
-                                        className="transition-colors hover:border-green-300 hover:bg-green-50"
-                                    >
-                                        <Edit className="size-4" />
-                                    </Button>
-
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => onDuplicateProgram(program)}
-                                        className="transition-colors hover:border-purple-300 hover:bg-purple-50"
-                                    >
-                                        <Copy className="size-4" />
-                                    </Button>
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        className="text-red-600 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700"
-                                        onClick={() => onDeleteProgram(program.id)}
-                                    >
-                                        <Trash2 className="size-4" />
-                                    </Button>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    ))}
-                </div>
+                                        {program.referrerRewards.length > 3 && (
+                                            <li className="text-neutral-500">
+                                                {t('programCard.referrerTiers.moreTiers', {
+                                                    count: program.referrerRewards.length - 3,
+                                                })}
+                                            </li>
+                                        )}
+                                    </ul>
+                                ) : (
+                                    <span className="text-neutral-500">
+                                        {t('programCard.referrerTiers.empty')}
+                                    </span>
+                                )}
+                            </Line>
+                            <Line label={t('programCard.settings.vestingPeriod')}>
+                                {t('programCard.settings.days', {
+                                    count: program.payoutVestingDays,
+                                })}
+                            </Line>
+                            <Line label={t('programCard.settings.combineOffers')}>
+                                {program.allowCombineOffers === true
+                                    ? t('programCard.settings.yes')
+                                    : t('programCard.settings.no')}
+                            </Line>
+                        </dl>
+                    </SectionCard>
+                ))
             )}
 
-            {/* Program Details Modal */}
-            {showProgramDetails && selectedProgram && (
-                <ProgramDetailsModal
-                    program={selectedProgram}
-                    isOpen={showProgramDetails}
-                    onClose={() => {
-                        setShowProgramDetails(false);
-                        setSelectedProgram(null);
-                    }}
+            {opened && (
+                <ProgramDetailsDialog
+                    program={opened}
+                    onClose={() => setOpened(null)}
                     onEdit={() => {
-                        onEditProgram(selectedProgram);
-                        setShowProgramDetails(false);
-                        setSelectedProgram(null);
+                        onEditProgram(opened);
+                        setOpened(null);
                     }}
                 />
             )}
+
+            <AlertDialog
+                open={deleting !== null}
+                onOpenChange={(open) => {
+                    if (!open) setDeleting(null);
+                }}
+            >
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>
+                            {t('deleteDialog.title', { name: deleting?.label })}
+                        </AlertDialogTitle>
+                        <AlertDialogDescription>
+                            {t('deleteDialog.description')}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>{t('deleteDialog.cancel')}</AlertDialogCancel>
+                        <AlertDialogAction
+                            className="bg-danger-600 text-white hover:bg-danger-700"
+                            onClick={() => {
+                                if (deleting) onDeleteProgram(deleting.id);
+                                setDeleting(null);
+                            }}
+                        >
+                            {t('deleteDialog.confirm')}
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 };
 
-// Program Details Modal Component
-interface ProgramDetailsModalProps {
-    program: UnifiedReferralSettingsType;
-    isOpen: boolean;
-    onClose: () => void;
-    onEdit: () => void;
-}
+const Heading = ({ children }: { children: React.ReactNode }) => (
+    <h3 className="text-subtitle font-semibold text-neutral-900">{children}</h3>
+);
 
-const ProgramDetailsModal: React.FC<ProgramDetailsModalProps> = ({
+/** Everything saved about one reward: what it is, how it is sent, the file or points behind it. */
+const RewardLines = ({ reward }: { reward: ReferrerTier['reward'] }) => {
+    const { t } = useTranslation('settingsReferralManager');
+    const content = reward.content;
+    const sentBy = [
+        reward.delivery?.email && t('modal.channels.email'),
+        reward.delivery?.whatsapp && t('modal.channels.whatsapp'),
+    ].filter(Boolean);
+    const isPoints = reward.type === 'points_system' && reward.pointsPerReferral !== undefined;
+    return (
+        <dl className="divide-y divide-neutral-100">
+            <Line label={t('modal.reward')}>
+                <span className="font-medium">{rewardText(reward, t)}</span>
+                {reward.description && (
+                    <span className="block text-neutral-600">{reward.description}</span>
+                )}
+            </Line>
+            {sentBy.length > 0 && (
+                <Line label={t('modal.refereeBenefits.deliveryLabel')}>{sentBy.join(', ')}</Line>
+            )}
+            {isPoints && (
+                <>
+                    <Line label={t('modal.referrerRewards.pointsSystemDetails.rewardAt')}>
+                        {t('modal.referrerRewards.pointsSystemDetails.pointsValue', {
+                            value: reward.pointsToReward || 0,
+                        })}
+                    </Line>
+                    <Line label={t('modal.referrerRewards.pointsSystemDetails.referralsNeeded')}>
+                        {Math.ceil((reward.pointsToReward || 0) / (reward.pointsPerReferral || 1))}
+                    </Line>
+                    <Line label={t('modal.referrerRewards.pointsSystemDetails.reward')}>
+                        {reward.pointsRewardType === 'discount_percentage'
+                            ? t('modal.referrerRewards.pointsSystemDetails.percentOff', {
+                                  value: reward.pointsRewardValue || 0,
+                              })
+                            : reward.pointsRewardType === 'membership_days'
+                              ? t('modal.referrerRewards.pointsSystemDetails.daysOff', {
+                                    value: reward.pointsRewardValue || 0,
+                                })
+                              : t('programCard.refereeBenefit.moneyOff', {
+                                    amount: `₹${reward.pointsRewardValue || 0}`,
+                                })}
+                    </Line>
+                </>
+            )}
+            {reward.type === 'bonus_content' && content && (
+                <>
+                    <Line label={t('modal.refereeBenefits.contentDetails.contentType')}>
+                        <span className="capitalize">{content.contentType}</span>
+                    </Line>
+                    {content.content?.template && (
+                        <Line label={t('modal.refereeBenefits.contentDetails.template')}>
+                            {t('modal.refereeBenefits.contentDetails.templateValue', {
+                                number: content.content.template.replace('template_', ''),
+                            })}
+                        </Line>
+                    )}
+                    {content.content?.fileId && (
+                        <Line label={t('modal.refereeBenefits.contentDetails.file')}>
+                            {t('modal.refereeBenefits.contentDetails.uploadedBadge')}
+                        </Line>
+                    )}
+                </>
+            )}
+        </dl>
+    );
+};
+
+const ProgramDetailsDialog = ({
     program,
-    isOpen,
     onClose,
     onEdit,
+}: {
+    program: UnifiedReferralSettingsType;
+    onClose: () => void;
+    onEdit: () => void;
 }) => {
-    if (!isOpen) return null;
-
-    const getRewardTypeLabel = (type: string) => {
-        switch (type) {
-            case 'discount_percentage':
-                return 'Percentage Discount';
-            case 'discount_fixed':
-                return 'Fixed Discount';
-            case 'bonus_content':
-                return 'Bonus Content';
-            case 'free_days':
-                return 'Free Days';
-            case 'points_system':
-                return 'Points System';
-            default:
-                return type;
-        }
-    };
-
-    const modalContent = (
-        <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/50 p-4">
-            <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-lg bg-white">
-                <div className="border-b p-6">
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <h2 className="text-2xl font-bold">{program.label}</h2>
-                            <p className="text-gray-600">Program Details & Configuration</p>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            {program.isDefault && (
-                                <Badge variant="default" className="bg-primary-500 text-white">
-                                    <Award className="mr-1 size-3" />
-                                    Default
-                                </Badge>
+    const { t } = useTranslation('settingsReferralManager');
+    return (
+        <MyDialog
+            open
+            onOpenChange={(open) => {
+                if (!open) onClose();
+            }}
+            heading={program.label}
+            dialogWidth="max-w-2xl"
+            footer={
+                <>
+                    <MyButton type="button" buttonType="secondary" onClick={onClose}>
+                        {t('modal.close')}
+                    </MyButton>
+                    <MyButton type="button" buttonType="primary" onClick={onEdit}>
+                        {t('modal.editProgram')}
+                    </MyButton>
+                </>
+            }
+        >
+            <div className="flex flex-col gap-6">
+                <section>
+                    <Heading>{t('modal.refereeBenefits.title')}</Heading>
+                    {program.refereeReward ? (
+                        <RewardLines reward={program.refereeReward} />
+                    ) : (
+                        <p className="py-2 text-body text-neutral-500">
+                            {t('modal.refereeBenefits.empty')}
+                        </p>
+                    )}
+                </section>
+                {byCount(program.referrerRewards).map((tier) => (
+                    <section key={tier.id}>
+                        <Heading>
+                            {t('modal.referrerRewards.referralCount', {
+                                count: tier.referralCount,
+                            })}
+                            {tier.tierName && (
+                                <span className="ms-2 font-normal text-neutral-500">
+                                    {tier.tierName}
+                                </span>
                             )}
-                            <Button onClick={onEdit} className="flex items-center gap-2">
-                                <Edit className="size-4" />
-                                Edit Program
-                            </Button>
-                            <Button variant="outline" onClick={onClose}>
-                                Close
-                            </Button>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="space-y-6 p-6">
-                    {/* Referee Benefits */}
-                    {/* Referee Benefits */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                                <Gift className="size-5 text-green-600" />
-                                Referee Benefits (One-time)
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            {/* Conditional Wrapper Starts Here */}
-                            {program.refereeReward ? (
-                                <div className="rounded-lg bg-green-50 p-4">
-                                    <div className="mb-2 flex items-center justify-between">
-                                        <span className="font-medium">
-                                            {getRewardTypeLabel(program.refereeReward.type)}
-                                        </span>
-                                        {program.refereeReward.value && (
-                                            <Badge variant="secondary">
-                                                {program.refereeReward.value}
-                                                {program.refereeReward.type === 'discount_percentage'
-                                                    ? '%'
-                                                    : program.refereeReward.type === 'free_days'
-                                                      ? ' days'
-                                                      : program.refereeReward.type === 'points_system'
-                                                        ? ' points'
-                                                        : ''}
-                                            </Badge>
-                                        )}
-                                    </div>
-                                    <p className="text-sm text-gray-700">
-                                        {program.refereeReward.description}
-                                    </p>
-                                    {program.refereeReward.delivery && (
-                                        <div className="mt-2 flex items-center gap-2">
-                                            <span className="text-xs text-gray-500">Delivery:</span>
-                                            {program.refereeReward.delivery.email && (
-                                                <Badge variant="outline" className="text-xs">
-                                                    📧 Email
-                                                </Badge>
-                                            )}
-                                            {program.refereeReward.delivery.whatsapp && (
-                                                <Badge variant="outline" className="text-xs">
-                                                    💬 WhatsApp
-                                                </Badge>
-                                            )}
-                                        </div>
-                                    )}
-
-                                    {/* Bonus Content Details */}
-                                    {program.refereeReward.type === 'bonus_content' &&
-                                        program.refereeReward.content && (
-                                            <div className="mt-3 rounded border bg-white p-3">
-                                                <h6 className="mb-2 text-xs font-medium text-gray-700">
-                                                    Content Details
-                                                </h6>
-                                                <div className="space-y-1 text-xs">
-                                                    <div className="flex justify-between">
-                                                        <span className="text-gray-500">
-                                                            Content Type:
-                                                        </span>
-                                                        <span className="font-medium capitalize">
-                                                            {program.refereeReward.content.contentType}
-                                                        </span>
-                                                    </div>
-                                                    {program.refereeReward.content.content?.title && (
-                                                        <div className="flex justify-between">
-                                                            <span className="text-gray-500">
-                                                                Title:
-                                                            </span>
-                                                            <span className="font-medium">
-                                                                {
-                                                                    program.refereeReward.content
-                                                                        .content.title
-                                                                }
-                                                            </span>
-                                                        </div>
-                                                    )}
-                                                    {program.refereeReward.content.content
-                                                        ?.template && (
-                                                        <div className="flex justify-between">
-                                                            <span className="text-gray-500">
-                                                                Template:
-                                                            </span>
-                                                            <span className="font-medium">
-                                                                {program.refereeReward.content.content.template.replace(
-                                                                    'template_',
-                                                                    'Template '
-                                                                )}
-                                                            </span>
-                                                        </div>
-                                                    )}
-                                                    {program.refereeReward.content.content?.fileId && (
-                                                        <div className="flex justify-between">
-                                                            <span className="text-gray-500">File:</span>
-                                                            <span className="font-medium text-green-600">
-                                                                ✓ Uploaded
-                                                            </span>
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        )}
-                                </div>
-                            ) : (
-                                /* Fallback if no Referee Benefit exists */
-                                <div className="text-sm italic text-gray-500">
-                                    No referee benefit configured for this program.
-                                </div>
-                            )}
-                        </CardContent>
-                    </Card>
-
-                    {/* Referrer Tiers */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                                <Users className="size-5 text-blue-600" />
-                                Referrer Rewards (Tiered)
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="space-y-3">
-                                {[...(program.referrerRewards || [])]
-                                    .sort((a, b) => a.referralCount - b.referralCount)
-                                    .map((tier) => (
-                                        <div key={tier.id} className="rounded-lg bg-blue-50 p-4">
-                                            <div className="mb-2 flex items-center justify-between">
-                                                <div className="flex items-center gap-2">
-                                                    <Badge variant="secondary">
-                                                        {tier.referralCount} referral
-                                                        {tier.referralCount !== 1 ? 's' : ''}
-                                                    </Badge>
-                                                    <span className="font-medium">
-                                                        {tier.tierName}
-                                                    </span>
-                                                </div>
-                                                <span className="font-medium">
-                                                    {getRewardTypeLabel(tier.reward.type)}
-                                                </span>
-                                            </div>
-                                            <p className="text-sm text-gray-700">
-                                                {tier.reward.description}
-                                            </p>
-
-                                            {/* Points System Details */}
-                                            {tier.reward.type === 'points_system' && (
-                                                <div className="mt-3 rounded border bg-white p-3">
-                                                    <h6 className="mb-2 text-xs font-medium text-gray-700">
-                                                        Points System Details
-                                                    </h6>
-                                                    <div className="grid grid-cols-2 gap-2 text-xs">
-                                                        <div>
-                                                            <span className="text-gray-500">
-                                                                Per Referral:
-                                                            </span>
-                                                            <div className="font-medium text-blue-600">
-                                                                +
-                                                                {tier.reward.pointsPerReferral || 0}{' '}
-                                                                points
-                                                            </div>
-                                                        </div>
-                                                        <div>
-                                                            <span className="text-gray-500">
-                                                                Reward at:
-                                                            </span>
-                                                            <div className="font-medium">
-                                                                {tier.reward.pointsToReward || 0}{' '}
-                                                                points
-                                                            </div>
-                                                        </div>
-                                                        <div>
-                                                            <span className="text-gray-500">
-                                                                Referrals needed:
-                                                            </span>
-                                                            <div className="font-medium">
-                                                                {Math.ceil(
-                                                                    (tier.reward.pointsToReward ||
-                                                                        0) /
-                                                                        (tier.reward
-                                                                            .pointsPerReferral || 1)
-                                                                )}
-                                                            </div>
-                                                        </div>
-                                                        <div>
-                                                            <span className="text-gray-500">
-                                                                Reward:
-                                                            </span>
-                                                            <div className="font-medium">
-                                                                {tier.reward.pointsRewardValue || 0}
-                                                                {tier.reward.pointsRewardType ===
-                                                                'discount_percentage'
-                                                                    ? '% off'
-                                                                    : tier.reward
-                                                                            .pointsRewardType ===
-                                                                        'membership_days'
-                                                                      ? ' days'
-                                                                      : '₹ off'}
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            )}
-
-                                            {tier.reward.delivery && (
-                                                <div className="mt-2 flex items-center gap-2">
-                                                    <span className="text-xs text-gray-500">
-                                                        Delivery:
-                                                    </span>
-                                                    {tier.reward.delivery.email && (
-                                                        <Badge
-                                                            variant="outline"
-                                                            className="text-xs"
-                                                        >
-                                                            📧 Email
-                                                        </Badge>
-                                                    )}
-                                                    {tier.reward.delivery.whatsapp && (
-                                                        <Badge
-                                                            variant="outline"
-                                                            className="text-xs"
-                                                        >
-                                                            💬 WhatsApp
-                                                        </Badge>
-                                                    )}
-                                                </div>
-                                            )}
-
-                                            {/* Bonus Content Details for Referrer Tier */}
-                                            {tier.reward.type === 'bonus_content' &&
-                                                tier.reward.content && (
-                                                    <div className="mt-3 rounded border bg-white p-3">
-                                                        <h6 className="mb-2 text-xs font-medium text-gray-700">
-                                                            Content Details
-                                                        </h6>
-                                                        <div className="space-y-1 text-xs">
-                                                            <div className="flex justify-between">
-                                                                <span className="text-gray-500">
-                                                                    Content Type:
-                                                                </span>
-                                                                <span className="font-medium capitalize">
-                                                                    {
-                                                                        tier.reward.content
-                                                                            .contentType
-                                                                    }
-                                                                </span>
-                                                            </div>
-                                                            {tier.reward.content.content?.title && (
-                                                                <div className="flex justify-between">
-                                                                    <span className="text-gray-500">
-                                                                        Title:
-                                                                    </span>
-                                                                    <span className="font-medium">
-                                                                        {
-                                                                            tier.reward.content
-                                                                                .content.title
-                                                                        }
-                                                                    </span>
-                                                                </div>
-                                                            )}
-                                                            {tier.reward.content.content
-                                                                ?.template && (
-                                                                <div className="flex justify-between">
-                                                                    <span className="text-gray-500">
-                                                                        Template:
-                                                                    </span>
-                                                                    <span className="font-medium">
-                                                                        {tier.reward.content.content.template.replace(
-                                                                            'template_',
-                                                                            'Template '
-                                                                        )}
-                                                                    </span>
-                                                                </div>
-                                                            )}
-                                                            {tier.reward.content.content
-                                                                ?.fileId && (
-                                                                <div className="flex justify-between">
-                                                                    <span className="text-gray-500">
-                                                                        File:
-                                                                    </span>
-                                                                    <span className="font-medium text-green-600">
-                                                                        ✓ Uploaded
-                                                                    </span>
-                                                                </div>
-                                                            )}
-                                                        </div>
-                                                    </div>
-                                                )}
-                                        </div>
-                                    ))}
-                            </div>
-                        </CardContent>
-                    </Card>
-
-                    {/* Program Settings */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                                <Settings className="size-5" />
-                                Program Settings
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                                <div className="rounded bg-gray-50 p-3">
-                                    <span className="text-sm text-gray-500">Vesting Period</span>
-                                    <div className="font-medium">
-                                        {program.payoutVestingDays} days
-                                    </div>
-                                </div>
-                                <div className="rounded bg-gray-50 p-3">
-                                    <span className="text-sm text-gray-500">
-                                        Combine with Other Offers
-                                    </span>
-                                    <div className="font-medium">
-                                        {program.allowCombineOffers===true ? 'Yes' : 'No'}
-                                    </div>
-                                </div>
-                                <div className="rounded bg-gray-50 p-3">
-                                    <span className="text-sm text-gray-500">Program Status</span>
-                                    <div className="font-medium">
-                                        {program.isDefault ? 'Default' : 'Available'}
-                                    </div>
-                                </div>
-                            </div>
-                        </CardContent>
-                    </Card>
-                </div>
+                        </Heading>
+                        <RewardLines reward={tier.reward} />
+                    </section>
+                ))}
+                <section>
+                    <Heading>{t('modal.settings.title')}</Heading>
+                    <dl className="divide-y divide-neutral-100">
+                        <Line label={t('modal.settings.vestingPeriod')}>
+                            {t('modal.settings.days', { count: program.payoutVestingDays })}
+                        </Line>
+                        <Line label={t('modal.settings.combineWithOtherOffers')}>
+                            {program.allowCombineOffers === true
+                                ? t('modal.settings.yes')
+                                : t('modal.settings.no')}
+                        </Line>
+                        <Line label={t('modal.settings.programStatus')}>
+                            {program.isDefault
+                                ? t('modal.settings.default')
+                                : t('modal.settings.available')}
+                        </Line>
+                    </dl>
+                </section>
             </div>
-        </div>
+        </MyDialog>
     );
-
-    if (typeof document !== 'undefined') {
-        return createPortal(modalContent, document.body);
-    }
-
-    return modalContent;
 };

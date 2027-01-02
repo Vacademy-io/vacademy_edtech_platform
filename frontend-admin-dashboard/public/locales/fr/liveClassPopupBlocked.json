@@ -1,0 +1,47 @@
+{
+    "opening": "Ouverture du cours…",
+    "title": "Votre navigateur a bloqué la fenêtre du cours",
+    "body": "Le cours est prêt. Cliquez sur « Ouvrir le cours maintenant » pour entrer.",
+    "openNow": "Ouvrir le cours maintenant",
+    "stepsTitle": "Pour qu'il s'ouvre tout seul la prochaine fois :",
+    "steps": {
+        "edge": [
+            "À droite de la barre d'adresse, cliquez sur l'icône de fenêtre contextuelle bloquée.",
+            "Choisissez « Toujours autoriser les fenêtres contextuelles et les redirections de {{site}} », puis cliquez sur Terminé."
+        ],
+        "chrome": [
+            "À droite de la barre d'adresse, cliquez sur l'icône de pop-up bloqué.",
+            "Choisissez « Toujours autoriser les pop-ups et les redirections de {{site}} », puis cliquez sur OK."
+        ],
+        "safariMac": [
+            "Dans la barre des menus, cliquez sur Safari → Réglages pour {{site}}.",
+            "Réglez « Fenêtres surgissantes » sur Autoriser."
+        ],
+        "safariIos": [
+            "Ouvrez l'app Réglages → Apps → Safari (sur les anciennes versions : Réglages → Safari).",
+            "Désactivez « Bloquer les fenêtres », puis revenez et touchez Démarrer à nouveau."
+        ],
+        "chromeIos": [
+            "Dans Chrome, touchez ⋯ → Paramètres → Paramètres du contenu → Bloquer les pop-ups.",
+            "Désactivez-le, puis revenez et touchez Démarrer à nouveau."
+        ],
+        "chromeAndroid": [
+            "Dans Chrome, touchez ⋮ → Paramètres → Paramètres des sites → Pop-ups et redirections.",
+            "Activez-le (Autorisé), puis revenez et touchez Démarrer à nouveau."
+        ],
+        "firefox": [
+            "Cliquez sur Options (ou Préférences) dans la barre jaune sous la barre d'adresse.",
+            "Choisissez « Autoriser les pop-ups pour {{site}} »."
+        ],
+        "other": [
+            "Ouvrez les paramètres de votre navigateur pour {{site}}.",
+            "Autorisez les pop-ups et les redirections pour ce site."
+        ]
+    },
+    "ended": {
+        "title": "Ce cours est terminé",
+        "body": "Voulez-vous le relancer ? Une nouvelle salle s’ouvrira et les élèves pourront la rejoindre.",
+        "cancel": "Annuler",
+        "confirm": "Relancer"
+    }
+}

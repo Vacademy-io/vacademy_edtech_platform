@@ -1,0 +1,27 @@
+{
+    "columns": {
+        "details": "Detalles",
+        "name": "Nombre",
+        "attemptDate": "Fecha del intento",
+        "startTime": "Hora de inicio",
+        "endTime": "Hora de finalización",
+        "duration": "Duración",
+        "score": "Puntaje",
+        "evaluationStatus": "Estado de calificación",
+        "enrollmentNumber": "Número de matrícula",
+        "gender": "Género",
+        "responseTime": "Tiempo de respuesta",
+        "phoneNumber": "Número de teléfono",
+        "emailId": "Correo electrónico",
+        "city": "Ciudad",
+        "state": "Estado"
+    },
+    "status": {
+        "evaluated": "Calificado",
+        "pending": "Pendiente"
+    },
+    "sort": {
+        "ascending": "Ascendente",
+        "descending": "Descendente"
+    }
+}

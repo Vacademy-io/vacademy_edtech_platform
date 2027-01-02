@@ -1,0 +1,18 @@
+{
+    "errorSavingSlide": "Слайдты сақтау қатесі",
+    "couldNotReadContent": "Редактор мазмұнын оқу мүмкін болмады. Қайталап көріңіз.",
+    "slidePublished": "Слайд сәтті жарияланды!",
+    "confirmForcePublish": "Деректердің кездейсоқ жоғалуын болдырмау үшін растаңыз.\n\n{{serverMessage}}\n\nОсы нұсқаны жариялағыңыз келетініне сенімдісіз бе?",
+    "slidePublishedForced": "Слайд жарияланды (мәжбүрлі қайта жазу).",
+    "errorPublishingSlide": "Слайдты жариялау қатесі",
+    "videoSlideMissing": "Бейне слайдының деректері жоқ.",
+    "quizPublished": "Тест сәтті жарияланды!",
+    "quizPublishFailed": "Тестті жариялау сәтсіз аяқталды",
+    "audioSlideMissing": "Аудио слайдының деректері жоқ.",
+    "scormSlideMissing": "SCORM слайдының деректері жоқ.",
+    "scormSlidePublished": "SCORM слайды сәтті жарияланды!",
+    "errorPublishingScormSlide": "SCORM слайдын жариялау қатесі",
+    "assessmentSlideMissing": "Бағалау слайдының деректері жоқ.",
+    "assessmentSlidePublished": "Бағалау слайды сәтті жарияланды!",
+    "errorPublishingAssessmentSlide": "Бағалау слайдын жариялау қатесі"
+}

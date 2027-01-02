@@ -1,0 +1,43 @@
+{
+    "common": {
+        "questionCount_one": "{{count}} сұрақ",
+        "questionCount_other": "{{count}} сұрақ",
+        "tagCount_one": "{{count}} тег",
+        "tagCount_other": "{{count}} тег"
+    },
+    "header": {
+        "logoAlt": "Логотип",
+        "untitled": "Атауы жоқ",
+        "exit": "Шығу",
+        "save": "Сақтау"
+    },
+    "sidebar": {
+        "questionsLabel": "Сұрақтар",
+        "questionIncompleteAriaLabel": "Сұрақ толық емес",
+        "questionIncompleteTooltip": "Сұрақ толық емес"
+    },
+    "actions": {
+        "addQuestion": "Сұрақ қосу"
+    },
+    "dialogs": {
+        "addQuestion": {
+            "title": "Сұрақ қосу"
+        }
+    },
+    "emptyState": {
+        "title": "Сұрақтар әлі жоқ",
+        "description": "Осы қағазды құруды бастау үшін алғашқы сұрағыңызды қосыңыз."
+    },
+    "tags": {
+        "title": "Пән / тақырып тегтері",
+        "description": "Сұрақтарды есептерде және сұрақ іздеуде топтау үшін қолданылады.",
+        "applyToAll": "Барлық сұраққа қолдану"
+    },
+    "toasts": {
+        "addTagFirst": "Алдымен осы сұраққа кемінде бір тег қосыңыз",
+        "tagsApplied": "{{tags}} барлық {{questions}} үшін қолданылды",
+        "updateSuccess": "Сұрақ қағазы сәтті жаңартылды",
+        "incompleteQuestions": "кейбір сұрақтарыңыз толық емес немесе назар аударуды қажет етеді!",
+        "numericAnswerMissing": "Сақтамас бұрын {{number}}-сұраққа дұрыс жауап қажет"
+    }
+}

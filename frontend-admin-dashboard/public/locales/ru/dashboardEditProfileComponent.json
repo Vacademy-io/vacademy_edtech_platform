@@ -1,0 +1,73 @@
+{
+    "trigger": {
+        "editInstitute": "Изменить учебное заведение",
+        "addDetails": "Добавить данные"
+    },
+    "dialog": {
+        "title": "Изменить учебное заведение"
+    },
+    "logoAlt": "логотип",
+    "fields": {
+        "instituteName": {
+            "label": "Название учебного заведения",
+            "placeholder": "Название учебного заведения"
+        },
+        "instituteType": {
+            "label": "Тип учебного заведения"
+        },
+        "instituteEmail": {
+            "label": "Email учебного заведения",
+            "placeholder": "Email учебного заведения"
+        },
+        "institutePhoneNumber": {
+            "label": "Телефон учебного заведения",
+            "placeholder": "123 456 7890"
+        },
+        "instituteWebsite": {
+            "label": "Сайт учебного заведения",
+            "placeholder": "Сайт учебного заведения"
+        },
+        "instituteAddress": {
+            "label": "Адрес",
+            "placeholder": "Адрес, строка 1"
+        },
+        "instituteCity": {
+            "label": "Город/село",
+            "placeholder": "Выберите город/село"
+        },
+        "instituteState": {
+            "label": "Регион",
+            "placeholder": "Выберите регион"
+        },
+        "instituteCountry": {
+            "label": "Страна",
+            "placeholder": "Выберите страну"
+        },
+        "institutePinCode": {
+            "label": "Почтовый индекс",
+            "placeholder": "Введите почтовый индекс"
+        }
+    },
+    "sections": {
+        "contactInformation": "Контактная информация",
+        "locationDetails": "Местоположение",
+        "instituteTheme": "Тема учебного заведения"
+    },
+    "theme": {
+        "current": "Текущая",
+        "changeTheme": "Изменить тему"
+    },
+    "actions": {
+        "saveChanges": "Сохранить изменения",
+        "cancel": "Отмена"
+    },
+    "toast": {
+        "updateSuccess": "Ваши данные успешно обновлены!"
+    },
+    "validation": {
+        "instituteNameRequired": "Укажите название учебного заведения",
+        "instituteTypeRequired": "Выберите тип учебного заведения",
+        "invalidEmail": "Неверный адрес email",
+        "invalidWebsite": "Неверный URL сайта"
+    }
+}

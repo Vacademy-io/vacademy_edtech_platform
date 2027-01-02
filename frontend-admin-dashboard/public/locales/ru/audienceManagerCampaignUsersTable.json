@@ -1,0 +1,241 @@
+{
+    "heading": {
+        "fallbackTitle": "Список аудитории",
+        "addResponse": "Добавить ответ",
+        "loadingRespondents": "Загрузка респондентов…",
+        "respondentsCount_one": "{{formattedCount}} респондент",
+        "respondentsCount_few": "{{formattedCount}} респондента",
+        "respondentsCount_many": "{{formattedCount}} респондентов",
+        "respondentsCount_other": "{{formattedCount}} респондента"
+    },
+    "filters": {
+        "tiers": {
+            "label": "Все уровни",
+            "hot": "Горячие",
+            "warm": "Тёплые",
+            "cold": "Холодные"
+        },
+        "leadStatus": {
+            "label": "Все лиды",
+            "active": "Активные (не записаны)",
+            "converted": "Записаны / Конвертированы"
+        },
+        "sla": {
+            "label": "Все состояния SLA",
+            "anyOverdue": "Любая просрочка",
+            "reachOutOverdue": "Просрочен первый контакт",
+            "reachOutDueSoon": "Скоро срок первого контакта",
+            "followUpDue": "Пора на follow-up",
+            "followUpOverdue": "Просрочен follow-up"
+        },
+        "callHistory": {
+            "placeholder": "История звонков",
+            "notCalled": "Не звонили",
+            "called": "Звонили (любой)",
+            "calledOnce": "Звонили один раз",
+            "calledTwicePlus": "Звонили 2+ раза",
+            "aiCalled": "Звонил ИИ",
+            "manualCalled": "Звонили вручную",
+            "notConnected": "Звонили, ни разу не дозвонились"
+        },
+        "moreFilters": "Больше фильтров",
+        "dateFrom": "С",
+        "dateTo": "По",
+        "applyDates": "Применить даты",
+        "clearAll": "Очистить всё"
+    },
+    "chips": {
+        "search": "Поиск: {{query}}",
+        "datePlaceholder": "…",
+        "date": "Дата: {{from}} → {{to}}",
+        "tier": "Уровень: {{values}}",
+        "status": "Статус: {{values}}",
+        "statusActive": "Активные",
+        "statusConverted": "Конвертированные",
+        "sla": "SLA: {{values}}",
+        "counsellor": "Консультант: {{values}}",
+        "counsellorUnassigned": "Не назначен",
+        "counsellorSelected": "Выбранные",
+        "customField": "{{fieldName}}: {{value}}",
+        "customFieldFallback": "Поле",
+        "removeAriaLabel": "Удалить {{label}}"
+    },
+    "toolbar": {
+        "sendMessage": "Отправить сообщение",
+        "importCsv": "Импорт CSV",
+        "exporting": "Экспорт…",
+        "export": "Экспорт"
+    },
+    "search": {
+        "placeholder": "Поиск лидов",
+        "ariaLabel": "Поиск лидов",
+        "loadingResults": "Загрузка результатов…",
+        "resultsCount_one": "Показано {{shown}} из {{total}} результата",
+        "resultsCount_few": "Показано {{shown}} из {{total}} результатов",
+        "resultsCount_many": "Показано {{shown}} из {{total}} результатов",
+        "resultsCount_other": "Показано {{shown}} из {{total}} результата"
+    },
+    "bulkToolbar": {
+        "selectedCount_one": "Выбран {{count}}",
+        "selectedCount_few": "Выбрано {{count}}",
+        "selectedCount_many": "Выбрано {{count}}",
+        "selectedCount_other": "Выбрано {{count}}",
+        "selecting": "Выбор…",
+        "selectAll": "Выбрать все {{count}}",
+        "clear": "Очистить",
+        "bulkActions": "Массовые действия",
+        "assignLeads": "Назначить лидов",
+        "unassignLeads": "Снять назначение с лидов",
+        "deleteLeads": "Удалить лидов",
+        "moveLeads": "Переместить в другой список",
+        "sendMessage": "Отправить сообщение",
+        "changeStatus": "Изменить статус"
+    },
+    "emptyState": {
+        "errorTitle": "Не удалось загрузить респондентов",
+        "errorDescription": "Что-то пошло не так при получении пользователей кампании. Повторите попытку.",
+        "noResultsTitle": "Нет респондентов, соответствующих фильтрам",
+        "noResultsDescription": "Попробуйте сбросить фильтры, чтобы увидеть больше результатов.",
+        "noDataTitle": "Респондентов пока нет",
+        "noDataDescription": "Когда люди заполнят эту форму аудитории, они появятся здесь."
+    },
+    "exportColumns": {
+        "leadId": "ID лида",
+        "submittedAt": "Отправлено",
+        "name": "Имя",
+        "email": "Эл. почта",
+        "mobile": "Телефон",
+        "leadStatus": "Статус лида",
+        "counsellor": "Консультант",
+        "activityNotes": "Активность и заметки",
+        "notesCount": "Количество заметок",
+        "leadJourney": "Путь лида (итоги и заметки)"
+    },
+    "csv": {
+        "headers": {
+            "leadId": "ID лида",
+            "submittedAt": "Отправлено",
+            "name": "Имя",
+            "email": "Эл. почта",
+            "mobile": "Телефон",
+            "leadStatus": "Статус лида",
+            "counsellor": "Консультант",
+            "activityNotes": "Активность и заметки",
+            "notesCount": "Количество заметок",
+            "leadJourney": "Путь лида (итоги и заметки)"
+        },
+        "noteFallbackLabel": "Заметка",
+        "updatedByLabel": "обновил",
+        "dateLabel": "дата"
+    },
+    "toasts": {
+        "selectAllFailed": "Не удалось выбрать всех лидов",
+        "noLeadsToExport": "Нет лидов для экспорта",
+        "exportStarting": "Запуск экспорта…",
+        "noDataToExport": "Нет данных для экспорта",
+        "exportSuccess_one": "Экспортирован {{count}} лид",
+        "exportSuccess_few": "Экспортировано {{count}} лида",
+        "exportSuccess_many": "Экспортировано {{count}} лидов",
+        "exportSuccess_other": "Экспортировано {{count}} лида",
+        "exportFailed": "Не удалось экспортировать лидов"
+    },
+    "campaignFields": {
+        "optedOutFrom": "Отказался от"
+    },
+    "dialogs": {
+        "campaignFallbackName": "Кампания"
+    },
+    "detail": {
+        "status": {
+            "ACTIVE": "Активен",
+            "DRAFT": "Черновик",
+            "INACTIVE": "Неактивен"
+        },
+        "runs": "проходит {{start}} → {{end}}",
+        "editList": "Изменить список",
+        "none": "Не задано",
+        "loadingList": "Загрузка данных списка…",
+        "pool": {
+            "title": "Лиды из этого списка распределяются через пул «{{name}}»",
+            "members_one": "{{count}} консультант",
+            "members_few": "{{count}} консультанта",
+            "members_many": "{{count}} консультантов",
+            "members_other": "{{count}} консультанта"
+        },
+        "tabs": {
+            "ariaLabel": "Разделы списка",
+            "leads": "Лиды",
+            "history": "Отправленные сообщения",
+            "share": "Ссылка и форма",
+            "auto": "Автоматизации"
+        },
+        "share": {
+            "linkTitle": "Ссылка на форму",
+            "linkSub": "Делитесь где угодно — каждый ответ попадёт в этот список",
+            "copy": "Копировать ссылку",
+            "copied": "Ссылка скопирована",
+            "copyFailed": "Не удалось скопировать ссылку",
+            "open": "Предпросмотр публичной формы",
+            "inactive": "Сделайте этот список активным, чтобы получить ссылку для публикации.",
+            "changeStatus": "Изменить статус",
+            "qrTitle": "QR-код",
+            "qrText": "Для плакатов и листовок — при сканировании открывается эта форма.",
+            "qrOpen": "Показать QR-код",
+            "embedTitle": "Встроить на ваш сайт",
+            "embedText": "Кнопка со всплывающим окном или вся форма во фрейме iFrame.",
+            "embedOpen": "Получить код для встраивания",
+            "apiTitle": "API и Zapier",
+            "apiText": "Отправляйте лидов в этот список из других инструментов.",
+            "apiOpen": "Сведения об API",
+            "fieldsTitle": "Поля формы",
+            "fieldsSub_one": "{{count}} поле",
+            "fieldsSub_few": "{{count}} поля",
+            "fieldsSub_many": "{{count}} полей",
+            "fieldsSub_other": "{{count}} поля",
+            "fieldsEmpty": "Своих полей нет — форма запрашивает только стандартные данные.",
+            "editForm": "Изменить форму",
+            "required": "Обязательное",
+            "optional": "Необязательное",
+            "afterTitle": "После отправки и оформление",
+            "afterText": "Экран благодарности, перенаправление и внешний вид публичной формы.",
+            "afterEdit": "Изменить",
+            "objective": "Цель",
+            "description": "Описание"
+        },
+        "auto": {
+            "workflowsTitle": "Рабочие процессы",
+            "workflowsSub_one": "{{count}} рабочий процесс запускается при появлении лида",
+            "workflowsSub_few": "{{count}} рабочих процесса запускаются при появлении лида",
+            "workflowsSub_many": "{{count}} рабочих процессов запускаются при появлении лида",
+            "workflowsSub_other": "{{count}} рабочего процесса запускаются при появлении лида",
+            "viewAll": "Показать все связанные рабочие процессы",
+            "configure": "Настроить рабочий процесс",
+            "loading": "Загрузка рабочих процессов…",
+            "loadError": "Не удалось загрузить рабочие процессы.",
+            "workflowsEmpty": "При появлении лида в этом списке не запускается ни один рабочий процесс.",
+            "thisList": "Этот список",
+            "allLists": "Все списки",
+            "workflowsFoot": "Рабочие процессы по расписанию, выбирающие лидов из этого списка, перечислены в разделе «Показать все связанные рабочие процессы».",
+            "bookingTitle": "Страница записи",
+            "bookingText": "Позвольте лидам записаться на звонок или встречу через публичную страницу.",
+            "bookingOpen": "Настройки записи",
+            "poolTitle": "Пул консультантов",
+            "poolNone": "Пул не привязан",
+            "leadSettings": "Настройки лидов",
+            "poolEmpty": "Лиды из этого списка остаются неназначенными, пока кто-то не назначит их. Добавьте список в пул в настройках лидов.",
+            "poolNoMembers": "В этом пуле нет активных консультантов.",
+            "counsellorFallback": "Консультант",
+            "monthlyTarget_one": "цель {{count}} / месяц",
+            "monthlyTarget_few": "цель {{count}} / месяц",
+            "monthlyTarget_many": "цель {{count}} / месяц",
+            "monthlyTarget_other": "цель {{count}} / месяц",
+            "notifyTitle": "Уведомления и оценка",
+            "edit": "Изменить",
+            "teamNotify": "Уведомления команды",
+            "respondentEmail": "Письмо-подтверждение респонденту",
+            "on": "Вкл.",
+            "off": "Выкл.",
+            "initialScore": "Начальная оценка лида"
+        }
+    }
+}

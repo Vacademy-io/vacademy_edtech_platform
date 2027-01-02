@@ -1,0 +1,18 @@
+{
+    "running": "Выполняется...",
+    "run": "Запустить",
+    "view": "Просмотр",
+    "edit": "Изменить",
+    "loadingEditor": "Загрузка редактора...",
+    "loadingEditorLower": "Загрузка редактора...",
+    "outputLabel": "Вывод:",
+    "previewLabel": "Предпросмотр:",
+    "previewTitle": "Предпросмотр",
+    "cssPreviewArea": "Область предпросмотра CSS",
+    "failedToLoadCodeEditor": "Не удалось загрузить редактор кода",
+    "compileErrorPrefix": "Ошибка компиляции: ",
+    "noOutputProduced": "Вывод не получен",
+    "noOutput": "Нет вывода",
+    "errorPrefix": "Ошибка: ",
+    "errorRunningCodePrefix": "Ошибка выполнения кода: "
+}

@@ -1,0 +1,9 @@
+{
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "pagesCount_one": "{{completed}}/{{count}} página",
+    "pagesCount_many": "{{completed}}/{{count}} páginas",
+    "pagesCount_other": "{{completed}}/{{count}} páginas"
+}

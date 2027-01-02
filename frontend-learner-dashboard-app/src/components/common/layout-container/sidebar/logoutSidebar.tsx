@@ -1,11 +1,13 @@
+import { useTranslation } from "react-i18next";
 import { useOfflineAvailable } from "@/hooks/offline/use-offline-availability";
 import { Sheet, SheetContent, SheetHeader } from "@/components/ui/sheet";
 import { SidebarMenu } from "@/components/ui/sidebar";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { collectSidebarNavRoutes } from "./active-route";
 
 import { SidebarItem } from "./sidebar-item";
 import {
-  HamBurgerSidebarItemsData,
+  getHamBurgerSidebarItemsData,
   stripOfflineEntries,
   filterHamburgerMenuItemsWithPermissions,
   getTerminology,
@@ -27,6 +29,7 @@ export const LogoutSidebar = ({
 }: {
   sidebarComponent?: React.ReactNode;
 }) => {
+  const { t } = useTranslation("layoutCommonA");
   const {
     instituteLogoFileUrl,
     sideBarOpen,
@@ -43,8 +46,8 @@ export const LogoutSidebar = ({
 
   const { permissions } = useStudentPermissions();
 
-  const [filteredHamburgerItems, setFilteredHamburgerItems] = useState(
-    HamBurgerSidebarItemsData
+  const [filteredHamburgerItems, setFilteredHamburgerItems] = useState(() =>
+    getHamBurgerSidebarItemsData(t)
   );
   // Same offline gate as the sidebar and the top-navbar dropdown: this sheet
   // renders the same list, so without it the entry stays reachable here.
@@ -53,6 +56,11 @@ export const LogoutSidebar = ({
     offlineAvailable === true
       ? filteredHamburgerItems
       : stripOfflineEntries(filteredHamburgerItems);
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const navRoutes = collectSidebarNavRoutes(
+    offlineFilteredItems.map((obj) => ({ ...obj, to: obj.to || "/" })),
+    pathname
+  );
 
   const [studentData, setStudentData] = useState<Student | null>(null);
   const [profileImageUrl, setProfileImageUrl] = useState<string | undefined>(
@@ -62,7 +70,7 @@ export const LogoutSidebar = ({
   useEffect(() => {
     if (isNullOrEmptyOrUndefined(permissions)) return;
     filterHamburgerMenuItemsWithPermissions(
-      HamBurgerSidebarItemsData,
+      getHamBurgerSidebarItemsData(t),
       permissions || {
         canViewProfile: false,
         canEditProfile: false,
@@ -129,7 +137,10 @@ export const LogoutSidebar = ({
       <SheetContent
         side="right"
         hideCloseButton={isIOS}
-        className="sidebar-content flex flex-col bg-white border-s border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800 p-0 w-vw-86 sm:w-80 transition-all duration-300 ease-in-out shadow-xl"
+        // nav-on-light-panel (index.css): the rows below read the --nav-*
+        // colours; on this white sheet they must not take the institute's
+        // menu text colour, which can be white.
+        className="sidebar-content nav-on-light-panel flex flex-col bg-white border-s border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800 p-0 w-vw-86 sm:w-80 transition-all duration-300 ease-in-out shadow-xl"
       >
         <SheetHeader className={`px-5 py-5 border-b border-neutral-100 dark:border-neutral-800 bg-gradient-to-r from-white to-neutral-50 dark:from-neutral-900 dark:to-neutral-900 ${isIOS ? 'mt-10' : ''}`}>
           <div className="flex items-center justify-center">
@@ -138,7 +149,7 @@ export const LogoutSidebar = ({
                 <div className="relative">
                   <img
                     src={instituteLogoFileUrl}
-                    alt="Institute Logo"
+                    alt={t("logoutSidebar.instituteLogoAlt")}
                     onClick={
                       homeIconClickRoute ? handleInstituteLogoClick : undefined
                     }
@@ -178,7 +189,7 @@ export const LogoutSidebar = ({
                     <img
                       className="w-12 h-12 rounded-full object-cover border-2 border-primary-200 dark:border-primary-800 transition-all duration-300 group-hover:scale-105 group-hover:shadow-lg"
                       src={profileImageUrl}
-                      alt="Profile Photo"
+                      alt={t("logoutSidebar.profilePhotoAlt")}
                     />
                     <div className="absolute inset-0 rounded-full bg-gradient-to-br from-transparent via-white/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
                   </div>
@@ -232,6 +243,7 @@ export const LogoutSidebar = ({
                       title={obj.title}
                       to={(obj.to || "/") as string}
                       onClick={setSidebarOpen}
+                      navRoutes={navRoutes}
                     />
                   </div>
                 </div>

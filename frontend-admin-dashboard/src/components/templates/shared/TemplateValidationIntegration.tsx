@@ -8,7 +8,7 @@ import React, { useState } from 'react';
 import { useTemplateValidation } from '@/hooks/useTemplateValidation';
 import { TemplateValidationWarning } from './TemplateValidationWarning';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { SectionCard } from '@/components/design-system/section-card';
 
 // Example 1: Adding validation to an existing email sending component
 export const EmailSendingWithValidation: React.FC<{
@@ -200,15 +200,11 @@ export const BulkEmailWithValidation: React.FC<{
     };
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Bulk Email with Validation</CardTitle>
-                <CardDescription>
-                    This example shows how the validation is automatically integrated
-                    into the bulk email service.
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
+        <SectionCard
+            title="Bulk Email with Validation"
+            description="This example shows how the validation is automatically integrated into the bulk email service."
+            bodyClassName="space-y-4"
+        >
                 <div className="text-sm">
                     <strong>Template:</strong> {template.substring(0, 100)}...
                 </div>
@@ -235,8 +231,7 @@ export const BulkEmailWithValidation: React.FC<{
                         {result.error && <div className="text-red-600">{result.error}</div>}
                     </div>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 };
 
@@ -292,14 +287,11 @@ export const WhatsAppTemplateWithValidation: React.FC<{
     };
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>WhatsApp Template with Validation</CardTitle>
-                <CardDescription>
-                    This example shows how to validate WhatsApp templates.
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
+        <SectionCard
+            title="WhatsApp Template with Validation"
+            description="This example shows how to validate WhatsApp templates."
+            bodyClassName="space-y-4"
+        >
                 <div className="text-sm">
                     <strong>Template:</strong> {template.name}
                 </div>
@@ -326,7 +318,6 @@ export const WhatsAppTemplateWithValidation: React.FC<{
                         {result.error && <div className="text-red-600">{result.error}</div>}
                     </div>
                 )}
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 };

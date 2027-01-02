@@ -4,12 +4,12 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ArrowSquareOut, GraduationCap, Student } from '@phosphor-icons/react';
 import {
-    getUserRoles,
     getTokenFromCookie,
     generateSSOUrl,
     canAccessLearnerPlatform,
 } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
+import { getRolesForCurrentInstitute } from '@/lib/auth/instituteUtils';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 
 interface SSOSwitcherProps {
@@ -25,14 +25,19 @@ export function SSOSwitcher({ variant = 'button', className = '' }: SSOSwitcherP
     React.useEffect(() => {
         const accessToken = getTokenFromCookie(TokenKey.accessToken);
         if (accessToken) {
-            const roles = getUserRoles(accessToken);
+            // The switch lands on THIS institute's learner portal, so it only makes sense
+            // when the user is a learner here — a STUDENT role in another institute
+            // doesn't count.
+            const roles = getRolesForCurrentInstitute();
             setUserRoles(roles);
-            setCanSwitchToLearner(canAccessLearnerPlatform(accessToken));
+            setCanSwitchToLearner(
+                canAccessLearnerPlatform(accessToken) && roles.includes('STUDENT')
+            );
         }
     }, []);
 
-    const switchToLearnerPlatform = () => {
-        const ssoUrl = generateSSOUrl(
+    const switchToLearnerPlatform = async () => {
+        const ssoUrl = await generateSSOUrl(
             instituteDetails?.learner_portal_base_url ?? '',
             '/dashboard'
         );
@@ -63,9 +68,9 @@ export function SSOSwitcher({ variant = 'button', className = '' }: SSOSwitcherP
                         onClick={switchToLearnerPlatform}
                         className="text-xs"
                     >
-                        <GraduationCap className="mr-1 size-3" />
+                        <GraduationCap className="size-3" />
                         Switch to Learner
-                        <ArrowSquareOut className="ml-1 size-3" />
+                        <ArrowSquareOut className="size-3" />
                     </Button>
                 )}
             </div>
@@ -83,7 +88,7 @@ export function SSOSwitcher({ variant = 'button', className = '' }: SSOSwitcherP
                         aria-label="Switch to Learner"
                         className="gap-1.5 px-2.5 sm:px-3"
                     >
-                        <Student className="size-4 shrink-0" weight="bold" />
+                        <Student className="size-4 shrink-0" />
                         <span className="hidden sm:inline">Switch to Learner</span>
                         <ArrowSquareOut className="size-3.5 shrink-0" />
                     </MyButton>
@@ -100,7 +105,7 @@ export function SSOSwitcher({ variant = 'button', className = '' }: SSOSwitcherP
                     onClick={switchToLearnerPlatform}
                     className="flex w-full items-center gap-2 text-left text-sm text-neutral-700"
                 >
-                    <Student className="size-4 shrink-0 text-primary-500" weight="bold" />
+                    <Student className="size-4 shrink-0 text-primary-500" />
                     <span className="flex-1">Switch to Learner</span>
                     <ArrowSquareOut className="size-3.5 shrink-0 text-neutral-400" />
                 </button>

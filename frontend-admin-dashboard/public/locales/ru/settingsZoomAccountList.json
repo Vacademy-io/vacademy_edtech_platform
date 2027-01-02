@@ -1,0 +1,38 @@
+{
+    "emptyState": "Аккаунты Zoom ещё не добавлены. Добавьте аккаунт, чтобы включить встречи Zoom для этого института.",
+    "badges": {
+        "default": "По умолчанию",
+        "webhookNotSet": "Вебхук не задан"
+    },
+    "row": {
+        "accountLabel": "Аккаунт",
+        "s2sLabel": "S2S",
+        "sdkLabel": "SDK",
+        "sdkPlatform": "Платформа",
+        "lastVerified": "последняя проверка"
+    },
+    "menu": {
+        "ariaLabel": "Действия с аккаунтом",
+        "testConnection": "Проверить подключение",
+        "setAsDefault": "Сделать по умолчанию",
+        "edit": "Изменить",
+        "delete": "Удалить"
+    },
+    "toasts": {
+        "defaultSet": "«{{label}}» теперь аккаунт Zoom по умолчанию",
+        "defaultSetFailed": "Не удалось задать по умолчанию",
+        "connected": "Подключено как {{email}}",
+        "connectedWithPlan": "Подключено как {{email}} ({{planType}})",
+        "unknownEmail": "неизвестно",
+        "connectionFailed": "Ошибка подключения",
+        "connectionTestFailed": "Проверка подключения не пройдена",
+        "removed": "«{{label}}» удалён",
+        "deleteFailed": "Не удалось удалить аккаунт"
+    },
+    "dialog": {
+        "title": "Удалить этот аккаунт Zoom?",
+        "description": "«{{label}}» будет удалён. Уже созданные с этим аккаунтом онлайн-занятия не пострадают, но вы не сможете создавать новые встречи через него, пока снова не добавите учётные данные.",
+        "cancel": "Отмена",
+        "confirmDelete": "Удалить"
+    }
+}

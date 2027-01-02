@@ -70,6 +70,13 @@ public class OnboardingInstance {
     @Column(name = "completed_at")
     private Date completedAt;
 
+    /** Why staff ended this run early; set together with status CANCELLED. */
+    @Column(name = "stop_reason")
+    private String stopReason;
+
+    @Column(name = "stopped_by_user_id")
+    private String stoppedByUserId;
+
     @Column(name = "created_at", insertable = false, updatable = false)
     private Date createdAt;
 

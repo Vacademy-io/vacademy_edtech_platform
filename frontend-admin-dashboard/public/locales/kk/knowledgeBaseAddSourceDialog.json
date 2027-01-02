@@ -1,0 +1,82 @@
+{
+    "heading": "Осы білім қорына қосу",
+    "cancelButton": "Бас тарту",
+    "addButton": "Қосу",
+    "addingButton": "Қосылуда…",
+    "uploadingButton": "Жүктелуде…",
+    "typedNotesFree": "Терілген жазбаларды қосу тегін.",
+    "tabs": {
+        "document": "Құжат",
+        "webPage": "Веб-бет",
+        "youtube": "YouTube",
+        "note": "Жазба"
+    },
+    "pdf": {
+        "choosePdf": "PDF таңдау",
+        "dropHint": "Оқулықтар, жазбалар, өткен жылғы қағаздар. Сканерленген кітаптар да жарайды.",
+        "uploaded": "Жүктелді",
+        "uploading": "Жүктелуде…",
+        "pagesRead_one": "{{formatted}} бет",
+        "pagesRead_other": "{{formatted}} бет",
+        "pageCountOnServer": "беттер саны серверде оқылады",
+        "titleLabel": "Атауы",
+        "titlePlaceholder": "мысалы, NCERT 9-сынып жаратылыстану",
+        "untitledDocument": "Атаусыз құжат",
+        "ocrNote": "Мәтіні таңдалатын беттер тегін оқылады. Ақылы OCR тек сканерленген беттерге қажет, ал сенімсіз шыққан беттер үнсіз қолданылмай, сізге белгіленеді."
+    },
+    "url": {
+        "linkLabel": "Веб-бет сілтемесі",
+        "linkPlaceholder": "https://…",
+        "titlePlaceholder": "Міндетті емес",
+        "hint": "Оқу бағдарламасы беттері мен хабарландырулар үшін жақсы. Ұзын беттер қысқартылады, сондықтан кітапты PDF ретінде жүктеңіз.",
+        "showCostButton": "Құнын көрсету"
+    },
+    "youtube": {
+        "linkLabel": "YouTube сілтемесі",
+        "linkPlaceholder": "https://www.youtube.com/watch?v=…",
+        "hint": "Бейненің субтитрлерін пайдаланады, сондықтан тек субтитрі бар бейнелер үшін жұмыс істейді.",
+        "showCostButton": "Құнын көрсету"
+    },
+    "text": {
+        "titlePlaceholder": "мысалы, Төлемді қайтару саясаты",
+        "contentLabel": "Мазмұны",
+        "contentPlaceholder": "AI білуге тиіс кез келген нәрсені теріңіз немесе қойыңыз — саясат, кесте, емтихан ережелері, жиі қойылатын сұрақтар…"
+    },
+    "costPreview": {
+        "loading": "Құны есептелуде…",
+        "pagesCount_one": "{{formatted}} бет",
+        "pagesCount_other": "{{formatted}} бет",
+        "creditsApprox_one": "≈{{formatted}} кредит",
+        "creditsApprox_other": "≈{{formatted}} кредит",
+        "creditsAbout_one": "Шамамен {{formatted}} кредит",
+        "creditsAbout_other": "Шамамен {{formatted}} кредит",
+        "balance_one": "Сізде {{formatted}} кредит бар",
+        "balance_other": "Сізде {{formatted}} кредит бар",
+        "balanceAfter_one": " — осыдан кейін {{formatted}} қалады.",
+        "balanceAfter_other": " — осыдан кейін {{formatted}} қалады.",
+        "balanceEnd": ".",
+        "notEnough": "Кредит жеткіліксіз. Мұны қосу алдында AI кредиттерінен толықтырыңыз.",
+        "chargedNote": "Нақты оқылған беттер үшін бір рет алынады. Кейін қайта индекстеу тегін."
+    },
+    "errors": {
+        "onlyPdf": "Қазір тек PDF файлдарын қосуға болады",
+        "tooManyPages_one": "Бұл құжатта {{formatted}} бет бар.",
+        "tooManyPages_other": "Бұл құжатта {{formatted}} бет бар.",
+        "pageLimit_one": "Бір жүктеуге шек — {{formatted}}, бөліп жүктеңіз.",
+        "pageLimit_other": "Бір жүктеуге шек — {{formatted}}, бөліп жүктеңіз.",
+        "identifyAccountFailed": "Тіркелгіңізді анықтау мүмкін болмады. Қайта кіріңіз.",
+        "uploadFailed": "Жүктеу сәтсіз аяқталды. Қайталап көріңіз.",
+        "stillUploading": "Әлі жүктелуде — бір сәт күтіңіз",
+        "choosePdfFirst": "Алдымен PDF таңдаңыз",
+        "pasteLinkFirst": "Алдымен сілтемені қойыңыз",
+        "typeSomethingFirst": "Алдымен бірдеңе теріңіз немесе қойыңыз",
+        "notEnoughCredits": "Кредит жеткіліксіз.",
+        "addFailed": "Бұл дереккөзді қосу мүмкін болмады"
+    },
+    "toasts": {
+        "alreadyAdded": "Бұрын қосылған — ештеңе алынбады.",
+        "addedProcessing": "Қосылды. Қазір оқылуда — бірнеше минут алуы мүмкін.",
+        "addedProcessingShort": "Қосылды. Қазір оқылуда.",
+        "added": "Қосылды."
+    }
+}

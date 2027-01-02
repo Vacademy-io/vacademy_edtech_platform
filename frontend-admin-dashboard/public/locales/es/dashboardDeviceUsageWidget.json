@@ -1,0 +1,27 @@
+{
+    "header": {
+        "title": "Uso por dispositivo",
+        "subtitle": "Distribución de plataformas entre los usuarios"
+    },
+    "error": {
+        "message": "No se pudieron cargar los datos de dispositivos"
+    },
+    "empty": {
+        "message": "No hay datos de dispositivos disponibles"
+    },
+    "device": {
+        "desktop": "Escritorio",
+        "mobile": "Móvil",
+        "tablet": "Tableta"
+    },
+    "tooltip": {
+        "usage": "Uso: {{value}}",
+        "users": "Usuarios: {{value}}",
+        "percentOfTotal": "{{percentage}}% del total"
+    },
+    "stats": {
+        "users_one": "{{count}} usuario",
+        "users_many": "{{count}} usuarios",
+        "users_other": "{{count}} usuarios"
+    }
+}

@@ -1,0 +1,20 @@
+{
+    "profile": {
+        "avatarAlt": "Perfil",
+        "unknownName": "Desconocido"
+    },
+    "status": {
+        "cancelledMember": "Miembro cancelado",
+        "cancelledMemberTooltip": "Membresía cancelada: el acceso continúa hasta que venza el plan"
+    },
+    "actions": {
+        "deleteLead": "Eliminar lead",
+        "openFullProfile": "Abrir perfil completo",
+        "closePanel": "Cerrar panel"
+    },
+    "tabBar": {
+        "ariaLabel": "Secciones del perfil",
+        "scrollLeft": "Desplazar pestañas a la izquierda",
+        "scrollRight": "Desplazar pestañas a la derecha"
+    }
+}

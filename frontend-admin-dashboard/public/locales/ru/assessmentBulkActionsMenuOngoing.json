@@ -1,0 +1,12 @@
+{
+    "menu": {
+        "increaseAssessmentTime": "Увеличить время оценивания",
+        "closeSubmission": "Закрыть приём ответов"
+    },
+    "actionInfo": {
+        "selectedStudents_one": "{{count}} учащийся",
+        "selectedStudents_few": "{{count}} учащихся",
+        "selectedStudents_many": "{{count}} учащихся",
+        "selectedStudents_other": "{{count}} учащегося"
+    }
+}

@@ -17,6 +17,8 @@ import java.util.Map;
 public class LiveSessionAttendance {
 
     private final LIveSessionAttendanceService lIveSessionAttendanceService;
+    /** Marking attendance on behalf of learners is for institute staff. */
+    private final vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
 
     @PostMapping("/mark-attendance")
     public ResponseEntity<String> markAttendance(@RequestBody MarkAttendanceRequestDTO request , @RequestAttribute("user") CustomUserDetails user) {
@@ -37,6 +39,8 @@ public class LiveSessionAttendance {
     public ResponseEntity<Map<String, Integer>> adminMarkAttendance(
             @RequestBody AdminMarkAttendanceRequestDTO request,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfLiveClass("liveSessions.adminMarkAttendance", user,
+                request == null ? null : request.getSessionId(), request == null ? null : request.getScheduleId());
         Map<String, Integer> result = lIveSessionAttendanceService.adminMarkAttendance(request);
         return ResponseEntity.ok(result);
     }

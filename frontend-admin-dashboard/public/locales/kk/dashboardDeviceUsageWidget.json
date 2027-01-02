@@ -1,0 +1,26 @@
+{
+    "header": {
+        "title": "Құрылғыларды пайдалану",
+        "subtitle": "Пайдаланушылар бойынша платформа бөлінісі"
+    },
+    "error": {
+        "message": "Құрылғы деректері жүктелмеді"
+    },
+    "empty": {
+        "message": "Құрылғы деректері жоқ"
+    },
+    "device": {
+        "desktop": "Компьютер",
+        "mobile": "Телефон",
+        "tablet": "Планшет"
+    },
+    "tooltip": {
+        "usage": "Пайдалану: {{value}}",
+        "users": "Пайдаланушылар: {{value}}",
+        "percentOfTotal": "жалпыдан {{percentage}}%"
+    },
+    "stats": {
+        "users_one": "{{count}} пайдаланушы",
+        "users_other": "{{count}} пайдаланушы"
+    }
+}

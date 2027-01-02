@@ -1,0 +1,31 @@
+{
+    "toast": {
+        "downloaded": "Resumen de P&L descargado"
+    },
+    "errors": {
+        "downloadFailed": "No se pudo descargar el resumen de P&L.",
+        "loadFailed": "No se pudo cargar el resumen de P&L."
+    },
+    "subtitle": "Ingresos por cuotas realmente cobrados en {{month}}, frente a lo que costó la nómina a la institución en el mismo mes.",
+    "periodLabel": "Período",
+    "preparing": "Preparando…",
+    "downloadCsv": "Descargar CSV",
+    "checkWarnings": "Verifique antes de confiar en estas cifras",
+    "journal": {
+        "postedWithCount_one": "Asiento contable de nómina registrado para este período ({{count}} entrada).",
+        "postedWithCount_many": "Asiento contable de nómina registrado para este período ({{count}} entradas).",
+        "postedWithCount_other": "Asiento contable de nómina registrado para este período ({{count}} entradas).",
+        "posted": "Asiento contable de nómina registrado para este período.",
+        "notPosted": "Aún no hay asiento contable de nómina para este período: se registra al aprobar la ejecución de nómina."
+    },
+    "costByDepartment": "Costo por departamento",
+    "employerCostHint": "El costo del empleador es el pago bruto más los aportes legales del empleador.",
+    "noCostRecorded": "No hay costo de nómina registrado para {{month}}.",
+    "columns": {
+        "department": "Departamento",
+        "headcount": "Dotación",
+        "employerCost": "Costo del empleador",
+        "share": "Participación"
+    },
+    "total": "Total"
+}

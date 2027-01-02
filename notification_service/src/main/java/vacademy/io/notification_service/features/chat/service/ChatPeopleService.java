@@ -65,6 +65,8 @@ public class ChatPeopleService {
             return emptyResponse(pageNumber, pageSize);
         }
 
+        // A learner picks someone by name; contact details are for staff.
+        boolean withContact = !"student".equals(ChatPermissionService.normalizeRole(callerRole));
         Set<String> allowed = new HashSet<>(targetRoles); // normalized
         List<ChatPersonResponse> people = new ArrayList<>();
         for (UserWithRolesDTO u : page.getContent()) {
@@ -74,8 +76,8 @@ public class ChatPeopleService {
             people.add(ChatPersonResponse.builder()
                     .userId(u.getId())
                     .fullName(u.getFullName())
-                    .email(u.getEmail())
-                    .mobileNumber(u.getMobileNumber())
+                    .email(withContact ? u.getEmail() : null)
+                    .mobileNumber(withContact ? u.getMobileNumber() : null)
                     .role(role)
                     .build());
         }

@@ -1,0 +1,20 @@
+{
+    "title": "Etapa del contacto",
+    "subtitle": "Mueva el contacto solo a medida que avanza la solicitud",
+    "when": {
+        "STEP": "Llega a «{{step}}»",
+        "OFFER": "Recibe una oferta de plaza",
+        "CLOSED": "El personal cierra la solicitud"
+    },
+    "leave": "Dejar la etapa como está",
+    "rules": "El contacto solo avanza, en el orden de su lista de etapas y en unos minutos. Los convertidos y perdidos no cambian, ni lo ocurrido antes de guardar. La matrícula lo convierte como hasta ahora. También se ejecutan las automatizaciones que empiezan al cambiar la etapa.",
+    "suggest": "Rellenar con mis etapas",
+    "saved": "Etapas guardadas",
+    "loadFailed": "No se pudieron cargar las etapas.",
+    "saveFailed": "No se pudieron guardar las etapas.",
+    "retry": "Intentar de nuevo",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "discard": "Descartar",
+    "unsaved": "Tiene cambios sin guardar."
+}

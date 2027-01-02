@@ -1,6 +1,7 @@
 import { AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { resolveSubjectName } from '@/services/subject-names';
 import React, { MutableRefObject, useEffect, useState, useRef } from 'react';
-import { useFieldArray, UseFormReturn } from 'react-hook-form';
+import { UseFormReturn } from 'react-hook-form';
 import {
     PencilSimpleLine,
     TrashSimple,
@@ -8,28 +9,16 @@ import {
     Check,
     PencilLine,
     FolderOpen,
-    ListNumbers,
     Shuffle,
+    Spinner,
 } from '@phosphor-icons/react';
-import { BorderBeam } from '@/components/magicui/border-beam';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { NumberTicker } from '@/components/magicui/number-ticker';
-import {
-    AlertDialog,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
+import { AlertDialog, AlertDialogCancel, AlertDialogContent } from '@/components/ui/alert-dialog';
 import useDialogStore from '@/routes/assessment/question-papers/-global-states/question-paper-dialogue-close';
 import { MyButton } from '@/components/design-system/button';
 import { QuestionPaperUpload } from '@/routes/assessment/question-papers/-components/QuestionPaperUpload';
-import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { QuestionPapersTabs } from '@/routes/assessment/question-papers/-components/QuestionPapersTabs';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
@@ -46,7 +35,12 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { getAssessmentDetails } from '../../-services/assessment-services';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import {
+    COPY_CHECK_CRITERIA_KEY,
+    getCopyCheckCriteria,
+    toEditableCriteria,
+} from '@/services/copy-check-criteria';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { Input } from '@/components/ui/input';
 import { z } from 'zod';
@@ -54,11 +48,12 @@ import sectionDetailsSchema from '../../-utils/section-details-schema';
 import { useSavedAssessmentStore } from '../../-utils/global-states';
 import { Route } from '../..';
 import { useQuestionsForSection } from '../../-hooks/getQuestionsDataForSection';
-import { getSubjectNameById } from '@/routes/assessment/question-papers/-utils/helper';
 import { useBasicInfoStore } from '../../-utils/zustand-global-states/step1-basic-info';
 import { calculateAveragePenalty } from '@/routes/assessment/assessment-list/assessment-details/$assessmentId/$examType/$assesssmentType/$assessmentTab/-utils/helper';
 import Step2GenerateQuestionsFromAI from './-components/Step2GenerateQuestionsFromAI';
 import Step2CreateFromKnowledgeBase from './-components/Step2CreateFromKnowledgeBase';
+import Step2PickFromQuestionBank from './-components/Step2PickFromQuestionBank';
+import Step2PickFromQuestionLibrary from './-components/Step2PickFromQuestionLibrary';
 import { CriteriaStatusBadge } from './-components/CriteriaStatusBadge';
 import { CriteriaPreviewDialog } from './-components/CriteriaPreviewDialog';
 import { AddEditCriteriaDialog } from './-components/AddEditCriteriaDialog';
@@ -71,10 +66,36 @@ import {
 } from '../../-services/criteria-services';
 import { MainViewQuillEditor } from '@/components/quill/MainViewQuillEditor';
 import TipTapEditor from '@/components/tiptap/TipTapEditor';
-import { Sparkle, Spinner } from 'phosphor-react';
 import { toast } from 'sonner';
 import { MyQuestion } from '@/types/assessments/question-paper-form';
 import QuestionSelectorDialog from '@/routes/assessment/question-papers/-components/QuestionSelectorDialog';
+import Step2UploadFromSheet from './-components/Step2UploadFromSheet';
+import { AssessmentQuestionEditDialog } from './-components/AssessmentQuestionEditDialog';
+import { LibraryCopyEditDialog } from './-components/LibraryCopyEditDialog';
+import { QuestionOptionsList } from '@/components/common/assessment/question-options-list';
+
+// The row's option list after an edit, from the editor's own shape: each type
+// keeps its choices in a differently named array, with the key as isSelected.
+const optionsOfSavedQuestion = (saved: MyQuestion) => {
+    const choices =
+        saved.questionType === 'MCQM'
+            ? saved.multipleChoiceOptions
+            : saved.questionType === 'TRUE_FALSE'
+              ? saved.trueFalseOptions
+              : saved.questionType === 'CMCQS'
+                ? saved.csingleChoiceOptions
+                : saved.questionType === 'CMCQM'
+                  ? saved.cmultipleChoiceOptions
+                  : saved.singleChoiceOptions;
+    return (choices ?? []).map((opt) => ({
+        id: opt.id,
+        name: opt.name ?? '',
+        isCorrect: Boolean(opt.isSelected),
+    }));
+};
+import { useTranslation } from 'react-i18next';
+import { actionName } from '@/lib/action-names';
+import { StartCard } from '@/components/design-system/start-card';
 
 type SectionFormType = z.infer<typeof sectionDetailsSchema>;
 
@@ -83,17 +104,37 @@ export const Step2SectionInfo = ({
     index,
     currentStep,
     oldData,
+    onDelete,
 }: {
     form: UseFormReturn<SectionFormType>;
     index: number;
     currentStep: number;
     oldData: MutableRefObject<SectionFormType>;
+    /** Removes this section — the parent's field array owns the list. */
+    onDelete: (index: number) => void;
 }) => {
+    const { t } = useTranslation('assessmentStep2SectionInfo');
     const { assessmentId, examtype } = Route.useParams();
     const [enableSectionName, setEnableSectionName] = useState(false);
     const [isInputFocused, setIsInputFocused] = useState(false);
     const [originalSectionName, setOriginalSectionName] = useState<string>('');
     const sectionNameInputRef = React.useRef<HTMLInputElement>(null);
+
+    // What the AI copy check marks each question by. It keeps its own criteria per test
+    // (written by AI from the answer key on the first check, or saved from the Check with
+    // AI dialog), so a question with none of its own was shown as "Not Added" while the
+    // check said every question had criteria.
+    const { data: aiCheckCriteria } = useQuery({
+        queryKey: [COPY_CHECK_CRITERIA_KEY, assessmentId],
+        queryFn: () => getCopyCheckCriteria(assessmentId),
+        enabled: Boolean(assessmentId) && assessmentId !== 'defaultId' && examtype !== 'SURVEY',
+        staleTime: 30 * 1000,
+        retry: false,
+    });
+    const aiCheckCriteriaFor = (questionId?: string): CriteriaJson | undefined => {
+        const row = aiCheckCriteria?.questions.find((q) => q.question_id === questionId);
+        return row?.rubric?.rubric?.length ? toEditableCriteria(row.rubric, row.max_marks) : undefined;
+    };
 
     // Criteria management state
     const [criteriaDialogOpen, setCriteriaDialogOpen] = useState(false);
@@ -121,13 +162,13 @@ export const Step2SectionInfo = ({
         const questions = allSections[index]?.adaptive_marking_for_each_question || [];
 
         if (questions.length === 0) {
-            toast.error('No questions in this section');
+            toast.error(t('toasts.noQuestionsInSection'));
             return;
         }
 
         // Confirm with user
         const confirmed = window.confirm(
-            `Generate AI criteria for all ${questions.length} questions in this section?`
+            t('dialogs.confirmBulkGenerate', { count: questions.length })
         );
 
         if (!confirmed) return;
@@ -143,7 +184,7 @@ export const Step2SectionInfo = ({
         for (let i = 0; i < questions.length; i++) {
             // Check if user cancelled
             if (cancelBulkGeneration.current) {
-                toast.info('Generation cancelled by user');
+                toast.info(t('toasts.generationCancelled'));
                 break;
             }
 
@@ -154,12 +195,12 @@ export const Step2SectionInfo = ({
 
                 // Skip if criteria already exists
                 if ((question as any).evaluation_criteria_json) {
-                    toast.info(`Question ${i + 1} already has criteria`);
+                    toast.info(t('toasts.questionAlreadyHasCriteria', { number: i + 1 }));
                     continue;
                 }
 
                 if (question?.questionMark === '0') {
-                    toast.info(`Question ${i + 1} has 0 marks, skipping`);
+                    toast.info(t('toasts.questionZeroMarksSkip', { number: i + 1 }));
                     continue;
                 }
 
@@ -184,7 +225,12 @@ export const Step2SectionInfo = ({
                 // Small delay to avoid overwhelming the API
                 await new Promise((resolve) => setTimeout(resolve, 500));
             } catch (error) {
-                toast.error(`Failed to generate criteria for question ${i + 1}: ${error instanceof Error ? error.message : String(error)}`);
+                toast.error(
+                    t('toasts.failedGenerateCriteriaForQuestion', {
+                        number: i + 1,
+                        error: error instanceof Error ? error.message : String(error),
+                    })
+                );
                 failCount++;
             }
         }
@@ -198,10 +244,10 @@ export const Step2SectionInfo = ({
 
         // Show summary
         if (successCount > 0) {
-            toast.success(`Generated criteria for ${successCount} questions!`);
+            toast.success(t('toasts.generatedCriteriaSuccess', { count: successCount }));
         }
         if (failCount > 0) {
-            toast.error(`Failed to generate criteria for ${failCount} questions`);
+            toast.error(t('toasts.failedGenerateCriteriaCount', { count: failCount }));
         }
     };
 
@@ -268,13 +314,17 @@ export const Step2SectionInfo = ({
 
     // Get subject name from Step 1 context (Zustand store or saved assessment details)
     const basicInfoStore = useBasicInfoStore();
-    const defaultSubject =
+    // Step 1 stores the subject *id*; the question-paper form below is keyed by name, so
+    // resolve it here. Unresolvable ids (a subject whose course was deleted, or the "N/A"
+    // sentinel older saves wrote) yield '', which leaves the paper's own subject picker
+    // visible instead of pinning it to a bogus value.
+    const defaultSubject = resolveSubjectName(
+        instituteDetails?.subjects,
+        {},
         basicInfoStore.testCreation?.subject ||
-        getSubjectNameById(
-            instituteDetails?.subjects || [],
-            assessmentDetails?.[0]?.saved_data?.subject_selection ?? ''
-        ) ||
-        '';
+            assessmentDetails?.[0]?.saved_data?.subject_selection ||
+            ''
+    );
 
     const adaptiveMarking = useQuestionsForSection(
         assessmentId,
@@ -292,15 +342,28 @@ export const Step2SectionInfo = ({
 
     const { setValue, getValues, control, watch } = form;
     const allSections = getValues('section');
+    const hasLibraryCopies = (allSections?.[index]?.adaptive_marking_for_each_question ?? []).some(
+        (question) => question.libraryCopy
+    );
 
-    const { remove } = useFieldArray({
-        control,
-        name: 'section', // Matches the key in defaultValues
-    });
+    const refreshEditedRow = (idx: number, saved: MyQuestion) => {
+        setValue(
+            `section.${index}.adaptive_marking_for_each_question.${idx}.questionName`,
+            saved.questionName
+        );
+        setValue(
+            `section.${index}.adaptive_marking_for_each_question.${idx}.questionType`,
+            saved.questionType
+        );
+        setValue(
+            `section.${index}.adaptive_marking_for_each_question.${idx}.options`,
+            optionsOfSavedQuestion(saved)
+        );
+    };
 
     const handleDeleteSection = (e: React.MouseEvent, index: number) => {
         e.stopPropagation();
-        remove(index);
+        onDelete(index);
     };
 
     // Safety check to ensure section name is never empty or undefined
@@ -316,7 +379,28 @@ export const Step2SectionInfo = ({
         }
     }, [getValues, setValue, index]);
 
+    /*
+     * The three effects below apply a section-level value (marks, penalty, per-question
+     * duration) to every question in the section. That bulk-apply is deliberate and is
+     * kept — but it must only happen when the ADMIN CHANGES the field.
+     *
+     * They also ran on mount, where they stamped the section defaults over per-question
+     * values that had just been hydrated from the server or inserted by an AI / upload /
+     * knowledge-base flow. Per-question marks were flattened to the section default, and
+     * the mount run of the first effect recomputed total_marks from a section list that
+     * was often still empty, zeroing a hydrated total.
+     *
+     * A ref per effect skips only that first run.
+     */
+    const marksApplyInitialised = useRef(false);
+    const penaltyApplyInitialised = useRef(false);
+    const durationApplyInitialised = useRef(false);
+
     useEffect(() => {
+        if (!marksApplyInitialised.current) {
+            marksApplyInitialised.current = true;
+            return;
+        }
         const marksPerQuestion = getValues(`section.${index}`).marks_per_question;
 
         // Loop through adaptive_marking_for_each_question and assign questionMark
@@ -336,6 +420,15 @@ export const Step2SectionInfo = ({
     }, [watch(`section.${index}.marks_per_question`)]);
 
     useEffect(() => {
+        if (!penaltyApplyInitialised.current) {
+            penaltyApplyInitialised.current = true;
+            return;
+        }
+        // Negative marking that is switched OFF must not be written onto every question:
+        // this effect fired regardless of `checked`, so clearing the toggle still left
+        // the last penalty value stamped across the section.
+        if (!getValues(`section.${index}`).negative_marking?.checked) return;
+
         const negative_marking = getValues(`section.${index}`).negative_marking.value;
 
         // Loop through adaptive_marking_for_each_question and assign questionMark
@@ -351,6 +444,10 @@ export const Step2SectionInfo = ({
     }, [watch(`section.${index}.negative_marking.value`)]);
 
     useEffect(() => {
+        if (!durationApplyInitialised.current) {
+            durationApplyInitialised.current = true;
+            return;
+        }
         const questionDurationHrs = getValues(`section.${index}`).question_duration?.hrs;
         const questionDurationMin = getValues(`section.${index}`).question_duration?.min;
 
@@ -409,11 +506,15 @@ export const Step2SectionInfo = ({
 
     if (isLoading || adaptiveMarking.isLoading) return <DashboardLoader />;
 
+    const questionCounts = getQuestionTypeCounts(
+        allSections?.[index]?.adaptive_marking_for_each_question ?? []
+    );
+
     return (
         <AccordionItem
             value={`section-${index}`}
             key={index}
-            className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm transition-shadow hover:shadow-md data-[state=open]:shadow-md"
+            className="overflow-hidden rounded-xl border border-neutral-200 bg-white data-[state=open]:shadow-md"
         >
             <AccordionTrigger
                 className="flex items-center justify-between px-5 py-4 hover:no-underline [&[data-state=open]]:border-b [&[data-state=open]]:border-neutral-100"
@@ -448,7 +549,7 @@ export const Step2SectionInfo = ({
             >
                 <div className="flex w-full items-center justify-between">
                     {allSections?.[index] ? (
-                        <div className="flex items-center justify-start gap-2 text-primary-500">
+                        <div className="flex items-center justify-start gap-2 text-neutral-900">
                             <FormField
                                 control={control}
                                 name={`section.${index}.sectionName`}
@@ -463,7 +564,7 @@ export const Step2SectionInfo = ({
                                                 size="large"
                                                 {...field}
                                                 ref={sectionNameInputRef}
-                                                className="!ml-0 w-20 border-none !pl-0 text-primary-500"
+                                                className="!ms-0 w-60 border-none !ps-0 text-title text-neutral-900 disabled:bg-transparent disabled:text-neutral-900 disabled:opacity-100"
                                                 disabled={!enableSectionName}
                                                 onClick={(e) => {
                                                     // Prevent accordion toggle when clicking on input
@@ -548,33 +649,21 @@ export const Step2SectionInfo = ({
                             )}
                             {allSections?.[index]!.adaptive_marking_for_each_question.length >
                                 0 && (
-                                <div className="ml-2 flex items-center gap-1.5">
-                                    <span className="inline-flex items-center rounded-full bg-info-50 px-2.5 py-0.5 text-xs font-medium text-info-700">
-                                        MCQ Single:{' '}
-                                        {getQuestionTypeCounts(
-                                            allSections[index]!
-                                                .adaptive_marking_for_each_question
-                                        ).MCQS}
-                                    </span>
-                                    <span className="inline-flex items-center rounded-full bg-warning-50 px-2.5 py-0.5 text-xs font-medium text-warning-700">
-                                        MCQ Multi:{' '}
-                                        {getQuestionTypeCounts(
-                                            allSections[index]!
-                                                .adaptive_marking_for_each_question
-                                        ).MCQM}
-                                    </span>
-                                    <span className="inline-flex items-center rounded-full bg-success-50 px-2.5 py-0.5 text-xs font-medium text-success-700">
-                                        Total:{' '}
-                                        {getQuestionTypeCounts(
-                                            allSections[index]!
-                                                .adaptive_marking_for_each_question
-                                        ).totalQuestions}
-                                    </span>
-                                </div>
+                                <span className="ms-2 text-caption font-normal text-neutral-600">
+                                    {(
+                                        [
+                                            ['header.mcqSingle', questionCounts.MCQS],
+                                            ['header.mcqMulti', questionCounts.MCQM],
+                                            ['header.total', questionCounts.totalQuestions],
+                                        ] as const
+                                    )
+                                        .map(([key, count]) => `${t(key)}: ${count}`)
+                                        .join(' · ')}
+                                </span>
                             )}
                         </div>
                     ) : (
-                        <div className="flex items-center justify-start gap-2 text-primary-500">
+                        <div className="flex items-center justify-start gap-2 text-neutral-900">
                             <FormField
                                 control={control}
                                 name={`section.${index}.sectionName`}
@@ -588,7 +677,7 @@ export const Step2SectionInfo = ({
                                                 onChangeFunction={field.onChange}
                                                 size="large"
                                                 {...field}
-                                                className="!ml-0 w-20 border-none !pl-0 text-primary-500"
+                                                className="!ms-0 w-60 border-none !ps-0 text-title text-neutral-900 disabled:bg-transparent disabled:text-neutral-900 disabled:opacity-100"
                                                 disabled={!enableSectionName}
                                                 onClick={(e) => {
                                                     // Prevent accordion toggle when clicking on input
@@ -651,7 +740,7 @@ export const Step2SectionInfo = ({
                             type="button"
                             onClick={(e) => handleDeleteSection(e, index)}
                             className="flex size-8 items-center justify-center rounded-lg text-danger-500 transition-colors hover:bg-danger-50"
-                            aria-label="Delete section"
+                            aria-label={t('actions.deleteSection')}
                         >
                             <TrashSimple size={18} />
                         </button>
@@ -660,11 +749,11 @@ export const Step2SectionInfo = ({
             </AccordionTrigger>
             <AccordionContent className="flex flex-col gap-6 px-5 pb-5 pt-5">
                 <div className="flex flex-col gap-3" id="upload-question-paper">
-                    <h3 className="text-sm font-semibold text-neutral-700">
-                        Upload Question Paper
+                    <h3 className="text-body font-semibold text-neutral-900">
+                        {t('uploadSection.title')}
                     </h3>
                     <p className="-mt-2 text-xs text-neutral-500">
-                        Choose how you want to populate this section with questions.
+                        {t('uploadSection.subtitle')}
                     </p>
                     {/* <AlertDialog
                         open={isUploadFromDeviceDialogOpen}
@@ -675,18 +764,18 @@ export const Step2SectionInfo = ({
                                 type="button"
                                 scale="large"
                                 buttonType="secondary"
-                                className="font-thin"
+
                             >
                                 Upload from Device
                             </MyButton>
                         </AlertDialogTrigger>
                         <AlertDialogContent className="p-0">
-                            <div className="flex items-center justify-between rounded-md bg-primary-50">
-                                <h1 className="rounded-sm p-4 font-bold text-primary-500">
+                            <div className="flex items-center justify-between border-b border-neutral-200">
+                                <AlertDialogTitle className="p-4">
                                     Upload Question Paper From Device
-                                </h1>
+                                </AlertDialogTitle>
                                 <AlertDialogCancel
-                                    className="border-none bg-primary-50 shadow-none hover:bg-primary-50"
+                                    className="border-none bg-transparent shadow-none hover:bg-neutral-100"
                                     onClick={() => setIsUploadFromDeviceDialogOpen(false)}
                                 >
                                     <X className="text-neutral-600" />
@@ -704,35 +793,23 @@ export const Step2SectionInfo = ({
                         </AlertDialogContent>
                     </AlertDialog> */}
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <StartCard
+                        icon={PencilLine}
+                        title={t('uploadSection.manualCard.title')}
+                        description={t('uploadSection.manualCard.subtitle')}
+                        onClick={() => setIsManualQuestionPaperDialogOpen(true)}
+                    />
                     <AlertDialog
                         open={isManualQuestionPaperDialogOpen}
                         onOpenChange={setIsManualQuestionPaperDialogOpen}
                     >
-                        <AlertDialogTrigger asChild>
-                            <button
-                                type="button"
-                                className="group flex items-center gap-3 rounded-xl border border-neutral-200 bg-white p-4 text-left transition-all hover:-translate-y-0.5 hover:border-primary-400 hover:shadow-md"
-                            >
-                                <div className="flex size-10 items-center justify-center rounded-lg bg-primary-50 text-primary-500 transition-colors group-hover:bg-primary-500 group-hover:text-white">
-                                    <PencilLine size={20} weight="bold" />
-                                </div>
-                                <div className="flex-1">
-                                    <div className="text-sm font-semibold text-neutral-800">
-                                        Create Manually
-                                    </div>
-                                    <div className="text-xs text-neutral-500">
-                                        Write questions one by one
-                                    </div>
-                                </div>
-                            </button>
-                        </AlertDialogTrigger>
                         <AlertDialogContent className="p-0">
-                            <div className="flex items-center justify-between rounded-md bg-primary-50">
-                                <h1 className="rounded-sm p-4 font-bold text-primary-500">
-                                    Create Question Paper Manually
-                                </h1>
+                            <div className="flex items-center justify-between border-b border-neutral-200">
+                                <h2 className="text-title p-4 text-neutral-900">
+                                    {t('uploadSection.manualDialog.title')}
+                                </h2>
                                 <AlertDialogCancel
-                                    className="border-none bg-primary-50 shadow-none hover:bg-primary-50"
+                                    className="border-none bg-transparent shadow-none hover:bg-neutral-100"
                                     onClick={() => setIsManualQuestionPaperDialogOpen(false)}
                                 >
                                     <X className="text-neutral-600" />
@@ -749,41 +826,37 @@ export const Step2SectionInfo = ({
                             />
                         </AlertDialogContent>
                     </AlertDialog>
+                    <Step2UploadFromSheet
+                        form={form}
+                        index={index}
+                        examType={examtype}
+                        defaultSubject={defaultSubject}
+                        currentQuestionIndex={currentQuestionIndex}
+                        setCurrentQuestionIndex={setCurrentQuestionIndex}
+                    />
+                    <StartCard
+                        icon={FolderOpen}
+                        title={t('uploadSection.savedCard.title')}
+                        description={t('uploadSection.savedCard.subtitle')}
+                        onClick={() => setIsSavedQuestionPaperDialogOpen(true)}
+                    />
                     <Dialog
                         open={isSavedQuestionPaperDialogOpen}
                         onOpenChange={setIsSavedQuestionPaperDialogOpen}
                     >
-                        <DialogTrigger asChild>
-                            <button
-                                type="button"
-                                className="group flex items-center gap-3 rounded-xl border border-neutral-200 bg-white p-4 text-left transition-all hover:-translate-y-0.5 hover:border-primary-400 hover:shadow-md"
-                            >
-                                <div className="flex size-10 items-center justify-center rounded-lg bg-info-50 text-info-600 transition-colors group-hover:bg-info-500 group-hover:text-white">
-                                    <FolderOpen size={20} weight="bold" />
-                                </div>
-                                <div className="flex-1">
-                                    <div className="text-sm font-semibold text-neutral-800">
-                                        Choose Saved Paper
-                                    </div>
-                                    <div className="text-xs text-neutral-500">
-                                        Reuse an existing paper
-                                    </div>
-                                </div>
-                            </button>
-                        </DialogTrigger>
-                        <DialogContent className="no-scrollbar !m-0 flex h-[90vh] !w-full !max-w-[90vw] flex-col items-start !gap-0 overflow-y-auto !p-0 [&>button]:hidden">
+                        <DialogContent className="no-scrollbar !m-0 flex max-h-dialog-tall w-dialog-xl flex-col items-start !gap-0 overflow-y-auto !p-0 [&>button]:hidden">
                             <DialogTitle className="sr-only">
-                                Choose Saved Question Paper From List
+                                {t('uploadSection.savedDialog.title')}
                             </DialogTitle>
                             <DialogDescription className="sr-only">
-                                Select a previously saved question paper to add to this section
+                                {t('uploadSection.savedDialog.description')}
                             </DialogDescription>
-                            <div className="flex h-14 w-full items-center justify-between rounded-md bg-primary-50">
-                                <h1 className="rounded-sm p-4 font-bold text-primary-500">
-                                    Choose Saved Question Paper From List
-                                </h1>
-                                <DialogClose
-                                    className="mr-4 !border-none bg-primary-50 shadow-none hover:bg-primary-50"
+                            <div className="flex h-14 w-full items-center justify-between border-b border-neutral-200">
+                                <h2 className="text-title p-4 text-neutral-900">
+                                    {t('uploadSection.savedDialog.title')}
+                                </h2>
+                                <DialogClose title={actionName('close')}
+                                    className="me-4 !border-none bg-transparent shadow-none hover:bg-neutral-100"
                                     onClick={() => setIsSavedQuestionPaperDialogOpen(false)}
                                 >
                                     <X className="text-neutral-600" />
@@ -812,40 +885,24 @@ export const Step2SectionInfo = ({
                             }
                         }}
                         questions={selectorQuestions}
-                        paperId=""
                         onConfirm={handleSelectorConfirm}
                     />
                     <Step2CreateFromKnowledgeBase form={form} index={index} />
-                    <div className="relative overflow-hidden rounded-xl">
-                        <Step2GenerateQuestionsFromAI form={form} index={index} />
-                        <BorderBeam
-                            size={120}
-                            duration={10}
-                            colorFrom="hsl(var(--primary-500))"
-                            colorTo="#9c40ff"
-                        />
-                    </div>
+                    <Step2PickFromQuestionBank form={form} index={index} />
+                    <Step2PickFromQuestionLibrary form={form} index={index} />
+                    <Step2GenerateQuestionsFromAI form={form} index={index} />
                     </div>
                 </div>
 
                 {/* Evaluation Criteria Section */}
                 {examtype !== 'SURVEY' &&
                     (allSections[index]?.adaptive_marking_for_each_question?.length ?? 0) > 0 && (
-                        <div className="relative flex items-center justify-between gap-4 overflow-hidden rounded-xl border border-primary-100 bg-gradient-to-r from-primary-50/40 via-white to-purple-50/30 p-4">
-                            <div className="flex items-start gap-3">
-                                <div className="flex size-9 items-center justify-center rounded-lg bg-primary-500 text-white shadow-sm">
-                                    <Sparkle size={18} weight="fill" />
-                                </div>
-                                <div>
-                                    <h3 className="text-sm font-semibold text-neutral-800">
-                                        Evaluation Criteria
-                                    </h3>
-                                    <p className="text-xs text-neutral-500">
-                                        Let AI draft evaluation rubrics for every question.
-                                    </p>
-                                </div>
+                        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-xl border border-neutral-200 bg-card p-4">
+                            <div className="min-w-0 flex-1 basis-64">
+                                <h3 className="text-title text-neutral-900">{t('criteria.title')}</h3>
+                                <p className="text-body text-neutral-600">{t('criteria.subtitle')}</p>
                             </div>
-                            <button
+                            <MyButton
                                 type="button"
                                 onClick={() => {
                                     if (bulkGenerating) {
@@ -854,34 +911,33 @@ export const Step2SectionInfo = ({
                                         handleBulkGenerateCriteria();
                                     }
                                 }}
-                                className="relative z-10 flex items-center gap-2 rounded-lg bg-gradient-to-r from-primary-500 to-primary-400 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all hover:shadow-md active:translate-y-px"
+                                buttonType="secondary"
+                                scale="medium"
+                                className="gap-2"
                             >
                                 {bulkGenerating ? (
                                     <>
                                         <Spinner className="animate-spin" />
                                         <span>
-                                            Stop ({bulkProgress.current}/{bulkProgress.total})
+                                            {t('criteria.stopProgress', {
+                                                current: bulkProgress.current,
+                                                total: bulkProgress.total,
+                                            })}
                                         </span>
                                     </>
                                 ) : (
                                     <>
-                                        <Sparkle size={16} weight="fill" />
-                                        Generate All Criteria
+                                        <AiMark size={16} />
+                                        {t('criteria.generateAll')}
                                     </>
                                 )}
-                            </button>
-                            <BorderBeam
-                                size={100}
-                                duration={12}
-                                colorFrom="hsl(var(--primary-400))"
-                                colorTo="#9c40ff"
-                            />
+                            </MyButton>
                         </div>
                     )}
 
                 <div className="flex flex-col gap-2" id="section-instructions">
-                    <h3 className="text-sm font-semibold text-neutral-700">
-                        Section Description
+                    <h3 className="text-body font-semibold text-neutral-900">
+                        {t('sectionDescription.title')}
                     </h3>
                     <FormField
                         control={control}
@@ -893,7 +949,7 @@ export const Step2SectionInfo = ({
                                         onChange={field.onChange}
                                         onBlur={field.onBlur}
                                         value={field.value}
-                                        placeholder="Describe this section"
+                                        placeholder={t('sectionDescription.placeholder')}
                                         minHeight={120}
                                     />
                                 </FormControl>
@@ -903,17 +959,17 @@ export const Step2SectionInfo = ({
                 </div>
 
                 {watch(`testDuration.questionWiseDuration`) && examtype !== 'SURVEY' && (
-                    <div className="flex w-96 items-center justify-between text-sm font-thin">
-                        <h1 className="font-normal">
-                            Question Duration{' '}
+                    <div className="flex w-full max-w-md items-center justify-between gap-4 text-sm">
+                        <p className="font-normal">
+                            {t('duration.questionDuration')}{' '}
                             {getStepKey({
                                 assessmentDetails,
                                 currentStep,
                                 key: 'section_duration',
                             }) === 'REQUIRED' && (
-                                <span className="text-subtitle text-danger-600">*</span>
+                                <span className="ms-0.5 text-danger-600">*</span>
                             )}
-                        </h1>
+                        </p>
                         <div className="flex items-center gap-4">
                             <FormField
                                 control={control}
@@ -940,13 +996,13 @@ export const Step2SectionInfo = ({
                                                 }}
                                                 size="large"
                                                 {...field}
-                                                className="w-11"
+                                                className="w-16 text-center"
                                             />
                                         </FormControl>
                                     </FormItem>
                                 )}
                             />
-                            <span>hrs</span>
+                            <span>{t('duration.hrs')}</span>
                             <span>:</span>
                             <FormField
                                 control={control}
@@ -973,28 +1029,28 @@ export const Step2SectionInfo = ({
                                                 }}
                                                 size="large"
                                                 {...field}
-                                                className="w-11"
+                                                className="w-16 text-center"
                                             />
                                         </FormControl>
                                     </FormItem>
                                 )}
                             />
-                            <span>minutes</span>
+                            <span>{t('duration.minutes')}</span>
                         </div>
                     </div>
                 )}
                 {watch(`testDuration.sectionWiseDuration`) && examtype !== 'SURVEY' && (
-                    <div className="flex w-96 items-center justify-between text-sm font-thin">
-                        <h1 className="font-normal">
-                            Section Duration{' '}
+                    <div className="flex w-full max-w-md items-center justify-between gap-4 text-sm">
+                        <p className="font-normal">
+                            {t('duration.sectionDuration')}{' '}
                             {getStepKey({
                                 assessmentDetails,
                                 currentStep,
                                 key: 'section_duration',
                             }) === 'REQUIRED' && (
-                                <span className="text-subtitle text-danger-600">*</span>
+                                <span className="ms-0.5 text-danger-600">*</span>
                             )}
-                        </h1>
+                        </p>
                         <div className="flex items-center gap-4">
                             <FormField
                                 control={control}
@@ -1021,13 +1077,13 @@ export const Step2SectionInfo = ({
                                                 }}
                                                 size="large"
                                                 {...field}
-                                                className="w-11"
+                                                className="w-16 text-center"
                                             />
                                         </FormControl>
                                     </FormItem>
                                 )}
                             />
-                            <span>hrs</span>
+                            <span>{t('duration.hrs')}</span>
                             <span>:</span>
                             <FormField
                                 control={control}
@@ -1054,13 +1110,13 @@ export const Step2SectionInfo = ({
                                                 }}
                                                 size="large"
                                                 {...field}
-                                                className="w-11"
+                                                className="w-16 text-center"
                                             />
                                         </FormControl>
                                     </FormItem>
                                 )}
                             />
-                            <span>minutes</span>
+                            <span>{t('duration.minutes')}</span>
                         </div>
                     </div>
                 )}
@@ -1071,22 +1127,19 @@ export const Step2SectionInfo = ({
                     >
                         <div className="flex items-center justify-between gap-4 text-sm">
                             <div className="flex items-center gap-3">
-                                <div className="flex size-9 items-center justify-center rounded-lg bg-primary-100 text-primary-600">
-                                    <ListNumbers size={18} weight="bold" />
-                                </div>
                                 <div>
-                                    <h3 className="text-sm font-semibold text-neutral-800">
-                                        Marks Per Question
+                                    <h3 className="text-body font-semibold text-neutral-900">
+                                        {t('markingScheme.marksPerQuestion.title')}
                                         {getStepKey({
                                             assessmentDetails,
                                             currentStep,
                                             key: 'marks_per_question',
                                         }) === 'REQUIRED' && (
-                                            <span className="ml-0.5 text-danger-600">*</span>
+                                            <span className="ms-0.5 text-danger-600">*</span>
                                         )}
                                     </h3>
                                     <p className="text-xs text-neutral-500">
-                                        Default marks awarded for correct answers
+                                        {t('markingScheme.marksPerQuestion.subtitle')}
                                     </p>
                                 </div>
                             </div>
@@ -1120,7 +1173,7 @@ export const Step2SectionInfo = ({
                                                 }}
                                                 size="large"
                                                 {...field}
-                                                className="w-14 text-center"
+                                                className="w-16 text-center"
                                             />
                                         </FormControl>
                                     </FormItem>
@@ -1129,14 +1182,14 @@ export const Step2SectionInfo = ({
                         </div>
                         <div className="flex items-center justify-between gap-4 rounded-lg border border-neutral-200 bg-white px-4 py-3">
                             <div className="flex flex-1 items-center gap-4">
-                                <h3 className="text-sm font-medium text-neutral-700">
-                                    Negative Marking
+                                <h3 className="text-body font-semibold text-neutral-900">
+                                    {t('markingScheme.negativeMarking')}
                                     {getStepKey({
                                         assessmentDetails,
                                         currentStep,
                                         key: 'negative_marking',
                                     }) === 'REQUIRED' && (
-                                        <span className="ml-0.5 text-danger-600">*</span>
+                                        <span className="ms-0.5 text-danger-600">*</span>
                                     )}
                                 </h3>
                                 <FormField
@@ -1177,7 +1230,7 @@ export const Step2SectionInfo = ({
                                                     }}
                                                     size="large"
                                                     {...field}
-                                                    className="w-14 text-center"
+                                                    className="w-16 text-center"
                                                 />
                                             </FormControl>
                                         </FormItem>
@@ -1205,13 +1258,13 @@ export const Step2SectionInfo = ({
                             render={({ field }) => (
                                 <FormItem className="flex items-center justify-between gap-4 space-y-0 rounded-lg border border-neutral-200 bg-white px-4 py-3">
                                     <FormLabel className="flex-1 text-sm font-medium text-neutral-700">
-                                        Partial Marking
+                                        {t('markingScheme.partialMarking')}
                                         {getStepKey({
                                             assessmentDetails,
                                             currentStep,
                                             key: 'partial_marking',
                                         }) === 'REQUIRED' && (
-                                            <span className="ml-0.5 text-danger-600">*</span>
+                                            <span className="ms-0.5 text-danger-600">*</span>
                                         )}
                                     </FormLabel>
                                     <FormControl>
@@ -1265,7 +1318,7 @@ export const Step2SectionInfo = ({
                                                     input={field.value}
                                                     size="large"
                                                     {...field}
-                                                    className="mr-2 w-11"
+                                                    className="me-2 w-16 text-center"
                                                 />
                                             </FormControl>
                                         </FormItem>
@@ -1296,11 +1349,9 @@ export const Step2SectionInfo = ({
                         render={({ field }) => (
                             <FormItem className="flex items-center justify-between gap-4 space-y-0 rounded-lg border border-neutral-200 bg-white px-4 py-3">
                                 <div className="flex flex-1 items-center gap-3">
-                                    <div className="flex size-8 items-center justify-center rounded-md bg-info-50 text-info-600">
-                                        <Shuffle size={16} weight="bold" />
-                                    </div>
+                                    <Shuffle className="size-5 shrink-0 text-neutral-500" />
                                     <FormLabel className="text-sm font-medium text-neutral-700">
-                                        Problem Randomization
+                                        {t('randomization.problemRandomization')}
                                     </FormLabel>
                                 </div>
                                 <FormControl>
@@ -1314,35 +1365,51 @@ export const Step2SectionInfo = ({
                     />
                 )}
                 {Boolean(allSections?.[index]?.adaptive_marking_for_each_question?.length) && (
-                    <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+                    <div className="overflow-hidden rounded-xl border border-neutral-200">
                         <div className="flex items-center justify-between border-b border-neutral-100 bg-neutral-50/60 px-4 py-3">
-                            <h3 className="text-sm font-semibold text-neutral-800">
+                            <h3 className="text-body font-semibold text-neutral-900">
                                 {examtype === 'SURVEY'
-                                    ? 'Survey Questions'
-                                    : 'Adaptive Marking Rules'}
+                                    ? t('table.surveyQuestionsTitle')
+                                    : t('table.adaptiveMarkingRulesTitle')}
                             </h3>
-                            <span className="rounded-full bg-primary-100 px-2.5 py-0.5 text-xs font-semibold text-primary-600">
-                                {allSections[index]?.adaptive_marking_for_each_question?.length}{' '}
-                                question
-                                {(allSections[index]?.adaptive_marking_for_each_question?.length ??
-                                    0) !== 1
-                                    ? 's'
-                                    : ''}
+                            <span className="text-caption text-neutral-600">
+                                {t('table.questionCount', {
+                                    count:
+                                        allSections[index]?.adaptive_marking_for_each_question
+                                            ?.length ?? 0,
+                                })}
                             </span>
                         </div>
                         <Table>
                             <TableHeader className="bg-neutral-50">
                                 <TableRow className="border-neutral-100 hover:bg-neutral-50">
-                                    <TableHead>Q.No.</TableHead>
+                                    <TableHead>{t('table.headers.qno')}</TableHead>
                                     <TableHead>
-                                        {examtype === 'SURVEY' ? 'Survey Question' : 'Question'}
+                                        {examtype === 'SURVEY'
+                                            ? t('table.headers.surveyQuestion')
+                                            : t('table.headers.question')}
                                     </TableHead>
-                                    <TableHead>Question Type</TableHead>
-                                    {examtype !== 'SURVEY' && <TableHead>Marks</TableHead>}
-                                    {examtype !== 'SURVEY' && <TableHead>Penalty</TableHead>}
+                                    <TableHead>{t('table.headers.questionType')}</TableHead>
+                                    {examtype !== 'SURVEY' && (
+                                        <TableHead>{t('table.headers.marks')}</TableHead>
+                                    )}
+                                    {examtype !== 'SURVEY' && (
+                                        <TableHead>{t('table.headers.penalty')}</TableHead>
+                                    )}
                                     {watch(`testDuration.questionWiseDuration`) &&
-                                        examtype !== 'SURVEY' && <TableHead>Time</TableHead>}
-                                    {examtype !== 'SURVEY' && <TableHead>Criteria</TableHead>}
+                                        examtype !== 'SURVEY' && (
+                                            <TableHead>{t('table.headers.time')}</TableHead>
+                                        )}
+                                    {examtype !== 'SURVEY' && (
+                                        <TableHead>{t('table.headers.criteria')}</TableHead>
+                                    )}
+                                    {(assessmentId !== 'defaultId' || hasLibraryCopies) && (
+                                        <TableHead>
+                                            <span className="sr-only">
+                                                {t('table.editQuestion')}
+                                            </span>
+                                        </TableHead>
+                                    )}
                                 </TableRow>
                             </TableHeader>
                             <TableBody className="bg-white">
@@ -1358,6 +1425,12 @@ export const Step2SectionInfo = ({
                                                                 value={question.questionName || ''}
                                                                 editable={false}
                                                                 onChange={() => {}}
+                                                            />
+                                                            {/* The choices, key marked - a stem alone
+                                                                does not tell a teacher which option the
+                                                                AI will grade against. */}
+                                                            <QuestionOptionsList
+                                                                options={question.options}
                                                             />
                                                         </div>
                                                     </TableCell>
@@ -1375,7 +1448,7 @@ export const Step2SectionInfo = ({
                                                                             <Input
                                                                                 type="text"
                                                                                 placeholder="00"
-                                                                                className="w-11"
+                                                                                className="w-16 text-center"
                                                                                 value={field.value}
                                                                                 onChange={
                                                                                     field.onChange
@@ -1407,7 +1480,7 @@ export const Step2SectionInfo = ({
                                                                                 }
                                                                                 type="text"
                                                                                 placeholder="00"
-                                                                                className="w-11"
+                                                                                className="w-16 text-center"
                                                                                 value={field.value}
                                                                                 onChange={
                                                                                     field.onChange
@@ -1434,7 +1507,7 @@ export const Step2SectionInfo = ({
                                                                                     <Input
                                                                                         type="text"
                                                                                         placeholder="00"
-                                                                                        className="w-11"
+                                                                                        className="w-16 text-center"
                                                                                         value={
                                                                                             field.value
                                                                                         }
@@ -1458,7 +1531,7 @@ export const Step2SectionInfo = ({
                                                                                     <Input
                                                                                         type="text"
                                                                                         placeholder="00"
-                                                                                        className="w-11"
+                                                                                        className="w-16 text-center"
                                                                                         value={
                                                                                             field.value
                                                                                         }
@@ -1482,7 +1555,11 @@ export const Step2SectionInfo = ({
                                                                         ? ((question as any)
                                                                               ?.criteria_source as CriteriaSource) ||
                                                                           'manual'
-                                                                        : 'not-added'
+                                                                        : aiCheckCriteriaFor(
+                                                                                question.questionId
+                                                                            )
+                                                                          ? 'ai-check'
+                                                                          : 'not-added'
                                                                 }
                                                                 onClick={() => {
                                                                     setSelectedQuestionIndex(idx);
@@ -1504,9 +1581,55 @@ export const Step2SectionInfo = ({
                                                                                   true
                                                                               );
                                                                           }
-                                                                        : undefined
+                                                                        : aiCheckCriteriaFor(
+                                                                                question.questionId
+                                                                            )
+                                                                          ? () => {
+                                                                                setCriteriaPreview(
+                                                                                    aiCheckCriteriaFor(
+                                                                                        question.questionId
+                                                                                    ) ?? null
+                                                                                );
+                                                                                setPreviewDialogOpen(
+                                                                                    true
+                                                                                );
+                                                                            }
+                                                                          : undefined
                                                                 }
                                                             />
+                                                        </TableCell>
+                                                    )}
+                                                    {(assessmentId !== 'defaultId' ||
+                                                        hasLibraryCopies) && (
+                                                        <TableCell>
+                                                            {/* A library copy has its own row from the moment
+                                                                it is added. Anything else needs a saved
+                                                                assessment: a new one has no question rows
+                                                                on the server to edit yet. */}
+                                                            {question.questionId &&
+                                                            question.libraryCopy ? (
+                                                                <LibraryCopyEditDialog
+                                                                    questionId={question.questionId}
+                                                                    assessmentId={assessmentId}
+                                                                    examType={examtype}
+                                                                    onSaved={(saved) =>
+                                                                        refreshEditedRow(idx, saved)
+                                                                    }
+                                                                />
+                                                            ) : question.questionId &&
+                                                              assessmentId !== 'defaultId' ? (
+                                                                <AssessmentQuestionEditDialog
+                                                                    assessmentId={assessmentId}
+                                                                    sectionId={form.getValues(
+                                                                        `section.${index}.sectionId`
+                                                                    )}
+                                                                    questionId={question.questionId}
+                                                                    examType={examtype}
+                                                                    onSaved={(saved) =>
+                                                                        refreshEditedRow(idx, saved)
+                                                                    }
+                                                                />
+                                                            ) : null}
                                                         </TableCell>
                                                     )}
                                                 </TableRow>
@@ -1521,9 +1644,9 @@ export const Step2SectionInfo = ({
                     (watch(`section.${index}.marks_per_question`) ||
                         watch(`section.${index}.total_marks`)) && (
                         <div className="flex items-center justify-end">
-                            <div className="flex items-center gap-2 rounded-full border border-primary-200 bg-gradient-to-r from-primary-50 to-primary-100/50 px-4 py-1.5">
-                                <span className="text-xs font-medium uppercase tracking-wide text-neutral-600">
-                                    Total Marks
+                            <div className="flex items-baseline gap-2">
+                                <span className="text-caption font-medium text-neutral-600">
+                                    {t('totalMarks.label')}
                                 </span>
                                 <NumberTicker
                                     value={Number(
@@ -1533,7 +1656,7 @@ export const Step2SectionInfo = ({
                                             )
                                         ) || 0
                                     )}
-                                    className="text-base font-bold text-primary-600"
+                                    className="text-title tabular-nums text-neutral-900"
                                 />
                             </div>
                         </div>
@@ -1568,7 +1691,11 @@ export const Step2SectionInfo = ({
                                       selectedQuestionIndex
                                   ]?.evaluation_criteria_json!
                               ) ?? undefined
-                            : undefined
+                            : aiCheckCriteriaFor(
+                                  allSections[index]?.adaptive_marking_for_each_question[
+                                      selectedQuestionIndex
+                                  ]?.questionId
+                              )
                     }
                     open={criteriaDialogOpen}
                     onSave={(criteria: CriteriaJson, source: CriteriaSource) => {

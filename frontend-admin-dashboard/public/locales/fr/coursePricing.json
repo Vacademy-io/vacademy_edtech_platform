@@ -1,0 +1,35 @@
+{
+    "title": "Tarifs",
+    "description": "Le prix de chaque cours et la façon de s’y inscrire. Ouvrez un cours pour changer son prix.",
+    "search": "Rechercher par nom de cours",
+    "viewLabel": "Afficher",
+    "views": {
+        "all": "Tous",
+        "paid": "Payants",
+        "free": "Avec lien gratuit",
+        "check": "À vérifier"
+    },
+    "columns": {
+        "price": "Prix",
+        "ways": "Façons de s’inscrire",
+        "check": "À vérifier"
+    },
+    "openOf": "{{open}} liens ouverts sur {{total}}",
+    "checks": {
+        "DEFAULT_IS_FREE": "Le lien par défaut est gratuit",
+        "NOBODY_CAN_JOIN": "Aucun lien ouvert"
+    },
+    "loadError": "Les prix n’ont pas été chargés",
+    "empty": {
+        "title": "Aucun cours pour l’instant",
+        "description": "Chaque cours ajouté apparaîtra ici avec son prix."
+    },
+    "noMatch": "Aucun cours ne correspond",
+    "clear": "Tout afficher",
+    "batches_one": "{{count}} groupe",
+    "batches_many": "{{count}} groupes",
+    "batches_other": "{{count}} groupes",
+    "links_one": "{{count}} lien",
+    "links_many": "{{count}} liens",
+    "links_other": "{{count}} liens"
+}

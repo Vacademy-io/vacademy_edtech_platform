@@ -15,12 +15,12 @@ import { MyButton } from '@/components/design-system/button';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import ImageCropperDialog from '@/components/design-system/image-cropper-dialog';
 import { useFileUpload } from '@/hooks/use-file-upload';
-import { TokenKey } from '@/constants/auth/tokens';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { ImageSquare, PencilSimpleLine, Trash, Image, TextT } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { getTerminology, getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, RoleTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { actionName } from '@/lib/action-names';
 
 interface CourseContentData {
     why_learn_html?: string | null;
@@ -57,9 +57,7 @@ export function CourseContentDialog({
     onSave,
     defaultTab = 'content',
 }: CourseContentDialogProps) {
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const tokenData = getTokenDecodedData(accessToken);
-    const instituteId = tokenData && Object.keys(tokenData.authorities)[0];
+    const instituteId = getCurrentInstituteId();
 
     const { uploadFile, getPublicUrl } = useFileUpload();
 
@@ -175,7 +173,7 @@ export function CourseContentDialog({
                     ...prev,
                     [field]: publicUrl,
                 }));
-                toast.success('File uploaded successfully');
+                toast.success('File uploaded');
             }
         } catch (error) {
             toast.error('Failed to upload file');
@@ -417,7 +415,7 @@ export function CourseContentDialog({
                         </div>
                     </Tabs>
 
-                    <DialogFooter className="gap-2 sm:gap-0">
+                    <DialogFooter>
                         <Button variant="outline" onClick={() => onOpenChange(false)}>
                             Cancel
                         </Button>
@@ -477,7 +475,7 @@ function MediaUploadCard({
                     <Label className="text-sm font-medium">{title}</Label>
                     <p className="text-xs text-neutral-500">{description}</p>
                 </div>
-                <span className="rounded bg-neutral-100 px-2 py-0.5 text-[10px] text-neutral-500">
+                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                     {aspectHint}
                 </span>
             </div>
@@ -495,7 +493,7 @@ function MediaUploadCard({
                     <button
                         type="button"
                         onClick={onUploadClick}
-                        className="flex h-32 w-full flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-neutral-300 bg-neutral-50 transition-colors hover:border-primary-400 hover:bg-primary-50"
+                        className="flex h-32 w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-neutral-300 bg-neutral-50 transition-colors hover:border-primary-400 hover:bg-primary-50"
                     >
                         <ImageSquare className="size-8 text-neutral-400" />
                         <span className="text-xs font-medium text-neutral-500">
@@ -506,7 +504,7 @@ function MediaUploadCard({
 
                 {previewUrl && (
                     <div className="absolute bottom-2 right-2 flex gap-1">
-                        <MyButton
+                        <MyButton title={actionName('edit')}
                             type="button"
                             onClick={onUploadClick}
                             disabled={isUploading}
@@ -517,7 +515,7 @@ function MediaUploadCard({
                         >
                             <PencilSimpleLine className="size-4" />
                         </MyButton>
-                        <MyButton
+                        <MyButton title={actionName('remove')}
                             type="button"
                             onClick={onRemove}
                             disabled={isUploading}

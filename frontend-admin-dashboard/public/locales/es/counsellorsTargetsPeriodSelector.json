@@ -1,0 +1,10 @@
+{
+    "options": {
+        "week": "Esta semana",
+        "month": "Este mes",
+        "custom": "Personalizado"
+    },
+    "to": "a",
+    "rangeStart": "Inicio del rango de metas",
+    "rangeEnd": "Fin del rango de metas"
+}

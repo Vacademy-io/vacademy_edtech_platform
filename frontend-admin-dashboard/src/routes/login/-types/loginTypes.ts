@@ -1,17 +1,5 @@
 // types.ts
-import { ReactNode } from 'react';
 import { z } from 'zod';
-
-// SplashScreen Props
-export interface SplashScreenProps {
-    children: ReactNode;
-    isAnimationEnabled: boolean;
-}
-
-// FormContainer Props
-export interface FormContainerProps {
-    children: ReactNode;
-}
 
 // ForgotPassword Component State
 export interface ForgotPasswordState {
@@ -38,12 +26,6 @@ export interface SetPasswordState {
 // LoginButton Props
 export interface LoginButtonProps {
     btnText: string;
-}
-
-// Heading Props
-export interface HeadingProps {
-    heading: string;
-    subHeading: string;
 }
 
 // Validation Schemas

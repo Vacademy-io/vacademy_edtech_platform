@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import ReactMarkdown from 'react-markdown';
 import type { Components } from 'react-markdown';
+import { useTranslation } from 'react-i18next';
+import i18next from 'i18next';
 import {
     ChatCircleDots,
     ListBullets,
@@ -27,6 +29,8 @@ import {
     type ConversationRow,
     type ConversationMessage,
 } from '../../-services/ai-usage-service';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { formatDateTime as writeDateTime } from '@/lib/formatters';
 
 const PAGE_SIZE = 20;
 
@@ -51,12 +55,7 @@ const prettify = (s: string | null | undefined): string =>
 
 const formatDateTime = (ms: number | null): string =>
     ms
-        ? new Date(ms).toLocaleString(undefined, {
-              month: 'short',
-              day: 'numeric',
-              hour: '2-digit',
-              minute: '2-digit',
-          })
+        ? writeDateTime(ms, { year: undefined })
         : '—';
 
 function contextIcon(contextType: string | null) {
@@ -103,6 +102,7 @@ const mdComponents: Components = {
 
 // ── header summary ──────────────────────────────────────────────────────────
 function LearnerHeader({ learner }: { learner: SelectedLearner }) {
+    const { t } = useTranslation('settingsLearnerActivityDialog');
     const roleList = useMemo(
         () =>
             Array.from(
@@ -119,7 +119,7 @@ function LearnerHeader({ learner }: { learner: SelectedLearner }) {
 
     return (
         <div className="flex shrink-0 items-start gap-3 border-b border-neutral-200 p-5 pr-10">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-50 text-h3 font-semibold text-primary-500">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-h3 font-semibold text-neutral-700">
                 {initial}
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -130,7 +130,7 @@ function LearnerHeader({ learner }: { learner: SelectedLearner }) {
                     {roleList.map((r) => (
                         <span
                             key={r}
-                            className="rounded-full border border-neutral-200 bg-neutral-50 px-2 py-0.5 text-caption text-neutral-600"
+                            className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700"
                         >
                             {mapRoleToCustomName(r)}
                         </span>
@@ -140,13 +140,16 @@ function LearnerHeader({ learner }: { learner: SelectedLearner }) {
                     <span className="truncate text-caption text-neutral-500">{learner.email}</span>
                 )}
                 <div className="mt-1 flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1 rounded-md bg-primary-50 px-2 py-1 text-caption font-medium text-primary-600">
-                        <Coins className="size-3.5" weight="fill" />
-                        {learner.totalCredits.toFixed(2)} credits
+                    <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
+                        <Coins className="size-3.5" />
+                        {t('header.credits', {
+                            count: learner.totalCredits,
+                            value: learner.totalCredits.toFixed(2),
+                        })}
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded-md bg-neutral-100 px-2 py-1 text-caption font-medium text-neutral-600">
-                        <Lightning className="size-3.5" weight="fill" />
-                        {learner.requestCount} requests
+                    <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
+                        <Lightning className="size-3.5" />
+                        {t('header.requests', { count: learner.requestCount })}
                     </span>
                 </div>
             </div>
@@ -168,15 +171,21 @@ function toolLabel(message: ConversationMessage): string {
         }
     }
     const pretty = toolName ? prettify(toolName) : null;
-    if (message.type === 'tool_call') return pretty ? `Used tool: ${pretty}` : 'AI used a tool';
-    return pretty ? `${pretty} result` : 'Tool result';
+    if (message.type === 'tool_call') {
+        return pretty
+            ? i18next.t('settingsLearnerActivityDialog:toolLabel.usedTool', { name: pretty })
+            : i18next.t('settingsLearnerActivityDialog:toolLabel.usedToolGeneric');
+    }
+    return pretty
+        ? i18next.t('settingsLearnerActivityDialog:toolLabel.toolResult', { name: pretty })
+        : i18next.t('settingsLearnerActivityDialog:toolLabel.toolResultGeneric');
 }
 
 function MessageBubble({ message }: { message: ConversationMessage }) {
     if (message.type === 'tool_call' || message.type === 'tool_result') {
         return (
             <div className="flex justify-center">
-                <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2.5 py-1 text-caption text-neutral-400">
+                <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                     <PuzzlePiece className="size-3.5" />
                     {toolLabel(message)}
                 </span>
@@ -192,7 +201,7 @@ function MessageBubble({ message }: { message: ConversationMessage }) {
                     className={cn(
                         'rounded-lg px-3 py-2 text-body',
                         isUser
-                            ? 'rounded-br-sm bg-primary-500 text-white'
+                            ? 'rounded-br-sm bg-primary-500 text-primary-foreground'
                             : 'rounded-bl-sm border border-neutral-200 bg-neutral-50 text-neutral-700'
                     )}
                 >
@@ -202,7 +211,7 @@ function MessageBubble({ message }: { message: ConversationMessage }) {
                         <ReactMarkdown components={mdComponents}>{message.content}</ReactMarkdown>
                     )}
                 </div>
-                <span className="px-1 text-caption text-neutral-400">
+                <span className="px-1 text-caption text-neutral-500">
                     {formatDateTime(message.createdAt)}
                 </span>
             </div>
@@ -211,29 +220,29 @@ function MessageBubble({ message }: { message: ConversationMessage }) {
 }
 
 function TranscriptPane({ sessionId }: { sessionId: string | null }) {
+    const { t } = useTranslation('settingsLearnerActivityDialog');
     const messagesQ = useConversationMessagesQuery(sessionId);
 
     if (!sessionId) {
         return (
-            <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center">
-                <ChatCircleDots className="size-8 text-neutral-300" />
-                <p className="text-body text-neutral-400">
-                    Select a conversation to read the full transcript.
-                </p>
-            </div>
+            <EmptyState
+                compact
+                title={t('transcript.selectConversation')}
+                className="flex-1"
+            />
         );
     }
     if (messagesQ.isLoading) {
         return (
             <div className="flex flex-1 items-center justify-center p-8">
-                <p className="animate-pulse text-body text-neutral-400">Loading transcript…</p>
+                <p className="animate-pulse text-body text-neutral-500">{t('transcript.loading')}</p>
             </div>
         );
     }
     if (messagesQ.error) {
         return (
             <div className="flex flex-1 items-center justify-center p-8">
-                <p className="text-body text-danger-600">Could not load this transcript.</p>
+                <p className="text-body text-danger-600">{t('transcript.loadError')}</p>
             </div>
         );
     }
@@ -241,7 +250,7 @@ function TranscriptPane({ sessionId }: { sessionId: string | null }) {
     if (messages.length === 0) {
         return (
             <div className="flex flex-1 items-center justify-center p-8">
-                <p className="text-body text-neutral-400">This conversation has no messages.</p>
+                <p className="text-body text-neutral-500">{t('transcript.empty')}</p>
             </div>
         );
     }
@@ -265,6 +274,7 @@ function SessionListItem({
     active: boolean;
     onClick: () => void;
 }) {
+    const { t } = useTranslation('settingsLearnerActivityDialog');
     const Icon = contextIcon(session.contextType);
     const isVoice = !!session.sessionMode && session.sessionMode !== 'text';
     return (
@@ -272,10 +282,10 @@ function SessionListItem({
             type="button"
             onClick={onClick}
             className={cn(
-                'flex w-full flex-col gap-1 border-l-2 px-3 py-2.5 text-left transition-colors',
+                'flex w-full flex-col gap-1 px-3 py-2.5 text-start transition-colors',
                 active
-                    ? 'border-primary-500 bg-primary-50'
-                    : 'border-transparent hover:bg-neutral-50'
+                    ? 'bg-primary-50'
+                    : 'hover:bg-neutral-50'
             )}
         >
             <div className="flex items-center justify-between gap-2">
@@ -285,14 +295,16 @@ function SessionListItem({
                         {session.contextTitle || prettify(session.contextType)}
                     </span>
                 </span>
-                <span className="shrink-0 text-caption text-neutral-400">
+                <span className="shrink-0 text-caption text-neutral-500">
                     {formatDateTime(session.lastActive)}
                 </span>
             </div>
             <p className="line-clamp-2 text-body text-neutral-700">
-                {session.preview || <span className="text-neutral-400">No learner message</span>}
+                {session.preview || (
+                    <span className="text-neutral-500">{t('conversations.noMessagePreview')}</span>
+                )}
             </p>
-            <div className="flex items-center gap-2 text-caption text-neutral-400">
+            <div className="flex items-center gap-2 text-caption text-neutral-500">
                 <span className="inline-flex items-center gap-1">
                     <ChatCircleDots className="size-3" />
                     {session.messageCount}
@@ -315,6 +327,7 @@ function ConversationsTab({
     learner: SelectedLearner;
     range: UsageDateRange;
 }) {
+    const { t } = useTranslation('settingsLearnerActivityDialog');
     const [sessionPage, setSessionPage] = useState(0);
     const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
 
@@ -333,7 +346,9 @@ function ConversationsTab({
     if (conversationsQ.isLoading) {
         return (
             <div className="flex min-h-0 flex-1 items-center justify-center p-8">
-                <p className="animate-pulse text-body text-neutral-400">Loading conversations…</p>
+                <p className="animate-pulse text-body text-neutral-500">
+                    {t('conversations.loading')}
+                </p>
             </div>
         );
     }
@@ -341,16 +356,14 @@ function ConversationsTab({
     // No sessions — one centered empty state across the whole view.
     if (sessions.length === 0) {
         return (
-            <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-                <div className="flex size-14 items-center justify-center rounded-full bg-neutral-100">
-                    <ChatCircleDots className="size-7 text-neutral-400" />
-                </div>
-                <p className="text-subtitle font-semibold text-neutral-600">No AI conversations yet</p>
-                <p className="max-w-sm text-body text-neutral-400">
-                    {learner.name || 'This member'} hasn’t chatted with the Student-AI tutor in the
-                    selected date range. Try widening the date range to see more.
-                </p>
-            </div>
+            <EmptyState
+                compact
+                title={t('conversations.emptyTitle')}
+                description={t('conversations.emptyDescription', {
+                    name: learner.name || t('conversations.thisMember'),
+                })}
+                className="min-h-0 flex-1"
+            />
         );
     }
 
@@ -390,6 +403,7 @@ function ConversationsTab({
 
 // ── credit-activity tab ─────────────────────────────────────────────────────
 function ActivityTab({ learner, range }: { learner: SelectedLearner; range: UsageDateRange }) {
+    const { t } = useTranslation('settingsLearnerActivityDialog');
     const [logPage, setLogPage] = useState(0);
     const logsQ = useUsageUserLogsQuery(learner.userId, logPage, PAGE_SIZE, range);
 
@@ -397,20 +411,20 @@ function ActivityTab({ learner, range }: { learner: SelectedLearner; range: Usag
         () => [
             {
                 accessorKey: 'createdAt',
-                header: 'When',
+                header: t('activity.columns.when'),
                 size: 200,
                 cell: ({ row }) =>
                     row.original.createdAt ? formatDateTime(row.original.createdAt) : '—',
             },
             {
                 accessorKey: 'requestType',
-                header: 'Tool',
+                header: t('activity.columns.tool'),
                 size: 220,
                 cell: ({ row }) => prettify(row.original.requestType),
             },
             {
                 accessorKey: 'model',
-                header: 'Model',
+                header: t('activity.columns.model'),
                 size: 400,
                 cell: ({ row }) => (
                     <span className="block truncate" title={row.original.model || undefined}>
@@ -420,7 +434,7 @@ function ActivityTab({ learner, range }: { learner: SelectedLearner; range: Usag
             },
             {
                 accessorKey: 'credits',
-                header: 'Credits',
+                header: t('activity.columns.credits'),
                 size: 160,
                 cell: ({ row }) => (
                     <span className="font-semibold text-neutral-800">
@@ -429,14 +443,14 @@ function ActivityTab({ learner, range }: { learner: SelectedLearner; range: Usag
                 ),
             },
         ],
-        []
+        [t]
     );
 
     return (
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
             <div className="flex items-center gap-2 text-caption text-neutral-500">
                 <ListBullets className="size-4" />
-                Every credit deduction across all AI tools in the selected period.
+                {t('activity.description')}
             </div>
             <MyTable<UsageLogRow>
                 data={logsQ.data}
@@ -473,7 +487,7 @@ function TabPill({
             className={cn(
                 'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-body font-medium transition-colors',
                 active
-                    ? 'bg-primary-50 text-primary-600'
+                    ? 'bg-primary-50 text-primary-700'
                     : 'text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700'
             )}
         >
@@ -483,6 +497,7 @@ function TabPill({
 }
 
 export function LearnerActivityDialog({ learner, range, onClose }: Props) {
+    const { t } = useTranslation('settingsLearnerActivityDialog');
     const [tab, setTab] = useState<'conversations' | 'activity'>('conversations');
 
     // Reset to the first tab whenever a new learner is opened.
@@ -507,11 +522,11 @@ export function LearnerActivityDialog({ learner, range, onClose }: Props) {
                                 onClick={() => setTab('conversations')}
                             >
                                 <ChatCircleDots className="size-4" />
-                                Conversations
+                                {t('tabs.conversations')}
                             </TabPill>
                             <TabPill active={tab === 'activity'} onClick={() => setTab('activity')}>
                                 <Coins className="size-4" />
-                                Credit activity
+                                {t('tabs.creditActivity')}
                             </TabPill>
                         </div>
                         <div className="flex min-h-0 flex-1 flex-col">

@@ -1,0 +1,68 @@
+{
+    "courseEnrollment": {
+        "configuration": {
+            "title": "{{course}} баптаулары",
+            "previewBadge": "{{course}} алдын ала қарау режимі",
+            "previewDescription": "{{course}} құрылымын қараңыз. {{slides}} және материалдарға қол жеткізу үшін тіркеліңіз.",
+            "selectSession": "{{session}} таңдаңыз",
+            "selectLevel": "{{level}} таңдаңыз",
+            "noSessionsTitleAll": "Бұл {{course}} үшін {{session}} жоқ",
+            "noSessionsTitleEnrolled": "Сіз бұл {{course}} бойынша ешбір {{session}} тіркелмегенсіз",
+            "noSessionsDescriptionAll": "Бұл {{course}} үшін белсенді {{session}} бапталмаған болуы мүмкін.",
+            "noSessionsDescriptionEnrolled": "Тіркелу үшін {{teacher}} немесе {{admin}} қызметіне хабарласыңыз."
+        },
+        "certificate": {
+            "title": "Сертификат қолжетімді",
+            "description": "Сертификатыңызды қазір көре немесе жүктей аласыз.",
+            "viewButton": "Сертификатты көру"
+        },
+        "enrollButton": "Тіркелу"
+    },
+    "courseSidebar": {
+        "overviewTitle": "{{course}} шолуы",
+        "errorLoadingCounts": "{{slides}} санын жүктеу қатесі"
+    },
+    "chapterPath": {
+        "emptyModule": "Мұнда әзірге үйренетін ештеңе жоқ. Кейінірек қайта кіріңіз!",
+        "slideState": {
+            "completed": "аяқталды",
+            "current": "келесі",
+            "locked": "жабық",
+            "upcoming": "басталмаған"
+        },
+        "slideAriaLabel": "{{title}} — {{state}}",
+        "enrollToStart": "Оқуды бастау үшін тіркеліңіз",
+        "locked": "Жабық",
+        "start": "Бастау",
+        "chapterTitle": "{{chapter}}: {{name}}",
+        "moduleComplete": "{{module}} аяқталды!",
+        "finishLine": "Мәре",
+        "previousModule": "Алдыңғы {{module}}",
+        "nextModule": "Келесі {{module}}",
+        "moduleProgress": "{{module}} {{current}} / {{total}}",
+        "noSlidesYet": "Бұл {{module}} ішінде әзірге {{slides}} жоқ."
+    },
+    "courseContent": {
+        "whatYoullLearn": "Нені үйренесіз",
+        "aboutThisCourse": "Бұл {{course}} туралы",
+        "whoShouldJoin": "Кімге арналған",
+        "instructorsHeading": "{{teacher}}"
+    },
+    "videoPlayer": {
+        "vimeoTitle": "Vimeo бейне ойнатқышы",
+        "youtubeTitle": "YouTube бейне ойнатқышы",
+        "unsupported": "Браузеріңіз бейне тегін қолдамайды."
+    },
+    "certificateGeneration": {
+        "toast": {
+            "successTitle": "Сертификат сәтті жасалды!",
+            "successDescription": "Енді сертификатыңызды көре аласыз.",
+            "error": "Сертификатты жасау мүмкін болмады. Кейінірек қайталап көріңіз."
+        }
+    },
+    "enrollmentActions": {
+        "toast": {
+            "updateFailed": "Тіркелу күйін жаңарту мүмкін болмады. Бетті жаңартыңыз."
+        }
+    }
+}

@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
-import { ArrowLeft, ChatCircle, User, Robot } from '@phosphor-icons/react';
+import { ChatCircle, User, Robot } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 import {
     listFlowSessions,
     getSessionDetail,
@@ -7,6 +8,9 @@ import {
     ChatbotFlowSession,
     FlowAnalytics,
 } from '../-services/chatbot-flow-api';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { PageHeader } from '@/components/design-system/page-header';
+import { formatDateTime } from '@/lib/formatters';
 
 interface SessionViewerProps {
     flowId: string;
@@ -15,6 +19,7 @@ interface SessionViewerProps {
 }
 
 export function SessionViewer({ flowId, flowName, onBack }: SessionViewerProps) {
+    const { t, i18n } = useTranslation('automationSessionViewer');
     const [sessions, setSessions] = useState<ChatbotFlowSession[]>([]);
     const [selectedSession, setSelectedSession] = useState<ChatbotFlowSession | null>(null);
     const [analytics, setAnalytics] = useState<FlowAnalytics | null>(null);
@@ -53,7 +58,7 @@ export function SessionViewer({ flowId, flowName, onBack }: SessionViewerProps) 
     const statusColor = (status: string) => {
         switch (status) {
             case 'ACTIVE': return 'bg-green-100 text-green-700';
-            case 'COMPLETED': return 'bg-blue-100 text-blue-700';
+            case 'COMPLETED': return 'bg-info-50 text-info-700';
             case 'ERROR': return 'bg-red-100 text-red-700';
             case 'TIMED_OUT': return 'bg-yellow-100 text-yellow-700';
             default: return 'bg-gray-100 text-gray-600';
@@ -63,43 +68,39 @@ export function SessionViewer({ flowId, flowName, onBack }: SessionViewerProps) 
     return (
         <div className="flex flex-col h-full">
             {/* Header */}
-            <div className="flex items-center justify-between px-4 py-3 border-b bg-white">
-                <div className="flex items-center gap-3">
-                    <button onClick={onBack} className="p-1 rounded hover:bg-gray-100">
-                        <ArrowLeft size={20} />
-                    </button>
-                    <div>
-                        <h2 className="text-lg font-semibold">{flowName}</h2>
-                        <p className="text-xs text-gray-500">Sessions & Analytics</p>
-                    </div>
-                </div>
-                <div className="flex items-center gap-2">
-                    <select
+            <PageHeader title={flowName} description={t('sessionsAndAnalytics')} onBack={onBack} actions={<><select
                         value={statusFilter}
                         onChange={(e) => setStatusFilter(e.target.value)}
                         className="text-xs border rounded px-2 py-1"
                     >
-                        <option value="">All statuses</option>
-                        <option value="ACTIVE">Active</option>
-                        <option value="COMPLETED">Completed</option>
-                        <option value="ERROR">Error</option>
-                        <option value="TIMED_OUT">Timed Out</option>
+                        <option value="">{t('statusFilter.all')}</option>
+                        <option value="ACTIVE">{t('statusFilter.active')}</option>
+                        <option value="COMPLETED">{t('statusFilter.completed')}</option>
+                        <option value="ERROR">{t('statusFilter.error')}</option>
+                        <option value="TIMED_OUT">{t('statusFilter.timedOut')}</option>
                     </select>
                     <button onClick={loadData} className="text-xs px-3 py-1 bg-gray-100 rounded hover:bg-gray-200">
-                        Refresh
-                    </button>
-                </div>
-            </div>
+                        {t('refresh')}
+                    </button></>} />
 
             {/* Analytics summary */}
             {analytics && (
-                <div className="flex gap-3 px-4 py-3 border-b bg-gray-50">
-                    <StatCard label="Total" value={analytics.totalSessions} color="text-gray-800" />
-                    <StatCard label="Active" value={analytics.activeSessions} color="text-green-600" />
-                    <StatCard label="Completed" value={analytics.completedSessions} color="text-blue-600" />
-                    <StatCard label="Errors" value={analytics.errorSessions} color="text-red-600" />
-                    <StatCard label="Timed Out" value={analytics.timedOutSessions} color="text-yellow-600" />
-                </div>
+                <StatStrip
+                    columns={5}
+                    compact
+                    joined
+                    className="shrink-0 border-b border-neutral-200"
+                >
+                    <Stat label={t('stats.total')} value={analytics.totalSessions} />
+                    <Stat label={t('stats.active')} value={analytics.activeSessions} />
+                    <Stat label={t('stats.completed')} value={analytics.completedSessions} />
+                    <Stat label={t('stats.errors')} value={analytics.errorSessions} tone="danger" />
+                    <Stat
+                        label={t('stats.timedOut')}
+                        value={analytics.timedOutSessions}
+                        tone="warning"
+                    />
+                </StatStrip>
             )}
 
             {/* Content: session list + chat detail */}
@@ -107,23 +108,23 @@ export function SessionViewer({ flowId, flowName, onBack }: SessionViewerProps) 
                 {/* Session list */}
                 <div className="w-80 border-r overflow-y-auto bg-white">
                     {loading ? (
-                        <p className="p-4 text-sm text-gray-400">Loading sessions...</p>
+                        <p className="p-4 text-sm text-neutral-500">{t('loadingSessions')}</p>
                     ) : sessions.length === 0 ? (
-                        <p className="p-4 text-sm text-gray-400">No sessions found</p>
+                        <p className="p-4 text-sm text-neutral-500">{t('noSessionsFound')}</p>
                     ) : (
                         sessions.map((s) => (
                             <button
                                 key={s.id}
                                 onClick={() => handleSelectSession(s.id)}
                                 className={`w-full text-left px-4 py-3 border-b hover:bg-gray-50 transition ${
-                                    selectedSession?.id === s.id ? 'bg-blue-50 border-l-2 border-l-blue-500' : ''
+                                    selectedSession?.id === s.id ? 'bg-primary-50' : ''
                                 }`}
                             >
                                 <div className="flex justify-between items-center">
                                     <span className="text-sm font-medium text-gray-800 truncate">
                                         {s.userPhone}
                                     </span>
-                                    <span className={`text-xs px-1.5 py-0.5 rounded-full ${statusColor(s.status)}`}>
+                                    <span className={`text-caption font-medium px-2 py-0.5 rounded-full ${statusColor(s.status)}`}>
                                         {s.status}
                                     </span>
                                 </div>
@@ -131,8 +132,8 @@ export function SessionViewer({ flowId, flowName, onBack }: SessionViewerProps) 
                                     <span className="text-xs text-gray-500 truncate">
                                         {s.currentNodeName || s.currentNodeType || '—'}
                                     </span>
-                                    <span className="text-xs text-gray-400">
-                                        {s.lastActivityAt ? formatTime(s.lastActivityAt) : '—'}
+                                    <span className="text-xs text-neutral-500">
+                                        {s.lastActivityAt ? formatTime(s.lastActivityAt, i18n.language) : '—'}
                                     </span>
                                 </div>
                             </button>
@@ -149,11 +150,16 @@ export function SessionViewer({ flowId, flowName, onBack }: SessionViewerProps) 
                                 <div>
                                     <span className="text-sm font-medium">{selectedSession.userPhone}</span>
                                     {selectedSession.userId && (
-                                        <span className="text-xs text-gray-400 ml-2">ID: {selectedSession.userId}</span>
+                                        <span className="text-xs text-neutral-500 ms-2">
+                                            {t('userId', { id: selectedSession.userId })}
+                                        </span>
                                     )}
                                 </div>
                                 <div className="flex items-center gap-2 text-xs text-gray-500">
-                                    <span>Node: <strong>{selectedSession.currentNodeName || '—'}</strong></span>
+                                    <span>
+                                        {t('nodeLabel')}{' '}
+                                        <strong>{selectedSession.currentNodeName || '—'}</strong>
+                                    </span>
                                     <span className={`px-1.5 py-0.5 rounded-full ${statusColor(selectedSession.status)}`}>
                                         {selectedSession.status}
                                     </span>
@@ -171,7 +177,7 @@ export function SessionViewer({ flowId, flowName, onBack }: SessionViewerProps) 
                                             <div
                                                 className={`max-w-xs px-3 py-2 rounded-lg text-sm ${
                                                     msg.direction === 'OUTGOING'
-                                                        ? 'bg-blue-500 text-white rounded-br-none'
+                                                        ? 'bg-primary-500 text-primary-foreground rounded-br-none'
                                                         : 'bg-white text-gray-800 rounded-bl-none border'
                                                 }`}
                                             >
@@ -182,29 +188,29 @@ export function SessionViewer({ flowId, flowName, onBack }: SessionViewerProps) 
                                                         <User size={12} />
                                                     )}
                                                     <span className="text-xs opacity-70">
-                                                        {msg.direction === 'OUTGOING' ? 'Bot' : 'User'}
+                                                        {msg.direction === 'OUTGOING' ? t('bot') : t('user')}
                                                     </span>
                                                 </div>
                                                 <p className="whitespace-pre-wrap break-words">{msg.body}</p>
-                                                <p className={`text-xs mt-1 ${msg.direction === 'OUTGOING' ? 'text-blue-200' : 'text-gray-400'}`}>
-                                                    {msg.timestamp ? formatTime(msg.timestamp) : ''}
+                                                <p className={`text-xs mt-1 ${msg.direction === 'OUTGOING' ? 'text-primary-700' : 'text-neutral-500'}`}>
+                                                    {msg.timestamp ? formatTime(msg.timestamp, i18n.language) : ''}
                                                     {msg.source ? ` · ${msg.source}` : ''}
                                                 </p>
                                             </div>
                                         </div>
                                     ))
                                 ) : (
-                                    <p className="text-center text-sm text-gray-400 py-8">
-                                        No messages recorded for this session
+                                    <p className="text-center text-sm text-neutral-500 py-8">
+                                        {t('noMessages')}
                                     </p>
                                 )}
                             </div>
                         </>
                     ) : (
                         <div className="flex-1 flex items-center justify-center">
-                            <div className="text-center text-gray-400">
+                            <div className="text-center text-neutral-500">
                                 <ChatCircle size={48} className="mx-auto mb-2 opacity-50" />
-                                <p className="text-sm">Select a session to view conversation</p>
+                                <p className="text-sm">{t('selectSessionPrompt')}</p>
                             </div>
                         </div>
                     )}
@@ -214,19 +220,10 @@ export function SessionViewer({ flowId, flowName, onBack }: SessionViewerProps) 
     );
 }
 
-function StatCard({ label, value, color }: { label: string; value: number; color: string }) {
-    return (
-        <div className="bg-white px-3 py-2 rounded border min-w-[80px]">
-            <p className={`text-lg font-bold ${color}`}>{value}</p>
-            <p className="text-xs text-gray-500">{label}</p>
-        </div>
-    );
-}
-
-function formatTime(timestamp: string): string {
+function formatTime(timestamp: string, lang: string): string {
     try {
         const d = new Date(timestamp);
-        return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        return formatDateTime(d, { year: undefined });
     } catch {
         return timestamp;
     }

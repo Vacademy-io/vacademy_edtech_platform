@@ -1,0 +1,14 @@
+{
+    "header": {
+        "title": "Рейтинг"
+    },
+    "toasts": {
+        "pdfExportSuccess": "Данные рейтинга успешно экспортированы в PDF",
+        "csvExportSuccess": "Данные рейтинга успешно экспортированы в CSV"
+    },
+    "studentCard": {
+        "duration": "{{minutes}} мин {{seconds}} с",
+        "percentile": "Процентиль",
+        "marks": "Баллы"
+    }
+}

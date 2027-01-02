@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
 import { ArrowClockwise, ArrowSquareOut, WarningCircle } from '@phosphor-icons/react';
+import i18next from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent } from '@/components/ui/card';
 import { MyButton } from '@/components/design-system/button';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
@@ -12,6 +14,8 @@ import {
     getEvaluationProcesses,
     triggerAIEvaluation,
 } from '@/routes/assessment/assessment-list/assessment-details/$assessmentId/$examType/$assesssmentType/$assessmentTab/-services/ai-evaluation-services';
+import { PageHeader } from '@/components/design-system/page-header';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 export const Route = createFileRoute('/assessment/evaluation-ai/')({
     validateSearch: (search: Record<string, unknown>) => ({
@@ -25,25 +29,33 @@ const TERMINAL = ['COMPLETED', 'FAILED', 'CANCELLED'];
 type ChipTone = 'info' | 'success' | 'warning' | 'danger' | 'neutral';
 
 const CHIP_CLASSES: Record<ChipTone, string> = {
-    info: 'bg-primary-50 text-primary-600',
-    success: 'bg-success-50 text-success-600',
-    warning: 'bg-warning-100 text-warning-700',
-    danger: 'bg-danger-50 text-danger-600',
-    neutral: 'bg-neutral-100 text-neutral-600',
+    info: 'bg-primary-50 text-primary-700',
+    success: 'bg-success-50 text-success-700',
+    warning: 'bg-warning-50 text-warning-700',
+    danger: 'bg-danger-50 text-danger-700',
+    neutral: 'bg-neutral-100 text-neutral-700',
 };
 
 function statusChip(status: string, needsReview: number): { label: string; tone: ChipTone } {
     if (status === 'COMPLETED') {
         return needsReview > 0
-            ? { label: `Needs review (${needsReview})`, tone: 'warning' }
-            : { label: 'Completed', tone: 'success' };
+            ? {
+                  label: i18next.t('assessmentEvaluationAiIndex:status.needsReview', {
+                      count: needsReview,
+                  }),
+                  tone: 'warning',
+              }
+            : { label: i18next.t('assessmentEvaluationAiIndex:status.completed'), tone: 'success' };
     }
-    if (status === 'FAILED') return { label: 'Failed', tone: 'danger' };
-    if (status === 'CANCELLED') return { label: 'Cancelled', tone: 'neutral' };
-    return { label: 'In progress', tone: 'info' };
+    if (status === 'FAILED')
+        return { label: i18next.t('assessmentEvaluationAiIndex:status.failed'), tone: 'danger' };
+    if (status === 'CANCELLED')
+        return { label: i18next.t('assessmentEvaluationAiIndex:status.cancelled'), tone: 'neutral' };
+    return { label: i18next.t('assessmentEvaluationAiIndex:status.inProgress'), tone: 'info' };
 }
 
 function RouteComponent() {
+    const { t } = useTranslation('assessmentEvaluationAiIndex');
     const { assessmentId } = Route.useSearch();
     const navigate = useNavigate();
     const queryClient = useQueryClient();
@@ -65,10 +77,9 @@ function RouteComponent() {
     });
 
     const retryMutation = useMutation({
-        mutationFn: (attemptId: string) =>
-            triggerAIEvaluation([attemptId], 'google/gemini-3.1-pro-preview'),
+        mutationFn: (attemptId: string) => triggerAIEvaluation([attemptId]),
         onSuccess: (processIds, attemptId) => {
-            toast.success('AI evaluation restarted');
+            toast.success(t('toasts.restartSuccess'));
             queryClient.invalidateQueries({ queryKey: ['EVALUATION_PROCESSES', assessmentId] });
             const newProcessId = processIds?.[0];
             if (newProcessId) {
@@ -78,7 +89,7 @@ function RouteComponent() {
                 });
             }
         },
-        onError: () => toast.error('Failed to restart evaluation. Please try again.'),
+        onError: () => toast.error(t('toasts.restartError')),
     });
 
     const openProcess = (row: EvaluationProcessSummary) => {
@@ -90,20 +101,13 @@ function RouteComponent() {
 
     return (
         <LayoutContainer>
-            <div className="flex flex-col gap-4 p-1">
-                <div>
-                    <h1 className="text-h3 font-semibold text-neutral-700">AI Evaluations</h1>
-                    <p className="text-body text-neutral-500">
-                        Every AI evaluation run for this assessment. Open a run to review and adjust
-                        marks before releasing the result.
-                    </p>
-                </div>
+            <div className="flex flex-col gap-4">
+                <PageHeader title={t('header.title')} description={t('header.subtitle')} />
 
                 {!assessmentId ? (
                     <Card>
                         <CardContent className="p-6 text-center text-neutral-500">
-                            No assessment selected. Open this page from an assessment&apos;s
-                            Submissions tab.
+                            {t('emptyStates.noAssessment')}
                         </CardContent>
                     </Card>
                 ) : isLoading ? (
@@ -111,48 +115,48 @@ function RouteComponent() {
                 ) : error ? (
                     <Card>
                         <CardContent className="p-6 text-center text-danger-600">
-                            Failed to load evaluations. Please try again.
+                            {t('emptyStates.error')}
                         </CardContent>
                     </Card>
                 ) : !processes || processes.length === 0 ? (
                     <Card>
                         <CardContent className="p-6 text-center text-neutral-500">
-                            No AI evaluations have been started for this assessment yet.
+                            {t('emptyStates.noEvaluations')}
                         </CardContent>
                     </Card>
                 ) : (
-                    <div className="overflow-hidden rounded-lg border border-neutral-200">
-                        <table className="w-full">
-                            <thead className="bg-neutral-50">
-                                <tr>
-                                    <th className="p-3 text-left text-caption font-semibold uppercase text-neutral-500">
-                                        Participant
-                                    </th>
-                                    <th className="p-3 text-left text-caption font-semibold uppercase text-neutral-500">
-                                        Status
-                                    </th>
-                                    <th className="p-3 text-left text-caption font-semibold uppercase text-neutral-500">
-                                        Progress
-                                    </th>
-                                    <th className="p-3 text-left text-caption font-semibold uppercase text-neutral-500">
-                                        Started
-                                    </th>
-                                    <th className="p-3 text-right text-caption font-semibold uppercase text-neutral-500">
-                                        Actions
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-neutral-200 bg-white">
+                    <div className="overflow-hidden rounded-xl border border-neutral-200">
+                        <Table>
+                            <TableHeader className="bg-neutral-50">
+                                <TableRow>
+                                    <TableHead>
+                                        {t('table.columns.participant')}
+                                    </TableHead>
+                                    <TableHead>
+                                        {t('table.columns.status')}
+                                    </TableHead>
+                                    <TableHead>
+                                        {t('table.columns.progress')}
+                                    </TableHead>
+                                    <TableHead>
+                                        {t('table.columns.started')}
+                                    </TableHead>
+                                    <TableHead className="text-end">
+                                        {t('table.columns.actions')}
+                                    </TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {processes.map((row) => {
                                     const needsReview = row.needs_review_count ?? 0;
                                     const chip = statusChip(row.status, needsReview);
                                     const isFailed = row.status === 'FAILED';
                                     return (
-                                        <tr key={row.process_id} className="hover:bg-neutral-50">
-                                            <td className="p-3 text-body font-medium text-neutral-700">
-                                                {row.participant_name || 'Unknown'}
-                                            </td>
-                                            <td className="p-3">
+                                        <TableRow key={row.process_id}>
+                                            <TableCell className="font-medium">
+                                                {row.participant_name || t('table.unknownParticipant')}
+                                            </TableCell>
+                                            <TableCell>
                                                 <span
                                                     className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-medium ${CHIP_CLASSES[chip.tone]}`}
                                                 >
@@ -161,20 +165,20 @@ function RouteComponent() {
                                                     )}
                                                     {chip.label}
                                                 </span>
-                                            </td>
-                                            <td className="p-3 text-body text-neutral-600">
+                                            </TableCell>
+                                            <TableCell className="text-neutral-600">
                                                 {row.questions_total
                                                     ? `${row.questions_completed ?? 0}/${row.questions_total}`
-                                                    : '—'}
-                                            </td>
-                                            <td className="p-3 text-body text-neutral-500">
+                                                    : t('table.notAvailable')}
+                                            </TableCell>
+                                            <TableCell className="text-neutral-600">
                                                 {row.started_at
                                                     ? formatDistanceToNow(new Date(row.started_at), {
                                                           addSuffix: true,
                                                       })
-                                                    : '—'}
-                                            </td>
-                                            <td className="p-3">
+                                                    : t('table.notAvailable')}
+                                            </TableCell>
+                                            <TableCell>
                                                 <div className="flex justify-end gap-2">
                                                     <MyButton
                                                         type="button"
@@ -182,8 +186,8 @@ function RouteComponent() {
                                                         scale="small"
                                                         onClick={() => openProcess(row)}
                                                     >
-                                                        <ArrowSquareOut size={14} className="mr-1" />
-                                                        Open
+                                                        <ArrowSquareOut size={14} />
+                                                        {t('actions.open')}
                                                     </MyButton>
                                                     {isFailed && (
                                                         <MyButton
@@ -197,18 +201,17 @@ function RouteComponent() {
                                                         >
                                                             <ArrowClockwise
                                                                 size={14}
-                                                                className="mr-1"
                                                             />
-                                                            Retry
+                                                            {t('actions.retry')}
                                                         </MyButton>
                                                     )}
                                                 </div>
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                        </TableRow>
                                     );
                                 })}
-                            </tbody>
-                        </table>
+                            </TableBody>
+                        </Table>
                     </div>
                 )}
             </div>

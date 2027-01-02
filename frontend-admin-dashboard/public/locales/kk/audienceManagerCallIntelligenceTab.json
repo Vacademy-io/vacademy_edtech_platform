@@ -1,0 +1,52 @@
+{
+    "kpi": {
+        "callsAnalyzed": {
+            "label": "Талданған қоңыраулар"
+        },
+        "avgCallerRating": {
+            "label": "Қоңырау шалушының орташа рейтингі",
+            "sub": "өкілдер мақсатына қаншалықты жеткені"
+        },
+        "avgOutcomeRating": {
+            "label": "Нәтиженің орташа рейтингі",
+            "sub": "қоңыраулар лид үшін қалай аяқталды"
+        },
+        "positiveSentiment": {
+            "label": "Оң көңіл-күй",
+            "sub_one": "{{count}} лидтің {{positive}}-і",
+            "sub_other": "{{count}} лидтің {{positive}}-і"
+        }
+    },
+    "breakdown": {
+        "callOutcomesTitle": "Қоңырау нәтижелері",
+        "leadSentimentTitle": "Лидтің көңіл-күйі"
+    },
+    "section": {
+        "teamCallQualityTitle": "Команда — қоңырау сапасы"
+    },
+    "table": {
+        "counsellor": "Кеңесші",
+        "calls": "Қоңыраулар",
+        "avgCaller": "Орташа қоңырау шалушы",
+        "avgOutcome": "Орташа нәтиже"
+    },
+    "emptyHint": {
+        "noAnalyzedCalls": "Бұл аралықта талданған қоңыраулар жоқ. Есепті толтыру үшін CRM Intelligence қосып, қоңырауларды талдаңыз.",
+        "noPerCounsellorData": "Бұл аралықта кеңесшілер бойынша деректер жоқ."
+    },
+    "status": {
+        "connectedPositive": "Оң",
+        "connectedNeutral": "Бейтарап",
+        "connectedNegative": "Теріс",
+        "callbackRequested": "Кері қоңырау сұралды",
+        "notInterested": "Қызықпайды",
+        "informationOnly": "Тек ақпарат",
+        "noClearOutcome": "Нақты нәтиже жоқ",
+        "wrongNumber": "Қате нөмір"
+    },
+    "sentiment": {
+        "positive": "Оң",
+        "neutral": "Бейтарап",
+        "negative": "Теріс"
+    }
+}

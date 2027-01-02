@@ -90,6 +90,7 @@ export function OverlayEditor({
                     <div className="flex items-center gap-1.5">
                         <label className="text-[10px] text-gray-500">Size</label>
                         <input
+                            aria-label="Size"
                             type="number"
                             min={8}
                             max={256}
@@ -102,6 +103,7 @@ export function OverlayEditor({
                             className="h-6 w-14 rounded border border-gray-200 bg-white px-1 font-mono text-[11px]"
                         />
                         <input
+                            aria-label="Size"
                             type="color"
                             value={
                                 /^#[0-9a-fA-F]{6}$/.test(overlay.color) ? overlay.color : '#ffffff'
@@ -221,7 +223,7 @@ export function OverlayEditor({
                                     height: parseFloat(e.target.value),
                                 } as Partial<Overlay>)
                             }
-                            className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-gray-200 accent-indigo-600"
+                            className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-gray-200 accent-primary-500"
                         />
                     ) : (
                         <p className="text-[10px] text-gray-400">
@@ -272,7 +274,7 @@ export function SliderField({ label, value, min, max, step, unit, onChange }: Sl
                 step={step}
                 value={value}
                 onChange={(e) => onChange(parseFloat(e.target.value))}
-                className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-gray-200 accent-indigo-600"
+                className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-gray-200 accent-primary-500"
             />
         </div>
     );

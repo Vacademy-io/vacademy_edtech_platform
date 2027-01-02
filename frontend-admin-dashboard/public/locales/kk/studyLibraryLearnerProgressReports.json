@@ -1,0 +1,67 @@
+{
+    "loading": "Жүктелуде…",
+    "view": "Қарау",
+    "unnamedLearner": "Атаусыз {{learner}}",
+    "viewProgressBreakdownAriaLabel": "{{name}} үлгерімінің талдауын көру",
+    "status": {
+        "completed": "Аяқталды",
+        "onTrack": "Кестеге сай",
+        "inProgress": "Орындалуда",
+        "behind": "Артта қалған",
+        "notStarted": "Басталмаған"
+    },
+    "columns": {
+        "courseProgress": "{{course}} үлгерімі",
+        "status": "Күйі",
+        "chaptersDone": "Аяқталған тараулар"
+    },
+    "emptyBatch": {
+        "selectBatch": "{{learner}} үлгерімін көру үшін {{batch}} таңдаңыз.",
+        "multiHint": "Білім алушыларды бір тізімде көру үшін бірнеше {{batch}} таңдаңыз ({{batch}})."
+    },
+    "stats": {
+        "enrolled_one": "Тіркелген {{learner}}",
+        "enrolled_other": "Тіркелген {{learner}}",
+        "avgProgressThisPage": "Орташа үлгерім (осы бет)",
+        "completedThisPage": "Аяқталған (осы бет)",
+        "notStartedThisPage": "Басталмаған (осы бет)"
+    },
+    "search": {
+        "placeholder": "{{learner}} аты бойынша іздеу",
+        "label": "Іздеу",
+        "clear": "Тазалау",
+        "enrolledCount_one": "{{count}} тіркелген {{learner}}",
+        "enrolledCount_other": "{{count}} тіркелген {{learner}}"
+    },
+    "error": {
+        "loadFailed": "Бұл топқа тіркелген {{learner}} тізімін жүктеу мүмкін болмады.",
+        "retry": "Қайталау"
+    },
+    "empty": {
+        "noMatch": "«{{search}}» бойынша {{learner}} табылмады.",
+        "noneEnrolled": "Таңдалған {{batch}} ішіне әлі ешбір {{learner}} тіркелмеген.",
+        "tryDifferentName": "Басқа атпен іздеп көріңіз.",
+        "progressAppearsHere": "{{learner}} тіркелгеннен кейін үлгерім осында пайда болады."
+    },
+    "drawer": {
+        "percentComplete": "{{course}}: {{percent}}% аяқталды"
+    },
+    "csv": {
+        "fileStem": "{{learner}}-progress",
+        "exportCsv": "CSV экспорттау",
+        "preparing": "Дайындалуда…",
+        "exporting": "Экспортталуда {{done}}/{{total}}…",
+        "exportSuccess": "CSV экспортталды · {{count}} жол",
+        "exportTruncated": "CSV экспортталды · тек алғашқы {{count}}",
+        "exportFailed": "CSV экспорттау сәтсіз аяқталды",
+        "summaryTitle": "{{learner}} үлгерімі",
+        "email": "Эл. пошта",
+        "username": "Пайдаланушы аты",
+        "enrollmentNumber": "Тіркеу нөмірі",
+        "courseProgress": "{{course}} үлгерімі (%)",
+        "chaptersDone": "Аяқталған тараулар",
+        "chaptersTotal": "Барлық тараулар",
+        "subjectTitle": "Пәндер бойынша {{learner}} үлгерімі",
+        "moduleProgress": "{{module}} үлгерімі (%)"
+    }
+}

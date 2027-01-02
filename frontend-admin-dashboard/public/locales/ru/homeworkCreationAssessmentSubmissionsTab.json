@@ -1,0 +1,25 @@
+{
+    "tabs": {
+        "attempted": "Выполнили",
+        "ongoing": "В процессе",
+        "pending": "Ожидают"
+    },
+    "participantsTabs": {
+        "internal": "Внутренние участники",
+        "external": "Внешние участники"
+    },
+    "batchSelectionTabs": {
+        "batch": "Выбор группы",
+        "individual": "Индивидуальный выбор"
+    },
+    "actions": {
+        "revaluate": "Пересмотреть оценку"
+    },
+    "dialogs": {
+        "revaluateResultTitle": "Пересмотр результата"
+    },
+    "toasts": {
+        "exportPdfSuccess": "Список работ студентов успешно экспортирован в PDF",
+        "exportCsvSuccess": "Список работ студентов успешно экспортирован в CSV"
+    }
+}

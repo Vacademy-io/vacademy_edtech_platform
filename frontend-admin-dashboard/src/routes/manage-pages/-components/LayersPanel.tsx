@@ -41,7 +41,7 @@ const LayerRow = ({
                     isSelected
                         ? isLayout
                             ? 'bg-teal-50 text-teal-700'
-                            : 'bg-blue-50 text-blue-700'
+                            : 'bg-info-50 text-info-700'
                         : 'text-gray-700 hover:bg-gray-50'
                 } ${!isEnabled ? 'opacity-50' : ''}`}
                 style={{ paddingLeft: `${12 + depth * 16}px`, paddingRight: 8 }}
@@ -64,7 +64,7 @@ const LayerRow = ({
                         )}
                     </span>
                 ) : (
-                    <span className="w-3 shrink-0 text-center text-[10px] text-gray-300">
+                    <span className="w-3 shrink-0 text-center text-[10px] text-neutral-500">
                         {index + 1}
                     </span>
                 )}
@@ -102,7 +102,7 @@ const LayerRow = ({
                     <div key={slotIdx}>
                         {/* Slot label */}
                         <div
-                            className="flex items-center gap-1 text-[9px] font-semibold uppercase tracking-widest text-teal-400 select-none"
+                            className="flex items-center gap-1 text-caption font-medium text-neutral-600 select-none"
                             style={{
                                 paddingLeft: `${12 + (depth + 1) * 16}px`,
                                 paddingTop: 2,
@@ -111,7 +111,7 @@ const LayerRow = ({
                         >
                             └ Slot {slotIdx + 1}
                             {slotComps.length === 0 && (
-                                <span className="ml-1 normal-case font-normal text-gray-300">
+                                <span className="ms-1 normal-case font-normal text-neutral-500">
                                     empty
                                 </span>
                             )}
@@ -136,7 +136,7 @@ export const LayersPanel = () => {
 
     if (!config || !selectedPageId) {
         return (
-            <div className="flex h-full items-center justify-center p-4 text-center text-sm text-gray-400">
+            <div className="flex h-full items-center justify-center p-4 text-center text-sm text-neutral-500">
                 Select a page to see its layers
             </div>
         );
@@ -149,7 +149,7 @@ export const LayersPanel = () => {
 
     if (components.length === 0) {
         return (
-            <div className="flex h-full items-center justify-center p-4 text-center text-sm text-gray-400">
+            <div className="flex h-full items-center justify-center p-4 text-center text-sm text-neutral-500">
                 No components on this page.
                 <br />
                 Add one from the Components tab.
@@ -159,7 +159,7 @@ export const LayersPanel = () => {
 
     return (
         <div className="flex flex-col overflow-y-auto">
-            <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-widest text-gray-400">
+            <p className="px-3 pb-1 pt-2 text-caption font-medium text-neutral-600">
                 {components.length} layer{components.length !== 1 ? 's' : ''}
             </p>
             {components.map((component, index) => (

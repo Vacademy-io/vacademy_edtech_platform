@@ -1,0 +1,10 @@
+{
+    "apiStatus": {
+        "uploadFailed": "Error al cargar",
+        "errorResolution": "Consulta los detalles del error para más información",
+        "unknownError": "Error desconocido"
+    },
+    "validationErrors": {
+        "errorsButton": "Errores ({{count}})"
+    }
+}

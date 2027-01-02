@@ -26,6 +26,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
+import { actionName } from '@/lib/action-names';
 // import { useDebounce } from '@uidotdev/usehooks';
 
 function useDebounce<T>(value: T, delay: number): T {
@@ -123,7 +124,7 @@ export const AddEventDialog = ({ open, onOpenChange, bookingType }: AddEventDial
             },
             {
                 onSuccess: () => {
-                    toast.success('Event created successfully');
+                    toast.success('Event created');
                     onOpenChange(false);
                     // Reset form
                     setTitle('');
@@ -194,7 +195,7 @@ export const AddEventDialog = ({ open, onOpenChange, bookingType }: AddEventDial
                                             className="w-full justify-between"
                                         >
                                             Add participants...
-                                            <CaretUpDown className="ml-2 size-4 shrink-0 opacity-50" />
+                                            <CaretUpDown className="size-4 shrink-0 opacity-50" />
                                         </Button>
                                     </PopoverTrigger>
                                     <PopoverContent className="w-96 max-w-[calc(100vw-2rem)] p-0" align="start">{/* design-lint-ignore: clamp popover to viewport on mobile */}
@@ -259,7 +260,7 @@ export const AddEventDialog = ({ open, onOpenChange, bookingType }: AddEventDial
                                                 className="flex items-center gap-1"
                                             >
                                                 {user.fullName}
-                                                <button
+                                                <button title={actionName('remove')}
                                                     type="button"
                                                     onClick={() => handleRemoveUser(user.id)}
                                                     className="rounded-full p-0.5 hover:bg-muted"
@@ -312,7 +313,7 @@ export const AddEventDialog = ({ open, onOpenChange, bookingType }: AddEventDial
                                     className="flex-1"
                                 />
                                 <span className="flex items-center">-</span>
-                                <Input
+                                <Input aria-label="Time"
                                     id="end-time"
                                     type="time"
                                     value={endTime}

@@ -40,6 +40,18 @@ export function generateUsername(strategy: UsernameStrategy, email: string, exis
   }
 }
 
+/** A whole number from 0 up to (not including) `max`, from the browser's secure generator. */
+function randomBelow(max: number): number {
+  const limit = Math.floor(0x100000000 / max) * max;
+  const box = new Uint32Array(1);
+  let value: number;
+  do {
+    crypto.getRandomValues(box);
+    value = box[0] ?? 0;
+  } while (value >= limit);
+  return value % max;
+}
+
 /**
  * Generates a password based on the specified strategy
  */
@@ -48,23 +60,25 @@ export function generatePassword(strategy: PasswordStrategy, existingPassword?: 
     case 'autoRandom':
       // Generate secure 12-character password
       const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*';
-      let password = '';
-      
-      // Ensure at least one of each required character type
-      password += chars.charAt(Math.floor(Math.random() * 26)); // Uppercase
-      password += chars.charAt(26 + Math.floor(Math.random() * 26)); // Lowercase
-      password += chars.charAt(52 + Math.floor(Math.random() * 10)); // Number
-      password += chars.charAt(62 + Math.floor(Math.random() * 8)); // Special char
+      const picked = [
+        chars.charAt(randomBelow(26)), // Uppercase
+        chars.charAt(26 + randomBelow(26)), // Lowercase
+        chars.charAt(52 + randomBelow(10)), // Number
+        chars.charAt(62 + randomBelow(8)), // Special char
+      ];
       
       // Fill remaining characters randomly
-      for (let i = 4; i < 12; i++) {
-        password += chars.charAt(Math.floor(Math.random() * chars.length));
+      while (picked.length < 12) {
+        picked.push(chars.charAt(randomBelow(chars.length)));
       }
       
-      // Shuffle the password
-      password = password.split('').sort(() => Math.random() - 0.5).join('');
+      // Shuffle, so the four required characters are not always first
+      for (let i = picked.length - 1; i > 0; i--) {
+        const j = randomBelow(i + 1);
+        [picked[i], picked[j]] = [picked[j] as string, picked[i] as string];
+      }
       
-      return password;
+      return picked.join('');
       
     case 'manual':
       // Return existing password if provided, otherwise empty string

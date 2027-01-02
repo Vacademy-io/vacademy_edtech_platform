@@ -1,0 +1,52 @@
+{
+    "table": {
+        "empty": "Todavía no hay nada aquí",
+        "errorTitle": "Esta lista no se cargó",
+        "errorBody": "Comprueba tu conexión y actualiza la página."
+    },
+    "pagination": {
+        "summary": "{{from}}–{{to}} de {{total}}",
+        "rowsPerPage": "Filas por página",
+        "perPage": "{{size}} por página",
+        "previous": "Anterior",
+        "next": "Siguiente",
+        "previousPage": "Ir a la página anterior",
+        "nextPage": "Ir a la página siguiente",
+        "morePages": "Más páginas",
+        "goTo": "Ir a la página",
+        "clear": "Borrar número de página"
+    },
+    "filter": {
+        "search": "Buscar",
+        "none": "Sin coincidencias",
+        "clear": "Borrar",
+        "selected": "seleccionados",
+        "loading": "Cargando…",
+        "pick": "Elegir…"
+    },
+    "dateRange": {
+        "1 Day": "1 día",
+        "3 Days": "3 días",
+        "7 Days": "7 días",
+        "15 Days": "15 días",
+        "30 Days": "30 días",
+        "Custom": "Fechas personalizadas",
+        "start": "Desde",
+        "end": "Hasta"
+    },
+    "pageHeader": {
+        "back": "Volver"
+    },
+    "error": {
+        "title": "No se pudo cargar",
+        "retry": "Reintentar",
+        "brokeTitle": "Esta parte dejó de funcionar",
+        "brokeBody": "Nuestro equipo ya está avisado. Inténtalo de nuevo o recarga la página.",
+        "reload": "Recargar la página"
+    },
+    "search": {
+        "clear": "Borrar búsqueda",
+        "apply": "Buscar",
+        "people": "Buscar por nombre o número de matrícula"
+    }
+}

@@ -1,0 +1,7 @@
+{
+    "failedToNavigateInitial": "Не удалось перейти на начальную страницу",
+    "navigatedToPage": "Переход на страницу {{page}}",
+    "failedToNavigate": "Не удалось перейти на страницу",
+    "noPdfUploaded": "Для этого слайда пока не загружен PDF.",
+    "loadingEllipsis": "Загрузка…"
+}

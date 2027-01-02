@@ -1,0 +1,14 @@
+{
+    "courseDetails": "Сведения о курсе",
+    "editYourCourseMetadata": "Измените метаданные курса",
+    "courseThumbnail": "Обложка курса",
+    "courseThumbnailAlt": "Обложка курса",
+    "courseName": "Название курса",
+    "enterCourseName": "Введите название курса",
+    "courseDescription": "Описание курса",
+    "enterCourseDescription": "Введите описание курса",
+    "tags": "Теги",
+    "addTags": "Добавьте теги...",
+    "cancel": "Отмена",
+    "saveChanges": "Сохранить изменения"
+}

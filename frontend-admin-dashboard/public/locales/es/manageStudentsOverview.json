@@ -1,0 +1,66 @@
+{
+    "toast": {
+        "copiedToClipboard": "¡{{field}} copiado al portapapeles!",
+        "copyFailed": "No se pudo copiar {{field}}"
+    },
+    "password": {
+        "notFound": "contraseña no encontrada"
+    },
+    "empty": {
+        "noOverviewData": "No hay datos de resumen disponibles"
+    },
+    "errors": {
+        "fetchStudentDetails": "Error al obtener los detalles del estudiante"
+    },
+    "fallback": {
+        "notAvailable": "N/D"
+    },
+    "sections": {
+        "customFields": "Campos personalizados",
+        "termsAndConditions": "Términos y condiciones",
+        "accountCredentials": "Credenciales de la cuenta",
+        "generalDetails": "Detalles generales",
+        "referralDetails": "Detalles de referencia",
+        "contactInformation": "Información de contacto",
+        "locationDetails": "Detalles de ubicación",
+        "guardianDetails": "Datos del padre/madre/tutor"
+    },
+    "fields": {
+        "status": "Estado",
+        "signedOn": "Firmado el",
+        "signedPdf": "PDF firmado",
+        "enrollmentNo": "N.º de inscripción",
+        "gender": "Género",
+        "school": "Escuela",
+        "country": "País",
+        "state": "Estado",
+        "city": "Ciudad",
+        "pincode": "Código postal",
+        "address": "Dirección",
+        "mobileNo": "N.º de móvil",
+        "emailId": "Correo electrónico",
+        "fatherName": "Nombre del padre/tutor",
+        "fatherMobileNo": "N.º de móvil del padre/tutor",
+        "fatherEmailId": "Correo electrónico del padre/tutor",
+        "motherName": "Nombre de la madre/tutora",
+        "motherMobileNo": "N.º de móvil de la madre/tutora",
+        "motherEmailId": "Correo electrónico de la madre/tutora",
+        "username": "Nombre de usuario",
+        "password": "Contraseña",
+        "attendance": "Asistencia",
+        "count": "Recuento"
+    },
+    "status": {
+        "signed": "Firmado",
+        "notSigned": "No firmado"
+    },
+    "actions": {
+        "download": "Descargar"
+    },
+    "otherContacts": {
+        "heading": "Otros datos de contacto",
+        "hint": "Números y correos que esta persona indicó en otras consultas.",
+        "phone": "Teléfono",
+        "email": "Correo electrónico"
+    }
+}

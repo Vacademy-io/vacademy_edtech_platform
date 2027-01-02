@@ -1,0 +1,54 @@
+{
+    "heading": "Uso de créditos de IA por usuario",
+    "description": "Créditos consumidos por miembro en el período seleccionado (netos de reembolsos). Elija un miembro para ver su actividad detallada, incluidas las instrucciones que envió y las respuestas de la IA.",
+    "roleTabs": {
+        "all": "Todos"
+    },
+    "search": {
+        "placeholder": "Buscar por nombre o correo electrónico…"
+    },
+    "common": {
+        "name": "Nombre",
+        "email": "Correo electrónico",
+        "role": "Rol",
+        "creditsUsed": "Créditos usados",
+        "requests": "Solicitudes"
+    },
+    "table": {
+        "activity": "Actividad",
+        "viewLogs": "Ver registros"
+    },
+    "export": {
+        "button": "Exportar a Excel",
+        "loading": "Exportando…",
+        "sheets": {
+            "summary": "Resumen",
+            "activityLog": "Registro de actividad",
+            "chatSessions": "Sesiones de chat",
+            "chatMessages": "Mensajes de chat"
+        },
+        "headers": {
+            "when": "Cuándo",
+            "tool": "Herramienta",
+            "model": "Modelo",
+            "credits": "Créditos",
+            "detail": "Detalle",
+            "started": "Inicio",
+            "lastActive": "Última actividad",
+            "context": "Contexto",
+            "mode": "Modo",
+            "status": "Estado",
+            "messages": "Mensajes",
+            "firstMessage": "Primer mensaje",
+            "session": "Sesión",
+            "sender": "Remitente",
+            "message": "Mensaje"
+        }
+    },
+    "sender": {
+        "learner": "Estudiante",
+        "ai": "IA",
+        "toolCall": "Llamada a herramienta",
+        "toolResult": "Resultado de herramienta"
+    }
+}

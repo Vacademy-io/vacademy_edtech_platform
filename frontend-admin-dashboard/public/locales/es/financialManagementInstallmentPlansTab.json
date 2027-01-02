@@ -1,0 +1,73 @@
+{
+    "feeType": {
+        "installmentCount_one": "{{count}} cuota",
+        "installmentCount_many": "{{count}} cuotas",
+        "installmentCount_other": "{{count}} cuotas",
+        "refundable": "Reembolsable",
+        "penalty": "Penalización {{percent}}%",
+        "loadingInstallments": "Cargando cuotas...",
+        "columns": {
+            "number": "#",
+            "amount": "Monto",
+            "startDate": "Fecha de inicio",
+            "endDate": "Fecha de finalización",
+            "dueDate": "Fecha de vencimiento",
+            "status": "Estado"
+        },
+        "total": "Total",
+        "noSchedule": "Sin calendario de cuotas: pago único de {{amount}}",
+        "optional": "Opcional"
+    },
+    "package": {
+        "totalLabel": "<b>{{amount}}</b> en total",
+        "feeTypeCount_one": "{{count}} tipo de tarifa",
+        "feeTypeCount_many": "{{count}} tipos de tarifa",
+        "feeTypeCount_other": "{{count}} tipos de tarifa"
+    },
+    "header": {
+        "title": "Plan de tarifas",
+        "subtitle": "Gestione planes de tarifas con tipos de tarifa y calendarios de cuotas."
+    },
+    "filters": {
+        "allClasses": "Todas las clases"
+    },
+    "actions": {
+        "createPlan": "Crear plan"
+    },
+    "loading": "Cargando planes de tarifas...",
+    "error": {
+        "prefix": "No se pudo cargar el plan de tarifas.",
+        "genericMessage": "Inténtelo de nuevo."
+    },
+    "empty": {
+        "title": "No se encontró ningún plan de tarifas.",
+        "hint": "Haga clic en <b>{{createPlan}}</b> para agregar el primero."
+    },
+    "summary": {
+        "packageCount_one": "Mostrando {{count}} paquete",
+        "packageCount_many": "Mostrando {{count}} paquetes",
+        "packageCount_other": "Mostrando {{count}} paquetes"
+    },
+    "redesign": {
+        "feeTypesHeading": "Tipos de tarifa y calendarios de cuotas",
+        "stats": {
+            "plans": "Planes de tarifas",
+            "plansDetail": "{{count}} activos",
+            "avg": "Valor promedio del plan",
+            "avgDetail": "En {{count}} planes con tarifa",
+            "feeTypes": "Tipos de tarifa en uso",
+            "feeTypesDetail": "Tipos de tarifa distintos en estos planes",
+            "classes": "{{batches}} vinculados",
+            "classesDetail": "Vinculados al menos a un plan",
+            "unlinked_one": "{{count}} plan no tiene {{batch}} vinculado",
+            "unlinked_many": "{{count}} planes no tienen {{batch}} vinculado",
+            "unlinked_other": "{{count}} planes no tienen {{batch}} vinculado"
+        },
+        "views": {
+            "all": "Todos los planes"
+        },
+        "searchPlaceholder": "Buscar plan o tipo de tarifa",
+        "sessionAria": "Sesión",
+        "noMatch": "Ningún plan de tarifas coincide con esta búsqueda."
+    }
+}

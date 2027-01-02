@@ -1,0 +1,29 @@
+{
+    "summary": {
+        "selectedBanner": "{{term}} таңдалды — {{learners}} таңдалғандардың бәріне тіркеледі."
+    },
+    "search": {
+        "placeholder": "Іздеу: {{coursesTerm}}, {{levelsTerm}}..."
+    },
+    "filters": {
+        "filterBy": "{{term}} бойынша сүзу",
+        "noneFound": "{{term}} табылмады",
+        "tagLabel": "{{term}}: {{value}}",
+        "clearAll": "Барлығын тазалау"
+    },
+    "errors": {
+        "failedToLoad": "{{term}} жүктеу сәтсіз аяқталды.",
+        "tryAgain": "Қайталап көріңіз."
+    },
+    "list": {
+        "batchCount": "{{count}} {{term}}",
+        "empty": {
+            "title": "{{term}} табылмады",
+            "subtitle": "Іздеуді немесе сүзгілерді өзгертіп көріңіз."
+        }
+    },
+    "pagination": {
+        "showingRange": "{{total}} ішінен {{from}}–{{to}} көрсетілуде",
+        "pageOf": "{{current}} / {{total}}"
+    }
+}

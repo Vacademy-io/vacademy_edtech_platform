@@ -1,0 +1,54 @@
+{
+    "kpi": {
+        "callsAnalyzed": {
+            "label": "Проанализировано звонков"
+        },
+        "avgCallerRating": {
+            "label": "Средняя оценка звонящего",
+            "sub": "насколько успешно сотрудники продвигали свою цель"
+        },
+        "avgOutcomeRating": {
+            "label": "Средняя оценка результата",
+            "sub": "как звонки восприняли лиды"
+        },
+        "positiveSentiment": {
+            "label": "Положительный настрой",
+            "sub_one": "{{positive}} из {{count}} лида",
+            "sub_few": "{{positive}} из {{count}} лидов",
+            "sub_many": "{{positive}} из {{count}} лидов",
+            "sub_other": "{{positive}} из {{count}} лида"
+        }
+    },
+    "breakdown": {
+        "callOutcomesTitle": "Результаты звонков",
+        "leadSentimentTitle": "Настрой лидов"
+    },
+    "section": {
+        "teamCallQualityTitle": "Команда — качество звонков"
+    },
+    "table": {
+        "counsellor": "Консультант",
+        "calls": "Звонки",
+        "avgCaller": "Ср. звонящий",
+        "avgOutcome": "Ср. результат"
+    },
+    "emptyHint": {
+        "noAnalyzedCalls": "В этом периоде нет проанализированных звонков. Включите CRM Intelligence и проанализируйте звонки, чтобы заполнить этот отчёт.",
+        "noPerCounsellorData": "В этом периоде нет данных по консультантам."
+    },
+    "status": {
+        "connectedPositive": "Положительный",
+        "connectedNeutral": "Нейтральный",
+        "connectedNegative": "Отрицательный",
+        "callbackRequested": "Запрошен обратный звонок",
+        "notInterested": "Не заинтересован",
+        "informationOnly": "Только информация",
+        "noClearOutcome": "Нет чёткого результата",
+        "wrongNumber": "Неверный номер"
+    },
+    "sentiment": {
+        "positive": "Положительный",
+        "neutral": "Нейтральный",
+        "negative": "Отрицательный"
+    }
+}

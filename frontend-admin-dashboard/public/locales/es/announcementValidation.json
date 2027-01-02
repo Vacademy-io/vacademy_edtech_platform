@@ -1,0 +1,96 @@
+{
+    "basics": {
+        "title": {
+            "required": "Asigne un título al anuncio.",
+            "tooLong": "Mantenga el título por debajo de 500 caracteres."
+        },
+        "content": {
+            "required": "Escriba el contenido del anuncio."
+        },
+        "previewText": {
+            "missingWarning": "Sin texto de vista previa: las bandejas de entrada mostrarán la primera línea del contenido."
+        }
+    },
+    "recipients": {
+        "noAudience": "Agregue al menos una audiencia: por ahora nadie recibirá esto.",
+        "audienceLabel": "Audiencia {{index}}",
+        "role": {
+            "required": "{{label}}: seleccione un rol."
+        },
+        "batches": {
+            "required": "{{label}}: seleccione al menos un lote."
+        },
+        "orgRole": {
+            "required": "{{label}}: seleccione Administrador o Alumno para los lotes de la suborganización."
+        },
+        "users": {
+            "required": "{{label}}: agregue al menos un ID de usuario o correo electrónico."
+        },
+        "tags": {
+            "required": "{{label}}: seleccione al menos una etiqueta."
+        },
+        "campaign": {
+            "required": "{{label}}: seleccione una campaña."
+        },
+        "filters": {
+            "required": "{{label}}: configure al menos un filtro de campo."
+        },
+        "incompleteFilterWarning": "{{label}}: un filtro de campo incompleto se ignorará.",
+        "emptyExclusionWarning": "{{label}}: una exclusión vacía se ignorará."
+    },
+    "placements": {
+        "noneChosen": "Elija al menos un lugar donde aparecerá este anuncio.",
+        "systemAlert": {
+            "priority": "Alerta del sistema: elija una prioridad."
+        },
+        "dashboardPin": {
+            "position": "Fijado en el panel: elija una posición.",
+            "startRequired": "Fijado en el panel: defina una hora de inicio.",
+            "endRequired": "Fijado en el panel: defina una hora de finalización.",
+            "endAfterStart": "Fijado en el panel: la hora de finalización debe ser posterior al inicio."
+        },
+        "appOverlay": {
+            "invalidDate": "Superposición en la app: ingrese una fecha y hora válidas.",
+            "mustBeFuture": "Superposición en la app: \"mostrar hasta\" debe estar en el futuro.",
+            "priorityRange": "Superposición en la app: la prioridad debe estar entre 1 y 10."
+        },
+        "resources": {
+            "folderNameRequired": "Recursos: ingrese un nombre de carpeta."
+        },
+        "community": {
+            "typeRequired": "Comunidad: elija un tipo de comunidad."
+        },
+        "tasks": {
+            "titleRequired": "Tareas: ingrese un título de tarea.",
+            "slidesRequired": "Tareas: agregue al menos una diapositiva.",
+            "goLiveRequired": "Tareas: defina una hora de publicación.",
+            "deadlineRequired": "Tareas: defina una fecha límite.",
+            "deadlineAfterGoLive": "Tareas: la fecha límite debe ser posterior a la publicación."
+        }
+    },
+    "delivery": {
+        "noChannelWarning": "No se seleccionó ningún canal de entrega: solo aparecerá dentro del producto, sin notificación push, correo ni WhatsApp.",
+        "push": {
+            "titleRequired": "Notificación push: el título es obligatorio.",
+            "bodyRequired": "Notificación push: el cuerpo es obligatorio.",
+            "titleTruncated": "Los títulos push de más de 50 caracteres se truncan en la mayoría de los dispositivos.",
+            "bodyTruncated": "Los cuerpos push de más de 150 caracteres se truncan en la mayoría de los dispositivos."
+        },
+        "email": {
+            "noVerifiedSender": "Correo: no hay una dirección de remitente verificada configurada para este instituto.",
+            "chooseSender": "Correo: elija la dirección desde la que se envía."
+        },
+        "whatsapp": {
+            "chooseTemplate": "WhatsApp: elija una plantilla aprobada.",
+            "templateNoLongerApproved": "WhatsApp: la plantilla seleccionada ya no está aprobada; elija otra.",
+            "mediaUrlRequired": "WhatsApp: esta plantilla tiene un encabezado multimedia, por lo que se requiere una URL de medios.",
+            "variableRequired": "WhatsApp: complete la variable “{{name}}”.",
+            "variableCustomRequired": "WhatsApp: ingrese el texto personalizado para “{{name}}”."
+        },
+        "schedule": {
+            "pickDateTime": "Programación: elija la fecha y hora de envío.",
+            "pastTimeWarning": "La hora programada ya pasó según su reloj local; revise la zona horaria.",
+            "cronRequired": "Programación: se requiere una expresión cron para los envíos recurrentes."
+        }
+    }
+}

@@ -1,0 +1,12 @@
+{
+    "menu": {
+        "sendWhatsApp": "Enviar recordatorio por WhatsApp",
+        "sendEmail": "Enviar recordatorio por correo",
+        "removeParticipants": "Quitar participantes"
+    },
+    "actionInfo": {
+        "selectedStudents_one": "{{count}} estudiante",
+        "selectedStudents_many": "{{count}} de estudiantes",
+        "selectedStudents_other": "{{count}} estudiantes"
+    }
+}

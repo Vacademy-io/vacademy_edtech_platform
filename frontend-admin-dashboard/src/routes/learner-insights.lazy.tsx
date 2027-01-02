@@ -15,6 +15,7 @@ import HourlyActivityWidget from './dashboard/-components/analytics-widgets/Hour
 import MostActiveUsersWidget from './dashboard/-components/analytics-widgets/MostActiveUsersWidget';
 import DeviceUsageWidget from './dashboard/-components/analytics-widgets/DeviceUsageWidget';
 import ServiceUsageWidget from './dashboard/-components/analytics-widgets/ServiceUsageWidget';
+import { PageHeader } from '@/components/design-system/page-header';
 
 export const Route = createLazyFileRoute('/learner-insights')({
     component: LearnerInsightsPage,
@@ -31,9 +32,10 @@ function LearnerInsightsPage() {
 function LearnerInsightsComponent() {
     const { setNavHeading } = useNavHeadingStore();
     const { data: instituteDetails } = useSuspenseQuery(useInstituteQuery());
+    const instituteId = instituteDetails?.id || '';
 
     useEffect(() => {
-        setNavHeading(<h1 className="text-md font-medium">Learner Live Activities</h1>);
+        setNavHeading('Learner Live Activities');
     }, [setNavHeading]);
 
     return (
@@ -46,39 +48,37 @@ function LearnerInsightsComponent() {
                 />
             </Helmet>
 
-            {/* Page Header */}
-            <div className="mb-6">
-                <h1 className="text-xl font-semibold text-gray-900">Learner Live Activities</h1>
-                <p className="mt-1 text-sm text-gray-600">
-                    Monitor real-time learner engagement and activity patterns across your
-                    institute.
-                </p>
-            </div>
+            <PageHeader
+                title="Learner Live Activities"
+                description="Monitor real-time learner engagement and activity patterns across your institute."
+                className="mb-5"
+            />
 
-            {/* Analytics Dashboard */}
-            <div className="flex w-full flex-col gap-6">
-                {/* Real-time Overview */}
-                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                    <RealTimeActiveUsersWidget instituteId={instituteDetails?.id || ''} />
-                    <CurrentlyActiveUsersWidget instituteId={instituteDetails?.id || ''} />
-                    <UserActivitySummaryWidget instituteId={instituteDetails?.id || ''} />
+            <div className="flex w-full flex-col gap-5">
+                {/* Now, and today so far */}
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+                    <RealTimeActiveUsersWidget instituteId={instituteId} />
+                    <div className="lg:col-span-2">
+                        <UserActivitySummaryWidget instituteId={instituteId} />
+                    </div>
                 </div>
 
-                {/* Activity Trends */}
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                    <DailyActivityTrendWidget instituteId={instituteDetails?.id || ''} />
-                    <HourlyActivityWidget instituteId={instituteDetails?.id || ''} />
+                {/* Who */}
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                    <CurrentlyActiveUsersWidget instituteId={instituteId} />
+                    <MostActiveUsersWidget instituteId={instituteId} />
                 </div>
 
-                {/* User Insights */}
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                    <MostActiveUsersWidget instituteId={instituteDetails?.id || ''} />
-                    <DeviceUsageWidget instituteId={instituteDetails?.id || ''} />
+                {/* When */}
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                    <DailyActivityTrendWidget instituteId={instituteId} />
+                    <HourlyActivityWidget instituteId={instituteId} />
                 </div>
 
-                {/* Service Analytics */}
-                <div className="grid grid-cols-1 gap-6">
-                    <ServiceUsageWidget instituteId={instituteDetails?.id || ''} />
+                {/* On what */}
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                    <DeviceUsageWidget instituteId={instituteId} />
+                    <ServiceUsageWidget instituteId={instituteId} />
                 </div>
             </div>
         </>

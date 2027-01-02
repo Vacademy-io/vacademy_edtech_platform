@@ -54,6 +54,8 @@ public class TriggerNodeExecutor implements ChatbotNodeExecutor {
                 return NodeExecutionResult.builder().success(session == null).build();
             case "BUTTON_REPLY":
                 return evaluateButtonReply(config, context);
+            case "EXTERNAL":
+                return NodeExecutionResult.builder().success(false).build();
             default:
                 log.warn("Unknown trigger type: {}", triggerType);
                 return NodeExecutionResult.builder().success(false).build();

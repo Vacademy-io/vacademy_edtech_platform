@@ -1,0 +1,87 @@
+{
+    "navHeading": {
+        "fallback": "Қабылдау кезеңдері"
+    },
+    "actions": {
+        "backToFlows": "Барлық процестерге оралу",
+        "retry": "Қайталау",
+        "activating": "Іске қосылуда…",
+        "activateFlow": "Іске қосу",
+        "addStep": "Қадам қосу",
+        "edit": "Өңдеу",
+        "cancel": "Бас тарту",
+        "removing": "Жойылуда…",
+        "remove": "Жою"
+    },
+    "states": {
+        "loadingFlow": "Ағын жүктелуде…",
+        "loadFlowError": "Бұл процесті жүктеу мүмкін болмады.",
+        "addStepBeforeActivating": "Іске қоспас бұрын кемінде бір кезең қосыңыз.",
+        "loadingSteps": "Қадамдар жүктелуде…",
+        "noStepsTitle": "Әзірге қадамдар жоқ",
+        "noStepsDescription": "Алғашқы кезеңді қосыңыз, мысалы өтініш формасы."
+    },
+    "tags": {
+        "optional": "Міндетті емес",
+        "grantsStudentRole": "Оқушы логинін береді",
+        "sendsCredentials": "Логинді жібереді"
+    },
+    "statusLabels": {
+        "draft": "Қолжазба",
+        "active": "Белсенді",
+        "archived": "Мұрағатталған"
+    },
+    "stepTypeLabels": {
+        "FORM": "Форма",
+        "PAYMENT": "Төлем",
+        "DOCUMENTS": "Құжаттар",
+        "EXAM": "Емтихан",
+        "INTERVIEW": "Сұхбат",
+        "TASK": "Қызметкер тапсырмасы",
+        "SELECTION": "Орын ұсыну",
+        "ENROL": "Топқа қабылдау"
+    },
+    "deleteDialog": {
+        "title": "Бұл қадамды жою керек пе?",
+        "description": "«{{stepName}}» мұрағатталады. Осы қадамда тұрған оқушылар прогресін сақтайды, бірақ бұдан кейін ағынды бастайтындарға бұл қадам көрсетілмейді."
+    },
+    "toasts": {
+        "reorderError": "Жаңа реттілікті сақтау мүмкін болмады. Қайтарылуда.",
+        "stepRemoved": "Қадам жойылды",
+        "removeError": "Қадамды жою мүмкін болмады.",
+        "flowActivated": "Енді ол іске қосылды",
+        "activateError": "Іске қосу мүмкін болмады."
+    },
+    "sections": {
+        "steps": "Қадамдар",
+        "stepsDragHint": "Ретін өзгерту үшін тұтқаны сүйреңіз",
+        "howItRuns": "Басынан аяғына дейін",
+        "people": "Осы процестегі адамдар"
+    },
+    "meta": {
+        "fields_one": "{{count}} өріс",
+        "fields_other": "{{count}} өріс",
+        "roleEdit": "{{role}} толтыра алады",
+        "roleView": "{{role}} көре алады",
+        "staffOnly": "Тек қызметкерлер"
+    },
+    "flow": {
+        "startTitle": "Қызметкерлер бастайды",
+        "startText": "Оны лид немесе {{learner}} профилінде таңдайды",
+        "optional": "Міндетті емес — өткізіп жіберуге болады",
+        "required": "Міндетті",
+        "doneTitle": "Бәрі аяқталды",
+        "doneText": "Адам барлық кезеңнен өтті",
+        "applyTitle": "Біреу өтініш бергенде басталады",
+        "usedBy": "Мына қабылдаулардың өтініштеріне қолданылады: {{intakes}}"
+    },
+    "people": {
+        "unavailable": "Санақ қазір қолжетімсіз.",
+        "status": {
+            "IN_PROGRESS": "Орындалуда",
+            "COMPLETED": "Аяқталған",
+            "ABANDONED": "Аяқталмай қалды",
+            "CANCELLED": "Тоқтатылды"
+        }
+    }
+}

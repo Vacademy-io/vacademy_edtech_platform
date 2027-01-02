@@ -1,0 +1,82 @@
+{
+    "sections": {
+        "residentialAddress": "Адрес проживания (текущий)"
+    },
+    "fields": {
+        "houseNo": {
+            "label": "Дом / квартира / название здания",
+            "placeholder": "напр., 12-A, Sunrise Apartments"
+        },
+        "street": {
+            "label": "Улица / название дороги",
+            "placeholder": "напр., M.G. Road"
+        },
+        "area": {
+            "label": "Район / местность / сектор",
+            "placeholder": "напр., Arera Colony"
+        },
+        "landmark": {
+            "label": "Ориентир",
+            "placeholder": "напр., рядом с City Mall"
+        },
+        "city": {
+            "label": "Город",
+            "placeholder": "напр., Бхопал"
+        },
+        "state": {
+            "label": "Штат",
+            "placeholder": "Выберите штат"
+        },
+        "pincode": {
+            "label": "Почтовый индекс",
+            "placeholder": "напр., 462001",
+            "hint": "6 цифр"
+        },
+        "country": {
+            "label": "Страна",
+            "placeholder": "Выберите страну"
+        }
+    },
+    "stateOptions": {
+        "andhraPradesh": "Андхра-Прадеш",
+        "arunachalPradesh": "Аруначал-Прадеш",
+        "assam": "Ассам",
+        "bihar": "Бихар",
+        "chhattisgarh": "Чхаттисгарх",
+        "goa": "Гоа",
+        "gujarat": "Гуджарат",
+        "haryana": "Харьяна",
+        "himachalPradesh": "Химачал-Прадеш",
+        "jharkhand": "Джаркханд",
+        "karnataka": "Карнатака",
+        "kerala": "Керала",
+        "madhyaPradesh": "Мадхья-Прадеш",
+        "maharashtra": "Махараштра",
+        "manipur": "Манипур",
+        "meghalaya": "Мегхалая",
+        "mizoram": "Мизорам",
+        "nagaland": "Нагаленд",
+        "odisha": "Одиша",
+        "punjab": "Пенджаб",
+        "rajasthan": "Раджастхан",
+        "sikkim": "Сикким",
+        "tamilNadu": "Тамилнад",
+        "telangana": "Телангана",
+        "tripura": "Трипура",
+        "uttarPradesh": "Уттар-Прадеш",
+        "uttarakhand": "Уттаракханд",
+        "westBengal": "Западная Бенгалия",
+        "andamanAndNicobarIslands": "Андаманские и Никобарские острова",
+        "chandigarh": "Чандигарх",
+        "dadraAndNagarHaveliAndDamanAndDiu": "Дадра и Нагар-Хавели и Даман и Диу",
+        "delhi": "Дели",
+        "jammuAndKashmir": "Джамму и Кашмир",
+        "ladakh": "Ладакх",
+        "lakshadweep": "Лакшадвип",
+        "puducherry": "Пудучерри"
+    },
+    "countryOptions": {
+        "india": "Индия",
+        "other": "Другая"
+    }
+}

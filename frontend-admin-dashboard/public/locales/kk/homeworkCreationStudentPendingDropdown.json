@@ -1,0 +1,21 @@
+{
+    "dropdown": {
+        "sendReminder": "Еске салу жіберу",
+        "removeParticipants": "Қатысушыларды жою"
+    },
+    "dialogs": {
+        "attentionLabel": "Назар аударыңыз",
+        "sendReminder": {
+            "title": "Еске салу жіберу",
+            "confirmMessagePrefix": "Еске салу мына пайдаланушыларға жіберіледі:",
+            "confirmMessageSuffix": "бағалауға әлі қатыспағандар",
+            "sendButton": "Жіберу"
+        },
+        "removeParticipant": {
+            "title": "Қатысушыны жою",
+            "confirmMessagePrefix": "Мына пайдаланушыны жоюға сенімдісіз бе:",
+            "confirmMessageSuffix": "осы бағалаудан?",
+            "removeButton": "Жою"
+        }
+    }
+}

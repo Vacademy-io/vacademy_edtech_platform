@@ -1,0 +1,46 @@
+{
+    "navHeading": "Топтарды басқару",
+    "fetchError": "Топтарды жүктеу мүмкін болмады. Кейінірек қайталап көріңіз.",
+    "heading": "{{learner}} топтары",
+    "subheading": "{{learner}} топтарын {{session}} бойынша басқарыңыз және реттеңіз.",
+    "selectSessionPlaceholder": "{{session}} таңдаңыз",
+    "emptyState": {
+        "noBatchesForSession": "{{session}} үшін топтар табылмады",
+        "noSessionsAvailable": "Қолжетімді сессиялар жоқ",
+        "createBatchHint": "Бастау үшін осы сессияда жаңа топ жасаңыз.",
+        "createSessionHint": "Топ қосудан бұрын сессия жасаңыз.",
+        "noMatches": "Осы сүзгілерге сәйкес {{term}} жоқ.",
+        "clearFilters": "Сүзгілерді тазалау"
+    },
+    "createBatch": "{{term}} жасау",
+    "toolbar": {
+        "searchPlaceholder": "Топтарды немесе шақыру кодын іздеу…",
+        "sort": {
+            "newest": "Алдымен жаңалары",
+            "oldest": "Алдымен ескілері",
+            "name": "Атауы (А–Я)",
+            "learners": "Білім алушылары көп"
+        },
+        "statusLabel": "Күйі",
+        "status": {
+            "all": "Барлық күйлер",
+            "active": "Белсенді",
+            "upcoming": "Алдағы",
+            "inactive": "Белсенді емес"
+        },
+        "dateRange": "Күн аралығы",
+        "dateHint": "Осы күндер аралығында басталатын топтарды көрсету.",
+        "from": "Бастап",
+        "to": "Дейін",
+        "clearDates": "Күндерді тазалау",
+        "gridView": "Тор көрінісі",
+        "listView": "Тізім көрінісі"
+    },
+    "export": "Экспорттау",
+    "summary": "{{total}} ішінен {{shown}} {{batches}} · {{learners}} {{learnerTerm}}",
+    "csv": {
+        "status": "Күйі",
+        "inviteCode": "Шақыру коды",
+        "startDate": "Басталу күні"
+    }
+}

@@ -23,6 +23,20 @@ public interface SubjectRepository extends JpaRepository<Subject, String> {
             """)
     List<Subject> findDistinctSubjectsByInstituteId(@Param("instituteId") String instituteId);
 
+    /**
+     * Names for a specific set of subject ids, with no institute/session filtering.
+     *
+     * {@link #findDistinctSubjectsByInstituteId} collapses same-named subjects with
+     * DISTINCT ON and drops anything whose package session was deleted, so it can only
+     * ever resolve a fraction of the subject ids stored elsewhere (an assessment keeps a
+     * raw subject id). Callers that just need to render a stored id as a label use this
+     * instead, otherwise the label falls back to "N/A" even though the subject exists.
+     */
+    @Query(nativeQuery = true, value = """
+                SELECT s.* FROM public.subject s WHERE s.id IN (:subjectIds)
+            """)
+    List<Subject> findAllByIdIn(@Param("subjectIds") List<String> subjectIds);
+
 
     @Query(value = "SELECT DISTINCT s.*, ss.subject_order " +
             "FROM subject s " +
@@ -38,6 +52,25 @@ public interface SubjectRepository extends JpaRepository<Subject, String> {
             @Param("packageId") String packageId,
             @Param("sessionId") String sessionId
     );
+
+    /** One batch -> subject edge from {@link #findSubjectIdsByPackageSessionIds}. */
+    interface BatchSubjectProjection {
+        String getPackageSessionId();
+
+        String getSubjectId();
+    }
+
+    /** Active subjects of each batch, in subject_order -- the per-batch form of course-init's subject list. */
+    @Query(value = """
+            SELECT ss.session_id AS "packageSessionId", s.id AS "subjectId"
+            FROM subject s
+            INNER JOIN subject_session ss ON s.id = ss.subject_id
+            WHERE ss.session_id IN (:packageSessionIds)
+              AND s.status = 'ACTIVE'
+            ORDER BY ss.session_id, ss.subject_order ASC NULLS LAST, s.id
+            """, nativeQuery = true)
+    List<BatchSubjectProjection> findSubjectIdsByPackageSessionIds(
+            @Param("packageSessionIds") List<String> packageSessionIds);
 
     /** One (level, package, session) -> subject edge from {@link #findDistinctSubjectIdsPackageSessions}. */
     interface PackageSessionSubjectProjection {

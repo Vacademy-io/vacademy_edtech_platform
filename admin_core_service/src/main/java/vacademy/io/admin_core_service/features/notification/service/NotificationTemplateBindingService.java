@@ -39,9 +39,15 @@ public class NotificationTemplateBindingService {
         if (!StringUtils.hasText(instituteId)) {
             throw new VacademyException("instituteId is required");
         }
+        return get(event, NotificationSourceType.INSTITUTE, instituteId, channel);
+    }
+
+    /** The template bound for this (event, source, channel), or an all-null DTO if none is. */
+    public CredentialTemplateConfigDTO get(NotificationEventType event, NotificationSourceType sourceType,
+                                           String sourceId, NotificationTemplateType channel) {
         NotificationEventConfig config = configRepository
                 .findFirstByEventNameAndSourceTypeAndSourceIdAndTemplateTypeAndIsActiveTrueOrderByUpdatedAtDesc(
-                        event, NotificationSourceType.INSTITUTE, instituteId, channel)
+                        event, sourceType, sourceId, channel)
                 .orElse(null);
         if (config == null || !StringUtils.hasText(config.getTemplateId())) {
             return CredentialTemplateConfigDTO.builder().build();
@@ -51,6 +57,7 @@ public class NotificationTemplateBindingService {
                 .templateId(config.getTemplateId())
                 .templateName(template != null ? template.getName() : null)
                 .templateSubject(template != null ? template.getSubject() : null)
+                .whatsappSender(config.getWhatsappSender())
                 .build();
     }
 
@@ -60,25 +67,66 @@ public class NotificationTemplateBindingService {
         if (!StringUtils.hasText(instituteId) || !StringUtils.hasText(templateId)) {
             throw new VacademyException("instituteId and templateId are required");
         }
+        set(event, NotificationSourceType.INSTITUTE, instituteId, channel, templateId);
+    }
+
+    /** Points this (event, source, channel) at a template, reactivating the row if it was cleared. */
+    public void set(NotificationEventType event, NotificationSourceType sourceType, String sourceId,
+                    NotificationTemplateType channel, String templateId) {
+        bind(event, sourceType, sourceId, channel, templateId, false, null);
+    }
+
+    /**
+     * As above, and for WhatsApp the number it goes from (channel id): blank sends from the
+     * default number.
+     */
+    public void set(NotificationEventType event, NotificationSourceType sourceType, String sourceId,
+                    NotificationTemplateType channel, String templateId, String whatsappSender) {
+        bind(event, sourceType, sourceId, channel, templateId, true, whatsappSender);
+    }
+
+    /** As {@link #set(NotificationEventType, String, NotificationTemplateType, String)}, with the WhatsApp number. */
+    public void set(NotificationEventType event, String instituteId,
+                    NotificationTemplateType channel, String templateId, String whatsappSender) {
+        if (!StringUtils.hasText(instituteId) || !StringUtils.hasText(templateId)) {
+            throw new VacademyException("instituteId and templateId are required");
+        }
+        set(event, NotificationSourceType.INSTITUTE, instituteId, channel, templateId, whatsappSender);
+    }
+
+    /** {@code setSender} false keeps the number already chosen, for callers that do not pick one. */
+    private void bind(NotificationEventType event, NotificationSourceType sourceType, String sourceId,
+                      NotificationTemplateType channel, String templateId, boolean setSender,
+                      String whatsappSender) {
         Template template = templateRepository.findById(templateId)
                 .orElseThrow(() -> new VacademyException("Template not found: " + templateId));
 
         NotificationEventConfig config = configRepository
                 .findFirstByEventNameAndSourceTypeAndSourceIdAndTemplateTypeOrderByUpdatedAtDesc(
-                        event, NotificationSourceType.INSTITUTE, instituteId, channel)
+                        event, sourceType, sourceId, channel)
                 .orElseGet(() -> new NotificationEventConfig(
-                        event, NotificationSourceType.INSTITUTE, instituteId, channel, null));
+                        event, sourceType, sourceId, channel, null));
         config.setTemplateId(templateId);
         config.setTemplateName(channel == NotificationTemplateType.WHATSAPP ? template.getName() : null);
+        if (setSender) {
+            config.setWhatsappSender(channel == NotificationTemplateType.WHATSAPP && StringUtils.hasText(whatsappSender)
+                    ? whatsappSender.trim() : null);
+        }
         config.setIsActive(true);
         configRepository.save(config);
     }
 
     /** Clears the binding so the channel stops sending for this event. */
     public void clear(NotificationEventType event, String instituteId, NotificationTemplateType channel) {
+        clear(event, NotificationSourceType.INSTITUTE, instituteId, channel);
+    }
+
+    /** Clears the binding for this (event, source, channel). */
+    public void clear(NotificationEventType event, NotificationSourceType sourceType, String sourceId,
+                      NotificationTemplateType channel) {
         configRepository
                 .findFirstByEventNameAndSourceTypeAndSourceIdAndTemplateTypeOrderByUpdatedAtDesc(
-                        event, NotificationSourceType.INSTITUTE, instituteId, channel)
+                        event, sourceType, sourceId, channel)
                 .ifPresent(config -> {
                     config.setIsActive(false);
                     configRepository.save(config);

@@ -1,0 +1,16 @@
+{
+    "noHoursSet": "No hay horario semanal definido: no se ofrecen espacios a los estudiantes.",
+    "sessionDuration_one": "sesión de {{count}} minuto",
+    "sessionDuration_many": "sesiones de {{count}} minutos",
+    "sessionDuration_other": "sesiones de {{count}} minutos",
+    "defaultLength": "Duración predeterminada",
+    "days": {
+        "monday": "Lunes",
+        "tuesday": "Martes",
+        "wednesday": "Miércoles",
+        "thursday": "Jueves",
+        "friday": "Viernes",
+        "saturday": "Sábado",
+        "sunday": "Domingo"
+    }
+}

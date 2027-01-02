@@ -17,6 +17,7 @@ import vacademy.io.admin_core_service.features.audience.repository.OAuthConnectS
 import vacademy.io.admin_core_service.features.live_session.provider.service.zoom.ZoomOAuthService;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
+import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 
 import java.net.URI;
 import java.net.URLEncoder;
@@ -117,8 +118,9 @@ public class ZoomOAuthController {
     }
 
     private void requireAdminRole(CustomUserDetails user) {
-        if (user.isRootUser())
+        if (SuperAdminAuthUtil.isSuperAdminUserId(user.getUserId())) {
             return;
+        }
         boolean hasAdmin = user.getAuthorities() != null && user.getAuthorities().stream()
                 .map(a -> a.getAuthority().toUpperCase())
                 .anyMatch(ADMIN_ROLES::contains);

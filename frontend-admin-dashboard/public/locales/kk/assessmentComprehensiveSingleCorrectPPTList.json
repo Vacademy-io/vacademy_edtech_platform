@@ -1,0 +1,29 @@
+{
+    "header": {
+        "questionsSettings": "Сұрақ параметрлері",
+        "questionTypeLabel": "Сұрақ түрі",
+        "marksLabel": "Балл",
+        "negativeMarkingLabel": "Теріс баллдау"
+    },
+    "timeLimit": {
+        "title": "Уақыт шектеуі",
+        "hrs": "сағ",
+        "min": "мин"
+    },
+    "comprehensionText": "Түсіну мәтіні",
+    "question": {
+        "label": "Сұрақ"
+    },
+    "answer": {
+        "label": "Жауап:"
+    },
+    "explanation": {
+        "label": "Түсініктеме:"
+    },
+    "optionLabels": {
+        "a": "(a.)",
+        "b": "(b.)",
+        "c": "(c.)",
+        "d": "(d.)"
+    }
+}

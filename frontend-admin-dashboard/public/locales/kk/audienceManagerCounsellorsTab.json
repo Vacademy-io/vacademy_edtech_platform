@@ -1,0 +1,55 @@
+{
+    "title": "Кеңесшілер нәтижелілігі",
+    "summary": {
+        "counsellorCount_one": "{{count}} кеңесші",
+        "counsellorCount_other": "{{count}} кеңесші",
+        "avgResponse": "орт. жауап",
+        "avgConversion": "орт. конв."
+    },
+    "csv": {
+        "headers": {
+            "counsellor": "Кеңесші",
+            "assigned": "Тағайындалған",
+            "responded": "Жауап берілген",
+            "conversions": "Конверсиялар",
+            "convRate": "Конв. үлесі %",
+            "avgResponse": "Орт. жауап (мин)",
+            "tatMet": "TAT орындалды %",
+            "open": "Ашық",
+            "overdue": "Мерзімі өткен"
+        }
+    },
+    "table": {
+        "loading": "Кеңесшілер жүктелуде…",
+        "empty": "Осы аралықта кеңесшілер белсенділігі жоқ.",
+        "topPerformer": "Үздік нәтиже",
+        "rowHint": "Осы кеңесшінің конверсияланған лидтерін төменде көру үшін басыңыз",
+        "headers": {
+            "counsellor": "Кеңесші",
+            "assigned": "Тағайындалған",
+            "responded": "Жауап берілген",
+            "conversions": "Конверсиялар",
+            "convRate": "Конв. үлесі",
+            "avgResponse": "Орт. жауап",
+            "tatMet": "TAT орындалды",
+            "open": "Ашық",
+            "overdue": "Мерзімі өткен"
+        }
+    },
+    "leads": {
+        "title": "Конверсияланған лидтер — {{name}}",
+        "count_one": "{{count}} студент",
+        "count_other": "{{count}} студент",
+        "loading": "Конверсияланған лидтер жүктелуде…",
+        "empty": "{{name}} кеңесшісінде осы аралықта конверсияланған лидтер жоқ.",
+        "close": "Жабу",
+        "headers": {
+            "lead": "Лид",
+            "contact": "Байланыс",
+            "courses": "Курстар",
+            "enrolledOn": "Тіркелген күні",
+            "source": "Науқан / Көз",
+            "campaign": "Науқан"
+        }
+    }
+}

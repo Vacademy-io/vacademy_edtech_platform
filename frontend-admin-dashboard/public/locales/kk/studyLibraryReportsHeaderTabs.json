@@ -1,0 +1,35 @@
+{
+    "tabs": {
+        "batch": "Топ",
+        "liveClasses": "Тікелей сабақтар",
+        "leaderboard": "Көшбасшылар тақтасы"
+    },
+    "reportSettings": "Есеп параметрлері",
+    "reportsSettingsHeading": "Есептер параметрлері",
+    "generateTypeReports": "{{type}} есептерін жасау",
+    "sendReportsToStudentViaMail": "Есептерді оқушыға электрондық пошта арқылы жіберу",
+    "sendReportsToStudentViaWhatsapp": "Есептерді оқушыға whatsapp арқылы жіберу",
+    "sendReportsToParentViaMail": "Есептерді ата-анаға/қамқоршыға электрондық пошта арқылы жіберу",
+    "sendReportsToParentViaWhatsapp": "Есептерді ата-анаға/қамқоршыға whatsapp арқылы жіберу",
+    "studentLearningProgressReport": "Оқушының оқу үлгерімі есебі",
+    "batchLearningProgressReport": "Топтың оқу үлгерімі есебі",
+    "saveChanges": "Өзгерістерді сақтау",
+    "toast": {
+        "settingsUpdated": "Параметрлер жаңартылды!",
+        "updateFailed": "Жаңарту мүмкін болмады",
+        "loadFailed": "Сақталған баптаулар жүктелмеді, сондықтан бәрі белгіленбеген күйде басталады."
+    },
+    "auto": {
+        "title": "Бұл есептерді автоматты түрде жіберу",
+        "what": "«Есеп жасау» сияқты есеп: оқушының өз есебі және басқа оқушының атын атамайтын топ есебі.",
+        "sendAt": "Жіберу уақыты",
+        "timezone": "Уақыт {{tz}} бойынша.",
+        "when": "Күнделікті есеп кешегі күнді қамтиды. Апталық есеп дүйсенбіде соңғы 7 күнге, айлық есеп 1-күні өткен айға жіберіледі.",
+        "emailFrom": "Кімнен (email)",
+        "defaultSender": "Әдепкі жіберуші",
+        "whatsappTemplate": "WhatsApp үлгісі (есеп құжат тақырыбында жіберіледі)",
+        "whatsappPick": "Құжат тақырыбы бар бекітілген үлгіні таңдаңыз",
+        "whatsappNone": "Құжат тақырыбы бар бекітілген WhatsApp үлгісі жоқ.",
+        "whatsappSkipped": "Үлгі таңдалғанша WhatsApp көшірмелері жіберілмейді."
+    }
+}

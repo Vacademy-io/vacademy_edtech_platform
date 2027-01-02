@@ -1,0 +1,117 @@
+{
+    "description": "The store's languages, photo tags, content block presets and old-site redirects.",
+    "readOnly": "You can see these settings; a store manager who acts for every location changes them.",
+    "saved": "Storefront settings saved",
+    "conflict": "Someone else saved these settings since you opened them. Reload to see their values.",
+    "reload": "Reload",
+    "appliesFromNow": "Applies from now on. The store shows the change within a minute.",
+    "withinAMinute": "Changes reach the store within a minute.",
+    "site": {
+        "title": "Store languages",
+        "description": "The store uses the languages of its site. They are set in Manage Pages, not here.",
+        "baseLanguage": "Base language",
+        "languages": "Languages",
+        "notSet": "Not set",
+        "edit": "Edit languages in Manage Pages",
+        "none": "This shop has no site yet. Create one in Manage Pages; until then the store uses English."
+    },
+    "catalogue": {
+        "title": "Photo tags and content blocks",
+        "description": "What the product editor offers for photos and for extra text blocks."
+    },
+    "tags": {
+        "title": "Photo tags",
+        "hint": "The tags a product photo can carry. The lead tag is the one the store shows first on a card and in a gallery.",
+        "builtIn": "The shop uses the built-in tags. Add, remove or pick a lead tag to make the list your own.",
+        "lead": "Lead tag",
+        "leadBadge": "Lead",
+        "leadHint": "Pick one tag as the lead tag, or none.",
+        "remove": "Remove tag {{tag}}",
+        "new": "New tag",
+        "newPlaceholder": "e.g. REAL",
+        "add": "Add tag",
+        "inUseNote": "A tag that photos still carry cannot be removed; change those photos first."
+    },
+    "blocks": {
+        "title": "Content block presets",
+        "hint": "Codes the product editor offers under \"Add block\", with the heading the store shows above the block.",
+        "empty": "No presets yet. Products can still use any code.",
+        "code": "Code",
+        "titleIn": {
+            "hi": "Heading in Hindi",
+            "en": "Heading in English"
+        },
+        "remove": "Remove preset {{code}}",
+        "add": "Add preset",
+        "removeNote": "Removing a preset keeps the text products already have."
+    },
+    "errors": {
+        "tagInvalid": "Use letters A-Z, digits and _ (up to 32).",
+        "tagTaken": "This tag is already in the list.",
+        "tooManyTags": "At most {{max}} tags.",
+        "codeInvalid": "Use a-z, 0-9 and single _ between them.",
+        "codeTaken": "This code is listed twice.",
+        "titleTooLong": "A heading is at most {{max}} characters."
+    },
+    "redirects": {
+        "title": "Old-site redirects",
+        "description": "Where old addresses send shoppers. Upload a CSV, check it, then commit it.",
+        "format": "CSV columns: from_path, to_path, status_code, match_type. At most 2 MB and 20,000 rows.",
+        "export": "Export CSV",
+        "undo": "Undo last upload",
+        "upload": "Upload CSV",
+        "fileTooBig": "The file is larger than 2 MB.",
+        "committed": "Redirects saved: {{created}} new, {{updated}} changed",
+        "undone": "Upload undone: {{removed}} removed, {{restored}} put back",
+        "deleted": "Redirect deleted",
+        "search": "Search",
+        "searchPlaceholder": "Old or new address",
+        "matchType": "Match",
+        "any": "Any",
+        "match": {
+            "EXACT": "Exact",
+            "PREFIX": "Starts with"
+        },
+        "status": "Status",
+        "statuses": {
+            "301": "301 moved",
+            "302": "302 temporary",
+            "410": "410 gone"
+        },
+        "empty": "No redirects match.",
+        "gone": "Gone (410)",
+        "columns": {
+            "from": "Old address",
+            "to": "New address",
+            "status": "Status",
+            "match": "Match",
+            "actions": "Actions",
+            "row": "Row",
+            "severity": "Kind",
+            "problem": "Problem"
+        },
+        "delete": "Delete redirect {{path}}",
+        "pageOf": "Page {{page}} of {{pages}} · {{total}} redirects",
+        "previous": "Previous",
+        "next": "Next",
+        "deleteTitle": "Delete this redirect?",
+        "deleteConfirm": "Delete",
+        "deleteBody": "Shoppers who open {{path}} will no longer be sent on.",
+        "undoTitle": "Undo the last upload?",
+        "undoConfirm": "Undo upload",
+        "undoBody": "Rows the upload added are removed and rows it changed get their old values back.",
+        "plan": "{{file}}: {{total}} rows: {{create}} new, {{update}} changed, {{unchanged}} unchanged.",
+        "issueCounts": "{{errors}} errors, {{warnings}} warnings",
+        "wholeFile": "File",
+        "severity": {
+            "error": "Error",
+            "warning": "Warning"
+        },
+        "issuesTruncated": "Only the first problems are shown.",
+        "commit": "Commit"
+    },
+    "productEditor": {
+        "presets": "Shop presets:",
+        "presetsHint": "Set in Settings → Storefront. Any other code still works."
+    }
+}

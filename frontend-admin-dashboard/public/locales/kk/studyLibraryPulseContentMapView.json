@@ -1,0 +1,19 @@
+{
+    "untitledSlide": "Атаусыз слайд",
+    "untitledChapter": "Атаусыз тарау",
+    "untitledModule": "Атаусыз модуль",
+    "untitledSubject": "Атаусыз пән",
+    "frictionUsually": "қиындық · әдетте {{duration}}",
+    "avgDuration": "орташа {{duration}}",
+    "loadError": "Контент картасын жүктеу мүмкін болмады.",
+    "retry": "Қайталау",
+    "emptyTitle": "Қазір белсенді контент жоқ",
+    "emptySubtitle": "Білім алушылар курс бойынша слайдтарды ашқан сайын олар осында жанады.",
+    "summary": {
+        "learners_one": "{{count}} білім алушы",
+        "learners_other": "{{count}} білім алушы",
+        "subjects_one": "{{count}} пән",
+        "subjects_other": "{{count}} пән",
+        "across": "{{subjects}} бойынша {{learners}}"
+    }
+}

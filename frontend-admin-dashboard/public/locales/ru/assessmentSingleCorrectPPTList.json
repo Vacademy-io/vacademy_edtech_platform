@@ -1,0 +1,12 @@
+{
+    "optionLabels": {
+        "a": "(a.)",
+        "b": "(b.)",
+        "c": "(c.)",
+        "d": "(d.)"
+    },
+    "menu": {
+        "duplicateSlide": "Дублировать слайд",
+        "deleteSlide": "Удалить слайд"
+    }
+}

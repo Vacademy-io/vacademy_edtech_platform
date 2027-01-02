@@ -1,0 +1,112 @@
+{
+    "header": {
+        "deleteSection": "Удалить раздел",
+        "mcqSingle": "Один ответ",
+        "mcqMulti": "Несколько ответов",
+        "total": "Всего"
+    },
+    "uploadSection": {
+        "title": "Загрузка вопросника",
+        "subtitle": "Выберите, как наполнить этот раздел вопросами.",
+        "manualCard": {
+            "title": "Создать вручную",
+            "subtitle": "Писать вопросы по одному"
+        },
+        "manualDialog": {
+            "title": "Создание вопросника вручную"
+        },
+        "csvCard": {
+            "title": "Загрузить CSV / Excel",
+            "subtitle": "Импорт вопросов из таблицы"
+        },
+        "csvDialog": {
+            "title": "Проверка вопросов из CSV / Excel"
+        },
+        "savedCard": {
+            "title": "Выбрать сохранённый вопросник",
+            "subtitle": "Использовать готовый вопросник"
+        },
+        "savedDialog": {
+            "title": "Выберите сохранённый вопросник из списка",
+            "description": "Выберите ранее сохранённый вопросник, чтобы добавить его в этот раздел"
+        }
+    },
+    "criteria": {
+        "title": "Критерии оценивания",
+        "subtitle": "Пусть ИИ составит рубрики оценивания для каждого вопроса.",
+        "generateAll": "Сгенерировать все критерии",
+        "stopProgress": "Остановить ({{current}}/{{total}})"
+    },
+    "dialogs": {
+        "confirmBulkGenerate_one": "Сгенерировать критерии ИИ для {{count}} вопроса в этом разделе?",
+        "confirmBulkGenerate_few": "Сгенерировать критерии ИИ для всех {{count}} вопросов в этом разделе?",
+        "confirmBulkGenerate_many": "Сгенерировать критерии ИИ для всех {{count}} вопросов в этом разделе?",
+        "confirmBulkGenerate_other": "Сгенерировать критерии ИИ для всех {{count}} вопросов в этом разделе?",
+        "cancel": "Отмена"
+    },
+    "toasts": {
+        "noQuestionsInSection": "В этом разделе нет вопросов",
+        "generationCancelled": "Генерация отменена пользователем",
+        "questionAlreadyHasCriteria": "У вопроса {{number}} уже есть критерии",
+        "questionZeroMarksSkip": "У вопроса {{number}} 0 баллов, пропускаем",
+        "failedGenerateCriteriaForQuestion": "Не удалось сгенерировать критерии для вопроса {{number}}: {{error}}",
+        "generatedCriteriaSuccess_one": "Критерии сгенерированы для {{count}} вопроса!",
+        "generatedCriteriaSuccess_few": "Критерии сгенерированы для {{count}} вопросов!",
+        "generatedCriteriaSuccess_many": "Критерии сгенерированы для {{count}} вопросов!",
+        "generatedCriteriaSuccess_other": "Критерии сгенерированы для {{count}} вопросов!",
+        "failedGenerateCriteriaCount_one": "Не удалось сгенерировать критерии для {{count}} вопроса",
+        "failedGenerateCriteriaCount_few": "Не удалось сгенерировать критерии для {{count}} вопросов",
+        "failedGenerateCriteriaCount_many": "Не удалось сгенерировать критерии для {{count}} вопросов",
+        "failedGenerateCriteriaCount_other": "Не удалось сгенерировать критерии для {{count}} вопросов",
+        "questionUpdated": "Вопрос обновлён",
+        "questionUpdateFailed": "Не удалось обновить вопрос",
+        "questionInvalid": "Заполните вопрос и его варианты перед сохранением."
+    },
+    "sectionDescription": {
+        "title": "Описание раздела",
+        "placeholder": "Опишите этот раздел"
+    },
+    "duration": {
+        "questionDuration": "Время на вопрос",
+        "sectionDuration": "Время на раздел",
+        "hrs": "ч",
+        "minutes": "минут"
+    },
+    "markingScheme": {
+        "marksPerQuestion": {
+            "title": "Баллов за вопрос",
+            "subtitle": "Баллы по умолчанию за правильные ответы"
+        },
+        "negativeMarking": "Отрицательные баллы",
+        "partialMarking": "Частичные баллы"
+    },
+    "randomization": {
+        "problemRandomization": "Случайный порядок задач"
+    },
+    "table": {
+        "surveyQuestionsTitle": "Вопросы опроса",
+        "adaptiveMarkingRulesTitle": "Адаптивные правила оценивания",
+        "questionCount_one": "{{count}} вопрос",
+        "questionCount_few": "{{count}} вопроса",
+        "questionCount_many": "{{count}} вопросов",
+        "questionCount_other": "{{count}} вопросов",
+        "headers": {
+            "qno": "№",
+            "question": "Вопрос",
+            "surveyQuestion": "Вопрос опроса",
+            "questionType": "Тип вопроса",
+            "marks": "Баллы",
+            "penalty": "Штраф",
+            "time": "Время",
+            "criteria": "Критерии"
+        },
+        "editQuestion": "Редактировать вопрос",
+        "editQuestionMissing": "Не удалось загрузить этот вопрос.",
+        "saveQuestion": "Сохранить вопрос",
+        "savingQuestion": "Сохранение…",
+        "correctOption": "Правильный вариант"
+    },
+    "totalMarks": {
+        "label": "Всего баллов"
+    }
+}

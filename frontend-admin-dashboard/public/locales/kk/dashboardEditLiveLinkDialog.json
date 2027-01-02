@@ -1,0 +1,10 @@
+{
+    "heading": "Тікелей сабақ сілтемесін өңдеу",
+    "currentLinkLabel": "Қазіргі сілтеме",
+    "newLinkLabel": "Жаңа сілтеме",
+    "newLinkPlaceholder": "Жаңа сілтемені енгізіңіз",
+    "actions": {
+        "cancel": "Бас тарту",
+        "update": "Жаңарту"
+    }
+}

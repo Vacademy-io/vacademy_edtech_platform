@@ -30,4 +30,7 @@ public interface InstituteSubOrgRepository extends JpaRepository<InstituteSubOrg
             String instituteId, Collection<String> suborgIds);
 
     List<InstituteSubOrg> findBySuborgId(String suborgId);
+
+    /** Whether {@code suborgId} is a sub-organisation of {@code instituteId}, whatever the status of the link. */
+    boolean existsByInstituteIdAndSuborgId(String instituteId, String suborgId);
 }

@@ -1,0 +1,37 @@
+{
+    "header": {
+        "title": "Шығармашылық бағыт"
+    },
+    "fields": {
+        "controlling_idea": {
+            "label": "Негізгі идея",
+            "hint": "бейне дәлелдейтін бір ой"
+        },
+        "tonal_register": {
+            "label": "Үн ырғағы",
+            "hint": "мысалы, сенімді, ойнақы, деректі"
+        },
+        "emotional_arc": {
+            "label": "Эмоциялық даму",
+            "hint": "бастапқыдан → соңғыға"
+        },
+        "visual_metaphor": {
+            "label": "Визуалды метафора",
+            "hint": "анимациялауға болатын идея"
+        },
+        "signature_device": {
+            "label": "Айрықша тәсіл",
+            "hint": "қайталанатын визуалды қимыл"
+        }
+    },
+    "directions": {
+        "draftLabel": "{{letter}} бағыты · жоба",
+        "label": "{{letter}} бағыты",
+        "draftWhyThisWorks": "Жоба бағыты."
+    },
+    "actions": {
+        "letAiDecide": "ЖИ шешсін",
+        "saveAndContinue": "Сақтап, жалғастыру",
+        "approveDirection": "Бағытты мақұлдау"
+    }
+}

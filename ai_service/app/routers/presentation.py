@@ -15,6 +15,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
 
+from ..core.caller_rules import staff_of_body_institute
 from ..core.security import get_optional_user
 from ..db import db_dependency
 from ..dependencies import require_internal_service_token
@@ -38,7 +39,7 @@ class PresentationAiGenerateRequest(BaseModel):
     institute_id: Optional[str] = None
 
 
-@router.post("/generateFromData")
+@router.post("/generateFromData", dependencies=[Depends(staff_of_body_institute)])
 async def generate_from_data(
     req: PresentationAiGenerateRequest,
     db: Session = Depends(db_dependency),
@@ -61,7 +62,7 @@ async def generate_from_data(
     return Response(content=valid_json, media_type="application/json")
 
 
-@router.post("/regenerateASlide")
+@router.post("/regenerateASlide", dependencies=[Depends(staff_of_body_institute)])
 async def regenerate_slide(
     req: PresentationAiGenerateRequest,
     db: Session = Depends(db_dependency),

@@ -1,0 +1,23 @@
+{
+    "columns": {
+        "status": "ESTADO",
+        "uploadStatus": "Estado de la carga",
+        "uploadError": "Error de carga"
+    },
+    "placeholders": {
+        "selectGender": "Seleccionar género",
+        "selectOption": "Seleccionar una opción"
+    },
+    "hints": {
+        "mobileNumberExample": "(p. ej., +91-1234567890)"
+    },
+    "errors": {
+        "viewErrors_one": "Error ({{count}})",
+        "viewErrors_many": "Errores ({{count}})",
+        "viewErrors_other": "Errores ({{count}})"
+    },
+    "uploadResult": {
+        "success": "Correcto",
+        "failed": "Con error"
+    }
+}

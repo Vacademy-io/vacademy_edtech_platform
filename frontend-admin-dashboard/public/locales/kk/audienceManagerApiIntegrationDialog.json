@@ -1,0 +1,89 @@
+{
+    "dialogTitle": "API интеграциясы - {{campaignName}}",
+    "dialogDescription": "Бұл мәліметтерді Zapier, Make сияқты автоматтандыру құралдарымен немесе реттелетін қосымшалармен интеграциялау үшін пайдаланыңыз.",
+    "tabs": {
+        "curl": "cURL пәрмені",
+        "docs": "Құжаттама"
+    },
+    "copyButton": {
+        "copy": "Көшіру",
+        "copied": "Көшірілді",
+        "copyMarkdown": "Markdown көшіру"
+    },
+    "toasts": {
+        "copiedToClipboard": "Буферге көшірілді!",
+        "copyFailed": "Көшіру сәтсіз аяқталды"
+    },
+    "curlTab": {
+        "replaceHintPrefix": "Сұрау жібермес бұрын орынбасар мәндерді (мысалы,",
+        "replaceHintSuffix": ") нақты деректермен ауыстырыңыз."
+    },
+    "common": {
+        "yes": "Иә",
+        "no": "Жоқ"
+    },
+    "docsPanel": {
+        "heading": "API интеграциясы нұсқаулығы",
+        "endpointHeading": "Эндпоинт",
+        "headersHeading": "Тақырыптар",
+        "headersTable": {
+            "header": "Тақырып",
+            "value": "Мән"
+        },
+        "customFieldsHeading": "Реттелетін өрістер",
+        "customFieldsTable": {
+            "fieldId": "Өріс ID",
+            "name": "Атауы",
+            "type": "Түрі",
+            "required": "Міндетті"
+        },
+        "integrationExamplesHeading": "Интеграция мысалдары",
+        "zapierHeading": "Zapier интеграциясы",
+        "zapierSteps": {
+            "createZap": "Жаңа Zap жасаңыз",
+            "chooseTrigger": "Триггер қосымшасын таңдаңыз",
+            "addWebhooks": "Әрекет ретінде Webhooks by Zapier қосыңыз",
+            "selectPostMethod": "\"POST\" әдісін таңдаңыз",
+            "pasteUrl": "Эндпоинт URL мекенжайын қойыңыз",
+            "mapFields": "Өрістеріңізді сұрау денесіне сәйкестендіріңіз"
+        }
+    },
+    "markdown": {
+        "guideHeading": "API интеграциясы нұсқаулығы",
+        "endpointHeading": "Эндпоинт",
+        "headersHeading": "Тақырыптар",
+        "headersTable": {
+            "header": "Тақырып",
+            "value": "Мән"
+        },
+        "requestBodyHeading": "Сұрау денесінің құрылымы",
+        "customFieldsHeading": "Реттелетін өрістер анықтамасы",
+        "customFieldsTable": {
+            "fieldId": "Өріс ID",
+            "fieldName": "Өріс атауы",
+            "type": "Түрі",
+            "required": "Міндетті"
+        },
+        "responseHeading": "Жауап",
+        "successLabel": "Сәтті",
+        "errorLabel": "Қате",
+        "integrationExamplesHeading": "Интеграция мысалдары",
+        "zapierHeading": "Zapier интеграциясы",
+        "zapierSteps": {
+            "createZap": "Жаңа Zap жасаңыз",
+            "chooseTrigger": "Триггер қосымшасын таңдаңыз (мысалы, Google Forms, Typeform)",
+            "addWebhooks": "Әрекет ретінде Webhooks by Zapier қосыңыз",
+            "selectPostMethod": "\"POST\" әдісін таңдаңыз",
+            "pasteUrl": "Эндпоинт URL мекенжайын қойыңыз",
+            "setContentType": "Content-Type мәнін application/json етіп орнатыңыз",
+            "mapFields": "Триггер өрістерін сұрау денесіне сәйкестендіріңіз"
+        },
+        "makeHeading": "Make (Integromat)",
+        "makeSteps": {
+            "createScenario": "Жаңа сценарий жасаңыз",
+            "addTrigger": "Триггер модулін қосыңыз",
+            "addHttpModule": "HTTP > Make a request модулін қосыңыз",
+            "configure": "Жоғарыдағы эндпоинтпен және payload құрылымымен бапталыңыз"
+        }
+    }
+}

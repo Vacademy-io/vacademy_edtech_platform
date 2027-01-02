@@ -1,0 +1,39 @@
+{
+    "sectionTitle": "Rendimiento del equipo",
+    "teamsBadge_one": "{{count}} equipo",
+    "teamsBadge_many": "{{count}} equipos",
+    "teamsBadge_other": "{{count}} equipos",
+    "unassigned": "Sin asignar",
+    "total": "Total",
+    "emptyHint": "No hay actividad de equipos en este rango.",
+    "breakdownTitle": "Tasa de conversión por equipo",
+    "footnote": "Respondidos = prospectos con al menos una respuesta. % Conv. = conversiones ÷ prospectos. Resp. promedio = tiempo medio hasta la primera respuesta. % Cumplimiento = conversiones ÷ meta.",
+    "table": {
+        "team": "Equipo",
+        "head": "Responsable",
+        "counsellors": "Asesores",
+        "leads": "Prospectos",
+        "responded": "Respondidos",
+        "conversions": "Conversiones",
+        "convRate": "% Conv.",
+        "open": "Abiertos",
+        "overdue": "Vencidos",
+        "avgResponse": "Resp. promedio",
+        "target": "Meta",
+        "attainmentPct": "% Cumplimiento"
+    },
+    "csv": {
+        "team": "Equipo",
+        "head": "Responsable",
+        "counsellors": "Asesores",
+        "leads": "Prospectos",
+        "responded": "Respondidos",
+        "conversions": "Conversiones",
+        "conversionRatePct": "Tasa de conversión (%)",
+        "open": "Abiertos",
+        "overdue": "Vencidos",
+        "avgResponseMinutes": "Respuesta promedio (minutos)",
+        "target": "Meta",
+        "attainmentPct": "Cumplimiento (%)"
+    }
+}

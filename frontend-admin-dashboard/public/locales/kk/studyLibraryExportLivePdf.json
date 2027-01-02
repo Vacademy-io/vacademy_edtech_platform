@@ -1,0 +1,61 @@
+{
+    "cornerLabel": "ТІКЕЛЕЙ САБАҚ ЕСЕБІ",
+    "subtitle": "Қатысу және белсенділік есебі",
+    "fields": {
+        "course": "Курс",
+        "batch": "Топ",
+        "period": "Кезең",
+        "learner": "Білім алушы",
+        "attendance": "Қатысу",
+        "engagement": "Белсенділік"
+    },
+    "batch": {
+        "title": "Топтың тікелей сабақ есебі",
+        "classWiseAttendance": "Сабақтар бойынша қатысу",
+        "cards": {
+            "avgAttendance": "Орташа қатысу",
+            "learnersCount_one": "{{count}} білім алушы",
+            "learnersCount_other": "{{count}} білім алушы",
+            "classesHeld": "Өткізілген сабақтар",
+            "avgDuration": "Орташа ұзақтық",
+            "perPresentLearner": "қатысқан әр білім алушыға",
+            "avgEngagement": "Орташа белсенділік",
+            "participationPoints": "қатысу ұпайлары"
+        }
+    },
+    "leaderboard": {
+        "title": "Көшбасшылар тақтасы"
+    },
+    "learner": {
+        "title": "Білім алушының тікелей сабақ есебі",
+        "classHistory": "Сабақтар тарихы",
+        "cards": {
+            "batchPct": "Топ {{pct}}%",
+            "classesAttended": "Қатысқан сабақтар",
+            "batchDuration": "Топ {{duration}}",
+            "batchAvgPts": "Топ орташасы {{points}} ұпай"
+        }
+    },
+    "tableHeaders": {
+        "date": "Күні",
+        "class": "Сабақ",
+        "present": "Қатысты",
+        "absent": "Қатыспады",
+        "attendance": "Қатысу",
+        "avgDuration": "Орташа ұзақтық",
+        "engagement": "Белсенділік",
+        "rank": "Орын",
+        "name": "Аты",
+        "classes": "Сабақтар",
+        "status": "Күй",
+        "duration": "Ұзақтық",
+        "talkTime": "Сөйлеу уақыты",
+        "chats": "Чаттар",
+        "polls": "Сауалнамалар",
+        "raiseHand": "Қол көтеру"
+    },
+    "status": {
+        "present": "Қатысты",
+        "absent": "Қатыспады"
+    }
+}

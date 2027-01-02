@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.admin_core_service.features.learner_offline.dto.OfflineDiscrepancyReviewRequest;
 import vacademy.io.admin_core_service.features.learner_offline.dto.OfflineDownloadTelemetryDTO;
@@ -29,6 +30,7 @@ public class AdminOfflineTelemetryController {
     private final OfflineSyncDiscrepancyRepository offlineSyncDiscrepancyRepository;
     private final OfflineDownloadStateService offlineDownloadStateService;
 
+    /** The list of one batch. */
     @GetMapping("/discrepancies")
     public ResponseEntity<Page<OfflineSyncDiscrepancyDTO>> listDiscrepancies(
             @RequestAttribute("user") CustomUserDetails user,
@@ -36,18 +38,13 @@ public class AdminOfflineTelemetryController {
             @RequestParam(value = "status", required = false) String status,
             @RequestParam(value = "page", defaultValue = "0") int page,
             @RequestParam(value = "size", defaultValue = "20") int size) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
-        Page<OfflineSyncDiscrepancy> result;
-        if (packageSessionId != null && status != null) {
-            result = offlineSyncDiscrepancyRepository.findByPackageSessionIdAndStatus(packageSessionId, status,
-                    pageable);
-        } else if (packageSessionId != null) {
-            result = offlineSyncDiscrepancyRepository.findByPackageSessionId(packageSessionId, pageable);
-        } else if (status != null) {
-            result = offlineSyncDiscrepancyRepository.findByStatus(status, pageable);
-        } else {
-            result = offlineSyncDiscrepancyRepository.findAll(pageable);
+        if (!StringUtils.hasText(packageSessionId)) {
+            throw new VacademyException(HttpStatus.BAD_REQUEST, "Please choose a batch");
         }
+        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+        Page<OfflineSyncDiscrepancy> result = status != null
+                ? offlineSyncDiscrepancyRepository.findByPackageSessionIdAndStatus(packageSessionId, status, pageable)
+                : offlineSyncDiscrepancyRepository.findByPackageSessionId(packageSessionId, pageable);
         return ResponseEntity.ok(result.map(OfflineSyncDiscrepancyDTO::from));
     }
 

@@ -43,7 +43,7 @@ export function FeedbackAnswers({
                             <span className="flex items-center gap-1 text-sm font-medium text-neutral-800">
                                 <Star weight="fill" className="size-4 text-warning-500" />
                                 {parseFloat(String(value))}
-                                <span className="text-xs text-neutral-400">/{maxStarsFor(q)}</span>
+                                <span className="text-xs text-neutral-500">/{maxStarsFor(q)}</span>
                             </span>
                         ) : isTextQuestion(q) ? (
                             <span className="flex items-start gap-1.5 text-sm text-neutral-700">

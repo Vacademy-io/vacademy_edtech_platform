@@ -1,0 +1,18 @@
+{
+    "label": {
+        "date": "Fecha"
+    },
+    "options": {
+        "today": "Hoy",
+        "thisWeek": "Esta semana",
+        "thisMonth": "Este mes",
+        "thisYear": "Este año",
+        "custom": "Personalizado"
+    },
+    "customRange": {
+        "pickARange": "Elegir un rango",
+        "clear": "Borrar",
+        "cancel": "Cancelar",
+        "apply": "Aplicar"
+    }
+}

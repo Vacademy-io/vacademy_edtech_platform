@@ -1,0 +1,16 @@
+{
+    "untitledMeeting": "Reunión",
+    "hostedBy": "Anfitrión:",
+    "with": "con",
+    "join": "Unirse",
+    "errorTitle": "No se pudieron cargar las reuniones",
+    "errorDescription": "Algo salió mal al obtener este calendario. Inténtalo de nuevo.",
+    "status": {
+        "confirmed": "Confirmada",
+        "pending": "Pendiente",
+        "completed": "Completada",
+        "noShow": "No asistió",
+        "cancelled": "Cancelada",
+        "rescheduled": "Reprogramada"
+    }
+}

@@ -1,0 +1,13 @@
+{
+    "defaultTitle": "Тест",
+    "assessmentPaperSuffix": "{{title}} (экзаменационная работа)",
+    "totalQuestions_one": "Всего вопросов: {{count}}",
+    "totalQuestions_few": "Всего вопросов: {{count}}",
+    "totalQuestions_many": "Всего вопросов: {{count}}",
+    "totalQuestions_other": "Всего вопросов: {{count}}",
+    "difficultySuffix": " | Сложность: {{difficulty}}",
+    "assessmentInstructions": "Инструкции: ответьте на все вопросы. Пишите ответы чётко.",
+    "questionNumber": "Вопрос {{number}}",
+    "answerLabel": "Ответ:",
+    "explanationLabel": "Пояснение:"
+}

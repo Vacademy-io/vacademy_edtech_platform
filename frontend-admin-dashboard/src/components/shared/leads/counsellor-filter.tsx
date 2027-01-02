@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { UserPlus, CaretDown, Check } from '@phosphor-icons/react';
-import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { FilterTrigger } from '@/components/design-system/filter-trigger';
 import {
     Command,
     CommandEmpty,
@@ -10,7 +9,7 @@ import {
     CommandItem,
     CommandList,
 } from '@/components/ui/command';
-import { cn } from '@/lib/utils';
+import { OptionTick } from '@/components/design-system/option-tick';
 
 interface CounsellorOption {
     id: string;
@@ -50,29 +49,17 @@ export function CounsellorFilter({
     };
 
     const count = values.length;
-    const triggerLabel = count > 0 ? `Counsellors · ${count}` : 'All counsellors';
 
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
+                <FilterTrigger
                     role="combobox"
                     aria-expanded={open}
                     aria-label="Filter by counsellor"
-                    className={cn(
-                        'h-10 w-48 justify-between',
-                        count > 0 && 'border-primary-300 bg-primary-50'
-                    )}
-                >
-                    <span className="flex min-w-0 items-center gap-1.5">
-                        <UserPlus className="size-4 shrink-0 text-neutral-400" />
-                        <span className="truncate text-sm font-normal">{triggerLabel}</span>
-                    </span>
-                    <CaretDown className="size-4 shrink-0 text-neutral-400" />
-                </Button>
+                    label="Counsellor"
+                    count={count}
+                />
             </PopoverTrigger>
             <PopoverContent align="start" className="w-64 p-0">
                 <Command>
@@ -97,13 +84,9 @@ export function CounsellorFilter({
                                     onSelect={() => toggle(unassignedValue)}
                                     className="cursor-pointer"
                                 >
-                                    <Check
-                                        className={cn(
-                                            'mr-2 size-4',
-                                            values.includes(unassignedValue)
-                                                ? 'opacity-100'
-                                                : 'opacity-0'
-                                        )}
+                                    <OptionTick
+                                        checked={values.includes(unassignedValue)}
+                                        className="me-2"
                                     />
                                     Unassigned
                                 </CommandItem>
@@ -115,12 +98,7 @@ export function CounsellorFilter({
                                     onSelect={() => toggle(c.id)}
                                     className="cursor-pointer"
                                 >
-                                    <Check
-                                        className={cn(
-                                            'mr-2 size-4',
-                                            values.includes(c.id) ? 'opacity-100' : 'opacity-0'
-                                        )}
-                                    />
+                                    <OptionTick checked={values.includes(c.id)} className="me-2" />
                                     {c.full_name}
                                 </CommandItem>
                             ))}

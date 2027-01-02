@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.telephony.providers.vacademy_ai;
 
+import vacademy.io.admin_core_service.features.telephony.core.PhoneNumbers;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,6 +43,9 @@ public class VacademyAiOutboundCaller implements AiOutboundCaller {
     @Autowired private TelephonyConfigCache configCache;
     @Autowired private VoiceCallingSettingsService voiceSettings;
     @Autowired private VacademyAiAnswerUrls answerUrls;
+    /** S9: picks the pool's number for this lead; optional so a context without it starts. */
+    @Autowired(required = false)
+    private vacademy.io.admin_core_service.features.telephony.core.AiCallerIdRotation callerIdRotation;
 
     @Override
     public String providerType() {
@@ -73,7 +77,8 @@ public class VacademyAiOutboundCaller implements AiOutboundCaller {
                     + resolved.getConfig().getProviderType() + ".");
         }
 
-        String callerId = resolveCallerId(spec.getInstituteId(), resolved, spec.getPreferredNumberId());
+        String callerId = resolveCallerId(spec.getInstituteId(), resolved, spec.getPreferredNumberId(),
+                spec.getPhoneNumber());
         if (callerId == null || callerId.isBlank()) {
             throw new VacademyException(resolved.isDedicatedAiCarrier()
                     ? "No caller-ID number is set on this institute's AI calling line"
@@ -99,16 +104,30 @@ public class VacademyAiOutboundCaller implements AiOutboundCaller {
         // are stored without the country code) is parsed by Plivo as some other region's
         // prefix → 403 "Calls to this destination region are barred". Normalise the same
         // way the Airtel adapter does before dialing.
-        String dialTo = toE164(spec.getPhoneNumber());
+        String dialTo = PhoneNumbers.toE164(spec.getPhoneNumber());
         if (dialTo == null) {
             throw new VacademyException("Lead has no valid phone number to dial");
         }
 
         // Recording rides on the bot's answer XML (<Record recordSession>), never the
         // create API — which has no record argument at all.
-        Map<String, Object> resp = plivoHttpClient.createCall(
-                resolved.getCredentials(), callerId, dialTo,
-                answerUrl, hangupUrl, null, "40");
+        Map<String, Object> resp;
+        try {
+            resp = plivoHttpClient.createCall(
+                    resolved.getCredentials(), callerId, dialTo,
+                    answerUrl, hangupUrl, null, "40");
+        } catch (RuntimeException rejected) {
+            // S9: a pool number the account cannot dial from (a typo, a released number) must not fail
+            // every call of the leads it was given: retry once from the line's main number.
+            String main = resolved.isDedicatedAiCarrier() ? resolved.getAiCallerId() : null;
+            if (main == null || main.equals(callerId)) throw rejected;
+            log.warn("vacademy-ai: caller-ID {} rejected for corr={} ({}); retrying from the main number {}",
+                    callerId, spec.getCorrelationId(), rejected.getMessage(), main);
+            callerId = main;
+            resp = plivoHttpClient.createCall(
+                    resolved.getCredentials(), callerId, dialTo,
+                    answerUrl, hangupUrl, null, "40");
+        }
 
         String requestUuid = resp == null ? null : asString(resp.get("request_uuid"));
         log.info("vacademy-ai: dialed corr={} inst={} agent={} requestUuid={}",
@@ -117,17 +136,24 @@ public class VacademyAiOutboundCaller implements AiOutboundCaller {
                 .providerCallId(requestUuid)
                 .accepted(true)
                 .message("queued")
+                .callerId(callerId)
                 .build();
     }
 
     private String resolveCallerId(String instituteId, TelephonyConfigCache.Resolved resolved,
-                                   String preferredNumberId) {
+                                   String preferredNumberId, String leadPhone) {
         // A DEDICATED AI line has exactly one caller-ID, stored on the config itself, and
         // it is the only correct answer: the institute's number pool and its Vacademy
         // Voice settings both describe the PRIMARY provider — a different Plivo account
         // entirely (or Airtel), so dialling from either would be rejected by the carrier
         // or would leak the wrong number. Return early; do not fall through.
         if (resolved.isDedicatedAiCarrier()) {
+            // S9: a line with several numbers rotates over them; one number is used as before.
+            java.util.List<String> pool = resolved.getAiCallerIds();
+            if (pool.size() > 1 && callerIdRotation != null) {
+                String picked = callerIdRotation.pick(instituteId, pool, leadPhone);
+                if (picked != null) return picked;
+            }
             return resolved.getAiCallerId();
         }
         // Explicit pick from the AI-call chooser wins — but only if it's an ENABLED number of
@@ -157,20 +183,4 @@ public class VacademyAiOutboundCaller implements AiOutboundCaller {
         return o == null ? null : o.toString();
     }
 
-    /**
-     * Normalise a lead number to E.164 with a leading +. Indian-aware (the only
-     * market today); other formats pass through with their digits + a leading +.
-     * PlivoHttpClient strips the '+' itself, but the country code must be present
-     * or Plivo bars the call as an unroutable destination region. Mirrors
-     * AirtelOutboundCallInitiator#toE164.
-     */
-    static String toE164(String raw) {
-        if (raw == null) return null;
-        String digits = raw.replaceAll("[^0-9]", "");
-        if (digits.isEmpty()) return null;
-        if (digits.length() == 10) return "+91" + digits;              // bare Indian mobile
-        if (digits.length() == 11 && digits.startsWith("0")) return "+91" + digits.substring(1);
-        if (digits.length() == 12 && digits.startsWith("91")) return "+" + digits;
-        return "+" + digits;                                            // already has a country code
-    }
 }

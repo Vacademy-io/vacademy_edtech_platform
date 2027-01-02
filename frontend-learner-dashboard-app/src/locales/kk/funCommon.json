@@ -1,0 +1,10 @@
+{
+    "done": "Дайын",
+    "review": "Қайталау",
+    "liveNow": "ТІКЕЛЕЙ ЭФИР",
+    "new": "ЖАҢА",
+    "progress": "Прогресс",
+    "percentDone": "{{percent}}% орындалды",
+    "percent": "{{percent}}%",
+    "notStarted": "Басталмаған"
+}

@@ -1,7 +1,9 @@
 package vacademy.io.assessment_service.features.assessment.controller;
 
 
+import vacademy.io.assessment_service.core.security.InstituteStaffRoute;
 import org.springframework.beans.factory.annotation.Autowired;
+import vacademy.io.assessment_service.features.assessment.audit.AssessmentAuditClient;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.assessment_service.features.assessment.dto.StepResponseDto;
@@ -37,8 +39,12 @@ public class AssessmentStatusController {
     @Autowired
     AssessmentService assessmentService;
 
+    @Autowired
+    AssessmentAuditClient auditClient;
+
 
     @GetMapping("/status")
+    @InstituteStaffRoute(assessments = "#assessmentId", openToParticipants = true)
     public List<StepResponseDto> createAssessment(@RequestAttribute("user") CustomUserDetails user, @RequestParam(name = "assessmentId", required = false) String assessmentId, @RequestParam(name = "instituteId", required = false) String instituteId, @RequestParam String type) {
         List<IStep> steps = List.of(assessmentBasicDetail, assessmentAddQuestionDetail, assessmentAddParticipantsDetail, assessmentAccessDetail);
         List<StepResponseDto> stepResponses = new ArrayList<>();
@@ -53,9 +59,14 @@ public class AssessmentStatusController {
     }
 
     @DeleteMapping("/delete")
+    @InstituteStaffRoute(institutes = "#instituteId", assessments = "#assessmentId")
     public ResponseEntity<String> deleteAssessment(@RequestAttribute("user") CustomUserDetails user,
                                                    @RequestParam(name = "assessmentId") String assessmentId,
                                                    @RequestParam(name = "instituteId") String instituteId) {
-        return assessmentService.deleteAssessment(user, assessmentId, instituteId);
+        String name = assessmentService.getAssessmentFromId(assessmentId).map(Assessment::getName).orElse(assessmentId);
+        ResponseEntity<String> response = assessmentService.deleteAssessment(user, assessmentId, instituteId);
+        auditClient.record(user, instituteId, AssessmentAuditClient.ACTION_DELETE, assessmentId,
+                "deleted assessment " + name, null);
+        return response;
     }
 }

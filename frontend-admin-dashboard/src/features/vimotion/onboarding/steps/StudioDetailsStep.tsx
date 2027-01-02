@@ -25,7 +25,7 @@ import { ImageUploadField } from '@/routes/manage-pages/-components/ImageUploadF
 import { useVimotionOnboardingStore } from '../store';
 import { studioSchema, type StudioValues } from '../schema';
 import { COMPANY_SIZE_OPTIONS } from '../../constants';
-import { vimotionSignup } from '../../api/signup';
+import { vimotionSignup, vimotionErrorMessage } from '../../api/signup';
 import { setAuthorizationCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
 
@@ -61,7 +61,7 @@ export function StudioDetailsStep() {
             navigate({ to: '/vim/dashboard' });
         },
         onError: (err: unknown) => {
-            const msg = err instanceof Error ? err.message : 'Failed to create account';
+            const msg = vimotionErrorMessage(err, 'Failed to create account');
             toast.error(msg);
         },
     });

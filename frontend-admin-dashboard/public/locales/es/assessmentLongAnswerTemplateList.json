@@ -1,0 +1,14 @@
+{
+    "settings": {
+        "title": "Configuración de preguntas",
+        "questionType": "Tipo de pregunta"
+    },
+    "comprehensionText": "Texto de comprensión",
+    "question": {
+        "label": "Pregunta"
+    },
+    "answer": "Respuesta",
+    "defaults": {
+        "explanation": "Explicación:"
+    }
+}

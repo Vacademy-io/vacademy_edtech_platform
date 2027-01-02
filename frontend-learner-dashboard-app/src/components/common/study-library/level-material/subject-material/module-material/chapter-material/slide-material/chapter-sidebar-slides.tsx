@@ -16,6 +16,7 @@ import {
   Globe,
 } from "@phosphor-icons/react";
 import { useRouter } from "@tanstack/react-router";
+import { calculateOverallCompletion } from "@/utils/study-library/overall-completion";
 import { Slide, useSlides } from "@/hooks/study-library/use-slides";
 import { DashboardLoader } from "@/components/core/dashboard-loader";
 import { DownloadNodeButton } from "@/components/common/offline/download-node-button";
@@ -25,11 +26,12 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { BookOpen, Code, GameController } from "@phosphor-icons/react";
+import { BookOpen, Cards, ChalkboardTeacher, ChartBar, ChatsCircle, Code, FileXls, GameController, Strategy } from "@phosphor-icons/react";
 import { useDoubtSidebarStore } from "@/stores/study-library/doubt-sidebar-store";
+import { cn } from "@/lib/utils";
 import { useEffect, useMemo, useState } from "react";
 import { getStudentDisplaySettings } from "@/services/student-display-settings";
-import { getPublicUrl } from "@/services/upload_file";
+import { getLessonVideoUrl, isLockedStream } from "@/lib/lesson-video";
 import { getPackageSessionId } from "@/utils/study-library/get-list-from-stores/getPackageSessionId";
 import { isItemLocked } from "@/components/drip-conditions/helpers";
 import { LockedBadge } from "@/components/drip-conditions";
@@ -44,6 +46,11 @@ import { getSlideCompletionThreshold } from "@/constants/study-library";
 import { getSlideTypeColors } from "./slide-type-colors";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
+import { useFunTheme } from "@/hooks/use-fun-theme";
+import { useHideSlideTypeLabels } from "@/hooks/use-hide-slide-type-labels";
+import { courseColourClass } from "@/components/design-system/fun/course-palette";
+import { FunSlideRow } from "@/routes/study-library/courses/course-details/-components/fun/FunOutline";
+import { slideKind, slideRowState } from "@/routes/study-library/courses/course-details/-components/fun/course-outline";
 
 // Helper function to get responsive truncation length - kept for tooltip usage
 // const getResponsiveTruncationLength = () => {
@@ -56,20 +63,7 @@ import i18n from "@/i18n";
 //     return 20; // Fallback
 // };
 
-// Helper function to calculate overall completion percentage
-export const calculateOverallCompletion = (slides: Slide[]): number => {
-  if (!slides || slides.length === 0) return 0;
-
-  const totalSlides = slides.length;
-  const totalCompletion = slides.reduce((sum, slide) => {
-    // Treat null/undefined percentage_completed as 0, and cap each slide at 100%
-    const percentage = Math.min(slide.percentage_completed ?? 0, 100);
-    return sum + percentage;
-  }, 0);
-
-  // Cap the overall result at 100%
-  return Math.min(Math.round(totalCompletion / totalSlides), 100);
-};
+export { calculateOverallCompletion };
 
 // Helper function to get slide status
 export const getSlideStatus = (percentage: number | null | undefined) => {
@@ -175,6 +169,30 @@ export const getIcon = (slide: Slide, size?: string): React.ReactNode => {
           return <BookOpen className={`${iconClass} text-purple-500`} />;
         case "SCRATCH":
           return <GameController className={`${iconClass} text-orange-500`} />;
+        case "DISCUSSION":
+          return (
+            <ChatsCircle
+              className={`${iconClass} text-primary-500`}
+              weight="duotone"
+            />
+          );
+        case "FLASHCARDS":
+          return <Cards className={`${iconClass} text-primary-500`} weight="duotone" />;
+        case "POLL":
+          return <ChartBar className={`${iconClass} text-primary-500`} weight="duotone" />;
+        case "GAME":
+          return <GameController className={`${iconClass} text-primary-500`} weight="duotone" />;
+        case "AI_SESSION":
+          return <ChalkboardTeacher className={cn(iconClass, "text-primary-500")} weight="duotone" />;
+        case "SIMULATION":
+          return <Strategy className={cn(iconClass, "text-primary-500")} weight="duotone" />;
+        case "SPREADSHEET":
+          return (
+            <FileXls
+              className={`${iconClass} text-success-600`}
+              weight="duotone"
+            />
+          );
         default:
           return (
             <FileText
@@ -249,6 +267,27 @@ export const getSlideTypeDisplay = (slide: Slide): string => {
           case "PPTX":
             baseType = i18n.t("studyContent:slideType.presentation");
             break;
+          case "DISCUSSION":
+            baseType = i18n.t("studyContent:slideType.discussion");
+            break;
+          case "SPREADSHEET":
+            baseType = i18n.t("studyContent:slideType.spreadsheet");
+            break;
+          case "FLASHCARDS":
+            baseType = i18n.t("studyContent:slideType.flashcards");
+            break;
+          case "POLL":
+            baseType = i18n.t("studyContent:slideType.poll");
+            break;
+          case "GAME":
+            baseType = i18n.t("studyContent:slideType.game");
+            break;
+          case "AI_SESSION":
+            baseType = i18n.t("studyContent:slideType.aiSession");
+            break;
+          case "SIMULATION":
+            baseType = i18n.t("studyContent:slideType.simulation");
+            break;
           default:
             baseType = i18n.t("studyContent:slideType.document");
         }
@@ -296,6 +335,7 @@ const SlideItem = ({
   isLocked,
   unlockMessage,
   packageSessionId,
+  hideTypeLabel = false,
 }: {
   slide: Slide;
   index: number;
@@ -304,6 +344,8 @@ const SlideItem = ({
   isLocked?: boolean;
   unlockMessage?: string;
   packageSessionId?: string;
+  /** Student Display → hideSlideTypeLabels: title only, no "Video"/"PDF" line. */
+  hideTypeLabel?: boolean;
 }) => {
   const { t } = useTranslation("studyContent");
   const [mediaKind, setMediaKind] = useState<"audio" | "video" | null>(null);
@@ -315,8 +357,13 @@ const SlideItem = ({
       const publishedId = slide.video_slide?.published_url;
       if (!publishedId) return;
       try {
-        const url = await getPublicUrl(publishedId);
+        const url = await getLessonVideoUrl(publishedId);
         if (!url) return;
+        // A locked video never shows the original file's address, not even for an icon.
+        if (isLockedStream(url)) {
+          if (!cancelled) setMediaKind("video");
+          return;
+        }
         // Try HEAD request to detect content-type
         try {
           const res = await fetch(url, { method: "HEAD" });
@@ -466,7 +513,7 @@ const SlideItem = ({
           return t("slideDetails.questionCount", { count: questionCount });
         }
       }
-      return t("slideType.assignment");
+      return hideTypeLabel ? "" : t("slideType.assignment");
     }
 
     // Quiz slides - check for quiz questions
@@ -483,7 +530,7 @@ const SlideItem = ({
           return t("slideDetails.questionCount", { count: questionCount });
         }
       }
-      return t("slideType.quiz");
+      return hideTypeLabel ? "" : t("slideType.quiz");
     }
 
     return "";
@@ -559,19 +606,23 @@ const SlideItem = ({
                 >
                   {getSlideTitle()}
                 </h4>
-                <div className="flex items-center gap-1.5 mt-0.5">
-                  <span className={`inline-flex items-center gap-0.5 text-xs font-medium [.ui-play_&]:font-semibold ${typeColors.text}`}>
-                    <span className={`w-1 h-1 rounded-full ${typeColors.dot}`}></span>
-                    {slide.source_type === "VIDEO" && mediaKind === "audio"
-                      ? "Audio"
-                      : getSlideTypeDisplay(slide)}
-                  </span>
-                  {getContentDetails(slide) && (
-                    <span className="text-3xs text-gray-400">
-                      {getContentDetails(slide)}
-                    </span>
-                  )}
-                </div>
+                {(!hideTypeLabel || getContentDetails(slide)) && (
+                  <div className="flex items-center gap-1.5 mt-0.5">
+                    {!hideTypeLabel && (
+                      <span className={`inline-flex items-center gap-0.5 text-xs font-medium [.ui-play_&]:font-semibold ${typeColors.text}`}>
+                        <span className={`w-1 h-1 rounded-full ${typeColors.dot}`}></span>
+                        {slide.source_type === "VIDEO" && mediaKind === "audio"
+                          ? "Audio"
+                          : getSlideTypeDisplay(slide)}
+                      </span>
+                    )}
+                    {getContentDetails(slide) && (
+                      <span className="text-3xs text-gray-400">
+                        {getContentDetails(slide)}
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Right side: progress or status */}
@@ -616,11 +667,18 @@ const SlideItem = ({
           sideOffset={4}
         >
           <p className="font-medium text-xs leading-snug">{getSlideTitle()}</p>
-          <p className="text-3xs text-gray-400 mt-0.5">
-            {getSlideTypeDisplay(slide)}
-            {getContentDetails(slide) && ` · ${getContentDetails(slide)}`}
-            {slide.percentage_completed != null && ` · ${slide.percentage_completed.toFixed(0)}%`}
-          </p>
+          {(() => {
+            const parts = [
+              hideTypeLabel ? "" : getSlideTypeDisplay(slide),
+              getContentDetails(slide),
+              slide.percentage_completed != null
+                ? `${slide.percentage_completed.toFixed(0)}%`
+                : "",
+            ].filter(Boolean);
+            return parts.length > 0 ? (
+              <p className="text-3xs text-gray-400 mt-0.5">{parts.join(" · ")}</p>
+            ) : null;
+          })()}
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>
@@ -651,13 +709,16 @@ const assessmentLockMessage = (
 
 export const ChapterSidebarSlides = () => {
   const { t } = useTranslation("studyContent");
+  const hideSlideTypeLabels = useHideSlideTypeLabels();
   const { activeItem, setActiveItem, items, slideEvaluations } =
     useContentStore();
   const router = useRouter();
-  const { chapterId, sessionId } = router.state.location.search as {
+  const { chapterId, sessionId, courseId } = router.state.location.search as {
     chapterId?: string;
     sessionId?: string;
+    courseId?: string;
   };
+  const isFun = useFunTheme();
   const { slides: rawSlides, isLoading } = useSlides(chapterId || "");
 
   // Use items from store if available (filtered by drip conditions), otherwise use raw slides
@@ -723,12 +784,21 @@ export const ChapterSidebarSlides = () => {
   return (
     <div
       className="relative w-full max-w-full overflow-hidden animate-fade-in-up"
-      role="list"
-      aria-label={t("slideSidebar.slidesListLabel")}
+      role={isFun ? undefined : "list"}
+      aria-label={isFun ? undefined : t("slideSidebar.slidesListLabel")}
     >
       {/* Background gradient */}
       <div className="absolute inset-0 bg-gradient-to-b from-transparent to-gray-50/30 pointer-events-none rounded-xl"></div>
-      <div className="relative flex w-full flex-col gap-1 text-gray-600">
+      <div
+        className={
+          isFun
+            ? `relative flex w-full flex-col gap-1 text-gray-600 fun-side-rows ${courseColourClass(courseId || "")}`
+            : "relative flex w-full flex-col gap-1 text-gray-600"
+        }
+        // Fun rows are list items of this element itself, with no wrapper between.
+        role={isFun ? "list" : undefined}
+        aria-label={isFun ? t("slideSidebar.slidesListLabel") : undefined}
+      >
         {slides?.map((slide: Slide, index: number) => {
           const evaluation = slideEvaluations[slide.id];
           const assessmentId =
@@ -749,6 +819,67 @@ export const ChapterSidebarSlides = () => {
             ? assessmentLockMessage(assessmentWindow, t)
             : (evaluation?.unlockMessage ?? undefined);
 
+          const openSlide = async () => {
+            if (locked) {
+              return;
+            }
+
+            setActiveItem(slide);
+
+            const currentSearch = router.state.location.search as Record<
+              string,
+              string
+            >;
+            const sessionId =
+              currentSearch.sessionId || (await getPackageSessionId());
+
+            const nextSearch = { ...currentSearch };
+            delete nextSearch.page;
+            delete nextSearch.t;
+            router.navigate({
+              to: router.state.location.pathname,
+              search: {
+                ...nextSearch,
+                slideId: slide.id,
+                sessionId: sessionId || "",
+              },
+              replace: true,
+            });
+          };
+
+          if (isFun) {
+            return (
+              <div key={slide.id} role="listitem" aria-current={slide.id === activeItem?.id ? "true" : undefined}>
+                <FunSlideRow
+                  title={slide.title || getSlideTypeDisplay(slide)}
+                  index={index + 1}
+                  state={slideRowState(slide.percentage_completed, getSlideCompletionThreshold())}
+                  kind={slideKind(slide)}
+                  current={slide.id === activeItem?.id}
+                  locked={locked}
+                  unlockMessage={unlockMessage}
+                  clickable={!locked}
+                  onOpen={openSlide}
+                  meta={
+                    hideSlideTypeLabels || slideKind(slide) === "quiz"
+                      ? ""
+                      : getSlideTypeDisplay(slide)
+                  }
+                  hideTypeTag={hideSlideTypeLabels}
+                  activeStyle
+                  trailing={
+                    <DownloadNodeButton
+                      nodeId={slide.id}
+                      nodeType="SLIDE"
+                      packageSessionId={sessionId}
+                      compact
+                    />
+                  }
+                />
+              </div>
+            );
+          }
+
           return (
             <SlideItem
               key={slide.id}
@@ -758,6 +889,7 @@ export const ChapterSidebarSlides = () => {
               isLocked={locked}
               unlockMessage={unlockMessage}
               packageSessionId={sessionId}
+              hideTypeLabel={hideSlideTypeLabels}
               onClick={async () => {
                 // Don't navigate if slide is locked
                 if (locked) {
@@ -775,11 +907,15 @@ export const ChapterSidebarSlides = () => {
                 const sessionId =
                   currentSearch.sessionId || (await getPackageSessionId());
 
-                // ✅ Navigate with all required parameters
+                // ✅ Navigate with all required parameters. A citation's
+                // ?page / ?t belong to the slide it named, never to this one.
+                const nextSearch = { ...currentSearch };
+                delete nextSearch.page;
+                delete nextSearch.t;
                 router.navigate({
                   to: router.state.location.pathname,
                   search: {
-                    ...currentSearch,
+                    ...nextSearch,
                     slideId: slide.id,
                     sessionId: sessionId || "",
                   },

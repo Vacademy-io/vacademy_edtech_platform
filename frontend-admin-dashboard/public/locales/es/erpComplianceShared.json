@@ -1,0 +1,16 @@
+{
+    "warnings": {
+        "title": "Verifique antes de presentar"
+    },
+    "skipped": {
+        "defaultNoun": "empleados",
+        "excludedCount_one": "{{count}} {{noun}} excluido de este archivo",
+        "excludedCount_many": "{{count}} {{noun}} excluidos de este archivo",
+        "excludedCount_other": "{{count}} {{noun}} excluidos de este archivo",
+        "fixHint": "Corrija el motivo indicado abajo y genere de nuevo: el archivo actual no los incluye.",
+        "table": {
+            "employee": "Empleado",
+            "reason": "Motivo"
+        }
+    }
+}

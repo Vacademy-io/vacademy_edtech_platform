@@ -1,0 +1,374 @@
+/* ---------------------------------------------------------------------------
+ * The Vacademy look: colour, shape, depth and type for the admin app.
+ *
+ * Tailwind reads these variables (tailwind.config.mjs), so a page that says
+ * bg-emerald-50, text-gray-500 or rounded-xl gets the house green, the house
+ * ink and the house corner. Change a value here and the whole product follows.
+ *
+ * Rules the values keep:
+ * - Same step, same lightness in every hue, so any two sit well together.
+ * - 600 is text: at least 4.5:1 on white and on its own 50. 700 passes on 100.
+ * - Red, green and gold have one meaning each. Orange here is a category; the
+ *   institute's brand is --primary-* and is set by theme-provider.tsx.
+ *
+ * Previews of the learner site put stock Tailwind back (learner-true.css).
+ * docs/design-system/01-foundations.md explains how to use them.
+ * ------------------------------------------------------------------------- */
+:root {
+    /* Ink: every grey in the product, tinted with the house navy. */
+    --c-ink-50: 225.0 33.3% 97.6%; /* #F7F8FB */
+    --c-ink-100: 222.9 30.4% 95.5%; /* #F0F2F7 */
+    --c-ink-200: 223.6 25.6% 91.6%; /* #E4E7EF */
+    --c-ink-300: 223.3 22.5% 84.3%; /* #CED3E0 */
+    --c-ink-400: 225.6 15.7% 68.8%; /* #A3A9BC */
+    --c-ink-500: 226.0 13.3% 44.3%; /* #626980 */
+    --c-ink-600: 226.5 16.6% 36.7%; /* #4E556D */
+    --c-ink-700: 228.4 21.1% 28.8%; /* #3A4059 */
+    --c-ink-800: 228.8 30.2% 20.8%; /* #252B45 */
+    --c-ink-900: 230.0 41.7% 14.1%; /* #151A33 */
+    --c-ink-950: 229.6 48.9% 9.2%; /* #0C1023 */
+
+    /* Red: overdue, failed, delete. */
+    --c-red-50: 7.5 100.0% 97.7%; /* #FFF5F3 */
+    --c-red-100: 7.5 100.0% 95.0%; /* #FFE9E5 */
+    --c-red-200: 7.3 100.0% 89.9%; /* #FFD2CB */
+    --c-red-300: 6.7 100.0% 82.3%; /* #FFAFA5 */
+    --c-red-400: 5.1 92.5% 69.3%; /* #F97568 */
+    --c-red-500: 3.1 65.1% 53.9%; /* #D6453D */
+    --c-red-600: 2.5 60.1% 46.3%; /* #BD352F */
+    --c-red-700: 2.4 62.2% 37.2%; /* #9A2924 */
+    --c-red-800: 3.0 60.9% 29.3%; /* #78221D */
+    --c-red-900: 3.7 58.6% 23.0%; /* #5D1C18 */
+    --c-red-950: 3.7 66.7% 13.6%; /* #3A0E0C */
+
+    /* Green: paid, done, connected. */
+    --c-green-50: 145.0 51.6% 96.2%; /* #F0FAF5 */
+    --c-green-100: 145.5 50.1% 91.8%; /* #E0F5E8 */
+    --c-green-200: 146.5 48.2% 83.6%; /* #C1E9D3 */
+    --c-green-300: 148.3 46.9% 71.5%; /* #94D8B4 */
+    --c-green-400: 151.4 42.9% 54.9%; /* #5BBD8E */
+    --c-green-500: 156.3 67.4% 36.8%; /* #1F9D6B */
+    --c-green-600: 159.5 100.0% 25.5%; /* #008255 */
+    --c-green-700: 159.0 100.0% 20.5%; /* #006844 */
+    --c-green-800: 158.0 95.0% 16.5%; /* #025235 */
+    --c-green-900: 155.4 74.1% 14.4%; /* #09402A */
+    --c-green-950: 154.1 83.4% 8.2%; /* #032617 */
+
+    /* Gold: needs attention. */
+    --c-amber-50: 47.5 81.3% 96.2%; /* #FDFAED */
+    --c-amber-100: 46.2 73.7% 91.0%; /* #F9F1D7 */
+    --c-amber-200: 44.0 76.9% 82.8%; /* #F5E3B2 */
+    --c-amber-300: 42.4 84.6% 72.5%; /* #F4D17E */
+    --c-amber-400: 42.2 90.8% 60.9%; /* #F6C041 */
+    --c-amber-500: 43.9 100.0% 46.7%; /* #EEAE00 */
+    --c-amber-600: 42.0 100.0% 29.5%; /* #976A00 */
+    --c-amber-700: 40.4 100.0% 24.4%; /* #7D5400 */
+    --c-amber-800: 38.5 100.0% 19.7%; /* #644000 */
+    --c-amber-900: 36.5 100.0% 15.9%; /* #513100 */
+    --c-amber-950: 33.6 100.0% 10.1%; /* #341D00 */
+
+    /* Blue: information. */
+    --c-blue-50: 222.5 100.0% 97.6%; /* #F3F6FF */
+    --c-blue-100: 222.6 100.0% 94.9%; /* #E5EDFF */
+    --c-blue-200: 222.8 100.0% 90.1%; /* #CCDBFF */
+    --c-blue-300: 223.4 100.0% 82.3%; /* #A5BEFF */
+    --c-blue-400: 225.4 100.0% 69.9%; /* #658BFF */
+    --c-blue-500: 228.0 69.2% 54.6%; /* #3B5BDB */
+    --c-blue-600: 228.6 61.0% 47.4%; /* #2F4BC3 */
+    --c-blue-700: 228.5 61.6% 39.2%; /* #263EA2 */
+    --c-blue-800: 227.7 60.6% 31.1%; /* #1F337F */
+    --c-blue-900: 227.0 59.3% 24.2%; /* #192962 */
+    --c-blue-950: 226.8 64.9% 15.0%; /* #0D183F */
+
+    /* Orange: a warm category, not the brand (see --primary-*). */
+    --c-orange-50: 20.0 100.0% 97.0%; /* #FFF5F0 */
+    --c-orange-100: 20.1 100.0% 93.4%; /* #FFE9DD */
+    --c-orange-200: 20.3 100.0% 86.8%; /* #FFD3BC */
+    --c-orange-300: 20.7 100.0% 77.0%; /* #FFB28A */
+    --c-orange-400: 21.8 97.3% 65.0%; /* #FD8E4F */
+    --c-orange-500: 23.9 84.9% 53.5%; /* #ED7424 */
+    --c-orange-600: 26.8 100.0% 36.1%; /* #B85200 */
+    --c-orange-700: 26.3 100.0% 29.3%; /* #954100 */
+    --c-orange-800: 25.5 100.0% 23.2%; /* #763200 */
+    --c-orange-900: 24.2 92.4% 18.9%; /* #5D2804 */
+    --c-orange-950: 21.9 96.2% 11.5%; /* #3A1601 */
+
+    /* Teal: category. */
+    --c-teal-50: 184.6 51.5% 96.2%; /* #F0FAFA */
+    --c-teal-100: 184.7 50.2% 91.8%; /* #DFF3F5 */
+    --c-teal-200: 184.8 48.6% 83.6%; /* #C1E6EA */
+    --c-teal-300: 184.9 47.8% 71.7%; /* #94D4D9 */
+    --c-teal-400: 184.8 43.5% 54.9%; /* #5AB6BE */
+    --c-teal-500: 184.2 69.2% 36.4%; /* #1D949D */
+    --c-teal-600: 183.8 100.0% 26.0%; /* #007C85 */
+    --c-teal-700: 183.8 100.0% 20.9%; /* #00646B */
+    --c-teal-800: 184.1 91.4% 17.2%; /* #044E54 */
+    --c-teal-900: 184.4 72.6% 14.8%; /* #0A3D41 */
+    --c-teal-950: 184.6 82.3% 8.4%; /* #042427 */
+
+    /* Sky: category. */
+    --c-sky-50: 207.3 100.0% 97.2%; /* #F1F9FF */
+    --c-sky-100: 207.2 100.0% 94.0%; /* #E0F1FF */
+    --c-sky-200: 207.0 98.2% 87.8%; /* #C1E3FE */
+    --c-sky-300: 206.6 91.7% 78.4%; /* #96CEFA */
+    --c-sky-400: 205.7 78.8% 65.4%; /* #61B1EC */
+    --c-sky-500: 204.3 63.3% 50.8%; /* #3291D1 */
+    --c-sky-600: 202.6 81.6% 37.7%; /* #1273AE */
+    --c-sky-700: 202.4 86.7% 29.7%; /* #0A5D8E */
+    --c-sky-800: 203.5 77.9% 24.3%; /* #0E496E */
+    --c-sky-900: 204.4 70.1% 19.6%; /* #0F3955 */
+    --c-sky-950: 204.7 79.9% 11.5%; /* #062135 */
+
+    /* Plum: category. */
+    --c-plum-50: 268.1 84.4% 97.7%; /* #F9F4FE */
+    --c-plum-100: 268.4 82.2% 95.1%; /* #F2E8FD */
+    --c-plum-200: 268.9 76.6% 90.1%; /* #E5D2F9 */
+    --c-plum-300: 269.7 68.7% 82.1%; /* #D1B2F1 */
+    --c-plum-400: 270.8 51.5% 68.5%; /* #B085D8 */
+    --c-plum-500: 271.9 37.1% 53.1%; /* #8A5BB4 */
+    --c-plum-600: 272.2 35.4% 45.6%; /* #774B9D */
+    --c-plum-700: 272.2 36.3% 37.1%; /* #613C81 */
+    --c-plum-800: 271.9 35.2% 29.4%; /* #4D3165 */
+    --c-plum-900: 271.6 33.7% 23.2%; /* #3C274F */
+    --c-plum-950: 271.5 37.4% 14.1%; /* #251731 */
+
+    /* Berry: category. */
+    --c-berry-50: 337.0 100.0% 97.9%; /* #FFF4F8 */
+    --c-berry-100: 336.5 100.0% 95.3%; /* #FFE7F0 */
+    --c-berry-200: 335.5 100.0% 90.4%; /* #FFCEE2 */
+    --c-berry-300: 333.8 97.3% 82.9%; /* #FEA9CE */
+    --c-berry-400: 331.8 71.3% 69.4%; /* #E97AAE */
+    --c-berry-500: 329.9 51.3% 54.2%; /* #C64E8A */
+    --c-berry-600: 329.3 47.5% 46.0%; /* #AD3E77 */
+    --c-berry-700: 329.2 49.3% 36.9%; /* #8C305F */
+    --c-berry-800: 329.7 48.0% 29.1%; /* #6E274A */
+    --c-berry-900: 330.3 45.9% 22.8%; /* #55203A */
+    --c-berry-950: 330.3 52.3% 13.5%; /* #351022 */
+
+    /* One family per meaning. Tailwind's other names point at the same steps. */
+    --c-neutral-50: var(--c-ink-50); --c-neutral-100: var(--c-ink-100); --c-neutral-200: var(--c-ink-200); --c-neutral-300: var(--c-ink-300); --c-neutral-400: var(--c-ink-400); --c-neutral-500: var(--c-ink-500); --c-neutral-600: var(--c-ink-600); --c-neutral-700: var(--c-ink-700); --c-neutral-800: var(--c-ink-800); --c-neutral-900: var(--c-ink-900); --c-neutral-950: var(--c-ink-950);
+    --c-gray-50: var(--c-ink-50); --c-gray-100: var(--c-ink-100); --c-gray-200: var(--c-ink-200); --c-gray-300: var(--c-ink-300); --c-gray-400: var(--c-ink-400); --c-gray-500: var(--c-ink-500); --c-gray-600: var(--c-ink-600); --c-gray-700: var(--c-ink-700); --c-gray-800: var(--c-ink-800); --c-gray-900: var(--c-ink-900); --c-gray-950: var(--c-ink-950);
+    --c-slate-50: var(--c-ink-50); --c-slate-100: var(--c-ink-100); --c-slate-200: var(--c-ink-200); --c-slate-300: var(--c-ink-300); --c-slate-400: var(--c-ink-400); --c-slate-500: var(--c-ink-500); --c-slate-600: var(--c-ink-600); --c-slate-700: var(--c-ink-700); --c-slate-800: var(--c-ink-800); --c-slate-900: var(--c-ink-900); --c-slate-950: var(--c-ink-950);
+    --c-zinc-50: var(--c-ink-50); --c-zinc-100: var(--c-ink-100); --c-zinc-200: var(--c-ink-200); --c-zinc-300: var(--c-ink-300); --c-zinc-400: var(--c-ink-400); --c-zinc-500: var(--c-ink-500); --c-zinc-600: var(--c-ink-600); --c-zinc-700: var(--c-ink-700); --c-zinc-800: var(--c-ink-800); --c-zinc-900: var(--c-ink-900); --c-zinc-950: var(--c-ink-950);
+    --c-stone-50: var(--c-ink-50); --c-stone-100: var(--c-ink-100); --c-stone-200: var(--c-ink-200); --c-stone-300: var(--c-ink-300); --c-stone-400: var(--c-ink-400); --c-stone-500: var(--c-ink-500); --c-stone-600: var(--c-ink-600); --c-stone-700: var(--c-ink-700); --c-stone-800: var(--c-ink-800); --c-stone-900: var(--c-ink-900); --c-stone-950: var(--c-ink-950);
+    --c-rose-50: var(--c-red-50); --c-rose-100: var(--c-red-100); --c-rose-200: var(--c-red-200); --c-rose-300: var(--c-red-300); --c-rose-400: var(--c-red-400); --c-rose-500: var(--c-red-500); --c-rose-600: var(--c-red-600); --c-rose-700: var(--c-red-700); --c-rose-800: var(--c-red-800); --c-rose-900: var(--c-red-900); --c-rose-950: var(--c-red-950);
+    --c-yellow-50: var(--c-amber-50); --c-yellow-100: var(--c-amber-100); --c-yellow-200: var(--c-amber-200); --c-yellow-300: var(--c-amber-300); --c-yellow-400: var(--c-amber-400); --c-yellow-500: var(--c-amber-500); --c-yellow-600: var(--c-amber-600); --c-yellow-700: var(--c-amber-700); --c-yellow-800: var(--c-amber-800); --c-yellow-900: var(--c-amber-900); --c-yellow-950: var(--c-amber-950);
+    --c-lime-50: var(--c-green-50); --c-lime-100: var(--c-green-100); --c-lime-200: var(--c-green-200); --c-lime-300: var(--c-green-300); --c-lime-400: var(--c-green-400); --c-lime-500: var(--c-green-500); --c-lime-600: var(--c-green-600); --c-lime-700: var(--c-green-700); --c-lime-800: var(--c-green-800); --c-lime-900: var(--c-green-900); --c-lime-950: var(--c-green-950);
+    --c-emerald-50: var(--c-green-50); --c-emerald-100: var(--c-green-100); --c-emerald-200: var(--c-green-200); --c-emerald-300: var(--c-green-300); --c-emerald-400: var(--c-green-400); --c-emerald-500: var(--c-green-500); --c-emerald-600: var(--c-green-600); --c-emerald-700: var(--c-green-700); --c-emerald-800: var(--c-green-800); --c-emerald-900: var(--c-green-900); --c-emerald-950: var(--c-green-950);
+    --c-cyan-50: var(--c-teal-50); --c-cyan-100: var(--c-teal-100); --c-cyan-200: var(--c-teal-200); --c-cyan-300: var(--c-teal-300); --c-cyan-400: var(--c-teal-400); --c-cyan-500: var(--c-teal-500); --c-cyan-600: var(--c-teal-600); --c-cyan-700: var(--c-teal-700); --c-cyan-800: var(--c-teal-800); --c-cyan-900: var(--c-teal-900); --c-cyan-950: var(--c-teal-950);
+    --c-indigo-50: var(--c-blue-50); --c-indigo-100: var(--c-blue-100); --c-indigo-200: var(--c-blue-200); --c-indigo-300: var(--c-blue-300); --c-indigo-400: var(--c-blue-400); --c-indigo-500: var(--c-blue-500); --c-indigo-600: var(--c-blue-600); --c-indigo-700: var(--c-blue-700); --c-indigo-800: var(--c-blue-800); --c-indigo-900: var(--c-blue-900); --c-indigo-950: var(--c-blue-950);
+    --c-violet-50: var(--c-plum-50); --c-violet-100: var(--c-plum-100); --c-violet-200: var(--c-plum-200); --c-violet-300: var(--c-plum-300); --c-violet-400: var(--c-plum-400); --c-violet-500: var(--c-plum-500); --c-violet-600: var(--c-plum-600); --c-violet-700: var(--c-plum-700); --c-violet-800: var(--c-plum-800); --c-violet-900: var(--c-plum-900); --c-violet-950: var(--c-plum-950);
+    --c-purple-50: var(--c-plum-50); --c-purple-100: var(--c-plum-100); --c-purple-200: var(--c-plum-200); --c-purple-300: var(--c-plum-300); --c-purple-400: var(--c-plum-400); --c-purple-500: var(--c-plum-500); --c-purple-600: var(--c-plum-600); --c-purple-700: var(--c-plum-700); --c-purple-800: var(--c-plum-800); --c-purple-900: var(--c-plum-900); --c-purple-950: var(--c-plum-950);
+    --c-pink-50: var(--c-berry-50); --c-pink-100: var(--c-berry-100); --c-pink-200: var(--c-berry-200); --c-pink-300: var(--c-berry-300); --c-pink-400: var(--c-berry-400); --c-pink-500: var(--c-berry-500); --c-pink-600: var(--c-berry-600); --c-pink-700: var(--c-berry-700); --c-pink-800: var(--c-berry-800); --c-pink-900: var(--c-berry-900); --c-pink-950: var(--c-berry-950);
+    --c-fuchsia-50: var(--c-berry-50); --c-fuchsia-100: var(--c-berry-100); --c-fuchsia-200: var(--c-berry-200); --c-fuchsia-300: var(--c-berry-300); --c-fuchsia-400: var(--c-berry-400); --c-fuchsia-500: var(--c-berry-500); --c-fuchsia-600: var(--c-berry-600); --c-fuchsia-700: var(--c-berry-700); --c-fuchsia-800: var(--c-berry-800); --c-fuchsia-900: var(--c-berry-900); --c-fuchsia-950: var(--c-berry-950);
+
+    /* The greys under their meaning-token name too: charts and canvases ask for them this way. */
+    --neutral-50: var(--c-ink-50); --neutral-100: var(--c-ink-100); --neutral-200: var(--c-ink-200); --neutral-300: var(--c-ink-300); --neutral-400: var(--c-ink-400); --neutral-500: var(--c-ink-500); --neutral-600: var(--c-ink-600); --neutral-700: var(--c-ink-700); --neutral-800: var(--c-ink-800); --neutral-900: var(--c-ink-900);
+
+    /* Meaning tokens. */
+    --danger-50: var(--c-red-50); --danger-100: var(--c-red-100); --danger-200: var(--c-red-200); --danger-300: var(--c-red-300); --danger-400: var(--c-red-400); --danger-500: var(--c-red-500); --danger-600: var(--c-red-600); --danger-700: var(--c-red-700);
+    --success-50: var(--c-green-50); --success-100: var(--c-green-100); --success-200: var(--c-green-200); --success-300: var(--c-green-300); --success-400: var(--c-green-400); --success-500: var(--c-green-500); --success-600: var(--c-green-600); --success-700: var(--c-green-700);
+    --warning-50: var(--c-amber-50); --warning-100: var(--c-amber-100); --warning-200: var(--c-amber-200); --warning-300: var(--c-amber-300); --warning-400: var(--c-amber-400); --warning-500: var(--c-amber-500); --warning-600: var(--c-amber-600); --warning-700: var(--c-amber-700);
+    --info-50: var(--c-blue-50); --info-100: var(--c-blue-100); --info-200: var(--c-blue-200); --info-300: var(--c-blue-300); --info-400: var(--c-blue-400); --info-500: var(--c-blue-500); --info-600: var(--c-blue-600); --info-700: var(--c-blue-700);
+
+    /* Surfaces. The page is a white sheet on a cool desk; the rail is ink. */
+    --desk: 218 33% 97%; /* #F5F7FA */
+    --background: 0 0% 100%;
+    --foreground: var(--c-ink-900);
+    --card: 0 0% 100%;
+    --card-foreground: var(--c-ink-900);
+    --popover: 0 0% 100%;
+    --popover-foreground: var(--c-ink-900);
+    --secondary: var(--c-ink-100);
+    --secondary-foreground: var(--c-ink-900);
+    --muted: var(--c-ink-50);
+    --muted-foreground: var(--c-ink-500);
+    --accent: var(--c-ink-100);
+    --accent-foreground: var(--c-ink-900);
+    --destructive: var(--c-red-500);
+    --destructive-foreground: 0 0% 100%;
+    --border: var(--c-ink-200);
+    --input: var(--c-ink-300);
+    /* The keyboard focus ring: the brand deep enough to show on white (4.5:1) for any institute. */
+    --ring: var(--primary-600);
+    /* The edge of an empty tick box or radio, and a switch that is off: 3:1 on white. */
+    --control: 225 14% 58%;
+
+    /* Brand-coloured text. Its own name so learner previews can keep the plain brand. */
+    --primary-ink: var(--primary-600);
+
+    /* Greys used as text: 400 is lifted so small captions stay readable (4.55:1). */
+    --ink-faint: 226.5 12.4% 49.2%; /* #6E758D */
+
+    /* Shape: controls 8, cards 10 to 12, dialogs 14. */
+    --radius-xs: 0.25rem; /* tick boxes: square enough to not read as a round button */
+    --radius: 0.625rem;
+    --radius-base: 0.375rem;
+    --radius-xl: 0.75rem;
+    --radius-2xl: 0.875rem;
+    --radius-3xl: 1.125rem;
+
+    /* Depth: three real levels, all in the house navy. */
+    --shadow-sm: 0 1px 2px 0 rgb(21 26 51 / 0.05);
+    --shadow-base: 0 1px 2px 0 rgb(21 26 51 / 0.06), 0 1px 3px 0 rgb(21 26 51 / 0.05);
+    --shadow-md: 0 1px 2px 0 rgb(21 26 51 / 0.05), 0 6px 16px -6px rgb(21 26 51 / 0.12);
+    --shadow-lg: 0 2px 6px -2px rgb(21 26 51 / 0.08), 0 16px 32px -12px rgb(21 26 51 / 0.18);
+    --shadow-xl: 0 4px 10px -4px rgb(21 26 51 / 0.1), 0 28px 56px -16px rgb(21 26 51 / 0.26);
+    --shadow-2xl: var(--shadow-xl);
+    /* A filled button: a hairline of light on the top edge, a short shadow under it. */
+    --shadow-button: 0 1px 2px 0 rgb(21 26 51 / 0.14), inset 0 1px 0 0 rgb(255 255 255 / 0.16);
+
+    /* Type. Tailwind's names and the design-system names share one scale:
+       12, 14, 15, 16, 18, 22, 26. */
+    --app-font-family: 'Plus Jakarta Sans', 'Open Sans', 'Cairo', ui-sans-serif, system-ui,
+        -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', sans-serif;
+    --fs-xs: 0.75rem;
+    --lh-xs: 1.125rem;
+    --fs-sm: 0.875rem;
+    --lh-sm: 1.25rem;
+    --fs-base: 0.9375rem;
+    --lh-base: 1.4375rem;
+    --fs-lg: 1rem;
+    --lh-lg: 1.5rem;
+    --fs-xl: 1.125rem;
+    --lh-xl: 1.625rem;
+    --fs-2xl: 1.375rem;
+    --lh-2xl: 1.875rem;
+    --fs-3xl: 1.625rem;
+    --lh-3xl: 2.125rem;
+    --track-title: -0.011em;
+    --track-head: -0.018em;
+}
+
+/* Pages that become a PDF. html2canvas paints letter-spaced text one letter at a time, which
+   pulls Arabic letters apart, so nothing on such a page is letter-spaced. */
+:is(.page, [data-report-page], [data-pdf-page]),
+:is(.page, [data-report-page], [data-pdf-page]) * {
+    letter-spacing: normal !important;
+}
+/* Arabic is never letter-spaced, on screen either. */
+[dir='rtl'] {
+    --track-title: 0em;
+    --track-head: 0em;
+}
+[dir='rtl'] :is(.text-display, .text-h1, .text-h2, .text-h3, .text-title, .text-h1-semibold, .text-h2-semibold, .text-h3-semibold) {
+    letter-spacing: normal;
+}
+/* Question papers printed for students stay as they were: black ink, and Open Sans unless the
+   institute has its own font (that one is set on <body>). Sizes and greys come from
+   data-learner-true on the same element. */
+.page {
+    color: hsl(222.2 84% 4.9%);
+}
+body:not([style*='font-family']) .page {
+    font-family: 'Open Sans', 'Cairo', ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Charts (recharts). One look for all of them, wherever they are drawn: level hairlines, small
+   grey axis text, one tooltip, and an even wash under a line instead of a fade. Colours and
+   the pieces to build with are in components/design-system/charts/chart-kit.tsx. */
+.recharts-cartesian-grid line {
+    stroke: hsl(var(--border));
+    stroke-dasharray: none;
+}
+.recharts-cartesian-axis-line,
+.recharts-cartesian-axis-tick-line {
+    stroke: hsl(var(--border));
+}
+.recharts-cartesian-axis-tick-value,
+.recharts-polar-angle-axis-tick-value,
+.recharts-polar-radius-axis-tick-value {
+    fill: hsl(var(--muted-foreground));
+    font-size: 11px;
+}
+.recharts-area linearGradient stop,
+.recharts-surface > defs > linearGradient stop {
+    stop-opacity: 0.1;
+}
+.recharts-default-tooltip {
+    border: 1px solid hsl(var(--border)) !important;
+    border-radius: var(--radius) !important;
+    padding: 0.5rem 0.75rem !important;
+    font-size: 12px;
+    box-shadow: var(--shadow-lg);
+}
+.recharts-tooltip-label {
+    color: hsl(var(--c-ink-900));
+    font-weight: 600;
+}
+.recharts-tooltip-item {
+    color: hsl(var(--c-ink-700)) !important;
+    padding-block: 1px !important;
+}
+.recharts-legend-item-text {
+    color: hsl(var(--c-ink-600)) !important;
+    font-size: 12px;
+}
+.recharts-tooltip-cursor {
+    stroke: hsl(var(--c-ink-300));
+}
+.recharts-rectangle.recharts-tooltip-cursor {
+    fill: hsl(var(--c-ink-100));
+    stroke: none;
+}
+.recharts-surface:focus {
+    outline: none;
+}
+
+/* Phone number field (react-phone-input-2): the same box as every other field. The library loads
+   its own stylesheet with the page, so the class names are doubled to win in any order. */
+.react-tel-input.react-tel-input {
+    font-family: inherit;
+    font-size: var(--fs-sm);
+}
+.react-tel-input .form-control.form-control {
+    width: 100%;
+    height: 2.25rem;
+    padding: 0.25rem 0.75rem 0.25rem 3.25rem;
+    border: 1px solid hsl(var(--input));
+    border-radius: calc(var(--radius) - 2px);
+    background: hsl(var(--background));
+    color: hsl(var(--c-ink-900));
+    font-size: var(--fs-sm);
+    line-height: var(--lh-sm);
+    transition: border-color 150ms;
+}
+.react-tel-input .form-control.form-control:hover {
+    border-color: hsl(var(--c-ink-400));
+}
+.react-tel-input .form-control.form-control:focus {
+    border-color: hsl(var(--primary-500));
+    box-shadow: 0 0 0 2px hsl(var(--ring) / 0.2);
+}
+.react-tel-input .form-control.form-control:disabled {
+    background: hsl(var(--c-ink-50));
+    opacity: 0.7;
+}
+.react-tel-input .selected-flag.selected-flag:focus::before,
+.react-tel-input .selected-flag.selected-flag.open::before {
+    border-color: transparent;
+    box-shadow: none;
+}
+.react-tel-input .country-list.country-list {
+    margin: 0.25rem 0 0;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+}
+.react-tel-input .country-list .country.country {
+    padding-block: 0.5rem;
+}
+.react-tel-input .country-list .country.country:hover,
+.react-tel-input .country-list .country.country.highlight {
+    background: hsl(var(--c-ink-100));
+}
+.react-tel-input .country-list .country.country .flag {
+    top: 0.25rem;
+}
+.react-tel-input .country-list .search-box.search-box {
+    height: 2rem;
+    padding: 0.25rem 0.5rem;
+    border-color: hsl(var(--input));
+    border-radius: calc(var(--radius) - 2px);
+    font-size: var(--fs-sm);
+}

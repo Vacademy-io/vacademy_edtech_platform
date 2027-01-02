@@ -18,6 +18,10 @@ public class UserServiceDTO {
     private boolean rootUser;
     private List<String> roles = new ArrayList<>();
     private List<String> authorities = new ArrayList<>();
+    /** See {@link vacademy.io.common.auth.util.LoginCutoff}; null when no login was ended. */
+    private Long loginsValidAfter;
+    private String keptLogin;
+    private List<String> endedLogins;
 
     public UserServiceDTO() {
         // Default constructor

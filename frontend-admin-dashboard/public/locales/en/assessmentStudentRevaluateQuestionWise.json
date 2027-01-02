@@ -1,0 +1,15 @@
+{
+    "header": {
+        "title": "Question Wise Revaluation"
+    },
+    "table": {
+        "columnQNo": "Q.No.",
+        "columnQuestion": "Question"
+    },
+    "actions": {
+        "revaluate": "Revaluate"
+    },
+    "toasts": {
+        "revaluateSuccess": "Marked again. The student will get an email."
+    }
+}

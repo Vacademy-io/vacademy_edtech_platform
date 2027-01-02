@@ -1,0 +1,70 @@
+{
+    "facets": {
+        "subject": "Предмет",
+        "level": "Класс / Экзамен",
+        "board": "Совет",
+        "language": "Язык"
+    },
+    "describeSize": {
+        "sources_one": "{{formatted}} источник",
+        "sources_few": "{{formatted}} источника",
+        "sources_many": "{{formatted}} источников",
+        "sources_other": "{{formatted}} источника",
+        "pages_one": "{{formatted}} страница",
+        "pages_few": "{{formatted}} страницы",
+        "pages_many": "{{formatted}} страниц",
+        "pages_other": "{{formatted}} страницы"
+    },
+    "card": {
+        "unlocked": "Открыто",
+        "credits_one": "{{count}} кредит",
+        "credits_few": "{{count}} кредита",
+        "credits_many": "{{count}} кредитов",
+        "credits_other": "{{count}} кредита",
+        "free": "Бесплатно",
+        "syllabus": "Программа"
+    },
+    "intro": "Готовые учебники и библиотеки от Vacademy — бесплатно. Выберите совет или экзамен, класс и предмет и сразу создавайте вопросники, задания и курсы — без загрузки и ожидания обработки книги.",
+    "manageLibrary": "Управление библиотекой",
+    "searchPlaceholder": "Поиск по названию",
+    "clearFilters": "Сбросить фильтры",
+    "empty": {
+        "noneMatch": "Нет библиотек по этому запросу",
+        "noneYet": "Библиотеки пока не опубликованы",
+        "widenSearch": "Попробуйте другое название или сбросьте поиск.",
+        "willAppear": "Библиотеки, опубликованные Vacademy, появятся здесь по мере выпуска.",
+        "notLoaded": "Для «{{selection}}» пока ничего не загружено",
+        "onItsWay": "Мы добавляем учебники по советам и классам. А пока вы можете загрузить свою книгу и пользоваться ею так же.",
+        "addOwn": "Добавить свою книгу"
+    },
+    "footerNote": "Все библиотеки здесь бесплатны, включая материалы, которые мы добавим позже.",
+    "otherLibrariesHeading": "Другие библиотеки",
+    "classLabel": "{{number}} класс",
+    "picker": {
+        "trackBoard": "Школьный совет",
+        "trackExam": "Конкурсный экзамен",
+        "board": "Совет",
+        "stateBoard": "Региональный совет…",
+        "stateBoardSelected": "{{name}}",
+        "optionWithCount": "{{name}} ({{count}})",
+        "class": "Класс",
+        "subject": "Предмет",
+        "exam": "Экзамен",
+        "medium": "Язык обучения",
+        "all": "Все",
+        "comingSoon": "Пока не загружено — скоро",
+        "pickExam": "Выберите экзамен, чтобы увидеть книги, на которых он основан.",
+        "unavailable": "Не удалось загрузить выбор программы. Обновите страницу."
+    },
+    "results": {
+        "count_one": "{{count}} книга · {{selection}}",
+        "count_few": "{{count}} книги · {{selection}}",
+        "count_many": "{{count}} книг · {{selection}}",
+        "count_other": "{{count}} книги · {{selection}}"
+    },
+    "aliasNote": {
+        "board": "{{board}} предписывает учебники {{source}}, поэтому это книги {{source}}.",
+        "exam": "{{exam}} основан на программе {{source}} — это книги для классов: {{classes}}.",
+        "boardOverlap": "{{board}} не издаёт собственных учебников; книги {{source}} охватывают большую часть его программы."
+    }
+}

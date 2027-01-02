@@ -1,0 +1,78 @@
+{
+    "heading": "Disponibilidad",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "loading": "Cargando tu disponibilidad…",
+    "intro": "Define cuándo y cómo pueden reservar sesiones individuales contigo los estudiantes.",
+    "to": "a",
+    "unavailable": "No disponible",
+    "savedToast": "Disponibilidad guardada",
+    "saveFailed": "No se pudo guardar la disponibilidad",
+    "timezoneNote": {
+        "prefix": "Los horarios de abajo están en",
+        "suffix": "."
+    },
+    "days": {
+        "monday": "Lunes",
+        "tuesday": "Martes",
+        "wednesday": "Miércoles",
+        "thursday": "Jueves",
+        "friday": "Viernes",
+        "saturday": "Sábado",
+        "sunday": "Domingo"
+    },
+    "location": {
+        "heading": "Lugar de la reunión",
+        "description": "Dónde se realiza la videollamada cuando un estudiante reserva una sesión.",
+        "googleMeetOption": "Google Meet (generado automáticamente por reserva)",
+        "customLinkOption": "Zoom / BigBlueButton / enlace personalizado",
+        "meetingLinkLabel": "Enlace de la reunión",
+        "meetingLinkPlaceholder": "https://zoom.us/j/… o la URL de tu sala de BigBlueButton"
+    },
+    "weeklyHours": {
+        "heading": "Horario semanal",
+        "description": "Activa los días en que estás libre y define las horas en las que los estudiantes pueden reservar."
+    },
+    "overrides": {
+        "heading": "Días libres y fechas específicas",
+        "addDate": "Añadir fecha",
+        "addDateTitle": "Añade una fecha para bloquearla o darle un horario personalizado",
+        "description": "Bloquea un día o asigna otro horario a una fecha específica; esto sustituye tu horario semanal anterior.",
+        "empty": "Aún no hay excepciones de fechas.",
+        "unavailable": "No disponible",
+        "customHours": "Horario personalizado",
+        "removeAriaLabel": "Eliminar esta excepción de fecha",
+        "removeTitle": "Eliminar esta excepción de fecha"
+    },
+    "sessionSettings": {
+        "heading": "Configuración de sesiones",
+        "description": "Duración predeterminada de la sesión y reglas de programación: aviso previo, márgenes y con cuánta antelación pueden reservar los estudiantes.",
+        "defaultDuration": "Duración predeterminada",
+        "minimumNotice": "Aviso mínimo (horas)",
+        "bufferBefore": "Margen antes (min)",
+        "bufferAfter": "Margen después (min)",
+        "bookingHorizon": "Horizonte de reserva (días)",
+        "minutesOption_one": "{{count}} minuto",
+        "minutesOption_many": "{{count}} minutos",
+        "minutesOption_other": "{{count}} minutos"
+    },
+    "sessionTypes": {
+        "heading": "Tipos de sesión",
+        "addType": "Añadir tipo",
+        "addTypeTitle": "Ofrece otra duración de sesión reservable",
+        "description": "Opcional. Ofrece más de una duración reservable (p. ej., “Charla rápida” de 15 min, “Análisis a fondo” de 60 min); el estudiante elige una al reservar. Déjalo vacío para usar la duración predeterminada indicada arriba.",
+        "empty": "Aún no hay tipos de sesión.",
+        "namePlaceholder": "Nombre (p. ej., Charla de carrera)",
+        "minutesShortOption_one": "{{count}} min",
+        "minutesShortOption_many": "{{count}} min",
+        "minutesShortOption_other": "{{count}} min",
+        "removeAriaLabel": "Eliminar este tipo de sesión",
+        "removeTitle": "Eliminar este tipo de sesión"
+    },
+    "validation": {
+        "endAfterStart": "{{day}}: la hora de fin debe ser posterior a la de inicio.",
+        "enableOneDay": "Activa al menos un día para que los estudiantes puedan reservar.",
+        "addMeetingLink": "Añade tu enlace de reunión (Zoom, BigBlueButton u otro)."
+    }
+}

@@ -1,0 +1,31 @@
+{
+    "header": {
+        "title": "Ең белсенді пайдаланушылар",
+        "subtitle": "Белсенділік пен қатысу бойынша үздіктер"
+    },
+    "error": {
+        "message": "Белсенді пайдаланушылар жүктелмеді"
+    },
+    "empty": {
+        "message": "Пайдаланушы белсенділігі деректері жоқ"
+    },
+    "status": {
+        "online": "Онлайн",
+        "recent": "Жақында",
+        "offline": "Офлайн",
+        "unknown": "Белгісіз"
+    },
+    "device": {
+        "desktop": "Компьютер",
+        "mobile": "Телефон",
+        "tablet": "Планшет"
+    },
+    "stats": {
+        "sessions_one": "{{count}} сеанс",
+        "sessions_other": "{{count}} сеанс",
+        "calls_one": "{{count}} шақыру",
+        "calls_other": "{{count}} шақыру",
+        "totalTime": "Жалпы уақыт",
+        "last": "Соңғы: {{date}}"
+    }
+}

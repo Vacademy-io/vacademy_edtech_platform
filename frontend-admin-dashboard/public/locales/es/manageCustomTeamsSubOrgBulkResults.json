@@ -1,0 +1,15 @@
+{
+    "tiles": {
+        "added": "Añadidos",
+        "moved": "Movidos",
+        "alreadyMember": "Ya incluidos",
+        "failed": "Con error"
+    },
+    "status": {
+        "ADDED": "Añadido",
+        "MOVED": "Movido",
+        "ALREADY_MEMBER": "Ya incluido",
+        "FAILED": "Con error"
+    },
+    "unknownLearner": "Estudiante"
+}

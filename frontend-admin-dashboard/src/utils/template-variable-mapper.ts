@@ -5,6 +5,8 @@
  * across different parts of the application (student management, course pages, etc.)
  */
 
+import { nameHalvesOf } from '@/hooks/use-name-split-setting';
+
 export type MappingContext = 'student-management' | 'course' | 'general' | 'assessment' | 'announcement' | 'attendance-report' | 'referral-settings' | 'announcements';
 
 export interface MappingOptions {
@@ -78,11 +80,11 @@ const addStudentVariables = (variableMap: Record<string, string>, student: any, 
 
     // Basic student info (always try to map)
     const fullName = getNestedValue(student, 'full_name', '');
-    const [firstName, ...restName] = fullName.split(' ');
+    const halves = nameHalvesOf(fullName, student?.custom_fields ?? null);
     variableMap['{{name}}'] = fullName;
     variableMap['{{student_name}}'] = fullName;
-    variableMap['{{first_name}}'] = firstName || '';
-    variableMap['{{last_name}}'] = restName.join(' ');
+    variableMap['{{first_name}}'] = halves.first;
+    variableMap['{{last_name}}'] = halves.last;
     variableMap['{{email}}'] = getNestedValue(student, 'email', '');
     variableMap['{{student_email}}'] = getNestedValue(student, 'email', '');
     variableMap['{{mobile_number}}'] = getNestedValue(student, 'mobile_number', '');

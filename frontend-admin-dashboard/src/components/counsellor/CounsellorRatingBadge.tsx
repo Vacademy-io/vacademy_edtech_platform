@@ -44,7 +44,7 @@ const BAND_CLASSES: Record<string, string> = {
     info: 'bg-primary-50 text-primary-700 border-primary-200',
     warning: 'bg-warning-50 text-warning-700 border-warning-200',
     danger: 'bg-danger-50 text-danger-700 border-danger-200',
-    neutral: 'bg-neutral-50 text-neutral-600 border-neutral-200',
+    neutral: 'bg-neutral-100 text-neutral-700 border-neutral-200',
 };
 
 /**

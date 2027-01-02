@@ -1,0 +1,15 @@
+{
+    "unpublishSuccess": "Слайд жарияланымнан сәтті алынды!",
+    "errorUnpublishQuestion": "Сұрақ слайдын жарияланымнан алу қатесі",
+    "errorUnpublishGeneric": "Слайдты жарияланымнан алу қатесі",
+    "errorVideoDataMissing": "Бейне слайдының деректері жоқ.",
+    "quizUnpublishSuccess": "Тест жарияланымнан сәтті алынды!",
+    "errorUnpublishQuiz": "Тестті жарияланымнан алу сәтсіз аяқталды",
+    "errorAudioDataMissing": "Аудио слайдының деректері жоқ.",
+    "errorScormDataMissing": "SCORM слайдының деректері жоқ.",
+    "scormUnpublishSuccess": "SCORM слайды жарияланымнан сәтті алынды!",
+    "errorUnpublishScorm": "SCORM слайдын жарияланымнан алу қатесі",
+    "errorAssessmentDataMissing": "Бағалау слайдының деректері жоқ.",
+    "assessmentUnpublishSuccess": "Бағалау слайды жарияланымнан сәтті алынды!",
+    "errorUnpublishAssessment": "Бағалау слайдын жарияланымнан алу қатесі"
+}

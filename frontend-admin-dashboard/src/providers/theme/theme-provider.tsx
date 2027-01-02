@@ -1,7 +1,7 @@
 'use client';
 
 import type React from 'react';
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import convert from 'color-convert';
 import themeData from '@/constants/themes/theme.json';
 import { getInstituteId } from '@/constants/helper';
@@ -11,8 +11,33 @@ import {
     type NavRoleColors,
     type ThemeRoleSettings,
 } from '@/types/theme-role-settings';
-import { rampFromHsl, hslVar, SHADES } from '@/lib/theme-ramp';
+import { applyBrand, brandRail, hslVar } from '@/lib/theme-ramp';
 import { resolveFontStack } from '@/utils/font';
+
+type Hsl = [number, number, number];
+
+/** The colour every institute starts with. One that still has it has not chosen its own. */
+const DEFAULT_BRAND_HEX = '#ED7424';
+const sameHex = (a: string | undefined, b: string) =>
+    (a ?? '').replace('#', '').toLowerCase() === b.replace('#', '').toLowerCase();
+
+/** A hex of three or eight digits as the six everything else expects; null for any other code. */
+const sixDigitHex = (code: string): string | null => {
+    const digits = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(code.trim())?.[1];
+    if (!digits) return null;
+    return `#${digits.length === 3 ? digits.replace(/./g, '$&$&') : digits.slice(0, 6)}`;
+};
+
+/** The colour of the last institute seen here, for the mark shown while the app loads (index.html). */
+const BRAND_HEX_KEY = 'theme-brand-hex';
+const rememberBrand = (hex: string, ownColour: boolean) => {
+    try {
+        if (ownColour) localStorage.setItem(BRAND_HEX_KEY, hex);
+        else localStorage.removeItem(BRAND_HEX_KEY);
+    } catch {
+        /* no storage: the mark stays grey */
+    }
+};
 
 // Institute-authored page background (THEME_SETTING `background` role).
 // Repaints the canvas only — --card stays white, so cards keep reading as
@@ -33,12 +58,19 @@ const applyBackgroundRole = () => {
         // No override (or it was cleared): drop any inline value so the
         // stylesheet default (white) applies again.
         root.style.removeProperty('--background');
+        root.style.removeProperty('--desk');
         return;
     }
 
     try {
         const [h, s, l] = convert.hex.hsl(background.replace('#', ''));
         root.style.setProperty('--background', hslVar([h, s, l]));
+        // The frame around the page (menu panel, top bar) is the same tint a step deeper, so
+        // that a cream page does not sit in a cool grey frame.
+        root.style.setProperty(
+            '--desk',
+            hslVar([h, Math.min(s, 40), Math.max(Math.min(l - 3, 96), 88)])
+        );
     } catch {
         // ignore malformed institute-authored hex
     }
@@ -63,118 +95,146 @@ const applyInstituteFont = () => {
     document.body.style.fontFamily = stack;
 };
 
-// Applies the `nav` role (rail surface, hover, active, active-text, text)
-// from institute settings if one has been saved (THEME_SETTING). With no
-// override, the default REPRODUCES the admin CategoryRail's current
-// hardcoded look — a solid primary-500 rail with a white active-category
-// pill and a neutral-900 icon on it (see category-rail.tsx) — NOT the
-// learner app's white-sidebar default. The two apps have genuinely
-// different current looks, so each has its own no-op default; an explicit
-// institute-authored nav role is what unifies them once someone opts in.
-const applyNavRoles = (h: number, s: number, l: number) => {
-    const setHSL = (cssVar: string, hue: number, sat: number, light: number) => {
-        const wrap = (deg: number) => ((deg % 360) + 360) % 360;
-        document.documentElement.style.setProperty(cssVar, `${wrap(hue)} ${sat}% ${light}%`);
-    };
+// The left rail (surface, hover, open team, its label, the other labels).
+//
+// - Colours the institute saved (THEME_SETTING `nav`) win.
+// - With none saved, an institute that has chosen its own colour gets the rail in a deep shade
+//   of it, with the open team on the colour itself (brandRail).
+// - One that has not chosen a colour keeps the house rail from index.css: ink, with the brand
+//   on the stroke of the open team.
+const NAV_VARS: Record<keyof NavRoleColors, string> = {
+    surface: '--nav-surface',
+    surfaceHover: '--nav-surface-hover',
+    active: '--nav-active',
+    activeText: '--nav-active-text',
+    text: '--nav-text',
+};
 
-    let nav: NavRoleColors | undefined;
+const NAV_ROLES = Object.keys(NAV_VARS) as (keyof NavRoleColors)[];
+/** The stroke on the open team: seen on whatever colour the tile under it has. */
+const NAV_MARK_VAR = '--nav-mark';
+/** The institute's own dark tone, for the panel of the sign-in pages. */
+const BRAND_DEEP_VAR = '--brand-deep';
+
+const applyNavRoles = (brand: Hsl, ownColour: boolean) => {
+    let saved: ThemeRoleSettings | null = null;
     try {
         const raw = localStorage.getItem(THEME_ROLE_SETTINGS_KEY);
-        const parsed: ThemeRoleSettings | null = raw ? JSON.parse(raw) : null;
-        nav = parsed?.roles?.nav;
+        saved = raw ? JSON.parse(raw) : null;
     } catch {
-        nav = undefined;
+        saved = null;
     }
+    const nav = saved?.roles?.nav;
 
-    if (nav) {
-        const setFromHex = (cssVar: string, hex: string) => {
-            try {
-                const [hh, ss, ll] = convert.hex.hsl(hex.replace('#', ''));
-                setHSL(cssVar, hh, ss, ll);
-            } catch {
-                // ignore malformed institute-authored hex
-            }
-        };
-        setFromHex('--nav-surface', nav.surface);
-        setFromHex('--nav-surface-hover', nav.surfaceHover);
-        setFromHex('--nav-active', nav.active);
-        setFromHex('--nav-active-text', nav.activeText);
-        setFromHex('--nav-text', nav.text);
+    const root = document.documentElement;
+    const set = (name: string, tone: Hsl) => root.style.setProperty(name, hslVar(tone));
+    [...Object.values(NAV_VARS), NAV_MARK_VAR, BRAND_DEEP_VAR].forEach((name) =>
+        root.style.removeProperty(name)
+    );
+
+    const rail = brandRail(...brand);
+    if (ownColour) set(BRAND_DEEP_VAR, rail.surface);
+
+    if (!nav) {
+        if (!ownColour) return;
+        NAV_ROLES.forEach((role) => set(NAV_VARS[role], rail[role]));
+        set(NAV_MARK_VAR, rail.activeText);
         return;
     }
 
-    // Legacy default: solid primary-500 rail (today's bg-primary-500), white
-    // active-category pill, neutral-900 icon on that pill (Tailwind's default
-    // neutral-900 converts to hsl(0, 0%, 9%)).
-    setHSL('--nav-surface', h, s, l); // == primary-500
-    setHSL('--nav-surface-hover', h, s, Math.max(l - 6, 0)); // slightly darker, nothing consumes this yet
-    setHSL('--nav-active', 0, 0, 100); // == white
-    setHSL('--nav-active-text', 0, 0, 9); // == neutral-900
-    setHSL('--nav-text', 0, 0, 100); // white — today's inactive rail label is white/70
+    NAV_ROLES.forEach((role) => {
+        const hex = nav[role];
+        if (!hex) return;
+        try {
+            const [h, s, l] = convert.hex.hsl(hex.replace('#', ''));
+            set(NAV_VARS[role], [h, s, l]);
+        } catch {
+            // ignore malformed institute-authored hex
+        }
+    });
+    // Every preset means "my colour on the open team". The saved copy of that colour can be
+    // old (the brand was changed later) or the starting orange (what the editor stored for a
+    // colour the institute picked itself), so the colour in use now is taken instead. A sidebar
+    // made by hand is left exactly as it was made, orange tile included.
+    if (
+        saved?.mode === 'preset' ||
+        (saved?.mode !== 'custom' && ownColour && sameHex(nav.active, DEFAULT_BRAND_HEX))
+    ) {
+        set(NAV_VARS.active, rail.active);
+        set(NAV_VARS.activeText, rail.activeText);
+    }
+    root.style.setProperty(NAV_MARK_VAR, `var(${NAV_VARS.activeText})`);
 };
 
 type ThemeContextType = {
     primaryColor: string;
     setPrimaryColor: (color: string) => void;
     getPrimaryColorCode: () => string;
+    getBrandHex: () => string;
 };
 
 const ThemeContext = createContext<ThemeContextType>({
     primaryColor: 'primary', // Store the theme code instead of hex
     setPrimaryColor: () => {},
     getPrimaryColorCode: () => '#ED7424',
+    getBrandHex: () => DEFAULT_BRAND_HEX,
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-    const [primaryColor, setPrimaryColor] = useState(() => {
+    const [primaryColor, setColour] = useState(() => {
         try {
-            const saved = typeof window !== 'undefined' ? localStorage.getItem('theme-code') : null;
-            return saved || 'primary';
+            if (typeof window === 'undefined') return 'primary';
+            // A preset is kept under 'theme-code', a colour picked by hand under
+            // 'theme-custom-color'. Start on what the last visit left, so that the first paint
+            // already wears the institute's colour and not the starting orange.
+            return (
+                localStorage.getItem('theme-code') ||
+                localStorage.getItem('theme-custom-color') ||
+                'primary'
+            );
         } catch {
             return 'primary';
         }
     }); // Default theme code
+    // Saved sidebar colours, page tint and font arrive after the first paint: the institute's
+    // answer stores them and then names the colour again. A colour that has not changed must
+    // still be applied again then, or they wait for the next reload.
+    const [applied, setApplied] = useState(0);
+    const setPrimaryColor = useCallback((color: string) => {
+        setColour(color);
+        setApplied((count) => count + 1);
+    }, []);
 
+    // As it always answered: the starting orange for a colour picked by hand. Invoice emails,
+    // chart titles and the copy of the sidebar saved for the learner app are built from it, so
+    // it stays; the frame of this app asks getBrandHex.
     const getPrimaryColorCode = () => {
         return (
             themeData.themes.find((theme) => theme.code === primaryColor)?.colors['primary-500'] ||
-            '#ED7424'
+            DEFAULT_BRAND_HEX
         );
     };
+    /** The colour in use, also when the institute picked it by hand. */
+    const getBrandHex = () =>
+        themeData.themes.find((theme) => theme.code === primaryColor)?.colors['primary-500'] ||
+        sixDigitHex(primaryColor) ||
+        DEFAULT_BRAND_HEX;
     // Apply CSS variables when primary color changes
     useEffect(() => {
         // Find the theme in our JSON data by code
         const theme = themeData.themes.find((t) => t.code === primaryColor);
 
         if (theme && theme.colors) {
-            // If we found the theme in our JSON, use those exact colors as HSL values
-            const setHSLFromHex = (cssVar: string, hexColor: string) => {
-                try {
-                    const [h, s, l] = convert.hex.hsl(hexColor.replace('#', ''));
-                    document.documentElement.style.setProperty(cssVar, `${h} ${s}% ${l}%`);
-                } catch (error) {
-                    console.error(`Error converting color ${hexColor} for ${cssVar}:`, error);
-                }
-            };
+            // A preset supplies its base colour; the tints and the deeper text and
+            // button tones come from the same curve as a custom colour (theme-ramp.ts).
+            const hex = theme.colors['primary-500'];
+            const [h, s, l] = convert.hex.hsl(hex.replace('#', ''));
+            const ownColour = !sameHex(hex, DEFAULT_BRAND_HEX);
+            applyBrand(document.documentElement.style, [h, s, l]);
 
-            // Set all the color variables using our JSON theme data
-            setHSLFromHex('--primary', theme.colors['primary-500']);
-            setHSLFromHex('--primary-50', theme.colors['primary-50']);
-            setHSLFromHex('--primary-100', theme.colors['primary-100']);
-            setHSLFromHex('--primary-200', theme.colors['primary-200']);
-            setHSLFromHex('--primary-300', theme.colors['primary-300']);
-            setHSLFromHex('--primary-400', theme.colors['primary-400']);
-            setHSLFromHex('--primary-500', theme.colors['primary-500']);
-
-            // Set primary foreground based on the brightness of primary-500
-            const [ph, ps, pl] = convert.hex.hsl(theme.colors['primary-500'].replace('#', ''));
-            document.documentElement.style.setProperty(
-                '--primary-foreground',
-                pl > 60 ? '222.2 47.4% 11.2%' : '210 40% 98%'
-            );
-
-            // Nav role (sidebar/rail) — explicit institute override or derived default.
-            applyNavRoles(ph, ps, pl);
+            // Nav role (sidebar/rail): saved colours, the institute's own colour, or the house rail.
+            applyNavRoles([h, s, l], ownColour);
+            rememberBrand(hex, ownColour);
             // Institute-authored page canvas, if any.
             applyBackgroundRole();
             applyInstituteFont();
@@ -182,29 +242,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
             // Store the theme selection
             localStorage.setItem('theme-code', primaryColor);
         } else if (primaryColor.startsWith('#')) {
-            // Custom institute brand hex (color picker). Same tint curve as
-            // the presets — see lib/theme-ramp.ts for why this isn't the old
-            // saturation-raising formula (dark/saturated brands went neon,
-            // greys went pink).
+            // Custom institute brand hex (color picker).
             const [h, s, l] = convert.hex.hsl(primaryColor.replace('#', ''));
-            const ramp = rampFromHsl(h, s, l);
+            const ownColour = !sameHex(primaryColor, DEFAULT_BRAND_HEX);
+            applyBrand(document.documentElement.style, [h, s, l]);
 
-            document.documentElement.style.setProperty('--primary', hslVar(ramp['500']));
-            SHADES.forEach((shade) => {
-                document.documentElement.style.setProperty(
-                    `--primary-${shade}`,
-                    hslVar(ramp[shade])
-                );
-            });
-
-            // Set primary foreground (text on primary background)
-            document.documentElement.style.setProperty(
-                '--primary-foreground',
-                l > 60 ? '222.2 47.4% 11.2%' : '210 40% 98%'
-            );
-
-            // Nav role (sidebar/rail) — explicit institute override or derived default.
-            applyNavRoles(h, s, l);
+            applyNavRoles([h, s, l], ownColour);
+            rememberBrand(sixDigitHex(primaryColor) ?? primaryColor, ownColour);
             applyBackgroundRole();
             applyInstituteFont();
 
@@ -212,7 +256,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
             localStorage.setItem('theme-custom-color', primaryColor);
             localStorage.removeItem('theme-code');
         }
-    }, [primaryColor]);
+    }, [primaryColor, applied]);
 
     // Initialize theme from localStorage if available
     useEffect(() => {
@@ -220,7 +264,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
         // Check if institute ID matches and set holistic theme
         if (instituteId === HOLISTIC_INSTITUTE_ID) {
-            setPrimaryColor('holistic');
+            setColour('holistic');
             return;
         }
 
@@ -229,14 +273,16 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         const savedCustomColor = localStorage.getItem('theme-custom-color');
 
         if (savedThemeCode) {
-            setPrimaryColor(savedThemeCode);
+            setColour(savedThemeCode);
         } else if (savedCustomColor) {
-            setPrimaryColor(savedCustomColor);
+            setColour(savedCustomColor);
         }
     }, [primaryColor]);
 
     return (
-        <ThemeContext.Provider value={{ primaryColor, setPrimaryColor, getPrimaryColorCode }}>
+        <ThemeContext.Provider
+            value={{ primaryColor, setPrimaryColor, getPrimaryColorCode, getBrandHex }}
+        >
             {children}
         </ThemeContext.Provider>
     );

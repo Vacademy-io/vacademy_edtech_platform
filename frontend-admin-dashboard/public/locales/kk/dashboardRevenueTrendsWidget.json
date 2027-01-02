@@ -1,0 +1,32 @@
+{
+    "heading": "Жиналған сома",
+    "rangeGroup": "Жинау уақыт аралығы",
+    "ranges": {
+        "3d": "3 күн",
+        "7d": "7 күн",
+        "24d": "24 күн",
+        "all": "Барлығы"
+    },
+    "subtitle": "Төленген төлемдер · соңғы {{range}}",
+    "totalCollected": "Жалпы жиналған",
+    "payments_one": "{{formatted}} төлем",
+    "payments_other": "{{formatted}} төлем",
+    "emptyState": "Бұл кезеңде жинау жоқ",
+    "tooltip": {
+        "collected": "Жиналған"
+    },
+    "months": {
+        "jan": "қаң",
+        "feb": "ақп",
+        "mar": "нау",
+        "apr": "сәу",
+        "may": "мам",
+        "jun": "мау",
+        "jul": "шіл",
+        "aug": "там",
+        "sep": "қыр",
+        "oct": "қаз",
+        "nov": "қар",
+        "dec": "жел"
+    }
+}

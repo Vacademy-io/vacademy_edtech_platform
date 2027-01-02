@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { MyButton } from '@/components/design-system/button';
@@ -8,6 +8,8 @@ import { GET_INSITITUTE_SETTINGS } from '@/constants/urls';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import Counsellor from './Counsellor';
 import ApplicationStageSettings from './ApplicationStageSettings';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
 
 interface SchoolSettingsProps {
     isTab?: boolean;
@@ -26,6 +28,13 @@ interface SchoolSettingData {
         data: CounsellorAllocationData;
     };
 }
+
+/** The form's values for a saved allocation setting; defaults when none is saved yet. */
+const toAllocationForm = (saved?: Partial<CounsellorAllocationData>): CounsellorAllocationData => ({
+    autoAssignEnabled: saved?.autoAssignEnabled ?? true,
+    assignmentStrategy: saved?.assignmentStrategy ?? 'round_robin',
+    counsellorIds: saved?.counsellorIds ?? [],
+});
 
 // Fetch school settings
 const fetchSchoolSettings = async () => {
@@ -62,6 +71,7 @@ const updateSchoolSettings = async (settingData: any) => {
 };
 
 export default function SchoolSettings({ isTab }: SchoolSettingsProps) {
+    const { t } = useTranslation('settingsSchool');
     const queryClient = useQueryClient();
 
     // Fetch current settings
@@ -72,25 +82,29 @@ export default function SchoolSettings({ isTab }: SchoolSettingsProps) {
     });
 
     const [counsellorAllocationData, setCounsellorAllocationData] =
-        useState<CounsellorAllocationData>({
-            autoAssignEnabled:
-                settingsData?.data?.COUNSELLOR_ALLOCATION_SETTING?.data?.autoAssignEnabled ?? true,
-            assignmentStrategy:
-                settingsData?.data?.COUNSELLOR_ALLOCATION_SETTING?.data?.assignmentStrategy ??
-                'round_robin',
-            counsellorIds:
-                settingsData?.data?.COUNSELLOR_ALLOCATION_SETTING?.data?.counsellorIds ?? [],
-        });
+        useState<CounsellorAllocationData>(() =>
+            toAllocationForm(settingsData?.data?.COUNSELLOR_ALLOCATION_SETTING?.data)
+        );
+
+    // The first render usually happens before the saved setting arrives, so the form would
+    // keep the defaults (auto-assign on, nobody picked) and Save would overwrite the real
+    // setting with them. Load the saved values into the form whenever they arrive.
+    useEffect(() => {
+        if (!settingsData) return;
+        setCounsellorAllocationData(
+            toAllocationForm(settingsData?.data?.COUNSELLOR_ALLOCATION_SETTING?.data)
+        );
+    }, [settingsData]);
 
     // Update mutation
     const updateMutation = useMutation({
         mutationFn: updateSchoolSettings,
         onSuccess: () => {
-            toast.success('School settings updated successfully');
+            toast.success(t('toasts.updateSuccess'));
             queryClient.invalidateQueries({ queryKey: ['school-settings'] });
         },
         onError: (error: any) => {
-            toast.error(error?.response?.data?.message || 'Failed to update settings');
+            toast.error(error?.response?.data?.message || t('toasts.updateFailed'));
         },
     });
 
@@ -106,35 +120,30 @@ export default function SchoolSettings({ isTab }: SchoolSettingsProps) {
     };
 
     if (isLoading) {
-        return <div className="p-4">Loading...</div>;
+        return <div>{t('loading')}</div>;
     }
 
     return (
         <div className="space-y-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-lg">School Settings</CardTitle>
-                    <CardDescription>
-                        Configure school-wide settings for enquiry management and operations
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                    <Counsellor
-                        data={counsellorAllocationData}
-                        onChange={setCounsellorAllocationData}
-                    />
+            <PageHeader title={t('header.title')} description={t('header.description')} />
+            <SectionCard bodyClassName="space-y-6">
+                <Counsellor
+                    data={counsellorAllocationData}
+                    onChange={setCounsellorAllocationData}
+                />
 
-                    <div className="flex justify-end gap-3 border-t pt-4">
-                        <MyButton
-                            buttonType="primary"
-                            onClick={handleSave}
-                            disabled={updateMutation.isPending}
-                        >
-                            {updateMutation.isPending ? 'Saving...' : 'Save Changes'}
-                        </MyButton>
-                    </div>
-                </CardContent>
-            </Card>
+                <div className="flex justify-end gap-3 border-t pt-4">
+                    <MyButton
+                        buttonType="primary"
+                        onClick={handleSave}
+                        // No saved setting loaded (still loading or the fetch failed):
+                        // saving now would replace it with the defaults.
+                        disabled={updateMutation.isPending || !settingsData}
+                    >
+                        {updateMutation.isPending ? t('actions.saving') : t('actions.save')}
+                    </MyButton>
+                </div>
+            </SectionCard>
             <ApplicationStageSettings />
         </div>
     );

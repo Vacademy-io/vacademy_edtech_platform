@@ -1,0 +1,12 @@
+{
+    "success": "Success",
+    "error": "Error",
+    "updateBatchSuccess": "Batch updated",
+    "updateBatchError": "Failed to update batch. Please try again.",
+    "extendSessionSuccess": "Session extended",
+    "extendSessionError": "Failed to extend session. Please try again.",
+    "terminateStudentSuccess": "Student registration terminated",
+    "terminateStudentError": "Failed to terminate registration. Please try again.",
+    "deleteStudentSuccess": "Student deleted",
+    "deleteStudentError": "Failed to delete student. Please try again."
+}

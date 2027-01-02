@@ -1,0 +1,53 @@
+{
+    "validation": {
+        "batchRequired": "Кемінде бір топты таңдаңыз",
+        "studentRequired": "Білім алушыны таңдау міндетті"
+    },
+    "toast": {
+        "exportSuccess": "Есеп экспортталды",
+        "exportFailed": "PDF экспорттау сәтсіз аяқталды",
+        "csvExportSuccess": "CSV экспортталды",
+        "csvExportFailed": "CSV экспорттау сәтсіз аяқталды",
+        "learnerNotInBatches": "Бұл білім алушы таңдалған топтардың ешқайсысына тіркелмеген."
+    },
+    "form": {
+        "selectStudent": "Студентті таңдаңыз",
+        "searchStudent": "Студентті іздеу...",
+        "noStudentsFound": "Студенттер табылмады",
+        "generateReport": "Есеп жасау",
+        "fixErrorsPrefix": "Келесі қателерді түзетіңіз:",
+        "loadingStudents": "Жүктелуде…",
+        "learnerHint": "{{count}} қолжетімді",
+        "pickBatchFirst": "Алдымен {{batch}} таңдаңыз."
+    },
+    "report": {
+        "exporting": "Экспортталуда...",
+        "exportPdf": "PDF экспорттау",
+        "subjectWiseHeading": "Пәндер бойынша үлгерім есебі",
+        "exportCsv": "CSV экспорттау",
+        "batchCount": "{{term}} · {{count}} таңдалды",
+        "batchLoadFailed": "{{name}} үшін есепті жүктеу мүмкін болмады."
+    },
+    "pdf": {
+        "batchSubjectWiseProgress": "{{batchTerm}}: {{subjectTerm}} бойынша үлгерім",
+        "learnerProgressReport": "Білім алушының үлгерім есебі",
+        "learnerLabel": "Білім алушы",
+        "termCompleted": "{{term}}: аяқталғаны",
+        "termsTracked": "Бақыланатын {{term}}",
+        "termWiseProgress": "{{term}} бойынша үлгерім",
+        "termColonName": "{{term}}: {{name}}",
+        "completed": "Аяқталды",
+        "dailyTimeAvg": "Күндік уақыт (орташа)",
+        "termDailyTimeAvg": "{{term}}: күндік уақыт (орташа)",
+        "termWiseProgressReport": "{{term}} бойынша үлгерім есебі",
+        "learningProgressReport": "Оқу үлгерімі есебі"
+    },
+    "csv": {
+        "fileStem": "learner-progress",
+        "title": "{{term}} бойынша үлгерім",
+        "moduleCompleted": "{{module}}: аяқталғаны (%)",
+        "moduleCompletedByBatch": "{{module}}: {{batch}} бойынша аяқталғаны (%)",
+        "dailyTimeMin": "Күнделікті жұмсалған орташа уақыт (мин)",
+        "dailyTimeByBatchMin": "{{batch}} бойынша күнделікті жұмсалған орташа уақыт (мин)"
+    }
+}

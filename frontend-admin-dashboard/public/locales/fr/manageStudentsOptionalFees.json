@@ -1,0 +1,19 @@
+{
+    "title": "Frais optionnels",
+    "taking": "Souscrit · reste {{owed}} à payer",
+    "notTaking": "Non souscrit · {{total}} pour l'année",
+    "add": "Ajouter",
+    "stop": "Arrêter",
+    "fromAdd": "Début le",
+    "fromStop": "Arrêt le",
+    "willBill": "Facturera {{amount}}. Échéances : {{count}}. Seul ce qui est dû à partir de cette date est compté.",
+    "nothingLeft": "Toutes les échéances tombent avant cette date : rien ne serait facturé. Choisissez une date antérieure.",
+    "reason": "Motif (facultatif)",
+    "stopHint": "Ce qui reste impayé à partir de cette date n'est plus dû. Ce qui est payé reste payé.",
+    "cancel": "Annuler",
+    "confirmAdd": "Ajouter et facturer",
+    "confirmStop": "Arrêter",
+    "added": "{{name}} ajouté",
+    "stopped": "{{name}} arrêté",
+    "failed": "Cela n'a pas fonctionné. Veuillez réessayer."
+}

@@ -1,0 +1,20 @@
+{
+    "title": "Notificaciones de solicitudes de estudiantes",
+    "description": "Elija qué roles reciben un aviso cuando un estudiante, durante una prueba, reporta un problema con una pregunta, pide más tiempo o solicita otro intento. Por defecto solo se notifica a los administradores. Cada solicitud también aparece en la pestaña Solicitudes de estudiantes de la prueba.",
+    "rolesHeading": "Notificar a estos roles",
+    "channelsHeading": "Enviar por",
+    "roles": {
+        "admin": "Administrador"
+    },
+    "channels": {
+        "inApp": {
+            "label": "Campana del panel y notificación push de la app",
+            "hint": "Se muestra en la campana de notificaciones y en la app del personal."
+        },
+        "email": {
+            "label": "Correo electrónico",
+            "hint": "Un correo por solicitud. Cuando muchos estudiantes reportan la misma pregunta, el personal recibe un solo aviso cada 10 minutos."
+        }
+    },
+    "nobodyWarning": "No se notificará a nadie. Las solicitudes de estudiantes solo aparecerán en la pestaña Solicitudes de estudiantes."
+}

@@ -1,0 +1,97 @@
+/*
+ * On-screen preview of one label (Settings → Labels and receipts). The same
+ * millimetre sizes as the print rules in inventory/-components/label-print.css
+ * (which apply only while a print runs); this file never affects a print.
+ */
+.lbl-preview {
+    color: black;
+    background: white;
+}
+.lbl-preview .inv-sticker,
+.lbl-preview .inv-cell {
+    box-sizing: border-box;
+    overflow: hidden;
+    display: grid;
+    background: white;
+    outline: 1px dashed #9ca3af;
+}
+.lbl-preview .inv-sticker {
+    width: 50mm;
+    height: 25mm;
+    padding: 1mm 1.5mm;
+    grid-template-columns: 14mm 1fr;
+    grid-template-rows: 15.2mm 1fr;
+    column-gap: 1.5mm;
+}
+.lbl-preview .inv-cell {
+    width: 38.1mm;
+    height: 21.2mm;
+    padding: 0.8mm 1mm;
+    grid-template-columns: 10.5mm 1fr;
+    grid-template-rows: 12.6mm 1fr;
+    column-gap: 1mm;
+}
+.lbl-preview .inv-label-noqr .inv-label-text {
+    grid-column: 1 / -1;
+}
+.lbl-preview .inv-label-qr {
+    width: 100%;
+    height: auto;
+    align-self: start;
+}
+.lbl-preview .inv-label-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.3;
+}
+.lbl-preview .inv-label-name,
+.lbl-preview .inv-label-small,
+.lbl-preview .inv-label-code {
+    white-space: nowrap;
+    overflow-x: clip;
+    text-overflow: ellipsis;
+}
+.lbl-preview .inv-label-name {
+    font-size: 7.5pt;
+    font-weight: 500;
+}
+.lbl-preview .inv-label-small {
+    font-size: 5.5pt;
+}
+.lbl-preview .inv-label-price {
+    font-size: 8pt;
+    font-weight: 500;
+}
+.lbl-preview .inv-cell .inv-label-name {
+    font-size: 6pt;
+}
+.lbl-preview .inv-cell .inv-label-price {
+    font-size: 6.5pt;
+}
+.lbl-preview .inv-cell .inv-label-small,
+.lbl-preview .inv-cell .inv-label-code {
+    font-size: 4.5pt;
+}
+.lbl-preview .inv-label-bar {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    min-height: 0;
+}
+.lbl-preview .inv-label-bar svg {
+    width: 46mm;
+    height: 5mm;
+}
+.lbl-preview .inv-cell .inv-label-bar svg {
+    width: 34mm;
+    height: 4mm;
+}
+.lbl-preview .inv-label-code {
+    max-width: 100%;
+    font-size: 5.5pt;
+    line-height: 1.3;
+    font-family: monospace;
+}

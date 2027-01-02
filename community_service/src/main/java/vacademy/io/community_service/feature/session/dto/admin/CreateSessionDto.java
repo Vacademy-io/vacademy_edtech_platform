@@ -22,4 +22,17 @@ public class CreateSessionDto {
     private Integer pointsPerCorrectAnswer = 10;
     private Boolean negativeMarkingEnabled = false;
     private Double negativeMarksPerWrongAnswer = 0.0;
+
+    // Game Show settings, all optional (see GameShowSettings for defaults and allowed values).
+    private String gameMode;
+    private String themeId;
+    private Boolean speedScoring;
+    private String streakMode;
+    private Integer getReadySeconds;
+    private Boolean scoreboardEachQuestion;
+    private Integer leaderboardAutoSeconds;
+    private Boolean phoneSounds;
+    private Boolean phoneButtonsOnly;
+    private Boolean phoneShowResult;
+    private Boolean allowCustomAvatars;
 }

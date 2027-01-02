@@ -1,0 +1,44 @@
+{
+    "options": {
+        "text": {
+            "title": "Мәтін",
+            "description": "Қарапайым мәтін жаза бастаңыз."
+        },
+        "heading1": {
+            "title": "1-тақырыпша",
+            "description": "Үлкен бөлім тақырыпшасы"
+        },
+        "heading2": {
+            "title": "2-тақырыпша",
+            "description": "Орташа бөлім тақырыпшасы"
+        },
+        "heading3": {
+            "title": "3-тақырыпша",
+            "description": "Кіші бөлім тақырыпшасы"
+        },
+        "quote": {
+            "title": "Дәйексөз",
+            "description": "Дәйексөз енгізу"
+        },
+        "bulletedList": {
+            "title": "Маркерленген тізім",
+            "description": "Қарапайым маркерленген тізім"
+        },
+        "numberedList": {
+            "title": "Нөмірленген тізім",
+            "description": "Нөмірленген тізім"
+        },
+        "todoList": {
+            "title": "Тапсырмалар тізімі",
+            "description": "Құсбелгілері бар тізім"
+        },
+        "table": {
+            "title": "Кесте",
+            "description": "Қарапайым кесте қосу"
+        },
+        "divider": {
+            "title": "Бөлгіш",
+            "description": "Блоктарды бөліңіз"
+        }
+    }
+}

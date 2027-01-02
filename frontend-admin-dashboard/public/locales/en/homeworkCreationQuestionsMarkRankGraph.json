@@ -1,0 +1,12 @@
+{
+    "title": "Marks-Rank Graph",
+    "chart": {
+        "rankAxisLabel": "Rank",
+        "marksAxisLabel": "Marks Obtained",
+        "markSeriesLabel": "Marks"
+    },
+    "export": {
+        "pdfSuccess": "PDF downloaded",
+        "csvSuccess": "CSV downloaded"
+    }
+}

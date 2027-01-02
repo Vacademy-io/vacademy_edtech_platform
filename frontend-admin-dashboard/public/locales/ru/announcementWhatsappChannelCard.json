@@ -1,0 +1,38 @@
+{
+    "empty": {
+        "title": "Пока нет одобренных шаблонов WhatsApp",
+        "description": "WhatsApp доставляет только сообщения, созданные по шаблону, одобренному Meta. Синхронизируйте свой аккаунт WhatsApp Business или создайте шаблон и отправьте его на одобрение."
+    },
+    "action": {
+        "syncing": "Синхронизация…",
+        "syncFromMeta": "Синхронизировать из Meta",
+        "manageTemplates": "Управление шаблонами"
+    },
+    "template": {
+        "label": "Одобренный шаблон",
+        "searchPlaceholder": "Поиск по одобренным шаблонам",
+        "approvedOnlyHint": "Отправлять можно только шаблоны, одобренные Meta.",
+        "availableCount_one": "Доступен {{count}}.",
+        "availableCount_few": "Доступно {{count}}.",
+        "availableCount_many": "Доступно {{count}}.",
+        "availableCount_other": "Доступно {{count}}."
+    },
+    "headerKind": {
+        "badge": "Заголовок: {{kind}}",
+        "type": {
+            "image": "Изображение",
+            "video": "Видео",
+            "document": "Документ"
+        }
+    },
+    "headerUrl": {
+        "label": "{{kind}}: URL",
+        "placeholder": "https://…/your-{{kind}}",
+        "requiredHint": "Meta отклоняет всю отправку, если шаблон с медиазаголовком приходит без медиафайла, поэтому поле обязательно."
+    },
+    "variables": {
+        "label": "Переменные шаблона",
+        "hint": "Каждая переменная заполняется для каждого получателя при отправке.",
+        "customValuePlaceholder": "Текст для {{name}}"
+    }
+}

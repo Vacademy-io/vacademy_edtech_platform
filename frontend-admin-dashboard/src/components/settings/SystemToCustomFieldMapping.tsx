@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import {
-    Loader2,
-    Trash2,
+    CircleNotch,
+    Trash,
     CheckCircle,
-    AlertCircle,
-    ArrowRightLeft,
+    WarningCircle,
+    ArrowsLeftRight,
     ArrowRight,
     ArrowLeft,
-    Ban,
-} from 'lucide-react';
+    Prohibit,
+} from '@phosphor-icons/react';
 import { toast } from 'sonner';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -43,19 +43,20 @@ import {
     type ExistingMapping,
     type CustomField,
 } from '@/services/system-custom-field-mapping';
+import { actionName } from '@/lib/action-names';
 
 const SyncDirectionIcon = ({ direction }: { direction: string }) => {
     switch (direction) {
         case 'BIDIRECTIONAL':
-            return <ArrowRightLeft className="size-4" />;
+            return <ArrowsLeftRight className="size-4" />;
         case 'TO_SYSTEM':
             return <ArrowRight className="size-4" />;
         case 'TO_CUSTOM':
             return <ArrowLeft className="size-4" />;
         case 'NONE':
-            return <Ban className="size-4" />;
+            return <Prohibit className="size-4" />;
         default:
-            return <ArrowRightLeft className="size-4" />;
+            return <ArrowsLeftRight className="size-4" />;
     }
 };
 
@@ -132,7 +133,7 @@ export const SystemToCustomFieldMapping = () => {
             });
 
             setMappings((prev) => [...prev, newMapping]);
-            toast.success('Mapping created successfully');
+            toast.success('Mapping created');
 
             // Update the system field's isMapped status locally
             setSystemFields((prev) =>
@@ -199,13 +200,11 @@ export const SystemToCustomFieldMapping = () => {
     };
 
     return (
-        <Card className="mt-8 border-t-4 border-t-primary-500 shadow-sm">
+        <Card className="mt-8">
             <CardHeader>
                 <div className="flex items-center justify-between">
                     <div>
-                        <CardTitle className="text-xl">
-                            System Field ↔ Custom Field Mapping
-                        </CardTitle>
+                        <CardTitle>Linked fields</CardTitle>
                         <CardDescription className="mt-2">
                             Link system fields (like Full Name) with your custom fields to keep data
                             in sync automatically.
@@ -218,7 +217,7 @@ export const SystemToCustomFieldMapping = () => {
                             onValueChange={setSelectedEntityType}
                             disabled={isLoading}
                         >
-                            <SelectTrigger>
+                            <SelectTrigger aria-label="Select Entity">
                                 <SelectValue placeholder="Select Entity" />
                             </SelectTrigger>
                             <SelectContent>
@@ -236,10 +235,10 @@ export const SystemToCustomFieldMapping = () => {
             <CardContent>
                 {isFieldsLoading ? (
                     <div className="flex h-40 items-center justify-center">
-                        <Loader2 className="size-8 animate-spin text-primary-500" />
+                        <CircleNotch className="size-8 animate-spin text-primary-500" />
                     </div>
                 ) : (
-                    <div className="rounded-md border">
+                    <div className="rounded-xl border border-neutral-200">
                         <Table>
                             <TableHeader>
                                 <TableRow className="bg-gray-50/50">
@@ -272,9 +271,9 @@ export const SystemToCustomFieldMapping = () => {
                                                     <div className="mt-1 flex items-center gap-2">
                                                         <Badge
                                                             variant="outline"
-                                                            className={`text-[10px] ${
+                                                            className={`text-2xs ${
                                                                 isMapped
-                                                                    ? 'border-green-200 bg-green-50 text-green-700'
+                                                                    ? 'border-success-200 bg-success-50 text-success-700'
                                                                     : 'border-gray-200 bg-gray-50 text-gray-500'
                                                             }`}
                                                         >
@@ -285,7 +284,7 @@ export const SystemToCustomFieldMapping = () => {
                                                                 </span>
                                                             ) : (
                                                                 <span className="flex items-center gap-1">
-                                                                    <AlertCircle className="size-3" />{' '}
+                                                                    <WarningCircle className="size-3" />{' '}
                                                                     Not Mapped
                                                                 </span>
                                                             )}
@@ -316,7 +315,10 @@ export const SystemToCustomFieldMapping = () => {
                                                         }
                                                         disabled={!!actionLoading}
                                                     >
-                                                        <SelectTrigger className="w-full">
+                                                        <SelectTrigger
+                                                            aria-label="Select Custom Field"
+                                                            className="w-full"
+                                                        >
                                                             <SelectValue placeholder="Select Custom Field" />
                                                         </SelectTrigger>
                                                         <SelectContent>
@@ -395,9 +397,10 @@ export const SystemToCustomFieldMapping = () => {
                                                         <Tooltip>
                                                             <TooltipTrigger asChild>
                                                                 <Button
+                                                                    title={actionName('delete')}
                                                                     variant="ghost"
                                                                     size="icon"
-                                                                    className="text-red-500 hover:bg-red-50 hover:text-red-700"
+                                                                    className="text-danger-500 hover:bg-danger-50 hover:text-danger-700"
                                                                     onClick={() =>
                                                                         handleDeleteMapping(
                                                                             mapping.id,
@@ -411,9 +414,9 @@ export const SystemToCustomFieldMapping = () => {
                                                                 >
                                                                     {actionLoading ===
                                                                     `delete-${mapping.id}` ? (
-                                                                        <Loader2 className="size-4 animate-spin" />
+                                                                        <CircleNotch className="size-4 animate-spin" />
                                                                     ) : (
-                                                                        <Trash2 className="size-4" />
+                                                                        <Trash className="size-4" />
                                                                     )}
                                                                 </Button>
                                                             </TooltipTrigger>
@@ -427,7 +430,7 @@ export const SystemToCustomFieldMapping = () => {
                                                     actionLoading ===
                                                         `create-${field.fieldName}` && (
                                                         <div className="flex justify-end">
-                                                            <Loader2 className="size-4 animate-spin text-primary-500" />
+                                                            <CircleNotch className="size-4 animate-spin text-primary-500" />
                                                         </div>
                                                     )}
                                             </TableCell>

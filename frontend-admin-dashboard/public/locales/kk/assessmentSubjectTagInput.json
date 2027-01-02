@@ -1,0 +1,7 @@
+{
+    "placeholder": "Пән/тақырып тегін қосу",
+    "removeTag": "{{tag}} өшіру",
+    "noTagsFound": "Тегтер табылмады.",
+    "createTag": "“{{value}}” жасау",
+    "existingTags": "Бар тегтер"
+}

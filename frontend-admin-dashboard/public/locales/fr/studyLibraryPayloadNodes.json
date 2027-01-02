@@ -1,0 +1,13 @@
+{
+    "flashcard": {
+        "front": "Recto",
+        "back": "Verso"
+    },
+    "quiz": {
+        "label": "QUIZ"
+    },
+    "multiLangCode": {
+        "editorHeading": "Éditeur de code {{language}}",
+        "outputLabel": "Résultat :"
+    }
+}

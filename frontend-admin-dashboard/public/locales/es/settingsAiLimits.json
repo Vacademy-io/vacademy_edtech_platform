@@ -1,0 +1,239 @@
+{
+    "heading": "Límites de uso de IA",
+    "description": "Limite cuánta IA puede usar cada miembro, cada rol o todo el instituto por día, semana o mes. Los límites cuentan créditos de lista, por lo que también cuenta el uso incluido y gratuito.",
+    "loadFailed": "No se pudieron cargar los límites de uso. Inténtelo de nuevo en un momento.",
+    "mode": {
+        "title": "Cómo se comportan los límites",
+        "description": "Empiece con Vista previa para ver a quién detendría un límite y cambie a Aplicar cuando las cifras sean correctas.",
+        "OFF": {
+            "label": "Desactivado",
+            "help": "Los límites se guardan pero no se comprueban. La IA funciona exactamente igual que hoy."
+        },
+        "SHADOW": {
+            "label": "Vista previa",
+            "help": "Cada llamada de IA se comprueba y se registra como 'se bloquearía', pero no se detiene nada."
+        },
+        "ENFORCE": {
+            "label": "Aplicar",
+            "help": "Un miembro que alcanza un límite estricto queda detenido hasta que se reinicie el período. Los límites flexibles muestran una advertencia."
+        },
+        "enforceLocked": "{{brand}} debe habilitar Aplicar para su instituto.",
+        "enforceLockedNote": "Aplicar está bloqueado para su instituto. Use Vista previa para medir el impacto; contacte con {{brand}} para desbloquear la aplicación de límites.",
+        "globallyPaused": "La aplicación de límites está en pausa en toda la plataforma en este momento, por lo que Aplicar se comporta ahora como Vista previa.",
+        "notify": "Enviar un correo a los administradores al llegar al límite flexible",
+        "notifyHelp": "Un correo por límite y período cuando el uso supera el límite flexible.",
+        "showNumbers": "Mostrar las cifras a los estudiantes",
+        "showNumbersHelp": "Si está activado, los estudiantes ven cuánto han usado de su asignación. Si no, solo ven que se alcanzó un límite.",
+        "reasonPlaceholder": "¿Por qué hace este cambio? (se guarda en el registro de cambios)"
+    },
+    "usage": {
+        "title": "Uso actual",
+        "description": "Uso contabilizado frente a sus límites en el período actual.",
+        "failed": "No se pudo cargar el uso actual.",
+        "empty": "Aún no hay uso limitado en este período.",
+        "line": "{{credits}} créditos · {{requests}} solicitudes",
+        "hard": "límite {{value}}",
+        "soft": "avisar en {{value}}"
+    },
+    "periodShort": {
+        "DAY": "Hoy",
+        "WEEK": "Esta semana",
+        "MONTH": "Este mes"
+    },
+    "period": {
+        "DAY": "Por día",
+        "WEEK": "Por semana",
+        "MONTH": "Por mes",
+        "PLAN_PERIOD": "Por período del plan"
+    },
+    "rows": {
+        "title": "Sus límites",
+        "description": "Cada límite se aplica a un ámbito de funciones y a un período. El límite propio de un miembro sustituye al de su rol; los fondos compartidos de todo el instituto y los límites de la plataforma se aplican siempre también.",
+        "offNote": "Los límites están desactivados, por lo que estas reglas se guardan pero no se comprueban. Cambie a Vista previa para empezar a medir.",
+        "empty": "Aún no hay límites. Agregue uno para limitar el uso de IA de un rol, un miembro o todo el instituto."
+    },
+    "platform": {
+        "title": "Establecidos por {{brand}}",
+        "description": "Los límites de la plataforma (por ejemplo, el tope de uso razonable de un plan) se aplican siempre y no se pueden cambiar aquí.",
+        "lockedTooltip": "Establecido por {{brand}}. No puede editar ni anular este límite."
+    },
+    "table": {
+        "appliesTo": "Se aplica a",
+        "feature": "Función",
+        "period": "Período",
+        "soft": "Avisar en",
+        "hard": "Límite",
+        "reason": "Motivo",
+        "actions": "Acciones",
+        "unlimited": "Sin límite",
+        "featureOff": "Desactivada (0)"
+    },
+    "subjectKind": {
+        "INSTITUTE": "Todo el instituto",
+        "ROLE_CLASS": "Grupo de roles",
+        "ROLE": "Rol",
+        "USER": "Miembro específico"
+    },
+    "subject": {
+        "institute": "Todo el instituto (fondo compartido)",
+        "eachMember": "Cada {{name}}",
+        "pooled": "Todos los {{name}} en conjunto",
+        "user": "Miembro"
+    },
+    "scope": {
+        "all": "Todas las funciones de IA"
+    },
+    "scopeKind": {
+        "ALL": "Todas las funciones de IA",
+        "GROUP": "Un grupo de funciones",
+        "USE_CASE": "Una función"
+    },
+    "unit": {
+        "credits": "créditos",
+        "requests": "solicitudes",
+        "usd": "USD"
+    },
+    "metric": {
+        "CREDITS": "Créditos",
+        "COUNT": "Solicitudes"
+    },
+    "roleClass": {
+        "ADMIN": "Administradores",
+        "TEACHER": "Docentes",
+        "STAFF": "Personal",
+        "PARENT": "Padres y tutores",
+        "LEARNER": "Estudiantes",
+        "SYSTEM": "Tareas automáticas",
+        "API_KEY": "Claves de API",
+        "PUBLIC": "Visitantes públicos",
+        "UNKNOWN": "Desconocido"
+    },
+    "featureGroup": {
+        "tutor": "Tutor de IA",
+        "video": "Video",
+        "calling": "Llamadas",
+        "content": "Contenido",
+        "assessment": "Evaluación",
+        "analytics": "Analítica",
+        "kb": "Base de conocimiento",
+        "crm": "CRM",
+        "engagement": "Participación",
+        "agent": "Agentes y asistentes",
+        "media": "Multimedia",
+        "platform": "Otras"
+    },
+    "decision": {
+        "OK": "Dentro del límite",
+        "WARN": "Cerca del límite",
+        "WOULD_BLOCK": "Se bloquearía",
+        "BLOCK": "Bloqueado",
+        "NONE": "No comprobado",
+        "OVERRIDDEN": "Sustituido por una regla más específica",
+        "NOT_ACTIVE": "Aún no está en uso"
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "previewImpact": "Vista previa del impacto",
+        "save": "Guardar",
+        "saving": "Guardando…",
+        "addLimit": "Agregar límite",
+        "edit": "Editar límite",
+        "delete": "Quitar",
+        "deleting": "Quitando…"
+    },
+    "toasts": {
+        "policySaved": "Configuración de límites guardada",
+        "rowCreated": "Límite agregado",
+        "rowUpdated": "Límite actualizado",
+        "rowDeleted": "Límite eliminado",
+        "saveFailed": "No se pudo guardar. Inténtelo de nuevo.",
+        "deleteFailed": "No se pudo eliminar el límite. Inténtelo de nuevo."
+    },
+    "delete": {
+        "title": "Quitar límite",
+        "body": "¿Quitar el límite de {{subject}} en {{feature}}? El uso ya contabilizado se conserva."
+    },
+    "dialog": {
+        "addTitle": "Agregar un límite",
+        "editTitle": "Editar límite",
+        "previewFirst": "Ejecute la Vista previa del impacto para ver el efecto antes de guardar.",
+        "subjectKind": "Se aplica a",
+        "roleClass": "Grupo de roles",
+        "role": "Rol",
+        "user": "Miembro",
+        "pick": "Seleccionar…",
+        "search": "Buscar…",
+        "noMatches": "Sin coincidencias",
+        "loading": "Cargando…",
+        "pickUser": "Seleccione un miembro",
+        "searchUser": "Buscar por nombre",
+        "noUsers": "No hay miembros con uso de IA en los últimos 90 días",
+        "userHint": "Lista los miembros que usaron IA en los últimos 90 días.",
+        "instituteHint": "Un fondo compartido para todos los miembros del instituto.",
+        "perMember": "Cada miembro recibe este límite",
+        "perMemberOn": "Cada miembro del rol tiene un tope independiente.",
+        "perMemberOff": "En conjunto: todo el rol comparte un único límite.",
+        "scopeKind": "Ámbito de funciones",
+        "group": "Grupo de funciones",
+        "useCase": "Función",
+        "useCaseKeyPlaceholder": "p. ej., tutor_chat",
+        "noUseCases": "No se usó ninguna función en los últimos 90 días",
+        "pickFromList": "Elegir de la lista",
+        "typeKey": "¿No aparece? Escriba la clave de la función",
+        "period": "Período",
+        "metric": "Recuento",
+        "soft": "Avisar en ({{unit}})",
+        "hard": "Límite ({{unit}})",
+        "optional": "Opcional",
+        "limitsHelp": "Avisar en muestra una advertencia; Límite detiene el uso adicional hasta que se reinicie el período (solo cuando Aplicar está activado).",
+        "hardZero": "Un límite de 0 desactiva esta función para ellos.",
+        "userExempt": "Sin límite para un miembro lo exime del límite de su rol (los fondos del instituto y los límites de la plataforma se siguen aplicando).",
+        "reason": "Motivo",
+        "reasonPlaceholder": "¿Por qué? (se guarda en el registro de cambios)",
+        "errors": {
+            "subject": "Elija a quién se aplica.",
+            "scope": "Elija la función o el grupo de funciones.",
+            "number": "Los límites deben ser números.",
+            "negative": "Los límites no pueden ser negativos.",
+            "softAboveHard": "Avisar en no puede ser superior al límite.",
+            "noLimit": "Establezca un nivel de aviso, un límite o ambos."
+        },
+        "editNote": "Solo se pueden cambiar el nivel de aviso y el límite. Para cambiar a quién o qué cubre este límite, quítelo y agregue uno nuevo.",
+        "roleHint": "{{brand}} debe asignar un rol personalizado a un grupo de roles antes de poder limitarlo; hasta entonces, limite su grupo de roles."
+    },
+    "preview": {
+        "loading": "Reproduciendo los últimos 30 días…",
+        "failed": "La vista previa no está disponible en este momento ({{error}}). Aún puede guardar.",
+        "unavailable": "servicio no disponible",
+        "heading": "Impacto en los últimos 30 días",
+        "explainer_one": "{{count}} llamada de IA reproducida con este límite junto con sus límites existentes.",
+        "explainer_many": "{{count}} llamadas de IA reproducidas con este límite junto con sus límites existentes.",
+        "explainer_other": "{{count}} llamadas de IA reproducidas con este límite junto con sus límites existentes.",
+        "stats": {
+            "events": "Llamadas de IA comprobadas",
+            "wouldBlock": "Se bloquearían",
+            "wouldWarn": "Recibirían aviso",
+            "users": "Miembros afectados"
+        },
+        "noImpact": "Nadie habría sido bloqueado ni avisado en los últimos 30 días.",
+        "byUser": "Miembros más afectados",
+        "byUseCase": "Funciones más afectadas",
+        "blockedCount_one": "{{count}} bloqueado",
+        "blockedCount_many": "{{count}} bloqueados",
+        "blockedCount_other": "{{count}} bloqueados",
+        "warnedCount_one": "{{count}} avisado",
+        "warnedCount_many": "{{count}} avisados",
+        "warnedCount_other": "{{count}} avisados",
+        "truncated": "Solo se reprodujeron las llamadas de IA más recientes (el período tenía demasiadas para comprobarlas todas)."
+    },
+    "effective": {
+        "title": "Consultar los límites de un miembro",
+        "description": "Todos los límites que se aplican ahora a un miembro, de qué regla proceden y cuánto queda.",
+        "failed": "No se pudieron cargar los límites de este miembro.",
+        "none": "No se aplica ningún límite a este miembro.",
+        "source": "Regla",
+        "used": "Usado",
+        "resets": "Se reinicia",
+        "status": "Estado"
+    }
+}

@@ -1,0 +1,59 @@
+{
+    "dialog": {
+        "heading": "Біртіндеп ашу шарттары - {{chapterName}}",
+        "defaultChapterName": "Тарау",
+        "chapterDripConditions": "Тарауды біртіндеп ашу шарттары",
+        "emptyState": "Бұл тарауда әзірге біртіндеп ашу шарттары жоқ."
+    },
+    "packageConflict": {
+        "title": "Курс деңгейіндегі шарттар белсенді",
+        "courseLevel": "Курс деңгейі",
+        "explanation": "Курс деңгейіндегі бұл шарттар барлық тарауға қолданылады. Курс шарттары тарауларға бағытталғанда, тараудың жеке шарттары өшіріледі."
+    },
+    "behavior": {
+        "lock": "құлыптау"
+    },
+    "behaviorOptions": {
+        "lock": "Құлыптау (көрсету, бірақ кіргізбеу)",
+        "hide": "Жасыру (толық жасырылған)"
+    },
+    "ruleTypes": {
+        "dateBased": "Күнге негізделген",
+        "completionBased": "Аяқтауға негізделген",
+        "prerequisite": "Алғышарт",
+        "sequential": "Тізбекті"
+    },
+    "form": {
+        "releaseDate": "Ашылу күні",
+        "metric": "Көрсеткіш",
+        "averageOfAll": "Барлығының орташасы",
+        "averageOfLastN": "Соңғы N-нің орташасы",
+        "count": "Саны",
+        "thresholdPercent": "Шекті мән %",
+        "requiredChapters": "Міндетті тараулар",
+        "selectChapters": "Тарауларды таңдаңыз",
+        "requiredChaptersHint": "Құлыпты ашу алдында аяқталуы тиіс тарауларды таңдаңыз",
+        "completionThresholdPercent": "Аяқтаудың шекті мәні %",
+        "prerequisiteThresholdHint": "Алғышарт тараулар үшін талап етілетін аяқтау пайызы",
+        "requiresPreviousCompletion": "Алдыңғы тарауды аяқтау талап етіледі",
+        "sequentialThresholdHint": "Алдыңғы тарау үшін талап етілетін аяқтау пайызы",
+        "behavior": "Әрекет",
+        "unlockRule": "Ашу ережесі",
+        "noRuleConfigured": "Ереже бапталмаған. Төменде ашу ережесін баптаңыз.",
+        "enableConditionLabel": "Тараудың осы шартын қосу",
+        "enableConditionHint": "Бұл шарттың белсенді болуын басқарады"
+    },
+    "actions": {
+        "addCondition": "Шарт қосу",
+        "edit": "Өңдеу",
+        "deleteConditionTitle": "Шартты жою",
+        "close": "Жабу",
+        "saving": "Сақталуда...",
+        "saveCondition": "Шартты сақтау"
+    },
+    "alerts": {
+        "cannotDeleteEnabled": "Қосулы шартты жою мүмкін емес. Алдымен тараудың біртіндеп ашу шартын өшіріңіз.",
+        "confirmDelete": "Бұл біртіндеп ашу шартын жойғыңыз келетініне сенімдісіз бе?",
+        "fillRequiredFields": "Барлық міндетті өрістерді толтырыңыз"
+    }
+}

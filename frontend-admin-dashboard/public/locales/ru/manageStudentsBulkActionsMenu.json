@@ -1,0 +1,34 @@
+{
+    "menu": {
+        "acceptRequest": "Принять заявку",
+        "changeBatch": "Сменить поток",
+        "extendCourseAccess": "Продлить доступ к курсу",
+        "reRegisterForNextSession": "Перерегистрировать на следующую сессию",
+        "terminateRegistration": "Прекратить регистрацию",
+        "shareCredentials": "Отправить данные для входа",
+        "sendWhatsappMessage": "Отправить сообщение WhatsApp",
+        "sendEmail": "Отправить письмо",
+        "createCertificate": "Создать сертификат",
+        "awardBadge": "Вручить значок",
+        "moveToSubOrg": "Переместить в {{term}}",
+        "changeJourneyStatus": "Изменить статус пути"
+    },
+    "actionInfo": {
+        "selectedStudents_one": "{{count}} учащийся",
+        "selectedStudents_few": "{{count}} учащихся",
+        "selectedStudents_many": "{{count}} учащихся",
+        "selectedStudents_other": "{{count}} учащихся"
+    },
+    "errors": {
+        "noneEnrolled": "Ни один из выбранных контактов не зачислен в поток, поэтому это действие для них невозможно.",
+        "noneActionable": "Ни у одного из выбранных контактов ещё нет учётной записи, поэтому отправить им ничего нельзя.",
+        "someNotEnrolled_one": "1 выбранный контакт пропущен — он не зачислен в поток.",
+        "someNotEnrolled_few": "{{count}} выбранных контакта пропущены — они не зачислены в поток.",
+        "someNotEnrolled_many": "{{count}} выбранных контактов пропущено — они не зачислены в поток.",
+        "someNotEnrolled_other": "{{count}} выбранных контакта пропущены — они не зачислены в поток.",
+        "someNoAccount_one": "1 выбранный контакт пропущен — у него ещё нет учётной записи.",
+        "someNoAccount_few": "{{count}} выбранных контакта пропущены — у них ещё нет учётных записей.",
+        "someNoAccount_many": "{{count}} выбранных контактов пропущено — у них ещё нет учётных записей.",
+        "someNoAccount_other": "{{count}} выбранных контакта пропущены — у них ещё нет учётных записей."
+    }
+}

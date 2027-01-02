@@ -1,0 +1,27 @@
+{
+    "sections": {
+        "quickAccess": "Acceso rápido",
+        "programming": "Programación",
+        "optionBased": "Basadas en opciones",
+        "mathBased": "Basadas en matemáticas",
+        "writingSkills": "Habilidades de escritura",
+        "readingSkills": "Habilidades de lectura",
+        "cbe": "Examen en computadora (CBE)"
+    },
+    "questionTypes": {
+        "mcqSingle": "Preguntas de opción múltiple (una correcta)",
+        "mcqMultiple": "Preguntas de opción múltiple (varias correctas)",
+        "numerical": "Numérica",
+        "trueFalse": "Verdadero o falso",
+        "coding": "Pregunta de programación",
+        "longAnswer": "Respuesta larga",
+        "singleWord": "Una palabra",
+        "comprehensionMcqSingle": "Preguntas de comprensión de opción múltiple (una correcta)",
+        "comprehensionMcqMultiple": "Preguntas de comprensión de opción múltiple (varias correctas)",
+        "comprehensionNumeric": "Comprensión numérica",
+        "cbeResponse": "Hoja de cálculo y respuesta escrita"
+    },
+    "dialog": {
+        "title": "Crear cuestionario manualmente"
+    }
+}

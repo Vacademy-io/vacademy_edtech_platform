@@ -10,6 +10,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import vacademy.io.admin_core_service.core.security.InstituteStaffCheck;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
 import vacademy.io.admin_core_service.features.institute_learner.dto.InstituteStudentDTO;
 import vacademy.io.admin_core_service.features.institute_learner.dto.InstituteStudentDetails;
@@ -56,6 +57,7 @@ public class LearnerInvitationResponseService {
     @Autowired private PackageSessionRepository packageSessionRepository;
     @Autowired private ObjectMapper objectMapper;
     @Autowired private StudentSessionRepository studentSessionRepository;
+    @Autowired private InstituteStaffCheck staffCheck;
 
     // Constants
     private static final int DEFAULT_ACCESS_DAYS = 365;
@@ -129,7 +131,7 @@ public class LearnerInvitationResponseService {
             CustomUserDetails user) {
 
         validateStatusChangeRequest(statusChangeDTO);
-        List<LearnerInvitationResponse> responses = updateResponseStatuses(statusChangeDTO);
+        List<LearnerInvitationResponse> responses = updateResponseStatuses(statusChangeDTO, user);
         sendStatusUpdateNotifications(responses);
 
         return "Status updated successfully!!!";
@@ -342,9 +344,12 @@ public class LearnerInvitationResponseService {
                 .orElseThrow(() -> new VacademyException("Institute not found"));
     }
 
-    private List<LearnerInvitationResponse> updateResponseStatuses(LearnerInvitationRequestStatusChangeDTO statusChangeDTO) {
+    private List<LearnerInvitationResponse> updateResponseStatuses(LearnerInvitationRequestStatusChangeDTO statusChangeDTO,
+                                                                   CustomUserDetails user) {
         List<LearnerInvitationResponse> responses = learnerInvitationResponseRepository
                 .findAllById(statusChangeDTO.getLearnerInvitationResponseIds());
+        responses.stream().map(LearnerInvitationResponse::getInstituteId).distinct()
+                .forEach(instituteId -> staffCheck.requireWorksIn(user, instituteId));
 
         responses.forEach(response -> {
             response.setStatus(statusChangeDTO.getStatus());
@@ -407,7 +412,7 @@ public class LearnerInvitationResponseService {
                     .collect(Collectors.toList());
 
             Institute institute = getInstitute(responses.get(0).getInstituteId());
-            notification.sendStatusUpdateNotification(emails, institute.getInstituteName(), institute.getId());
+            notification.sendStatusUpdateNotification(emails, institute);
         }
     }
 

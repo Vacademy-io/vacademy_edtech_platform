@@ -36,7 +36,10 @@ MAX_CHUNK_SECONDS = 180.0
 # Legacy alias kept for any external callers that imported the old name.
 MAX_SEGMENT_SECONDS = MAX_CHUNK_SECONDS
 
-_AWS_BUCKET = os.environ.get("AWS_BUCKET_NAME", "vacademy-media-storage")
+# Music is played from a permanent URL, so it must land in the public bucket. ai_service
+# sets AWS_BUCKET_NAME to the public bucket; never fall back to the main (private) one.
+_AWS_BUCKET = (os.environ.get("AWS_BUCKET_NAME") or os.environ.get("AWS_S3_PUBLIC_BUCKET")
+               or "vacademy-media-storage-public")
 _AWS_REGION = os.environ.get("S3_AWS_REGION") or os.environ.get("AWS_REGION", "ap-south-1")
 _AWS_PUBLIC_HOST = f"{_AWS_BUCKET}.s3.amazonaws.com"
 

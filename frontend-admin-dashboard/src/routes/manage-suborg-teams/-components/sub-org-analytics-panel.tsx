@@ -1,15 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import {
-    Wallet,
-    Users,
-    FileText,
-    BookOpen,
-    GraduationCap,
-    ChevronDown,
-    CircleCheck,
-    Download,
-    ExternalLink,
-} from 'lucide-react';
+    CaretDown,
+    Copy,
+    CopySimple,
+    DotsThreeVertical,
+    DownloadSimple,
+    Eye,
+    PencilSimple,
+    Plus,
+    XCircle,
+} from '@phosphor-icons/react';
 import {
     getSubOrgFinanceDetail,
     getScopedInvites,
@@ -37,7 +37,11 @@ import {
     getTerminology,
     getTerminologyPlural,
 } from '@/components/common/layout-container/sidebar/utils';
-import { ContentTerms, OtherTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import {
+    ContentTerms,
+    OtherTerms,
+    SystemTerms,
+} from '@/routes/settings/-components/NamingSettings';
 import { subOrgPermission } from '@/lib/display-settings/sub-org-module';
 import {
     AlertDialog,
@@ -49,14 +53,25 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Skeleton } from '@/components/ui/skeleton';
+import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
+import { cn } from '@/lib/utils';
 import { isCallerSubOrgAdmin } from '@/lib/auth/facultyAccessUtils';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Bell, Copy, CopySimple, Eye, PencilSimple, Plus, XCircle, ArrowCircleUp, ArrowCircleDown, ClockCounterClockwise } from '@phosphor-icons/react';
 import { toast } from 'sonner';
+import { StudentSidebarProvider } from '@/routes/manage-students/students-list/-providers/student-sidebar-provider';
+import { useStudentSidebar } from '@/routes/manage-students/students-list/-context/selected-student-sidebar-context';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { useEffect, useState } from 'react';
 import { MyButton } from '@/components/design-system/button';
 import { MemberHistoryDrawer } from '@/routes/manage-custom-teams/sub-orgs/-components/member-history-drawer';
@@ -73,6 +88,15 @@ import { CreateInvoiceDialog } from '@/routes/manage-students/students-list/-com
 import { AddUserToSubOrgSection } from '@/routes/manage-custom-teams/sub-orgs/-components/sub-org-detail-modal';
 import { MarkPaidDialog } from '@/routes/manage-custom-teams/sub-orgs/-components/mark-paid-dialog';
 import { CustomTeamsList } from '@/routes/manage-custom-teams/-components/custom-teams-list';
+import { AddLearnersToSubOrgDialog } from './add-learners-to-sub-org-dialog';
+import { SubOrgCourseCards } from './sub-org-course-cards';
+import { SubOrgLearnersTable } from './sub-org-learners-table';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { MyPagination } from '@/components/design-system/pagination';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Stat, StatStrip, StatStripSkeleton } from '@/components/design-system/stat-strip';
+import { StatusPill, type StatusTone } from '@/components/design-system/status-chips';
+import { codeToWords, formatDate } from '@/lib/formatters';
 
 interface Props {
     subOrgId: string;
@@ -87,6 +111,14 @@ interface Props {
      * route `/manage-custom-teams/sub-orgs/$slug` stays unaffected.
      */
     restrictedView?: boolean;
+    /**
+     * Page chrome. `'panel'` (default) is the compact card the institute-admin deep
+     * route embeds. `'page'` matches the Manage <SubOrgs> list: the underlined strip of
+     * filled tab pills, and no tile row — on that layout the headline figures live in
+     * the page header (`SubOrgStatCards`) instead, so keeping the tiles here would
+     * print the same numbers twice.
+     */
+    variant?: 'panel' | 'page';
 }
 
 /**
@@ -119,7 +151,25 @@ function resolveInvoiceUrl(inv: InvoiceSummary): string | null {
  * Renders four tiles + a learner roster + an invoice list. Click "View ledger"
  * to expand the admin's CPO installment table.
  */
-export function SubOrgAnalyticsPanel({ subOrgId, subOrgName, restrictedView = false }: Props) {
+export function SubOrgAnalyticsPanel(props: Props) {
+    // The Learners tab opens the same learner profile the Students list opens, which needs this
+    // provider (it also mounts the profile overlay).
+    return (
+        <StudentSidebarProvider>
+            <SubOrgAnalyticsPanelBody {...props} />
+        </StudentSidebarProvider>
+    );
+}
+
+function SubOrgAnalyticsPanelBody({
+    subOrgId,
+    subOrgName,
+    restrictedView = false,
+    variant = 'panel',
+}: Props) {
+    const { t } = useTranslation('manageSuborgTeamsSubOrgAnalyticsPanel');
+    const { openOverlay } = useStudentSidebar();
+    const pageChrome = variant === 'page';
     // Institutes rename this concept via Settings → Naming (Channel Partner,
     // Branch, Franchise, VLE …); user-facing labels must follow that.
     const subOrgTerm = getTerminology(OtherTerms.SubOrg, SystemTerms.SubOrg);
@@ -141,8 +191,8 @@ export function SubOrgAnalyticsPanel({ subOrgId, subOrgName, restrictedView = fa
     // i.e. the plan a *future* admin will pay via, even before anyone redeems the
     // invite. Used to show the configured plan in the Admin payment tile instead of
     // a bare "No plan" when no admin has enrolled yet.
-    const orgInvite = (scopedInvites as any[]).find((r) => r?.tag === 'SUB_ORG')
-        || (scopedInvites as any[])[0];
+    const orgInvite =
+        (scopedInvites as any[]).find((r) => r?.tag === 'SUB_ORG') || (scopedInvites as any[])[0];
 
     // Institute payment options (same source as the Edit Sub-Org modal) so we can
     // resolve the configured option's name + price. Gated to the institute-admin
@@ -166,7 +216,7 @@ export function SubOrgAnalyticsPanel({ subOrgId, subOrgName, restrictedView = fa
     const configuredPlan = configuredOption?.payment_plans?.[0];
     const configuredPriceLabel =
         configuredOption?.type === 'FREE'
-            ? 'Free'
+            ? t('tiles.free')
             : configuredPlan
               ? `${getCurrencySymbol(configuredPlan.currency || '')}${formatPlanPrice(
                     configuredPlan.actual_price
@@ -218,12 +268,23 @@ export function SubOrgAnalyticsPanel({ subOrgId, subOrgName, restrictedView = fa
         return psId;
     };
 
+    // Learners per course for the Courses tab cards.
+    const learnerCountByCourse = new Map<string, number>();
+    learners.forEach((l) => {
+        const ids = l.package_session_ids?.length
+            ? l.package_session_ids
+            : l.package_session_id
+              ? [l.package_session_id]
+              : [];
+        ids.forEach((id) => learnerCountByCourse.set(id, (learnerCountByCourse.get(id) ?? 0) + 1));
+    });
+
     // Effective account summary — ledger data when available, client-side fallback otherwise.
     // Computed here (component level) so it's accessible both above the tabs and inside them.
     const effectiveAdminSummary: UserAccountSummaryDTO | null = (() => {
         const hasLedger =
-            adminAccountSummary
-            && (adminAccountSummary.total_accrued > 0 || adminAccountSummary.total_paid > 0);
+            adminAccountSummary &&
+            (adminAccountSummary.total_accrued > 0 || adminAccountSummary.total_paid > 0);
         if (hasLedger) return adminAccountSummary!;
         // Fallback: derive totals from the invoices list (covers old invoices / pre-migration installs)
         if (invoices.length === 0) return null;
@@ -257,11 +318,13 @@ export function SubOrgAnalyticsPanel({ subOrgId, subOrgName, restrictedView = fa
         } as UserAccountSummaryDTO;
     })();
 
+    const ledgerMeta = buildLedgerMeta(t);
     const [ledgerPage, setLedgerPage] = useState(0);
     const LEDGER_PAGE_SIZE = 10;
     const { data: ledgerData } = useQuery({
         queryKey: ['sub-org-admin-ledger', adminUserId, instituteId, ledgerPage],
-        queryFn: () => fetchUserAccountLedger(adminUserId!, instituteId!, ledgerPage, LEDGER_PAGE_SIZE),
+        queryFn: () =>
+            fetchUserAccountLedger(adminUserId!, instituteId!, ledgerPage, LEDGER_PAGE_SIZE),
         enabled: !!adminUserId && !!instituteId,
         staleTime: 60000,
     });
@@ -279,15 +342,16 @@ export function SubOrgAnalyticsPanel({ subOrgId, subOrgName, restrictedView = fa
         courses?: { id: string; label: string }[];
     } | null>(null);
     const [recordPaymentOpen, setRecordPaymentOpen] = useState(false);
+    const [addLearnersOpen, setAddLearnersOpen] = useState(false);
     // Create Invoice CTA in the Invoices tab — surfaces the same dialog the drawer
     // uses, but pre-targeted at the sub-org admin user. Without this the only way
     // to raise an admin invoice was to open the per-user drawer first.
     const [createInvoiceOpen, setCreateInvoiceOpen] = useState(false);
     // Per-row PENDING_PAYMENT actions on the Invoices tab.
-    //   copiedLinkId   — flips the Copy Link button to "Copied" for 2s
     //   markPaidTarget — opens MarkPaidDialog scoped to one invoice
-    const [copiedLinkId, setCopiedLinkId] = useState<string | null>(null);
-    const [markPaidTarget, setMarkPaidTarget] = useState<{ id: string; number?: string } | null>(null);
+    const [markPaidTarget, setMarkPaidTarget] = useState<{ id: string; number?: string } | null>(
+        null
+    );
     // "Duplicate" — fetches the full invoice (line items aren't on the summary row) and
     // opens the same Create Invoice dialog pre-filled from it.
     const [duplicateSource, setDuplicateSource] = useState<InvoiceDTO | null>(null);
@@ -302,16 +366,12 @@ export function SubOrgAnalyticsPanel({ subOrgId, subOrgName, restrictedView = fa
     const [editSource, setEditSource] = useState<InvoiceDTO | null>(null);
     const [editingId, setEditingId] = useState<string | null>(null);
 
-    const handleCopyInvoiceLink = async (invoiceId: string, link: string) => {
+    const handleCopyInvoiceLink = async (link: string) => {
         try {
             await navigator.clipboard.writeText(link);
-            setCopiedLinkId(invoiceId);
-            toast.success('Payment link copied');
-            window.setTimeout(() => {
-                setCopiedLinkId((prev) => (prev === invoiceId ? null : prev));
-            }, 2000);
+            toast.success(t('toasts.linkCopied'));
         } catch (_err) {
-            toast.error('Could not copy to clipboard');
+            toast.error(t('toasts.copyFailed'));
         }
     };
 
@@ -328,8 +388,8 @@ export function SubOrgAnalyticsPanel({ subOrgId, subOrgName, restrictedView = fa
         onSuccess: (data) => {
             toast.success(
                 data?.recipient_email
-                    ? `Reminder sent to ${data.recipient_email}`
-                    : 'Reminder fired'
+                    ? t('toasts.reminderSentTo', { email: data.recipient_email })
+                    : t('toasts.reminderFired')
             );
             if (adminUserId) {
                 queryClient.invalidateQueries({
@@ -338,7 +398,7 @@ export function SubOrgAnalyticsPanel({ subOrgId, subOrgName, restrictedView = fa
             }
         },
         onError: (err: any) => {
-            toast.error(err?.response?.data?.message || 'Failed to send reminder');
+            toast.error(err?.response?.data?.message || t('toasts.reminderFailed'));
         },
     });
 
@@ -353,13 +413,17 @@ export function SubOrgAnalyticsPanel({ subOrgId, subOrgName, restrictedView = fa
             // Report channels honestly — email may be off in INVOICE_SETTING, in
             // which case only the in-app alert fired; admin should know that.
             const channels: string[] = [];
-            if (data.alert_sent) channels.push('in-app');
-            if (data.email_sent) channels.push('email');
-            const where = data.recipient_email ? ` to ${data.recipient_email}` : '';
+            if (data.alert_sent) channels.push(t('toasts.channelInApp'));
+            if (data.email_sent) channels.push(t('toasts.channelEmail'));
+            const email = data.recipient_email;
             toast.success(
                 channels.length > 0
-                    ? `Reminder sent${where} via ${channels.join(' + ')}`
-                    : `Reminder${where} — no channels delivered (check institute Invoice Settings)`
+                    ? email
+                        ? t('toasts.reminderSentToEmail', { email, channels: channels.join(' + ') })
+                        : t('toasts.reminderSentPlain', { channels: channels.join(' + ') })
+                    : email
+                      ? t('toasts.reminderNoChannelsToEmail', { email })
+                      : t('toasts.reminderNoChannelsPlain')
             );
             if (adminUserId) {
                 queryClient.invalidateQueries({
@@ -368,7 +432,7 @@ export function SubOrgAnalyticsPanel({ subOrgId, subOrgName, restrictedView = fa
             }
         },
         onError: (err: any) => {
-            toast.error(err?.response?.data?.message || 'Failed to send invoice reminder');
+            toast.error(err?.response?.data?.message || t('toasts.invoiceReminderFailed'));
         },
     });
 
@@ -381,7 +445,7 @@ export function SubOrgAnalyticsPanel({ subOrgId, subOrgName, restrictedView = fa
             setDuplicateSource(full);
             setCreateInvoiceOpen(true);
         } catch {
-            toast.error('Could not load invoice to duplicate');
+            toast.error(t('toasts.duplicateLoadFailed'));
         } finally {
             setDuplicatingId(null);
         }
@@ -396,7 +460,7 @@ export function SubOrgAnalyticsPanel({ subOrgId, subOrgName, restrictedView = fa
             setEditSource(full);
             setCreateInvoiceOpen(true);
         } catch {
-            toast.error('Could not load invoice to edit');
+            toast.error(t('toasts.editLoadFailed'));
         } finally {
             setEditingId(null);
         }
@@ -408,13 +472,15 @@ export function SubOrgAnalyticsPanel({ subOrgId, subOrgName, restrictedView = fa
         onMutate: (invoiceId) => setRejectingId(invoiceId),
         onSettled: () => setRejectingId(null),
         onSuccess: () => {
-            toast.success('Invoice rejected');
+            toast.success(t('toasts.invoiceRejected'));
             if (adminUserId) {
-                queryClient.invalidateQueries({ queryKey: ['sub-org-admin-invoices', adminUserId] });
+                queryClient.invalidateQueries({
+                    queryKey: ['sub-org-admin-invoices', adminUserId],
+                });
             }
         },
         onError: (err: any) => {
-            toast.error(err?.response?.data?.message || 'Could not reject invoice');
+            toast.error(err?.response?.data?.message || t('toasts.rejectFailed'));
         },
     });
 
@@ -432,6 +498,10 @@ export function SubOrgAnalyticsPanel({ subOrgId, subOrgName, restrictedView = fa
     const canViewFinance = subOrgPermission('canViewFinance');
     const canEditLedger =
         !restrictedView && !isCallerSubOrgAdmin() && subOrgPermission('canManageFinance');
+    // Parent-institute staff adding learners to this sub-org (sub-org admins add their own
+    // from the learner portal). Same capability as adding / removing team members.
+    const canAddLearners =
+        !restrictedView && !isCallerSubOrgAdmin() && subOrgPermission('canManageTeam');
 
     // 'admin' is the initial tab, but it is a finance tab. A role without finance
     // access would otherwise land on a tab whose trigger is hidden and see an empty
@@ -446,192 +516,183 @@ export function SubOrgAnalyticsPanel({ subOrgId, subOrgName, restrictedView = fa
     const nextDueRemaining = admin?.next_due
         ? (admin.next_due.amount_expected ?? 0) - (admin.next_due.amount_paid ?? 0)
         : 0;
-    const suggestedAmount = nextDueRemaining > 0
-        ? nextDueRemaining
-        : (admin?.outstanding_amount ?? undefined);
+    const suggestedAmount =
+        nextDueRemaining > 0 ? nextDueRemaining : admin?.outstanding_amount ?? undefined;
 
     if (financeLoading) {
         return (
-            <div className="rounded-lg border bg-white p-6 text-sm text-muted-foreground">
-                Loading {subOrgTerm.toLowerCase()} analytics…
+            <div className="flex flex-col gap-5" aria-busy="true">
+                <span className="sr-only">
+                    {t('loadingAnalytics', { term: subOrgTerm.toLowerCase() })}
+                </span>
+                {!pageChrome && <StatStripSkeleton count={restrictedView ? 1 : 4} compact />}
+                <Skeleton className="h-28 rounded-xl" />
+                <Skeleton className="h-64 rounded-xl" />
             </div>
         );
     }
 
     return (
-        <div className="space-y-4">
+        <div className="flex flex-col gap-5">
             {/* Tile row — full view shows all 4 tiles, restricted view (sub-org admin)
-                shows only the Admin payment tile since the other tabs are hidden. */}
-            <div
-                className={
-                    restrictedView
-                        ? 'grid gap-3 sm:grid-cols-1'
-                        : 'grid gap-3 sm:grid-cols-2 lg:grid-cols-4'
-                }
-            >
-                <Tile
-                    icon={<Wallet className="h-4 w-4 text-emerald-600" />}
-                    label="Admin payment"
-                    // When an admin has redeemed the invite, show their actual plan.
-                    // Otherwise surface the *configured* payment option (what a future
-                    // admin will pay via) instead of a confusing bare "No plan".
-                    primary={
-                        admin?.payment_type ||
-                        configuredOption?.name ||
-                        orgInvite?.payment_type ||
-                        'No plan'
-                    }
-                    secondary={
-                        admin?.payment_type
-                            ? admin.payment_type === 'CPO'
-                                ? `Outstanding ${fmtMoney(admin?.outstanding_amount)}`
-                                : admin?.user_plan_status || '—'
-                            : configuredOption || orgInvite?.payment_type
-                              ? `${
-                                    configuredPriceLabel ? `${configuredPriceLabel} · ` : ''
-                                }Awaiting admin`
-                              : '—'
-                    }
-                />
-                {!restrictedView && (
-                    <>
-                        <Tile
-                            icon={<Users className="h-4 w-4 text-blue-600" />}
-                            label={(() => {
-                                const seat = finance?.seat_usage;
-                                if (!seat || seat.total == null) return 'Learners';
-                                return `Learners · ${seat.used ?? 0}/${seat.total} seats`;
-                            })()}
-                            primary={String(totals?.learner_count ?? 0)}
-                            secondary={(() => {
-                                const seat = finance?.seat_usage;
-                                const outstanding = `Total outstanding ${fmtMoney(totals?.total_outstanding)}`;
-                                if (seat && seat.remaining != null) {
-                                    return `${outstanding} · ${seat.remaining} seat${
-                                        seat.remaining === 1 ? '' : 's'
-                                    } left`;
+                shows only the Admin payment tile since the other tabs are hidden. Page
+                chrome drops the row entirely: SubOrgStatCards already prints plan,
+                status, learners, seats and outstanding beside the page title. */}
+            {!pageChrome && (
+                <StatStrip columns={restrictedView ? 1 : 4} compact>
+                    <Stat
+                        label={t('tiles.adminPayment')}
+                        value={
+                            admin?.payment_type ||
+                            configuredOption?.name ||
+                            orgInvite?.payment_type ||
+                            t('tiles.noPlan')
+                        }
+                        hint={
+                            admin?.payment_type
+                                ? admin.payment_type === 'CPO'
+                                    ? t('tiles.outstanding', {
+                                          amount: fmtMoney(admin?.outstanding_amount),
+                                      })
+                                    : admin?.user_plan_status || '—'
+                                : configuredOption || orgInvite?.payment_type
+                                  ? configuredPriceLabel
+                                      ? t('tiles.priceAwaitingAdmin', {
+                                            price: configuredPriceLabel,
+                                        })
+                                      : t('tiles.awaitingAdmin')
+                                  : '—'
+                        }
+                    />
+                    {!restrictedView && (
+                        <>
+                            <Stat
+                                label={(() => {
+                                    const seat = finance?.seat_usage;
+                                    if (!seat || seat.total == null) return t('tiles.learners');
+                                    return t('tiles.learnersWithSeats', {
+                                        used: seat.used ?? 0,
+                                        total: seat.total,
+                                    });
+                                })()}
+                                value={String(totals?.learner_count ?? 0)}
+                                hint={(() => {
+                                    const seat = finance?.seat_usage;
+                                    const outstanding = t('tiles.totalOutstanding', {
+                                        amount: fmtMoney(totals?.total_outstanding),
+                                    });
+                                    if (seat && seat.remaining != null) {
+                                        return `${outstanding} · ${t('tiles.seatsLeft', {
+                                            count: seat.remaining,
+                                        })}`;
+                                    }
+                                    return outstanding;
+                                })()}
+                            />
+                            <Stat
+                                label={t('tiles.invoices')}
+                                value={String(invoices.length)}
+                                hint={
+                                    adminUserId
+                                        ? t('tiles.generatedForAdmin')
+                                        : t('tiles.noAdminLinked')
                                 }
-                                return outstanding;
-                            })()}
-                        />
-                        <Tile
-                            icon={<FileText className="h-4 w-4 text-purple-600" />}
-                            label="Invoices"
-                            primary={String(invoices.length)}
-                            secondary={
-                                adminUserId ? `Generated for admin` : 'No admin linked yet'
-                            }
-                        />
-                        <Tile
-                            icon={<BookOpen className="h-4 w-4 text-amber-600" />}
-                            label={getTerminologyPlural(ContentTerms.Course, SystemTerms.Course)}
-                            primary={String(psList.length)}
-                            secondary={`${scopedInvites.length} scoped invite${
-                                scopedInvites.length === 1 ? '' : 's'
-                            }`}
-                        />
-                    </>
-                )}
-            </div>
+                            />
+                            <Stat
+                                label={getTerminologyPlural(
+                                    ContentTerms.Course,
+                                    SystemTerms.Course
+                                )}
+                                value={String(psList.length)}
+                                hint={t('tiles.scopedInvite', { count: scopedInvites.length })}
+                            />
+                        </>
+                    )}
+                </StatStrip>
+            )}
 
             {/* Account Summary — always visible above tabs so it's reachable from any tab.
                 Ledger data is authoritative; falls back to client-side totals from invoices. */}
             {effectiveAdminSummary && (
-                <div className="rounded-lg border bg-white p-4">
-                    <h4 className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                        <Wallet className="h-3.5 w-3.5" />
-                        Account Summary
-                    </h4>
+                <SectionCard title={t('accountSummary')} flush>
                     <AccountSummaryGrid summary={effectiveAdminSummary} />
-                </div>
+                </SectionCard>
             )}
 
             {/* Transaction History — append-only ledger entries, always visible below summary. */}
             {adminUserId && instituteId && (
-                <div className="rounded-lg border bg-white p-4">
-                    <h4 className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                        <ClockCounterClockwise className="h-3.5 w-3.5" />
-                        Transaction History
-                    </h4>
+                <SectionCard title={t('transactionHistory')} flush>
                     {ledgerEntries.length === 0 ? (
-                        <p className="text-xs text-muted-foreground">No transactions recorded yet.</p>
+                        <EmptyState compact title={t('noTransactions')} />
                     ) : (
-                        <div className="space-y-2">
-                            <ul className="divide-y divide-neutral-100 overflow-hidden rounded-lg border border-neutral-200">
+                        <>
+                            <ul className="divide-y divide-neutral-100">
                                 {ledgerEntries.map((entry) => {
-                                    const LEDGER_META: Record<string, { label: string; cls: string; isCredit: boolean }> = {
-                                        DEBIT_ACCRUAL:     { label: 'Invoice raised',   cls: 'bg-red-50 text-red-700 border-red-200',         isCredit: false },
-                                        CREDIT_PAYMENT:    { label: 'Payment received',  cls: 'bg-green-50 text-green-700 border-green-200',   isCredit: true  },
-                                        CREDIT_WAIVER:     { label: 'Waiver',            cls: 'bg-blue-50 text-blue-700 border-blue-200',      isCredit: true  },
-                                        CREDIT_ADJUSTMENT: { label: 'Adjustment',        cls: 'bg-amber-50 text-amber-700 border-amber-200',   isCredit: true  },
-                                        DEBIT_PENALTY:     { label: 'Penalty',           cls: 'bg-orange-50 text-orange-700 border-orange-200',isCredit: false },
-                                    };
-                                    const meta = LEDGER_META[entry.event_type] ?? {
-                                        label: entry.event_type,
-                                        cls: 'bg-gray-50 text-gray-600 border-gray-200',
+                                    const meta = ledgerMeta[entry.event_type] ?? {
+                                        label: codeToWords(entry.event_type),
                                         isCredit: false,
                                     };
-                                    const sym = entry.currency === 'USD' ? '$' : entry.currency === 'EUR' ? '€' : '₹';
+                                    const sym =
+                                        entry.currency === 'USD'
+                                            ? '$'
+                                            : entry.currency === 'EUR'
+                                              ? '€'
+                                              : '₹';
                                     const amtStr = `${sym}${Number(entry.amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
                                     return (
-                                        <li key={entry.id} className="flex items-start gap-2.5 px-3 py-2 text-xs hover:bg-neutral-50">
-                                            <span className="mt-0.5 shrink-0">
-                                                {meta.isCredit
-                                                    ? <ArrowCircleUp className="size-4 text-green-600" weight="duotone" />
-                                                    : <ArrowCircleDown className="size-4 text-red-500" weight="duotone" />
-                                                }
-                                            </span>
-                                            <div className="min-w-0 flex-1">
-                                                <div className="flex flex-wrap items-center gap-1.5">
-                                                    <span className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-medium ${meta.cls}`}>
+                                        <li
+                                            key={entry.id}
+                                            className="flex items-start justify-between gap-4 px-4 py-2.5 md:px-5"
+                                        >
+                                            <div className="min-w-0">
+                                                <p className="text-pretty text-body text-neutral-900">
+                                                    <span className="font-medium">
                                                         {meta.label}
                                                     </span>
                                                     {entry.remarks && (
-                                                        <span className="truncate text-[11px] text-muted-foreground" title={entry.remarks}>
+                                                        <span className="text-neutral-600">
+                                                            {' · '}
                                                             {entry.remarks}
                                                         </span>
                                                     )}
-                                                </div>
-                                                <p className="mt-0.5 text-[10px] text-muted-foreground">
-                                                    {fmtDate(entry.created_at)}
-                                                    {entry.source_type && <> · {entry.source_type.replace(/_/g, ' ')}</>}
+                                                </p>
+                                                <p className="text-caption text-neutral-600">
+                                                    {[
+                                                        fmtDate(entry.created_at),
+                                                        entry.source_type &&
+                                                            codeToWords(entry.source_type),
+                                                    ]
+                                                        .filter(Boolean)
+                                                        .join(' · ')}
                                                 </p>
                                             </div>
-                                            <span className={`shrink-0 font-semibold tabular-nums ${meta.isCredit ? 'text-green-700' : 'text-red-600'}`}>
-                                                {meta.isCredit ? '+' : '-'}{amtStr}
+                                            <span
+                                                className={cn(
+                                                    'shrink-0 text-body font-medium tabular-nums',
+                                                    meta.isCredit
+                                                        ? 'text-success-700'
+                                                        : 'text-neutral-900'
+                                                )}
+                                            >
+                                                {meta.isCredit ? '+' : '−'}
+                                                {amtStr}
                                             </span>
                                         </li>
                                     );
                                 })}
                             </ul>
                             {ledgerTotalPages > 1 && (
-                                <div className="flex items-center justify-between px-1">
-                                    <span className="text-[10px] text-muted-foreground">
-                                        Page {ledgerPage + 1} of {ledgerTotalPages}
-                                    </span>
-                                    <div className="flex gap-1">
-                                        <button
-                                            type="button"
-                                            onClick={() => setLedgerPage((p) => Math.max(0, p - 1))}
-                                            disabled={ledgerPage === 0}
-                                            className="rounded p-1 text-muted-foreground hover:bg-muted disabled:opacity-40"
-                                        >
-                                            <ChevronDown className="h-3.5 w-3.5 rotate-90" />
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setLedgerPage((p) => Math.min(ledgerTotalPages - 1, p + 1))}
-                                            disabled={ledgerPage >= ledgerTotalPages - 1}
-                                            className="rounded p-1 text-muted-foreground hover:bg-muted disabled:opacity-40"
-                                        >
-                                            <ChevronDown className="h-3.5 w-3.5 -rotate-90" />
-                                        </button>
-                                    </div>
+                                <div className="border-t border-neutral-100 px-4 py-2.5 md:px-5">
+                                    <MyPagination
+                                        currentPage={ledgerPage}
+                                        totalPages={ledgerTotalPages}
+                                        onPageChange={setLedgerPage}
+                                    />
                                 </div>
                             )}
-                        </div>
+                        </>
                     )}
-                </div>
+                </SectionCard>
             )}
 
             {/* Horizontal tabs — each tab renders its own dataset lazily on click. */}
@@ -640,69 +701,71 @@ export function SubOrgAnalyticsPanel({ subOrgId, subOrgName, restrictedView = fa
                 onValueChange={(v) => setActiveTab(v as typeof activeTab)}
                 className="w-full"
             >
-                <TabsList className="w-full justify-start gap-1 overflow-x-auto rounded-md border bg-white p-1">
+                <TabsList variant="line">
                     {canViewFinance && (
-                        <TabsTrigger value="admin" className="gap-2">
-                            <Wallet className="h-3.5 w-3.5" />
-                            Admin payment
-                        </TabsTrigger>
+                        <TabsTrigger value="admin">{t('tabs.adminPayment')}</TabsTrigger>
                     )}
                     {!restrictedView && (
                         <>
-                            <TabsTrigger value="courses" className="gap-2">
-                                <BookOpen className="h-3.5 w-3.5" />
-                                Courses
-                                <Badge variant="outline" className="ml-1 h-4 px-1.5 text-[10px]">
-                                    {psList.length}
-                                </Badge>
+                            <TabsTrigger value="courses">
+                                {t('tabs.courses')}
+                                <TabCount>{psList.length}</TabCount>
                             </TabsTrigger>
-                            <TabsTrigger value="learners" className="gap-2">
-                                <GraduationCap className="h-3.5 w-3.5" />
-                                Learners
-                                <Badge variant="outline" className="ml-1 h-4 px-1.5 text-[10px]">
-                                    {learners.length}
-                                </Badge>
+                            <TabsTrigger value="learners">
+                                {t('tabs.learners')}
+                                <TabCount>{learners.length}</TabCount>
                             </TabsTrigger>
                             {canViewFinance && (
-                                <TabsTrigger value="invoices" className="gap-2">
-                                    <FileText className="h-3.5 w-3.5" />
-                                    Invoices
-                                    <Badge
-                                        variant="outline"
-                                        className="ml-1 h-4 px-1.5 text-[10px]"
-                                    >
-                                        {invoices.length}
-                                    </Badge>
+                                <TabsTrigger value="invoices">
+                                    {t('tabs.invoices')}
+                                    <TabCount>{invoices.length}</TabCount>
                                 </TabsTrigger>
                             )}
                         </>
                     )}
-                    <TabsTrigger value="team" className="gap-2">
-                        <Users className="h-3.5 w-3.5" />
-                        Team
-                    </TabsTrigger>
+                    <TabsTrigger value="team">{t('tabs.team')}</TabsTrigger>
                 </TabsList>
 
                 {/* Admin payment */}
-                <TabsContent value="admin" className="mt-3">
-                    <section className="rounded-lg border bg-white p-4">
-                        <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                            <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-700">
-                                <Wallet className="h-4 w-4" />
-                                Admin payment{subOrgName ? ` — ${subOrgName}` : ''}
-                            </h3>
-                            <div className="flex flex-wrap items-center gap-2">
-                                {admin?.payment_type === 'CPO' && (
-                                    <Badge variant="secondary">
-                                        {admin.pending_installments_count ?? 0} pending
-                                    </Badge>
+                <TabsContent value="admin" className="mt-4">
+                    <SectionCard
+                        title={
+                            subOrgName
+                                ? t('adminPaymentSection.headingWithName', { name: subOrgName })
+                                : t('adminPaymentSection.heading')
+                        }
+                        description={
+                            admin?.payment_type === 'CPO'
+                                ? t('adminPaymentSection.pending', {
+                                      count: admin.pending_installments_count ?? 0,
+                                  })
+                                : undefined
+                        }
+                        actions={
+                            <>
+                                {admin?.user_id && (
+                                    <MyButton
+                                        type="button"
+                                        buttonType="secondary"
+                                        scale="small"
+                                        onClick={() =>
+                                            setDrawer({
+                                                userId: admin.user_id!,
+                                                name: admin.full_name || admin.user_id,
+                                                subtitle: t('adminPaymentSection.termAdmin', {
+                                                    term: getTerminology(
+                                                        OtherTerms.SubOrg,
+                                                        SystemTerms.SubOrg
+                                                    ),
+                                                }),
+                                            })
+                                        }
+                                    >
+                                        {t('adminPaymentSection.openHistory')}
+                                    </MyButton>
                                 )}
-                                {/* Record an arbitrary amount and FIFO-fill it across the
-                                    admin's pending CPO installments. Same dialog the
-                                    Invoices tab exposes — surfaced here too because the
-                                    installment buckets visually live on this tab, so
-                                    "Record payment against these installments" is the
-                                    natural CTA next to them. */}
+                                {/* Takes any amount and fills the admin's pending instalments, oldest
+                                    first. The same dialog as on the Invoices tab. */}
                                 {canEditLedger && adminUserPlanId && (
                                     <MyButton
                                         type="button"
@@ -711,123 +774,128 @@ export function SubOrgAnalyticsPanel({ subOrgId, subOrgName, restrictedView = fa
                                         onClick={() => setRecordPaymentOpen(true)}
                                     >
                                         <Plus className="size-4" />
-                                        Record Offline Payment
+                                        {t('adminPaymentSection.recordOfflinePayment')}
                                     </MyButton>
                                 )}
-                            </div>
-                        </header>
+                            </>
+                        }
+                        flush
+                    >
                         {admin?.user_id ? (
                             <>
-                                <div className="flex items-start justify-between gap-3">
-                                    <div className="min-w-0 flex-1">
-                                        <p className="text-sm font-medium">
-                                            {admin.full_name || admin.user_id}
+                                <div className="px-4 py-3 md:px-5">
+                                    <p className="text-body font-medium text-neutral-900">
+                                        {admin.full_name || admin.user_id}
+                                    </p>
+                                    <p className="text-caption text-neutral-600">
+                                        {[
+                                            admin.payment_type ||
+                                                t('adminPaymentSection.unknownPlan'),
+                                            admin.user_plan_status &&
+                                                codeToWords(admin.user_plan_status),
+                                        ]
+                                            .filter(Boolean)
+                                            .join(' · ')}
+                                    </p>
+                                    {admin.next_due && (
+                                        <p className="mt-2 text-body text-neutral-700">
+                                            {t('adminPaymentSection.nextDue')}{' '}
+                                            <span className="font-medium text-neutral-900">
+                                                {fmtMoney(admin.next_due.amount_expected)}
+                                            </span>
+                                            {admin.next_due.due_date && (
+                                                <>
+                                                    {' '}
+                                                    {t('adminPaymentSection.onDate', {
+                                                        date: fmtDate(admin.next_due.due_date),
+                                                    })}
+                                                </>
+                                            )}{' '}
+                                            ({codeToWords(admin.next_due.status)})
                                         </p>
-                                        <p className="text-xs text-muted-foreground">
-                                            {admin.payment_type || 'unknown plan'}
-                                            {admin.user_plan_status
-                                                ? ` · ${admin.user_plan_status}`
-                                                : ''}
-                                        </p>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            setDrawer({
-                                                userId: admin.user_id!,
-                                                name: admin.full_name || admin.user_id,
-                                                subtitle: `${getTerminology(
-                                                    OtherTerms.SubOrg,
-                                                    SystemTerms.SubOrg
-                                                )} admin`,
-                                            })
-                                        }
-                                        className="shrink-0 rounded border px-2 py-1 text-[10px] uppercase tracking-wide text-muted-foreground hover:bg-muted hover:text-foreground"
-                                    >
-                                        Open history
-                                    </button>
+                                    )}
                                 </div>
                                 {admin.payment_type === 'CPO' && (
-                                    <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
-                                        <Metric label="Total" value={fmtMoney(admin.total_amount)} />
-                                        <Metric label="Paid" value={fmtMoney(admin.paid_amount)} />
-                                        <Metric
-                                            label="Outstanding"
+                                    <StatStrip
+                                        columns={3}
+                                        compact
+                                        className="border-t border-neutral-100"
+                                    >
+                                        <Stat
+                                            label={t('adminPaymentSection.metricTotal')}
+                                            value={fmtMoney(admin.total_amount)}
+                                        />
+                                        <Stat
+                                            label={t('adminPaymentSection.metricPaid')}
+                                            value={fmtMoney(admin.paid_amount)}
+                                        />
+                                        <Stat
+                                            label={t('adminPaymentSection.metricOutstanding')}
                                             value={fmtMoney(admin.outstanding_amount)}
                                         />
-                                    </div>
-                                )}
-                                {admin.next_due && (
-                                    <div className="mt-2 rounded bg-muted/40 p-2 text-xs">
-                                        <span className="text-muted-foreground">Next due: </span>
-                                        <span className="font-medium">
-                                            {fmtMoney(admin.next_due.amount_expected)}
-                                        </span>
-                                        {admin.next_due.due_date && (
-                                            <span className="text-muted-foreground">
-                                                {' '}
-                                                on {fmtDate(admin.next_due.due_date)}
-                                            </span>
-                                        )}
-                                        <span className="text-muted-foreground">
-                                            {' '}
-                                            ({admin.next_due.status})
-                                        </span>
-                                    </div>
+                                    </StatStrip>
                                 )}
                                 {admin.installments && admin.installments.length > 0 && (
-                                    <button
-                                        type="button"
-                                        className="mt-2 flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-                                        onClick={() => setShowLedger((v) => !v)}
-                                    >
-                                        <ChevronDown
-                                            className={`h-3 w-3 transition-transform ${
-                                                showLedger ? 'rotate-180' : ''
-                                            }`}
-                                        />
-                                        {showLedger ? 'Hide' : 'View'} full ledger (
-                                        {admin.installments.length})
-                                    </button>
-                                )}
-                                {showLedger && admin.installments && (
-                                    <div className="mt-2 max-h-72 space-y-1 overflow-y-auto rounded bg-muted/30 p-2 text-xs">
-                                        {admin.installments.map((inst, idx) => (
-                                            <div
-                                                key={inst.student_fee_payment_id}
-                                                className="flex items-center justify-between border-b border-muted py-1 last:border-b-0"
-                                            >
-                                                <span className="text-muted-foreground">
-                                                    #{idx + 1}
-                                                    {inst.due_date
-                                                        ? ` · ${fmtDate(inst.due_date)}`
-                                                        : ''}
-                                                </span>
-                                                <span className="flex items-center gap-2">
-                                                    <span>{fmtMoney(inst.amount_expected)}</span>
-                                                    <Badge
-                                                        variant={
-                                                            inst.status === 'PAID'
-                                                                ? 'default'
-                                                                : 'secondary'
-                                                        }
-                                                        className="h-4 px-1.5 text-[10px]"
+                                    <div className="border-t border-neutral-100 px-4 py-2 md:px-5">
+                                        <MyButton
+                                            type="button"
+                                            buttonType="text"
+                                            scale="small"
+                                            className="-ms-2.5"
+                                            aria-expanded={showLedger}
+                                            onClick={() => setShowLedger((v) => !v)}
+                                        >
+                                            <CaretDown
+                                                className={cn(
+                                                    'size-3.5 transition-transform',
+                                                    showLedger && 'rotate-180'
+                                                )}
+                                            />
+                                            {showLedger
+                                                ? t('adminPaymentSection.hideLedger', {
+                                                      count: admin.installments.length,
+                                                  })
+                                                : t('adminPaymentSection.viewLedger', {
+                                                      count: admin.installments.length,
+                                                  })}
+                                        </MyButton>
+                                        {showLedger && (
+                                            <ol className="max-h-72 divide-y divide-neutral-100 overflow-y-auto">
+                                                {admin.installments.map((inst, idx) => (
+                                                    <li
+                                                        key={inst.student_fee_payment_id}
+                                                        className="flex items-center justify-between gap-4 py-2 text-body"
                                                     >
-                                                        {inst.status}
-                                                    </Badge>
-                                                </span>
-                                            </div>
-                                        ))}
+                                                        <span className="text-neutral-600">
+                                                            {[
+                                                                `#${idx + 1}`,
+                                                                inst.due_date &&
+                                                                    fmtDate(inst.due_date),
+                                                            ]
+                                                                .filter(Boolean)
+                                                                .join(' · ')}
+                                                        </span>
+                                                        <span className="flex items-center gap-3">
+                                                            <span className="tabular-nums text-neutral-900">
+                                                                {fmtMoney(inst.amount_expected)}
+                                                            </span>
+                                                            <StatusPill
+                                                                tone={paymentTone(inst.status)}
+                                                            >
+                                                                {codeToWords(inst.status)}
+                                                            </StatusPill>
+                                                        </span>
+                                                    </li>
+                                                ))}
+                                            </ol>
+                                        )}
                                     </div>
                                 )}
                             </>
                         ) : (
-                            <p className="text-sm text-muted-foreground">
-                                No admin has redeemed the invite yet.
-                            </p>
+                            <EmptyState compact title={t('adminPaymentSection.noAdminRedeemed')} />
                         )}
-                    </section>
-
+                    </SectionCard>
 
                     {/* Direct "Add admin user" form — CPO installment editor + discount
                         card live in this section. Lets the institute admin enroll the
@@ -836,7 +904,7 @@ export function SubOrgAnalyticsPanel({ subOrgId, subOrgName, restrictedView = fa
                         admins via the restrictedView gate so they don't see an admin-
                         management form on their own /manage-suborg-teams page. */}
                     {!restrictedView && instituteId && (
-                        <div className="mt-4 rounded-lg border bg-white p-4">
+                        <div className="mt-5 rounded-xl border border-neutral-200 bg-card p-4 md:px-5">
                             <AddUserToSubOrgSection
                                 subOrgId={subOrgId}
                                 instituteId={instituteId}
@@ -847,421 +915,404 @@ export function SubOrgAnalyticsPanel({ subOrgId, subOrgName, restrictedView = fa
                 </TabsContent>
 
                 {/* Courses / Learners / Invoices — hidden in restricted (sub-org-admin) view. */}
-                {!restrictedView && <>
-                <TabsContent value="courses" className="mt-3">
-                    <section className="rounded-lg border bg-white p-4">
-                        <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-700">
-                            <BookOpen className="h-4 w-4" />
-                            {getTerminologyPlural(ContentTerms.Course, SystemTerms.Course)} (
-                            {psList.length})
-                        </h3>
-                        {psList.length === 0 ? (
-                            <p className="text-xs text-muted-foreground">
-                                No active scoped invites — no learner access.
-                            </p>
-                        ) : (
-                            <ul className="grid gap-2 sm:grid-cols-2">
-                                {psList.map((ps) => (
-                                    <li
-                                        key={ps.id}
-                                        className="flex items-center gap-2 rounded border px-3 py-2 text-xs"
-                                    >
-                                        <BookOpen className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                                        <span className="truncate">{ps.label}</span>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </section>
-                </TabsContent>
+                {!restrictedView && (
+                    <>
+                        <TabsContent value="courses" className="mt-4">
+                            {psList.length === 0 ? (
+                                <EmptyState compact title={t('coursesTab.noScopedInvites')} />
+                            ) : (
+                                <SubOrgCourseCards
+                                    courses={psList}
+                                    learnerCountByCourse={learnerCountByCourse}
+                                />
+                            )}
+                        </TabsContent>
 
-                {/* Learners */}
-                <TabsContent value="learners" className="mt-3">
-                    <section className="rounded-lg border bg-white p-4">
-                        <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-700">
-                            <GraduationCap className="h-4 w-4" />
-                            Learners ({learners.length})
-                        </h3>
-                        {learners.length === 0 ? (
-                            <p className="text-xs text-muted-foreground">
-                                No learners enrolled yet.
-                            </p>
-                        ) : (
-                            <div className="max-h-[60vh] space-y-1 overflow-y-auto rounded-md border">
-                                {learners.map((l) => {
-                                    const hasDues =
-                                        (l.pending_installments_count ?? 0) > 0
-                                        || (l.outstanding_amount ?? 0) > 0;
-                                    return (
-                                        <button
-                                            type="button"
-                                            key={l.user_id}
-                                            onClick={() => {
-                                                const psIds =
-                                                    l.package_session_ids &&
-                                                    l.package_session_ids.length > 0
-                                                        ? l.package_session_ids
-                                                        : l.package_session_id
-                                                          ? [l.package_session_id]
-                                                          : [];
-                                                setDrawer({
-                                                    userId: l.user_id,
-                                                    name: l.full_name || l.user_id,
-                                                    subtitle: 'Learner',
-                                                    courses: psIds.map((psId) => ({
-                                                        id: psId,
-                                                        label: courseLabelFor(psId),
-                                                    })),
-                                                });
-                                            }}
-                                            className="flex w-full items-center justify-between border-b border-muted px-3 py-2 text-left transition-colors last:border-b-0 hover:bg-muted/40"
-                                        >
-                                            <div className="min-w-0 flex-1">
-                                                <p className="truncate text-xs font-medium">
-                                                    {l.full_name || l.user_id}
-                                                </p>
-                                                {l.enrolled_date && (
-                                                    <p className="text-[10px] text-muted-foreground">
-                                                        Enrolled {fmtDate(l.enrolled_date)}
-                                                    </p>
-                                                )}
-                                                {(() => {
-                                                    const psIds =
-                                                        l.package_session_ids &&
-                                                        l.package_session_ids.length > 0
-                                                            ? l.package_session_ids
-                                                            : l.package_session_id
-                                                              ? [l.package_session_id]
-                                                              : [];
-                                                    if (psIds.length === 0) return null;
-                                                    return (
-                                                        <div className="mt-1 flex flex-wrap gap-1">
-                                                            {psIds.map((psId) => (
-                                                                <span
-                                                                    key={psId}
-                                                                    title={courseLabelFor(psId)}
-                                                                    className="inline-flex max-w-[220px] items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground"
+                        {/* Learners */}
+                        <TabsContent value="learners" className="mt-4">
+                            {instituteId && (
+                                <SubOrgLearnersTable
+                                    subOrgId={subOrgId}
+                                    instituteId={instituteId}
+                                    financeLearners={learners}
+                                    courseLabelFor={courseLabelFor}
+                                    formatMoney={fmtMoney}
+                                    formatDate={fmtDate}
+                                    onOpenLearner={(row) =>
+                                        openOverlay({ ...row, sub_org_id: subOrgId })
+                                    }
+                                    canAddLearners={canAddLearners}
+                                    onAddLearners={() => setAddLearnersOpen(true)}
+                                />
+                            )}
+                        </TabsContent>
+
+                        {/* Invoices */}
+                        <TabsContent value="invoices" className="mt-4">
+                            <div className="flex flex-col gap-4">
+                                {(adminUserId || (canEditLedger && adminUserPlanId)) && (
+                                    <div className="flex flex-wrap items-center justify-end gap-2">
+                                        {adminUserId && (
+                                            <MyButton
+                                                type="button"
+                                                buttonType="secondary"
+                                                scale="medium"
+                                                onClick={() => setCreateInvoiceOpen(true)}
+                                            >
+                                                <Plus className="size-4" />
+                                                {t('invoicesTab.createInvoice')}
+                                            </MyButton>
+                                        )}
+                                        {canEditLedger && adminUserPlanId && (
+                                            <MyButton
+                                                type="button"
+                                                buttonType="primary"
+                                                scale="medium"
+                                                onClick={() => setRecordPaymentOpen(true)}
+                                            >
+                                                <Plus className="size-4" />
+                                                {t('adminPaymentSection.recordOfflinePayment')}
+                                            </MyButton>
+                                        )}
+                                    </div>
+                                )}
+                                {invoices.length === 0 ? (
+                                    <EmptyState compact title={t('invoicesTab.noInvoices')} />
+                                ) : (
+                                    <ul className="divide-y divide-neutral-100 rounded-xl border border-neutral-200 bg-card">
+                                        {invoices.map((inv) => {
+                                            const number =
+                                                inv.invoice_number || inv.invoiceNumber || inv.id;
+                                            const date = inv.invoice_date || inv.invoiceDate;
+                                            const amount = inv.total_amount ?? inv.totalAmount;
+                                            const url = resolveInvoiceUrl(inv);
+                                            const status = String(inv.status || '').toUpperCase();
+                                            const source =
+                                                (inv.source as string | null | undefined) || null;
+
+                                            // ── Row classification ────────────────────────────────────
+                                            // 1. SFP rows (sfp: prefix) = CPO installments from the
+                                            //    user_plan installment schedule. Actions: Remind only.
+                                            // 2. ADMIN_MANUAL = institute admin created via Create Invoice.
+                                            //    Actions: Copy Link · Mark Paid · Remind · Reject · Duplicate.
+                                            // 3. USER_PLAN = auto-generated on plan subscription/renewal.
+                                            //    Actions: Copy Link only (gateway owns the payment flow;
+                                            //    mark-paid would leave the subscription state out of sync).
+                                            // 4. Other real rows (legacy / unknown source) = Copy Link + PDF only.
+                                            const isSfpRow =
+                                                typeof inv.id === 'string' &&
+                                                inv.id.startsWith('sfp:');
+                                            const sfpId = isSfpRow
+                                                ? inv.id.slice('sfp:'.length)
+                                                : null;
+                                            const isAdminManual =
+                                                !isSfpRow &&
+                                                (source === 'ADMIN_MANUAL' || source === null);
+                                            const isUserPlan = !isSfpRow && source === 'USER_PLAN';
+                                            const isPending =
+                                                status === 'PENDING_PAYMENT' ||
+                                                status === 'GENERATED' ||
+                                                status === 'SENT';
+
+                                            const isSfpRemindable =
+                                                canEditLedger &&
+                                                !!sfpId &&
+                                                (status === 'PENDING' ||
+                                                    status === 'UNPAID' ||
+                                                    status === 'OVERDUE' ||
+                                                    status === 'PARTIAL' ||
+                                                    status === 'PARTIAL_PAID');
+                                            const isAdminInvoicePending =
+                                                isAdminManual &&
+                                                isPending &&
+                                                typeof inv.id === 'string';
+                                            const isUserPlanPending =
+                                                isUserPlan &&
+                                                isPending &&
+                                                typeof inv.id === 'string';
+                                            const paymentLink = inv.payment_link || inv.paymentLink;
+
+                                            const sourceLabel = isSfpRow
+                                                ? t('invoicesTab.sourceCpoInstallment')
+                                                : source === 'ADMIN_MANUAL'
+                                                  ? t('invoicesTab.sourceAdminInvoice')
+                                                  : source === 'USER_PLAN'
+                                                    ? t('invoicesTab.sourceSubscription')
+                                                    : source === 'STUDENT_FEE_PAYMENT'
+                                                      ? t('invoicesTab.sourceFeePayment')
+                                                      : null;
+                                            const linkToCopy =
+                                                isSfpRow ||
+                                                isAdminInvoicePending ||
+                                                isUserPlanPending
+                                                    ? paymentLink
+                                                    : null;
+                                            const canDuplicate =
+                                                isAdminManual && typeof inv.id === 'string';
+                                            const hasMenu =
+                                                !!linkToCopy ||
+                                                isAdminInvoicePending ||
+                                                canDuplicate ||
+                                                !!url;
+
+                                            return (
+                                                <li
+                                                    key={inv.id}
+                                                    className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3"
+                                                >
+                                                    <div className="min-w-0 flex-1 basis-48">
+                                                        <p className="truncate text-body font-medium text-neutral-900">
+                                                            {number}
+                                                        </p>
+                                                        <p className="text-caption text-neutral-600">
+                                                            {[
+                                                                date ? fmtDate(date) : null,
+                                                                sourceLabel,
+                                                                url ? null : t('invoicesTab.noPdf'),
+                                                            ]
+                                                                .filter(Boolean)
+                                                                .join(' · ')}
+                                                        </p>
+                                                    </div>
+                                                    {status && (
+                                                        <StatusPill tone={paymentTone(status)}>
+                                                            {codeToWords(status)}
+                                                        </StatusPill>
+                                                    )}
+                                                    <span className="min-w-24 text-end text-body font-semibold tabular-nums text-neutral-900">
+                                                        {fmtMoney(amount)}
+                                                    </span>
+                                                    <div className="flex items-center gap-1">
+                                                        {isSfpRemindable && sfpId && (
+                                                            <MyButton
+                                                                type="button"
+                                                                buttonType="secondary"
+                                                                scale="small"
+                                                                disable={remindingId === sfpId}
+                                                                title={t(
+                                                                    'invoicesTab.remindTitleSfp'
+                                                                )}
+                                                                onClick={() =>
+                                                                    remindMutation.mutate(sfpId)
+                                                                }
+                                                            >
+                                                                {remindingId === sfpId
+                                                                    ? t('invoicesTab.remindSending')
+                                                                    : t('invoicesTab.remind')}
+                                                            </MyButton>
+                                                        )}
+                                                        {isAdminInvoicePending && (
+                                                            <>
+                                                                <MyButton
+                                                                    type="button"
+                                                                    buttonType="text"
+                                                                    scale="small"
+                                                                    disable={remindingId === inv.id}
+                                                                    title={t(
+                                                                        'invoicesTab.remindTitleAdmin'
+                                                                    )}
+                                                                    onClick={() =>
+                                                                        invoiceReminderMutation.mutate(
+                                                                            inv.id
+                                                                        )
+                                                                    }
                                                                 >
-                                                                    <BookOpen className="h-2.5 w-2.5 shrink-0" />
-                                                                    <span className="truncate">
-                                                                        {courseLabelFor(psId)}
-                                                                    </span>
-                                                                </span>
-                                                            ))}
-                                                        </div>
-                                                    );
-                                                })()}
-                                            </div>
-                                            {hasDues ? (
-                                                <div className="text-right text-xs">
-                                                    <span className="font-medium text-amber-700">
-                                                        {fmtMoney(l.outstanding_amount)}
-                                                    </span>
-                                                    <span className="ml-1 text-muted-foreground">
-                                                        ({l.pending_installments_count} due)
-                                                    </span>
-                                                </div>
-                                            ) : (
-                                                <span className="text-xs text-muted-foreground">—</span>
-                                            )}
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        )}
-                    </section>
-                </TabsContent>
-
-                {/* Invoices */}
-                <TabsContent value="invoices" className="mt-3">
-                    <section className="rounded-lg border bg-white p-4">
-                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                            <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-700">
-                                <FileText className="h-4 w-4" />
-                                Invoices ({invoices.length})
-                            </h3>
-                            <div className="flex flex-wrap items-center gap-2">
-                                {adminUserId && (
-                                    <MyButton
-                                        type="button"
-                                        buttonType="secondary"
-                                        scale="small"
-                                        onClick={() => setCreateInvoiceOpen(true)}
-                                    >
-                                        <Plus className="size-4" />
-                                        Create Invoice
-                                    </MyButton>
-                                )}
-                                {canEditLedger && adminUserPlanId && (
-                                    <MyButton
-                                        type="button"
-                                        buttonType="primary"
-                                        scale="small"
-                                        onClick={() => setRecordPaymentOpen(true)}
-                                    >
-                                        <Plus className="size-4" />
-                                        Record Offline Payment
-                                    </MyButton>
-                                )}
-                            </div>
-                        </div>
-                        {invoices.length === 0 ? (
-                            <p className="text-xs text-muted-foreground">
-                                No invoices generated yet.
-                            </p>
-                        ) : (
-                            <ul className="space-y-2">
-                                {invoices.map((inv) => {
-                                    const number = inv.invoice_number || inv.invoiceNumber || inv.id;
-                                    const date = inv.invoice_date || inv.invoiceDate;
-                                    const amount = inv.total_amount ?? inv.totalAmount;
-                                    const url = resolveInvoiceUrl(inv);
-                                    const status = String(inv.status || '').toUpperCase();
-                                    const source = (inv.source as string | null | undefined) || null;
-
-                                    // ── Row classification ────────────────────────────────────
-                                    // 1. SFP rows (sfp: prefix) = CPO installments from the
-                                    //    user_plan installment schedule. Actions: Remind only.
-                                    // 2. ADMIN_MANUAL = institute admin created via Create Invoice.
-                                    //    Actions: Copy Link · Mark Paid · Remind · Reject · Duplicate.
-                                    // 3. USER_PLAN = auto-generated on plan subscription/renewal.
-                                    //    Actions: Copy Link only (gateway owns the payment flow;
-                                    //    mark-paid would leave the subscription state out of sync).
-                                    // 4. Other real rows (legacy / unknown source) = Copy Link + PDF only.
-                                    const isSfpRow = typeof inv.id === 'string' && inv.id.startsWith('sfp:');
-                                    const sfpId = isSfpRow ? inv.id.slice('sfp:'.length) : null;
-                                    const isAdminManual = !isSfpRow && (source === 'ADMIN_MANUAL' || source === null);
-                                    const isUserPlan = !isSfpRow && source === 'USER_PLAN';
-                                    const isPending =
-                                        status === 'PENDING_PAYMENT'
-                                        || status === 'GENERATED'
-                                        || status === 'SENT';
-
-                                    const isSfpRemindable =
-                                        canEditLedger
-                                        && !!sfpId
-                                        && (status === 'PENDING' || status === 'UNPAID'
-                                            || status === 'OVERDUE' || status === 'PARTIAL'
-                                            || status === 'PARTIAL_PAID');
-                                    const isAdminInvoicePending = isAdminManual && isPending && typeof inv.id === 'string';
-                                    const isUserPlanPending = isUserPlan && isPending && typeof inv.id === 'string';
-                                    const paymentLink = inv.payment_link || inv.paymentLink;
-
-                                    // Source badge colours / labels
-                                    const sourceMeta = isSfpRow
-                                        ? { label: 'CPO Installment', cls: 'bg-amber-50 text-amber-700 border-amber-200' }
-                                        : source === 'ADMIN_MANUAL'
-                                          ? { label: 'Admin Invoice', cls: 'bg-purple-50 text-purple-700 border-purple-200' }
-                                          : source === 'USER_PLAN'
-                                            ? { label: 'Subscription', cls: 'bg-blue-50 text-blue-700 border-blue-200' }
-                                            : source === 'STUDENT_FEE_PAYMENT'
-                                              ? { label: 'Fee Payment', cls: 'bg-teal-50 text-teal-700 border-teal-200' }
-                                              : null;
-
-                                    return (
-                                        <li
-                                            key={inv.id}
-                                            className="flex flex-col gap-1.5 rounded border px-3 py-2.5 text-xs"
-                                        >
-                                            {/* Row header: number + amount + source badge */}
-                                            <div className="flex items-start justify-between gap-2">
-                                                <div className="min-w-0 flex-1">
-                                                    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                                                        <p className="truncate font-medium">{number}</p>
-                                                        {sourceMeta && (
-                                                            <span className={`inline-flex shrink-0 items-center rounded border px-1.5 py-0.5 text-[10px] font-medium ${sourceMeta.cls}`}>
-                                                                {sourceMeta.label}
-                                                            </span>
+                                                                    {remindingId === inv.id
+                                                                        ? t(
+                                                                              'invoicesTab.remindSending'
+                                                                          )
+                                                                        : t('invoicesTab.remind')}
+                                                                </MyButton>
+                                                                <MyButton
+                                                                    type="button"
+                                                                    buttonType="secondary"
+                                                                    scale="small"
+                                                                    title={t(
+                                                                        'invoicesTab.markPaidTitle'
+                                                                    )}
+                                                                    onClick={() =>
+                                                                        setMarkPaidTarget({
+                                                                            id: inv.id,
+                                                                            number,
+                                                                        })
+                                                                    }
+                                                                >
+                                                                    {t('invoicesTab.markPaid')}
+                                                                </MyButton>
+                                                            </>
+                                                        )}
+                                                        {url && !isAdminInvoicePending && (
+                                                            <MyButton
+                                                                type="button"
+                                                                buttonType="secondary"
+                                                                scale="small"
+                                                                title={t(
+                                                                    'invoicesTab.previewTitle'
+                                                                )}
+                                                                onClick={() =>
+                                                                    setPreviewTarget(inv)
+                                                                }
+                                                            >
+                                                                {t('invoicesTab.preview')}
+                                                            </MyButton>
+                                                        )}
+                                                        {hasMenu && (
+                                                            <DropdownMenu>
+                                                                <DropdownMenuTrigger asChild>
+                                                                    <MyButton
+                                                                        type="button"
+                                                                        buttonType="text"
+                                                                        scale="small"
+                                                                        layoutVariant="icon"
+                                                                        aria-label={t(
+                                                                            'invoicesTab.moreAria',
+                                                                            { number }
+                                                                        )}
+                                                                    >
+                                                                        <DotsThreeVertical
+                                                                            size={18}
+                                                                        />
+                                                                    </MyButton>
+                                                                </DropdownMenuTrigger>
+                                                                <DropdownMenuContent
+                                                                    align="end"
+                                                                    className="w-52"
+                                                                >
+                                                                    {linkToCopy && (
+                                                                        <DropdownMenuItem
+                                                                            title={t(
+                                                                                isUserPlanPending
+                                                                                    ? 'invoicesTab.copySubscriptionLinkTitle'
+                                                                                    : 'invoicesTab.copyLinkTitle'
+                                                                            )}
+                                                                            onSelect={() =>
+                                                                                void handleCopyInvoiceLink(
+                                                                                    linkToCopy
+                                                                                )
+                                                                            }
+                                                                        >
+                                                                            <Copy />
+                                                                            {t(
+                                                                                'invoicesTab.copyLink'
+                                                                            )}
+                                                                        </DropdownMenuItem>
+                                                                    )}
+                                                                    {url &&
+                                                                        isAdminInvoicePending && (
+                                                                            <DropdownMenuItem
+                                                                                title={t(
+                                                                                    'invoicesTab.previewTitle'
+                                                                                )}
+                                                                                onSelect={() =>
+                                                                                    setPreviewTarget(
+                                                                                        inv
+                                                                                    )
+                                                                                }
+                                                                            >
+                                                                                <Eye />
+                                                                                {t(
+                                                                                    'invoicesTab.preview'
+                                                                                )}
+                                                                            </DropdownMenuItem>
+                                                                        )}
+                                                                    {url && (
+                                                                        <DropdownMenuItem
+                                                                            onSelect={() =>
+                                                                                void downloadNamedInvoicePdf(
+                                                                                    inv
+                                                                                )
+                                                                            }
+                                                                        >
+                                                                            <DownloadSimple />
+                                                                            {t(
+                                                                                'invoicesTab.downloadTitle'
+                                                                            )}
+                                                                        </DropdownMenuItem>
+                                                                    )}
+                                                                    {isAdminInvoicePending && (
+                                                                        <DropdownMenuItem
+                                                                            disabled={
+                                                                                editingId === inv.id
+                                                                            }
+                                                                            title={t(
+                                                                                'invoicesTab.editTitle'
+                                                                            )}
+                                                                            onSelect={() =>
+                                                                                void handleEditInvoice(
+                                                                                    inv.id
+                                                                                )
+                                                                            }
+                                                                        >
+                                                                            <PencilSimple />
+                                                                            {t('invoicesTab.edit')}
+                                                                        </DropdownMenuItem>
+                                                                    )}
+                                                                    {canDuplicate && (
+                                                                        <DropdownMenuItem
+                                                                            disabled={
+                                                                                duplicatingId ===
+                                                                                inv.id
+                                                                            }
+                                                                            title={t(
+                                                                                'invoicesTab.duplicateTitle'
+                                                                            )}
+                                                                            onSelect={() =>
+                                                                                void handleDuplicateInvoice(
+                                                                                    inv.id
+                                                                                )
+                                                                            }
+                                                                        >
+                                                                            <CopySimple />
+                                                                            {t(
+                                                                                'invoicesTab.duplicate'
+                                                                            )}
+                                                                        </DropdownMenuItem>
+                                                                    )}
+                                                                    {isAdminInvoicePending && (
+                                                                        <>
+                                                                            <DropdownMenuSeparator />
+                                                                            <DropdownMenuItem
+                                                                                disabled={
+                                                                                    rejectingId ===
+                                                                                    inv.id
+                                                                                }
+                                                                                title={t(
+                                                                                    'invoicesTab.rejectTitle'
+                                                                                )}
+                                                                                className="text-danger-600 focus:text-danger-700"
+                                                                                onSelect={() =>
+                                                                                    setRejectTarget(
+                                                                                        {
+                                                                                            id: inv.id,
+                                                                                            number,
+                                                                                        }
+                                                                                    )
+                                                                                }
+                                                                            >
+                                                                                <XCircle />
+                                                                                {t(
+                                                                                    'invoicesTab.reject'
+                                                                                )}
+                                                                            </DropdownMenuItem>
+                                                                        </>
+                                                                    )}
+                                                                </DropdownMenuContent>
+                                                            </DropdownMenu>
                                                         )}
                                                     </div>
-                                                    <p className="mt-0.5 text-[10px] text-muted-foreground">
-                                                        {date ? fmtDate(date) : '—'}
-                                                        {inv.status ? ` · ${inv.status}` : ''}
-                                                    </p>
-                                                </div>
-                                                <span className="shrink-0 font-semibold">
-                                                    {fmtMoney(amount)}
-                                                </span>
-                                            </div>
-
-                                            {/* Action row — source-specific buttons */}
-                                            <div className="flex flex-wrap items-center gap-1.5">
-
-                                                {/* CPO installment — Remind + Copy Link + Record Offline */}
-                                                {isSfpRemindable && sfpId && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => remindMutation.mutate(sfpId)}
-                                                        disabled={remindingId === sfpId}
-                                                        className="inline-flex items-center gap-1 rounded border px-2 py-1 text-[10px] uppercase tracking-wide text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
-                                                        title="Send installment-due reminder"
-                                                    >
-                                                        <Bell className="size-3" />
-                                                        {remindingId === sfpId ? 'Sending…' : 'Remind'}
-                                                    </button>
-                                                )}
-                                                {isSfpRow && paymentLink && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleCopyInvoiceLink(inv.id, paymentLink)}
-                                                        className="inline-flex items-center gap-1 rounded border px-2 py-1 text-[10px] uppercase tracking-wide text-muted-foreground hover:bg-muted hover:text-foreground"
-                                                        title="Copy payment link to share with learner"
-                                                    >
-                                                        {copiedLinkId === inv.id ? (
-                                                            <><CircleCheck className="size-3" /> Copied</>
-                                                        ) : (
-                                                            <><Copy className="size-3" /> Copy Link</>
-                                                        )}
-                                                    </button>
-                                                )}
-
-                                                {/* ADMIN_MANUAL pending — full action set */}
-                                                {isAdminInvoicePending && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => invoiceReminderMutation.mutate(inv.id)}
-                                                        disabled={remindingId === inv.id}
-                                                        className="inline-flex items-center gap-1 rounded border px-2 py-1 text-[10px] uppercase tracking-wide text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
-                                                        title="Re-send payment-due reminder"
-                                                    >
-                                                        <Bell className="size-3" />
-                                                        {remindingId === inv.id ? 'Sending…' : 'Remind'}
-                                                    </button>
-                                                )}
-                                                {isAdminInvoicePending && paymentLink && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleCopyInvoiceLink(inv.id, paymentLink)}
-                                                        className="inline-flex items-center gap-1 rounded border px-2 py-1 text-[10px] uppercase tracking-wide text-muted-foreground hover:bg-muted hover:text-foreground"
-                                                        title="Copy payment link to share with learner"
-                                                    >
-                                                        {copiedLinkId === inv.id ? (
-                                                            <><CircleCheck className="size-3" /> Copied</>
-                                                        ) : (
-                                                            <><Copy className="size-3" /> Copy Link</>
-                                                        )}
-                                                    </button>
-                                                )}
-                                                {isAdminInvoicePending && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            setMarkPaidTarget({
-                                                                id: inv.id,
-                                                                number: inv.invoice_number || inv.invoiceNumber || inv.id,
-                                                            })
-                                                        }
-                                                        className="inline-flex items-center gap-1 rounded border border-primary-300 bg-primary-50 px-2 py-1 text-[10px] uppercase tracking-wide text-primary-700 hover:bg-primary-100"
-                                                        title="Mark this invoice as paid"
-                                                    >
-                                                        Mark Paid
-                                                    </button>
-                                                )}
-                                                {isAdminInvoicePending && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            setRejectTarget({
-                                                                id: inv.id,
-                                                                number: inv.invoice_number || inv.invoiceNumber || inv.id,
-                                                            })
-                                                        }
-                                                        disabled={rejectingId === inv.id}
-                                                        className="inline-flex items-center gap-1 rounded border border-danger-300 bg-danger-50 px-2 py-1 text-2xs uppercase tracking-wide text-danger-700 hover:bg-danger-100 disabled:opacity-50"
-                                                        title="Void this invoice"
-                                                    >
-                                                        <XCircle className="size-3" />
-                                                        {rejectingId === inv.id ? 'Rejecting…' : 'Reject'}
-                                                    </button>
-                                                )}
-                                                {/* ADMIN_MANUAL pending — Edit in place (same invoice number) */}
-                                                {isAdminInvoicePending && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => void handleEditInvoice(inv.id)}
-                                                        disabled={editingId === inv.id}
-                                                        className="inline-flex items-center gap-1 rounded border px-2 py-1 text-2xs uppercase tracking-wide text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
-                                                        title="Edit this unpaid invoice — keeps the same invoice number"
-                                                    >
-                                                        <PencilSimple className="size-3" />
-                                                        {editingId === inv.id ? 'Loading…' : 'Edit'}
-                                                    </button>
-                                                )}
-                                                {/* ADMIN_MANUAL — Duplicate (available on any status, not just pending) */}
-                                                {isAdminManual && !isSfpRow && typeof inv.id === 'string' && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => void handleDuplicateInvoice(inv.id)}
-                                                        disabled={duplicatingId === inv.id}
-                                                        className="inline-flex items-center gap-1 rounded border px-2 py-1 text-2xs uppercase tracking-wide text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
-                                                        title="Create a new invoice pre-filled with this one's items"
-                                                    >
-                                                        <CopySimple className="size-3" />
-                                                        {duplicatingId === inv.id ? 'Loading…' : 'Duplicate'}
-                                                    </button>
-                                                )}
-
-                                                {/* USER_PLAN pending — payment link only (gateway owns the flow) */}
-                                                {isUserPlanPending && paymentLink && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleCopyInvoiceLink(inv.id, paymentLink)}
-                                                        className="inline-flex items-center gap-1 rounded border px-2 py-1 text-[10px] uppercase tracking-wide text-muted-foreground hover:bg-muted hover:text-foreground"
-                                                        title="Copy subscription payment link"
-                                                    >
-                                                        {copiedLinkId === inv.id ? (
-                                                            <><CircleCheck className="size-3" /> Copied</>
-                                                        ) : (
-                                                            <><Copy className="size-3" /> Copy Link</>
-                                                        )}
-                                                    </button>
-                                                )}
-
-                                                {/* PDF view / download — all row types when available */}
-                                                {url ? (
-                                                    <>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setPreviewTarget(inv)}
-                                                            className="inline-flex items-center gap-1 rounded border px-2 py-1 text-[10px] uppercase tracking-wide text-muted-foreground hover:bg-muted hover:text-foreground"
-                                                            title="Preview the invoice PDF without downloading it"
-                                                        >
-                                                            <Eye className="h-3 w-3" />
-                                                            Preview
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => void downloadNamedInvoicePdf(inv)}
-                                                            className="inline-flex items-center gap-1 rounded border px-2 py-1 text-[10px] uppercase tracking-wide text-muted-foreground hover:bg-muted hover:text-foreground"
-                                                            title="Download invoice PDF"
-                                                        >
-                                                            <Download className="h-3 w-3" />
-                                                            Save
-                                                        </button>
-                                                    </>
-                                                ) : (
-                                                    <span className="text-[10px] text-muted-foreground">No PDF</span>
-                                                )}
-                                            </div>
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                        )}
-                    </section>
-                </TabsContent>
-
-                </>}
+                                                </li>
+                                            );
+                                        })}
+                                    </ul>
+                                )}
+                            </div>
+                        </TabsContent>
+                    </>
+                )}
 
                 {/* Team members — the existing list with role + status + remove */}
-                <TabsContent value="team" className="mt-3">
-                    <section className="rounded-lg border bg-white p-4">
-                        <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-700">
-                            <Users className="h-4 w-4" />
-                            Team members
-                        </h3>
-                        <CustomTeamsList mode="subOrg" subOrgId={subOrgId} />
-                    </section>
+                <TabsContent value="team" className="mt-4">
+                    <CustomTeamsList mode="subOrg" subOrgId={subOrgId} />
                 </TabsContent>
             </Tabs>
 
@@ -1275,6 +1326,17 @@ export function SubOrgAnalyticsPanel({ subOrgId, subOrgName, restrictedView = fa
                 readOnly={isCallerSubOrgAdmin()}
             />
 
+            {canAddLearners && instituteId && (
+                <AddLearnersToSubOrgDialog
+                    open={addLearnersOpen}
+                    onOpenChange={setAddLearnersOpen}
+                    subOrgId={subOrgId}
+                    subOrgName={subOrgName}
+                    instituteId={instituteId}
+                    batches={psList}
+                />
+            )}
+
             {canEditLedger && adminUserPlanId && (
                 <RecordSubOrgPaymentDialog
                     open={recordPaymentOpen}
@@ -1282,7 +1344,9 @@ export function SubOrgAnalyticsPanel({ subOrgId, subOrgName, restrictedView = fa
                     userPlanId={adminUserPlanId}
                     adminUserId={adminUserId || undefined}
                     contextLabel={
-                        subOrgName ? `${subOrgName} — admin CPO` : `${subOrgTerm} admin CPO`
+                        subOrgName
+                            ? t('adminCpoContextWithName', { name: subOrgName })
+                            : t('adminCpoContextTerm', { term: subOrgTerm })
                     }
                     suggestedAmount={suggestedAmount}
                 />
@@ -1295,7 +1359,11 @@ export function SubOrgAnalyticsPanel({ subOrgId, subOrgName, restrictedView = fa
             {adminUserId && instituteId && (
                 <CreateInvoiceDialog
                     userId={adminUserId}
-                    userName={admin?.full_name || subOrgName || `${subOrgTerm} admin`}
+                    userName={
+                        admin?.full_name ||
+                        subOrgName ||
+                        t('adminPaymentSection.termAdmin', { term: subOrgTerm })
+                    }
                     instituteId={instituteId}
                     open={createInvoiceOpen}
                     onOpenChange={(o) => {
@@ -1337,30 +1405,27 @@ export function SubOrgAnalyticsPanel({ subOrgId, subOrgName, restrictedView = fa
             />
 
             {/* Inline PDF preview — view the invoice without downloading it. */}
-            <InvoicePreviewDialog
-                invoice={previewTarget}
-                onClose={() => setPreviewTarget(null)}
-            />
+            <InvoicePreviewDialog invoice={previewTarget} onClose={() => setPreviewTarget(null)} />
 
             {/* Reject confirm — a terminal, money-voiding action, so it's gated behind an
                 explicit AlertDialog rather than a native window.confirm. */}
             <AlertDialog open={!!rejectTarget} onOpenChange={(o) => !o && setRejectTarget(null)}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Reject invoice {rejectTarget?.number}?</AlertDialogTitle>
+                        <AlertDialogTitle>
+                            {t('rejectDialog.title', { number: rejectTarget?.number })}
+                        </AlertDialogTitle>
                         <AlertDialogDescription>
-                            This voids the invoice permanently — the payment link stops working and
-                            it can never be marked paid. This cannot be undone. To fix a mistake,
-                            use Duplicate afterward to create a corrected invoice.
+                            {t('rejectDialog.description')}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel>{t('rejectDialog.cancel')}</AlertDialogCancel>
                         <AlertDialogAction
                             onClick={handleRejectInvoice}
-                            className="bg-danger-600 hover:bg-danger-700"
+                            className="bg-danger-600 text-white hover:bg-danger-700"
                         >
-                            Reject Invoice
+                            {t('rejectDialog.confirm')}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
@@ -1369,38 +1434,12 @@ export function SubOrgAnalyticsPanel({ subOrgId, subOrgName, restrictedView = fa
     );
 }
 
-function Tile({
-    icon,
-    label,
-    primary,
-    secondary,
-}: {
-    icon: React.ReactNode;
-    label: string;
-    primary: string;
-    secondary: string;
-}) {
-    return (
-        <div className="rounded-lg border bg-white p-4">
-            <div className="mb-1 flex items-center gap-2 text-[11px] uppercase tracking-wide text-muted-foreground">
-                {icon}
-                {label}
-            </div>
-            <p className="text-lg font-semibold text-gray-900">{primary}</p>
-            <p className="text-xs text-muted-foreground">{secondary}</p>
-        </div>
-    );
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-    return (
-        <div className="rounded bg-muted/30 p-2">
-            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                {label}
-            </p>
-            <p className="text-sm font-medium">{value}</p>
-        </div>
-    );
+/** Green for paid, red for late; everything still open or closed is grey. */
+function paymentTone(status: string | null | undefined): StatusTone {
+    const code = (status ?? '').toUpperCase();
+    if (code === 'PAID') return 'success';
+    if (code === 'OVERDUE') return 'danger';
+    return 'neutral';
 }
 
 /**
@@ -1421,6 +1460,17 @@ function buildPsLabel(
     return parts.join(' · ') || fallback || '';
 }
 
+/** What each kind of movement is called, and whether it brings the balance down. */
+function buildLedgerMeta(t: TFunction): Record<string, { label: string; isCredit: boolean }> {
+    return {
+        DEBIT_ACCRUAL: { label: t('ledger.invoiceRaised'), isCredit: false },
+        CREDIT_PAYMENT: { label: t('ledger.paymentReceived'), isCredit: true },
+        CREDIT_WAIVER: { label: t('ledger.waiver'), isCredit: true },
+        CREDIT_ADJUSTMENT: { label: t('ledger.adjustment'), isCredit: true },
+        DEBIT_PENALTY: { label: t('ledger.penalty'), isCredit: false },
+    };
+}
+
 function collectPackageSessions(invites: any[]): { id: string; label: string }[] {
     const seen = new Set<string>();
     const out: { id: string; label: string }[] = [];
@@ -1432,12 +1482,7 @@ function collectPackageSessions(invites: any[]): { id: string; label: string }[]
         for (const ps of enriched) {
             if (!ps?.id || seen.has(ps.id)) continue;
             seen.add(ps.id);
-            const label = buildPsLabel(
-                ps.package_name,
-                ps.level_name,
-                ps.session_name,
-                ps.id
-            );
+            const label = buildPsLabel(ps.package_name, ps.level_name, ps.session_name, ps.id);
             out.push({ id: ps.id, label });
         }
 
@@ -1445,61 +1490,47 @@ function collectPackageSessions(invites: any[]): { id: string; label: string }[]
         // PSLIPO-mappings array). Skipped when the enriched array is populated.
         if (enriched.length > 0) continue;
         const legacyLinks =
-            inv?.package_session_to_payment_options
-            || inv?.packageSessionToPaymentOptions
-            || [];
+            inv?.package_session_to_payment_options || inv?.packageSessionToPaymentOptions || [];
         for (const link of legacyLinks) {
             const psId = link?.package_session_id || link?.packageSessionId;
             if (!psId || seen.has(psId)) continue;
             seen.add(psId);
-            const label =
-                link?.package_session?.name
-                || inv?.name
-                || inv?.invite_name
-                || psId;
+            const label = link?.package_session?.name || inv?.name || inv?.invite_name || psId;
             out.push({ id: psId, label });
         }
     }
     return out;
 }
 
-/** 4-cell grid: total accrued / paid / balance / overdue from the ledger. */
+/** Total accrued, paid, balance and overdue from the ledger. */
 function AccountSummaryGrid({ summary }: { summary: UserAccountSummaryDTO }) {
+    // Same namespace as the parent panel — this is a small sub-component of it, not
+    // an independently-routed piece of UI, so it doesn't need its own catalog.
+    const { t } = useTranslation('manageSuborgTeamsSubOrgAnalyticsPanel');
     const sym = summary.currency === 'USD' ? '$' : summary.currency === 'EUR' ? '€' : '₹';
     const fmt = (v: number) =>
         `${sym}${Number(v || 0).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
-    const cells = [
-        { label: 'Total accrued', value: fmt(summary.total_accrued), danger: false },
-        { label: 'Total paid', value: fmt(summary.total_paid), danger: false, success: true },
-        { label: 'Due', value: fmt(summary.balance), danger: summary.balance > 0 },
-        { label: 'Past Due', value: fmt(summary.overdue), danger: summary.overdue > 0 },
-    ];
     return (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {cells.map(({ label, value, danger, success }) => (
-                <div key={label} className="rounded border bg-muted/30 p-2">
-                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</p>
-                    <p className={`mt-0.5 text-sm font-semibold ${danger ? 'text-danger-600' : success ? 'text-emerald-600' : 'text-gray-900'}`}>
-                        {value}
-                    </p>
-                </div>
-            ))}
-        </div>
+        <StatStrip compact>
+            <Stat label={t('accountSummaryGrid.totalAccrued')} value={fmt(summary.total_accrued)} />
+            <Stat label={t('accountSummaryGrid.totalPaid')} value={fmt(summary.total_paid)} />
+            <Stat label={t('accountSummaryGrid.due')} value={fmt(summary.balance)} />
+            <Stat
+                label={t('accountSummaryGrid.pastDue')}
+                value={fmt(summary.overdue)}
+                tone={summary.overdue > 0 ? 'danger' : 'neutral'}
+            />
+        </StatStrip>
     );
 }
 
-function fmtMoney(v: number | null | undefined): string {
+/** Shared with the header stat cards so both render an amount the same way. */
+export function fmtMoney(v: number | null | undefined): string {
     if (v == null) return '—';
     return `₹${Number(v).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 }
 
 function fmtDate(d: string | null | undefined): string {
     if (!d) return '—';
-    const parsed = new Date(d);
-    if (Number.isNaN(parsed.getTime())) return d;
-    return parsed.toLocaleDateString('en-IN', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-    });
+    return formatDate(d) || d;
 }

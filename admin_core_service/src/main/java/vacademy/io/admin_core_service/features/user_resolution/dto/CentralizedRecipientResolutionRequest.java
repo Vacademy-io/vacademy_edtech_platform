@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.user_resolution.dto;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -70,7 +71,12 @@ public class CentralizedRecipientResolutionRequest {
 
             private String customFieldId; // Preferred way to identify custom field
             private String fieldName; // Fallback for backward compatibility
-            private String fieldValue;
+
+            // Selected values. A dropdown filter sends several (any of them matches), a
+            // text filter one; a plain string is still accepted as a single value.
+            @JsonFormat(with = JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY)
+            private List<String> fieldValue;
+
             private String operator = "equals"; // equals, contains, not_equals, etc.
         }
     }

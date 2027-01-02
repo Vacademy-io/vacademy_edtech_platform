@@ -1,0 +1,31 @@
+{
+    "filters": "Filtres",
+    "clear": "Effacer",
+    "closeFilters": "Fermer les filtres",
+    "allTerm": "Tou(te)s les {{term}}",
+    "noOptionsAvailable": "Aucune option disponible",
+    "applyFilters": "Appliquer les filtres",
+    "filterCourses": "Filtrer les {{courses}}",
+    "clearSearch": "Effacer la recherche",
+    "searchCourses": "Rechercher des {{courses}}...",
+    "sortBy": "Trier par",
+    "oldest": "Plus anciens",
+    "newest": "Plus récents",
+    "moreCount": "+{{count}} de plus",
+    "inCatalog": "Dans le catalogue",
+    "private": "Privé",
+    "enrolledCount": "{{count}} {{term}} inscrit(e)s",
+    "viewCourse": "Voir le {{course}}",
+    "deleteConfirmTitle": "Êtes-vous sûr de vouloir supprimer ce {{course}} ?",
+    "deleteConfirmBody": "Cette action est irréversible.",
+    "cancel": "Annuler",
+    "deleting": "Suppression...",
+    "confirm": "Confirmer",
+    "noCoursesFound": "Aucun {{courses}} trouvé.",
+    "view": {
+        "label": "Affichage",
+        "grouped": "Une carte par {{course}}",
+        "separate": "Une carte par {{batch}}"
+    },
+    "open": "Ouvrir"
+}

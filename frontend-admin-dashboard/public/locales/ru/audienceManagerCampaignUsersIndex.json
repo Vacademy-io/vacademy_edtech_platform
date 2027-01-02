@@ -1,0 +1,12 @@
+{
+    "schema": {
+        "campaignIdRequired": "Требуется ID кампании"
+    },
+    "navHeading": "Пользователи: {{audienceTerm}}",
+    "helmet": {
+        "title": "Пользователи: {{audienceTerm}}",
+        "description": "Просмотр пользователей, записанных в {{audienceTerm}}."
+    },
+    "backButton": "Назад к списку: {{audienceTermPlural}}",
+    "missingCampaignId": "Требуется ID кампании"
+}

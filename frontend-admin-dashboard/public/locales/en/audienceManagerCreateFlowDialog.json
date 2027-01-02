@@ -1,0 +1,27 @@
+{
+    "heading": "New process",
+    "fields": {
+        "name": {
+            "label": "Name",
+            "placeholder": "e.g. Class 11 admission"
+        },
+        "description": {
+            "label": "Description",
+            "placeholder": "What it is for (optional)"
+        }
+    },
+    "actions": {
+        "cancel": "Cancel",
+        "createFlow": "Create",
+        "creating": "Creating…"
+    },
+    "validation": {
+        "nameRequired": "Enter a name",
+        "nameMaxLength": "Keep it under 150 characters",
+        "descriptionMaxLength": "Keep it under 1000 characters"
+    },
+    "toasts": {
+        "created": "Process created",
+        "createError": "Could not create it. Please try again."
+    }
+}

@@ -58,7 +58,7 @@ export const EditPaymentOptionDialog = ({
             await updatePaymentOption(formData);
         },
         onSuccess: () => {
-            toast.success('Payment option updated successfully');
+            toast.success('Payment option updated');
             queryClient.invalidateQueries({ queryKey: ['enroll-invite-detail'] });
             onOpenChange(false);
         },
@@ -86,6 +86,7 @@ export const EditPaymentOptionDialog = ({
                     <div className="grid gap-2">
                         <Label>Option Name</Label>
                         <Input
+                            aria-label="Option Name"
                             value={formData.name}
                             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                         />
@@ -98,7 +99,7 @@ export const EditPaymentOptionDialog = ({
                                 value={formData.type}
                                 onValueChange={(val) => setFormData({ ...formData, type: val })}
                             >
-                                <SelectTrigger>
+                                <SelectTrigger aria-label="Type">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent className="z-[200]">
@@ -126,7 +127,9 @@ export const EditPaymentOptionDialog = ({
 
                     <div className="space-y-4">
                         <div className="flex items-center justify-between">
-                            <h4 className="text-sm font-semibold">Payment Plans</h4>
+                            <h4 className="text-body font-semibold text-neutral-900">
+                                Payment Plans
+                            </h4>
                             {/* Adding plans isn't fully scoped but could be here */}
                         </div>
 
@@ -139,6 +142,7 @@ export const EditPaymentOptionDialog = ({
                                     <div className="grid gap-1.5">
                                         <Label>Actual Price</Label>
                                         <Input
+                                            aria-label="Actual Price"
                                             type="number"
                                             className="h-8"
                                             value={plan.actual_price}
@@ -154,6 +158,7 @@ export const EditPaymentOptionDialog = ({
                                     <div className="grid gap-1.5">
                                         <Label>Elevated Price (Strike-through)</Label>
                                         <Input
+                                            aria-label="Elevated Price (Strike-through)"
                                             type="number"
                                             className="h-8"
                                             value={plan.elevated_price}
@@ -172,6 +177,7 @@ export const EditPaymentOptionDialog = ({
                                     <div className="grid gap-1.5">
                                         <Label>Currency</Label>
                                         <Input
+                                            aria-label="Currency"
                                             className="h-8"
                                             value={plan.currency}
                                             onChange={(e) =>
@@ -182,6 +188,7 @@ export const EditPaymentOptionDialog = ({
                                     <div className="grid gap-1.5">
                                         <Label>Validity (Days)</Label>
                                         <Input
+                                            aria-label="Validity (Days)"
                                             type="number"
                                             className="h-8"
                                             value={plan.validity_in_days}

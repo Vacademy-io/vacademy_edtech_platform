@@ -6,6 +6,7 @@ import { useDialogStore } from '../../../../routes/manage-students/students-list
 import { StudentTable } from '@/types/student-table-types';
 import { useState } from 'react';
 import { EnrollManuallyButton } from '@/components/common/students/enroll-manually/enroll-manually-button';
+import { actionName } from '@/lib/action-names';
 
 const getMenuOptions = (status?: string) => {
     if (status === 'INACTIVE') {
@@ -73,8 +74,13 @@ export const StudentMenuOptions = ({ student }: { student: StudentTable }) => {
 
     return (
         <>
-            <MyDropdown dropdownList={menuOptions} onSelect={handleMenuOptionsChange}>
+            <MyDropdown
+                label={actionName('more')}
+                dropdownList={menuOptions}
+                onSelect={handleMenuOptionsChange}
+            >
                 <MyButton
+                    title={actionName('more')}
                     buttonType="secondary"
                     scale="small"
                     layoutVariant="icon"

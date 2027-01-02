@@ -1,0 +1,12 @@
+{
+    "columns": {
+        "name": "Nombre",
+        "enrollmentNumber": "Número de matrícula",
+        "collegeSchool": "Universidad/Escuela",
+        "gender": "Género",
+        "mobileNumber": "Número de móvil",
+        "emailId": "Correo electrónico",
+        "city": "Ciudad",
+        "state": "Estado"
+    }
+}

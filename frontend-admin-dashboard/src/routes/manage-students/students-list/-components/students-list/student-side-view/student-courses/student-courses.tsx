@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useStudentSidebar } from '@/routes/manage-students/students-list/-context/selected-student-sidebar-context';
 import {
     useLearnerPackagesQuery,
@@ -12,7 +13,7 @@ import {
     DropdownMenuContent,
     DropdownMenuCheckboxItem,
 } from '@/components/ui/dropdown-menu';
-import { AssignCourseDialog } from './assign-course-dialog';
+import { BulkAssignDialog } from '@/routes/manage-students/students-list/-components/enroll-bulk/bulk-assign-dialog/BulkAssignDialog';
 import { DeassignCourseDialog } from './deassign-course-dialog';
 import { ManageAccessDialog } from './manage-access-dialog';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
@@ -23,9 +24,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { getTerminology, getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import {
-    BookOpen,
     CheckCircle,
-    ClockCounterClockwise,
     GraduationCap,
     CaretLeft,
     CaretRight,
@@ -41,13 +40,23 @@ import {
     ProfileMiniBar,
 } from '../profile-ui';
 import { EnrollmentWorkflowStatus } from '@/components/shared/workflow/enrollment-workflow-status';
+import { StatStrip } from '@/components/design-system/stat-strip';
+import { formatDate } from '@/lib/formatters';
 
 const ITEMS_PER_PAGE = 20;
 
 export const StudentCourses = ({ isSubmissionTab, packageSessionId }: { isSubmissionTab?: boolean; packageSessionId?: string }) => {
+    const { t } = useTranslation('manageStudentsCourses');
     const { selectedStudent } = useStudentSidebar();
     const instituteId = getInstituteId();
     const userId = isSubmissionTab ? selectedStudent?.id || '' : selectedStudent?.user_id || '';
+    // The side view already knows who this is, so the enrolment wizard can skip its
+    // learner step and go straight to picking the course and invite.
+    const assignLearner = {
+        userId,
+        email: selectedStudent?.email || '',
+        name: selectedStudent?.full_name || '',
+    };
     const { getDetailsFromPackageSessionId } = useInstituteDetailsStore();
     const navigate = useNavigate();
     const queryClient = useQueryClient();
@@ -118,9 +127,8 @@ export const StudentCourses = ({ isSubmissionTab, packageSessionId }: { isSubmis
     if (!selectedStudent || !instituteId) {
         return (
             <ProfileEmpty
-                icon={GraduationCap}
-                title="Student details unavailable"
-                hint="No learner is selected or the institute could not be determined."
+                title={t('noStudentSelected.title')}
+                hint={t('noStudentSelected.hint')}
             />
         );
     }
@@ -174,6 +182,12 @@ export const StudentCourses = ({ isSubmissionTab, packageSessionId }: { isSubmis
 
     const handleRefresh = () => {
         queryClient.invalidateQueries({ queryKey: ['GET_LEARNER_PACKAGES'] });
+        // Enrolling a lead converts it on the server; refresh the lead caches too, or the
+        // Lead Profile, Recent Leads and the Lead Board keep showing the old status.
+        queryClient.invalidateQueries({ queryKey: ['user-lead-profile'] });
+        queryClient.invalidateQueries({ queryKey: ['lead-profiles-batch'] });
+        queryClient.invalidateQueries({ queryKey: ['recent-leads'] });
+        queryClient.invalidateQueries({ queryKey: ['lead-board'] });
     };
 
     const handleCourseClick = (course: PackageDetailDTO) => {
@@ -228,24 +242,22 @@ export const StudentCourses = ({ isSubmissionTab, packageSessionId }: { isSubmis
         return (
             <div className="flex flex-col gap-3">
                 <ProfileEmpty
-                    icon={BookOpen}
-                    title={`No ${courseTermPlural.toLowerCase()} assigned`}
-                    hint="Assign a program to get started."
+                    title={t('emptyState.title', { term: courseTermPlural.toLowerCase() })}
+                    hint={t('emptyState.hint')}
                     action={
                         <>
                             <MyButton
-                                buttonType="primary"
+                                buttonType="secondary"
                                 scale="small"
                                 onClick={() => setAssignOpen(true)}
                             >
-                                + Assign to {courseTermSingular}
+                                {t('actions.assignToCourse', { term: courseTermSingular })}
                             </MyButton>
-                            <AssignCourseDialog
-                                userId={userId}
-                                userName={selectedStudent?.full_name || 'Student'}
+                            <BulkAssignDialog
                                 open={assignOpen}
                                 onOpenChange={setAssignOpen}
                                 onSuccess={handleRefresh}
+                                initialLearner={assignLearner}
                             />
                         </>
                     }
@@ -259,26 +271,23 @@ export const StudentCourses = ({ isSubmissionTab, packageSessionId }: { isSubmis
             {/* Hero stat grid — passive counters per handoff CoursesSection.
                 Click-to-filter has been dropped: the 3 sections below always
                 render, so these tiles are purely orientation/status read-outs. */}
-            <div className="grid grid-cols-3 gap-2">
+            <StatStrip columns={3} compact className="grid-cols-3">
                 <ProfileHeroStat
-                    label="In Progress"
+                    label={t('heroStats.inProgress')}
                     value={progressCount}
                     tone="primary"
-                    icon={BookOpen}
                 />
                 <ProfileHeroStat
-                    label="Completed"
+                    label={t('heroStats.completed')}
                     value={completedCount}
                     tone="success"
-                    icon={CheckCircle}
                 />
                 <ProfileHeroStat
-                    label="Past"
+                    label={t('heroStats.past')}
                     value={pastCount}
                     tone="neutral"
-                    icon={ClockCounterClockwise}
                 />
-            </div>
+            </StatStrip>
 
             {/* Combined action + filter row per handoff — Assign / Remove
                 buttons sit alongside the level filter chips so the controls
@@ -289,7 +298,7 @@ export const StudentCourses = ({ isSubmissionTab, packageSessionId }: { isSubmis
                     scale="small"
                     onClick={() => setAssignOpen(true)}
                 >
-                    + Assign to {courseTermSingular}
+                    {t('actions.assignToCourse', { term: courseTermSingular })}
                 </MyButton>
                 <MyButton
                     buttonType="secondary"
@@ -297,7 +306,7 @@ export const StudentCourses = ({ isSubmissionTab, packageSessionId }: { isSubmis
                     onClick={() => setDeassignOpen(true)}
                     disable={allActiveCourses.length === 0}
                 >
-                    Remove from {courseTermSingular}
+                    {t('actions.removeFromCourse', { term: courseTermSingular })}
                 </MyButton>
                 <MyButton
                     buttonType="secondary"
@@ -305,7 +314,7 @@ export const StudentCourses = ({ isSubmissionTab, packageSessionId }: { isSubmis
                     onClick={() => setManageAccessOpen(true)}
                     disable={accessManageableCourses.length === 0}
                 >
-                    Manage access
+                    {t('actions.manageAccess')}
                 </MyButton>
                 {availableLevels.length > 0 && (
                     // Collapsed by default into a Filter button; the level list
@@ -325,8 +334,8 @@ export const StudentCourses = ({ isSubmissionTab, packageSessionId }: { isSubmis
                             <MyButton buttonType="secondary" scale="small" className="ml-auto">
                                 <Funnel className="size-3.5" />
                                 {selectedLevelIds.length > 0
-                                    ? `Filter (${selectedLevelIds.length})`
-                                    : 'Filter'}
+                                    ? t('actions.filterCount', { count: selectedLevelIds.length })
+                                    : t('actions.filter')}
                             </MyButton>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent
@@ -338,7 +347,7 @@ export const StudentCourses = ({ isSubmissionTab, packageSessionId }: { isSubmis
                                 onCheckedChange={() => clearLevels()}
                                 onSelect={(e) => e.preventDefault()}
                             >
-                                All
+                                {t('actions.allLevels')}
                             </DropdownMenuCheckboxItem>
                             {availableLevels.map((level) => (
                                 <DropdownMenuCheckboxItem
@@ -372,10 +381,10 @@ export const StudentCourses = ({ isSubmissionTab, packageSessionId }: { isSubmis
             />
 
             <CourseSection
-                title={`Completed ${courseTermPlural}`}
+                title={t('sections.completedTitle', { term: courseTermPlural })}
                 icon={CheckCircle}
                 courses={completedCourses?.content || []}
-                emptyMessage={`No completed ${courseTermPlural.toLowerCase()}`}
+                emptyMessage={t('sections.noneCompleted', { term: courseTermPlural.toLowerCase() })}
                 onCourseClick={handleCourseClick}
                 getSessionName={(course) => {
                     if (!course.package_session_id) return null;
@@ -385,12 +394,12 @@ export const StudentCourses = ({ isSubmissionTab, packageSessionId }: { isSubmis
                 renderBadge={(course) => (
                     <div className="flex shrink-0 items-center gap-1.5">
                         {course.level_name && (
-                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium capitalize text-neutral-600">
+                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium capitalize text-neutral-700">
                                 {course.level_name}
                             </span>
                         )}
-                        <span className="rounded-full bg-success-50 px-2 py-0.5 text-xs font-medium text-success-700">
-                            Completed
+                        <span className="rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
+                            {t('sections.completedBadge')}
                         </span>
                     </div>
                 )}
@@ -400,10 +409,10 @@ export const StudentCourses = ({ isSubmissionTab, packageSessionId }: { isSubmis
             />
 
             <CourseSection
-                title={`Past ${courseTermPlural}`}
+                title={t('sections.pastTitle', { term: courseTermPlural })}
                 icon={GraduationCap}
                 courses={pastCourses?.content || []}
-                emptyMessage={`No past ${courseTermPlural.toLowerCase()}`}
+                emptyMessage={t('sections.nonePast', { term: courseTermPlural.toLowerCase() })}
                 onCourseClick={handleCourseClick}
                 getSessionName={(course) => {
                     if (!course.package_session_id) return null;
@@ -412,7 +421,7 @@ export const StudentCourses = ({ isSubmissionTab, packageSessionId }: { isSubmis
                 }}
                 renderBadge={(course) =>
                     course.level_name ? (
-                        <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium capitalize text-neutral-600">
+                        <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium capitalize text-neutral-700">
                             {course.level_name}
                         </span>
                     ) : null
@@ -431,16 +440,15 @@ export const StudentCourses = ({ isSubmissionTab, packageSessionId }: { isSubmis
             />
 
             {/* Dialogs */}
-            <AssignCourseDialog
-                userId={userId}
-                userName={selectedStudent?.full_name || 'Student'}
+            <BulkAssignDialog
                 open={assignOpen}
                 onOpenChange={setAssignOpen}
                 onSuccess={handleRefresh}
+                initialLearner={assignLearner}
             />
             <DeassignCourseDialog
                 userId={userId}
-                userName={selectedStudent?.full_name || 'Student'}
+                userName={selectedStudent?.full_name || t('fallbackStudentName')}
                 courses={allActiveCourses}
                 open={deassignOpen}
                 onOpenChange={setDeassignOpen}
@@ -448,7 +456,7 @@ export const StudentCourses = ({ isSubmissionTab, packageSessionId }: { isSubmis
             />
             <ManageAccessDialog
                 userId={userId}
-                userName={selectedStudent?.full_name || 'Student'}
+                userName={selectedStudent?.full_name || t('fallbackStudentName')}
                 courses={accessManageableCourses}
                 open={manageAccessOpen}
                 onOpenChange={setManageAccessOpen}
@@ -459,13 +467,33 @@ export const StudentCourses = ({ isSubmissionTab, packageSessionId }: { isSubmis
 };
 
 /**
+ * When the learner was enrolled in this course, from ssigm.enrolled_date. Nothing is shown
+ * when the date is missing or unreadable, so older rows never print "Invalid Date".
+ */
+const EnrolledOnLabel = ({ enrolledDate }: { enrolledDate?: string | null }) => {
+    const { t } = useTranslation('manageStudentsCourses');
+
+    if (!enrolledDate) return null;
+    const enrolled = new Date(enrolledDate);
+    if (Number.isNaN(enrolled.getTime())) return null;
+
+    return (
+        <span className="text-xs text-neutral-500">
+            {t('enrolledOn', { date: formatDate(enrolled) })}
+        </span>
+    );
+};
+
+/**
  * How much course access is left, from ssigm.expiry_date. Absent expiry means the plan
  * granted unlimited access, which is a real state worth naming — a blank row would read
  * as "not loaded yet".
  */
 const AccessWindowLabel = ({ expiryDate }: { expiryDate?: string | null }) => {
+    const { t } = useTranslation('manageStudentsCourses');
+
     if (!expiryDate) {
-        return <span className="text-xs text-neutral-500">Access: unlimited</span>;
+        return <span className="text-xs text-neutral-500">{t('accessWindow.unlimited')}</span>;
     }
 
     const expiry = new Date(expiryDate);
@@ -489,8 +517,8 @@ const AccessWindowLabel = ({ expiryDate }: { expiryDate?: string | null }) => {
             )}
         >
             {expired
-                ? `Access expired ${expiry.toLocaleDateString()}`
-                : `Access till ${expiry.toLocaleDateString()} · ${daysLeft} day(s) left`}
+                ? t('accessWindow.expired', { date: formatDate(expiry) })
+                : t('accessWindow.daysLeft', { date: formatDate(expiry), count: daysLeft })}
         </span>
     );
 };
@@ -514,10 +542,11 @@ const InProgressSection = ({
     onCourseClick: (course: PackageDetailDTO) => void;
     getSessionName: (course: PackageDetailDTO) => string | null;
 }) => {
+    const { t } = useTranslation('manageStudentsCourses');
     const sessionTermSingular = getTerminology(ContentTerms.Session, SystemTerms.Session);
 
     return (
-        <ProfileSectionCard icon={BookOpen} heading={`In Progress ${courseTermPlural}`}>
+        <ProfileSectionCard heading={t('sections.inProgressTitle', { term: courseTermPlural })}>
             {courses.length > 0 ? (
                 <div className="flex flex-col gap-2">
                     {courses.map((course) => {
@@ -528,21 +557,21 @@ const InProgressSection = ({
                                 type="button"
                                 key={course.id + (course.package_session_id || '')}
                                 onClick={() => onCourseClick(course)}
-                                className="flex w-full flex-col gap-2 rounded-lg border border-neutral-200 bg-white p-3 text-left transition-shadow hover:border-primary-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
+                                className="flex w-full flex-col gap-2 rounded-lg border border-neutral-200 bg-white p-3 text-start transition-colors hover:border-primary-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
                             >
-                                {/* Single-line summary per handoff: name (flex-1)
-                                    + level badge + percentage chip. Per-row
+                                {/* Summary per handoff: name (flex-1, wraps so a long name
+                                    is never cut off) + level badge + percentage chip. Per-row
                                     Trash removed — Remove from {course} lives
                                     in the top action bar. */}
-                                <div className="flex min-w-0 items-center gap-2">
+                                <div className="flex min-w-0 items-start gap-2">
                                     <p
-                                        className="min-w-0 flex-1 truncate text-sm font-semibold text-neutral-800"
-                                        title={course.package_name || 'Unnamed Course'}
+                                        className="min-w-0 flex-1 break-words text-sm font-semibold text-neutral-800"
+                                        title={course.package_name || t('course.unnamed')}
                                     >
-                                        {course.package_name || 'Unnamed Course'}
+                                        {course.package_name || t('course.unnamed')}
                                     </p>
                                     {course.level_name && (
-                                        <span className="shrink-0 rounded-full bg-primary-50 px-2 py-0.5 text-xs font-medium capitalize text-primary-700">
+                                        <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium capitalize text-neutral-700">
                                             {course.level_name}
                                         </span>
                                     )}
@@ -552,10 +581,13 @@ const InProgressSection = ({
                                 </div>
                                 {sessionName && (
                                     <span className="text-xs text-neutral-500">
-                                        {sessionTermSingular}: {sessionName}
+                                        {t('course.sessionLabel', { term: sessionTermSingular, name: sessionName })}
                                     </span>
                                 )}
-                                <AccessWindowLabel expiryDate={course.expiry_date} />
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 empty:hidden">
+                                    <EnrolledOnLabel enrolledDate={course.enrolled_date} />
+                                    <AccessWindowLabel expiryDate={course.expiry_date} />
+                                </div>
                                 {/* Progress mini-bar */}
                                 <ProfileMiniBar value={pct} />
                             </button>
@@ -571,7 +603,7 @@ const InProgressSection = ({
                                 disable={page === 0}
                             >
                                 <CaretLeft className="size-3.5" />
-                                Prev
+                                {t('pagination.prev')}
                             </MyButton>
                             <span className="text-xs text-neutral-500">
                                 {page + 1} / {totalPages}
@@ -582,7 +614,7 @@ const InProgressSection = ({
                                 onClick={() => onPageChange(page + 1)}
                                 disable={page >= totalPages - 1}
                             >
-                                Next
+                                {t('pagination.next')}
                                 <CaretRight className="size-3.5" />
                             </MyButton>
                         </div>
@@ -590,8 +622,7 @@ const InProgressSection = ({
                 </div>
             ) : (
                 <ProfileEmpty
-                    icon={BookOpen}
-                    title={`No ${courseTermPlural.toLowerCase()} in progress`}
+                    title={t('sections.noneInProgress', { term: courseTermPlural.toLowerCase() })}
                 />
             )}
         </ProfileSectionCard>
@@ -623,10 +654,11 @@ const CourseSection = ({
     onCourseClick?: (course: PackageDetailDTO) => void;
     getSessionName?: (course: PackageDetailDTO) => string | null;
 }) => {
+    const { t } = useTranslation('manageStudentsCourses');
     const sessionTermSingular = getTerminology(ContentTerms.Session, SystemTerms.Session);
 
     return (
-        <ProfileSectionCard icon={icon} heading={title}>
+        <ProfileSectionCard heading={title}>
             {courses.length > 0 ? (
                 <div className="flex flex-col gap-2">
                     {courses.map((course) => {
@@ -637,23 +669,26 @@ const CourseSection = ({
                                 type="button"
                                 className={cn(
                                     'flex w-full flex-col rounded-lg border border-neutral-200 bg-white p-3 text-left transition-shadow',
-                                    onCourseClick && 'cursor-pointer hover:border-primary-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400'
+                                    onCourseClick && 'cursor-pointer hover:border-primary-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400'
                                 )}
                                 onClick={() => onCourseClick?.(course)}
                             >
                                 <div className="flex min-w-0 items-start justify-between gap-2">
                                     <div className="min-w-0">
                                         <p
-                                            className="truncate text-sm font-semibold text-neutral-800"
-                                            title={course.package_name || 'Unnamed Course'}
+                                            className="break-words text-sm font-semibold text-neutral-800"
+                                            title={course.package_name || t('course.unnamed')}
                                         >
-                                            {course.package_name || 'Unnamed Course'}
+                                            {course.package_name || t('course.unnamed')}
                                         </p>
                                         {sessionName && (
                                             <p className="mt-0.5 truncate text-xs text-neutral-500">
-                                                {sessionTermSingular}: {sessionName}
+                                                {t('course.sessionLabel', { term: sessionTermSingular, name: sessionName })}
                                             </p>
                                         )}
+                                        <div className="mt-0.5 empty:hidden">
+                                            <EnrolledOnLabel enrolledDate={course.enrolled_date} />
+                                        </div>
                                     </div>
                                     {renderBadge(course)}
                                 </div>
@@ -670,7 +705,7 @@ const CourseSection = ({
                                 disable={page === 0}
                             >
                                 <CaretLeft className="size-3.5" />
-                                Prev
+                                {t('pagination.prev')}
                             </MyButton>
                             <span className="text-xs text-neutral-500">
                                 {page + 1} / {totalPages}
@@ -681,7 +716,7 @@ const CourseSection = ({
                                 onClick={() => onPageChange(page + 1)}
                                 disable={page >= totalPages - 1}
                             >
-                                Next
+                                {t('pagination.next')}
                                 <CaretRight className="size-3.5" />
                             </MyButton>
                         </div>
@@ -689,7 +724,6 @@ const CourseSection = ({
                 </div>
             ) : (
                 <ProfileEmpty
-                    icon={icon}
                     title={emptyMessage}
                 />
             )}

@@ -1,0 +1,29 @@
+{
+    "summary": {
+        "selectedBanner": "Выбрано: {{term}} — {{learners}} будут зачислены во все выбранные."
+    },
+    "search": {
+        "placeholder": "Поиск: {{coursesTerm}}, {{levelsTerm}}..."
+    },
+    "filters": {
+        "filterBy": "Фильтр: {{term}}",
+        "noneFound": "Не найдено: {{term}}",
+        "tagLabel": "{{term}}: {{value}}",
+        "clearAll": "Очистить всё"
+    },
+    "errors": {
+        "failedToLoad": "Не удалось загрузить: {{term}}.",
+        "tryAgain": "Повторите попытку."
+    },
+    "list": {
+        "batchCount": "{{term}}: {{count}}",
+        "empty": {
+            "title": "Не найдено: {{term}}",
+            "subtitle": "Попробуйте изменить запрос или фильтры."
+        }
+    },
+    "pagination": {
+        "showingRange": "Показано {{from}}–{{to}} из {{total}}",
+        "pageOf": "{{current}} / {{total}}"
+    }
+}

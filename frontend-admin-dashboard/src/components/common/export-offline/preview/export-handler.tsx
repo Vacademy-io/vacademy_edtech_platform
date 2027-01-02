@@ -13,9 +13,20 @@ interface ExportHandlerProps {
     sections: Section[];
     settings: ExportSettings;
     setNumber?: number;
+    title?: string;
+    durationMins?: number;
+    // eslint-disable-next-line
+    instructions?: any;
 }
 
-export function ExportHandler({ sections, settings, setNumber }: ExportHandlerProps) {
+export function ExportHandler({
+    sections,
+    settings,
+    setNumber,
+    title,
+    durationMins,
+    instructions,
+}: ExportHandlerProps) {
     const [isExporting, setIsExporting] = useState(false);
     const [exportProgress, setExportProgress] = useState(34);
     const pagesRef = useRef<HTMLDivElement>(null);
@@ -159,7 +170,7 @@ export function ExportHandler({ sections, settings, setNumber }: ExportHandlerPr
             link.href = url;
             link.download = `Paper${
                 setNumber ? ` ${String.fromCharCode(65 + setNumber)}` : ''
-            }.pdf`;
+            }${settings.exportSolutionKey ? ' (Answer Key)' : ''}.pdf`;
             link.click();
             URL.revokeObjectURL(url);
         } catch (error) {
@@ -201,14 +212,21 @@ export function ExportHandler({ sections, settings, setNumber }: ExportHandlerPr
                     width: '210mm',
                 }}
             >
-                <PaperSet sections={sections} setNumber={setNumber || 0} settings={settings} />
+                <PaperSet
+                    sections={sections}
+                    setNumber={setNumber || 0}
+                    settings={settings}
+                    title={title}
+                    durationMins={durationMins}
+                    instructions={instructions}
+                />
             </div>
             {isExporting && (
-                <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-sm">
+                <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-neutral-900/50">
                     <div className="flex w-full max-w-md flex-col items-center gap-4 rounded-lg bg-white p-4 shadow-xl">
                         <div className="flex w-full items-start justify-between">
                             <p>
-                                <h3 className="flex items-center gap-x-2 text-base font-semibold text-gray-800">
+                                <h3 className="flex items-center gap-x-2 text-title text-neutral-900">
                                     Generating PDF{' '}
                                     <CircleNotch className="size-4 animate-spin text-primary-300" />
                                     {setNumber !== undefined &&

@@ -107,7 +107,7 @@ describe('MentorRequestsPanel', () => {
 
     it('switching tabs refetches that status from the first page', () => {
         render(<MentorRequestsPanel instituteId="inst-1" />);
-        fireEvent.click(screen.getByRole('button', { name: /Declined/ }));
+        fireEvent.mouseDown(screen.getByRole('tab', { name: /Declined/ }));
         expect(useMentorRequestsMock).toHaveBeenLastCalledWith('inst-1', 'DECLINED', 0, 20);
     });
 

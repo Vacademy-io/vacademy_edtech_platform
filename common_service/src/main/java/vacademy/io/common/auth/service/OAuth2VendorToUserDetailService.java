@@ -20,9 +20,7 @@ public class OAuth2VendorToUserDetailService {
     private OAuth2VendorToUserDetailRepository oauth2VendorToUserDetailRepository;
 
     public void saveOrUpdateOAuth2VendorToUserDetail(String vendorId, String emailId, String vendorToUserId) {
-        log.info("Saving or updating OAuth2 vendor-to-user detail: '" +
-                "'" +
-                "vendorId={}, subject={}, emailId={}", vendorId, vendorToUserId, emailId);
+        log.info("Saving or updating OAuth2 vendor-to-user detail: vendorId={}", vendorId);
 
         Optional<OAuth2VendorToUserDetail> optionalOAuth2VendorToUserDetail =
                 oauth2VendorToUserDetailRepository.findByProviderIdAndSubject(vendorId, vendorToUserId);
@@ -43,7 +41,7 @@ public class OAuth2VendorToUserDetailService {
     }
 
     public String getEmailByProviderIdAndSubject(String providerId, String subject,String email) {
-        log.info("Fetching email by providerId={} and subject={}", providerId, subject);
+        log.info("Fetching email for a sign-in with providerId={}", providerId);
 
         Optional<OAuth2VendorToUserDetail> optionalOAuth2VendorToUserDetail =
                 oauth2VendorToUserDetailRepository.findByProviderIdAndSubject(providerId, subject);
@@ -58,29 +56,11 @@ public class OAuth2VendorToUserDetailService {
                 oauth2VendorToUserDetailRepository.save(oAuth2VendorToUserDetail);
                 return email;
             }
-            log.info("Found email: {}", email);
             return email;
         } else {
-            log.warn("No record found for providerId={} and subject={}", providerId, subject);
+            log.warn("No record found for this sign-in with providerId={}", providerId);
             saveOrUpdateOAuth2VendorToUserDetail(providerId,email,subject);
             return null;
         }
     }
-
-    public void verifyEmail(String subjectId,String vendorId,String emailId) {
-        if (StringUtils.hasText(subjectId) && StringUtils.hasText(vendorId) && StringUtils.hasText(emailId)) {
-            Optional<OAuth2VendorToUserDetail> optionalOAuth2VendorToUserDetail =
-                    oauth2VendorToUserDetailRepository.findByProviderIdAndSubject(vendorId, subjectId);
-
-            if (optionalOAuth2VendorToUserDetail.isPresent()) {
-                OAuth2VendorToUserDetail oAuth2VendorToUserDetail = optionalOAuth2VendorToUserDetail.get();
-                oAuth2VendorToUserDetail.setEmailId(emailId);
-                oauth2VendorToUserDetailRepository.save(oAuth2VendorToUserDetail);
-            }else{
-                saveOrUpdateOAuth2VendorToUserDetail(vendorId,emailId,subjectId);
-            }
-        }
-    }
 }
-
-

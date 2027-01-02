@@ -4,14 +4,19 @@ import {
     weeklyClassSchema,
     addParticipantsSchema,
 } from '../schedule/-schema/schema';
-import { RecurringType } from '../-constants/enums';
+import { AccessType, RecurringType } from '../-constants/enums';
+import { meetingAiIn } from '../-utils/ai-class';
 import type { RecordingAutoLinkConfig } from '../-services/content-link-service';
 
-export const timeOptions = Array.from({ length: 96 }, (_, i) => {
-    const hours = Math.floor(i / 4)
+/** Minutes between two start times offered for a weekly class. */
+const TIME_STEP_MINUTES = 5;
+
+export const timeOptions = Array.from({ length: (24 * 60) / TIME_STEP_MINUTES }, (_, i) => {
+    const total = i * TIME_STEP_MINUTES;
+    const hours = Math.floor(total / 60)
         .toString()
         .padStart(2, '0');
-    const minutes = ((i % 4) * 15).toString().padStart(2, '0');
+    const minutes = (total % 60).toString().padStart(2, '0');
     return `${hours}:${minutes}`;
 });
 
@@ -40,6 +45,18 @@ export interface LiveSessionStep1RequestDTO {
     link_type?: string;
     allow_rewind?: boolean;
     allow_play_pause?: boolean;
+    // Attendance-only institutes: true shows the class to learners.
+    show_to_learners?: boolean;
+    // Institutes that keep weekly classes going: false ends this class on its last date.
+    auto_extend?: boolean;
+    // True asks each instructor for learner feedback once an occurrence ends.
+    tutor_feedback_enabled?: boolean;
+    delivery_mode?: string;
+    venue_id?: string;
+    // True leaves out the institute's holidays when creating dates.
+    skip_holidays?: boolean;
+    // Why an admin saves a class although the institute blocks its clash.
+    clash_override_reason?: string;
     is_live?: boolean;
     session_streaming_service_type?: string;
     cover_file_id?: string | null;
@@ -64,6 +81,19 @@ export interface BbbMeetingConfig {
     disable_shared_notes?: boolean;
     hide_user_list?: boolean;
     end_when_no_moderator?: boolean;
+    // Opt-in: learners can turn on an on-device camera activeness score
+    activeness_score?: boolean;
+    // Everyone joins with the whiteboard minimized; it opens when the host uses it
+    hide_whiteboard_on_join?: boolean;
+    // false = this session's classes skip the institute's fixed camera background; missing = applied
+    camera_background?: boolean;
+    // The AI teacher in the meeting: OFF | TEACHER (she helps) | AI (she teaches); missing = as it was
+    ai_class?: string;
+    // Layout the meeting starts in; 'DEFAULT' follows the institute setting
+    default_layout?: string;
+    // Whether the host sees students' names / count; missing = the institute's Live Class setting
+    host_show_participant_list?: boolean;
+    host_show_participant_count?: boolean;
 }
 
 export interface FeedbackQuestionConfig {
@@ -107,12 +137,29 @@ interface ScheduleDTO {
 
 //step 2 interface
 export interface LiveSessionStep2RequestDTO {
+    clash_override_reason?: string;
     session_id: string;
     access_type: string;
 
     package_session_ids: string[];
     deleted_package_session_ids: string[];
     individual_user_ids?: string[];
+
+    /**
+     * Instructors / presenters of the class, as user ids.
+     *
+     * Tri-state on the backend: omit it and instructors are left alone (which
+     * is what every pre-existing caller does), send `[]` to clear them, or send
+     * the exact list. Cleared sessions fall back to whoever created them.
+     */
+    instructor_user_ids?: string[];
+
+    /**
+     * Instructors as typed by a human — user id, email or username. Used by the
+     * bulk CSV import; resolved server-side against the institute directory,
+     * with unmatched entries reported per row rather than failing the row.
+     */
+    instructor_identifiers?: string[];
 
     join_link: string;
 
@@ -125,10 +172,21 @@ export interface LiveSessionStep2RequestDTO {
     added_notification_actions: NotificationActionDTO[];
     updated_notification_actions: NotificationActionDTO[];
     deleted_notification_action_ids: string[];
+    /**
+     * Public classes: "When someone registers" (confirmation with the personal join link).
+     * Its own field, not an added_notification_actions entry, so this app deployed ahead of
+     * admin-core is ignored by the older backend instead of failing the save on an unknown
+     * notification type. Omitted for private classes.
+     */
+    registration_confirmation?: Pick<NotificationActionDTO, 'notify' | 'notify_by'>;
 
     added_fields: CustomFieldDTO[];
     updated_fields: CustomFieldDTO[];
+    // Hard-deletes the shared field and every form's link to it — never send ids here.
     deleted_field_ids: string[];
+    // Fields the admin removed from this class's registration form. The backend only
+    // unlinks them from this session; the field and the answers already given stay.
+    removed_field_ids?: string[];
 
     // Paid live class fee. Always sent so switching a paid session back to free
     // (enabled=false) deactivates the fee server-side.
@@ -138,9 +196,13 @@ export interface LiveSessionStep2RequestDTO {
     // needs the institute's approved template). Always sent explicitly so
     // unchecking turns verification off server-side.
     require_email_verification?: boolean;
+    // Public class: list it in the course catalogue (website + Catalogue API).
+    publish_to_catalogue?: boolean;
     require_phone_verification?: boolean;
     // WhatsApp template for the phone OTP; empty string clears (institute default).
     whatsapp_otp_template_name?: string;
+    // The WhatsApp number (channel id) the OTP goes from; empty string clears (default number).
+    whatsapp_otp_sender?: string;
 
     /**
      * "Auto-add recordings to course" config. Omitted entirely (not even
@@ -312,6 +374,47 @@ function processSession(
     }
 }
 
+/** The fields of a saved class date needed to work out the weekly pattern. */
+interface SavedClassDate {
+    startTime: string;
+    day: string;
+    meetingDate?: string;
+    rescheduled?: boolean;
+}
+
+/**
+ * The saved dates that make up a class's current weekly pattern, for pre-filling the edit form.
+ *
+ * Every day/time left ticked is created weekly up to the end date on save, so a day the class
+ * only met on in the past (one extra class, or a day since dropped) must not come back ticked.
+ * A day/time counts while it still has a date from `today` on. In the last week of a class the
+ * days that just finished count too, so extending the end date keeps all of them.
+ *
+ * @param today yyyy-MM-dd in the class's own timezone
+ */
+export function currentWeeklyDates<T extends SavedClassDate>(dates: T[], today: string): T[] {
+    const regular = dates.filter((d) => !d.rescheduled);
+    const slotOf = (d: T) => `${d.day.toLowerCase()}|${d.startTime}`;
+
+    const lastDateBySlot = new Map<string, string>();
+    let lastDate = '';
+    for (const d of regular) {
+        // Without dates there is nothing to judge by: keep everything.
+        if (!d.meetingDate) return regular;
+        const date = d.meetingDate.slice(0, 10);
+        if (date > (lastDateBySlot.get(slotOf(d)) ?? '')) lastDateBySlot.set(slotOf(d), date);
+        if (date > lastDate) lastDate = date;
+    }
+    if (!lastDate) return regular;
+
+    const lastWeekStart = new Date(`${lastDate}T00:00:00Z`);
+    lastWeekStart.setUTCDate(lastWeekStart.getUTCDate() - 6);
+    const lastWeek = lastWeekStart.toISOString().slice(0, 10);
+    const cutoff = lastWeek < today ? lastWeek : today;
+
+    return regular.filter((d) => (lastDateBySlot.get(slotOf(d)) ?? '') >= cutoff);
+}
+
 export function transformFormToDTOStep1(
     form: SessionFormInput,
     instituteId: string,
@@ -340,6 +443,10 @@ export function transformFormToDTOStep1(
         sessionPlatform,
         allowRewind,
         allowPause,
+        showToLearners,
+        autoExtend,
+        tutorFeedbackEnabled,
+        deliveryMode,
         timeZone,
         learner_button_config,
         bbbRecord,
@@ -354,6 +461,13 @@ export function transformFormToDTOStep1(
         bbbDisableSharedNotes,
         bbbHideUserList,
         bbbEndWhenNoModerator,
+        bbbActivenessScore,
+        bbbHideWhiteboardOnJoin,
+        bbbCameraBackground,
+        bbbDefaultLayout,
+        bbbAiClass,
+        bbbHostShowParticipantList,
+        bbbHostShowParticipantCount,
         feedbackEnabled,
         feedbackCompulsory,
         feedbackQuestions,
@@ -426,6 +540,9 @@ export function transformFormToDTOStep1(
         link_type: sessionPlatform,
         allow_rewind: allowRewind,
         allow_play_pause: allowPause,
+        show_to_learners: showToLearners,
+        auto_extend: autoExtend,
+        tutor_feedback_enabled: tutorFeedbackEnabled,
         session_streaming_service_type: streamingType,
         cover_file_id: coverFileId,
         time_zone: timeZone,
@@ -444,6 +561,15 @@ export function transformFormToDTOStep1(
             disable_shared_notes: bbbDisableSharedNotes ?? false,
             hide_user_list: bbbHideUserList ?? false,
             end_when_no_moderator: bbbEndWhenNoModerator ?? false,
+            activeness_score: bbbActivenessScore ?? false,
+            hide_whiteboard_on_join: bbbHideWhiteboardOnJoin ?? false,
+            camera_background: bbbCameraBackground ?? true,
+            ai_class: meetingAiIn({ sessionPlatform, deliveryMode, bbbAiClass }) ?? 'OFF',
+            default_layout: bbbDefaultLayout ?? 'DEFAULT',
+            // undefined = not chosen for this class: the key is left out and the host
+            // view follows the Live Class setting at join time.
+            host_show_participant_list: bbbHostShowParticipantList,
+            host_show_participant_count: bbbHostShowParticipantCount,
         } : null,
         feedback_config: feedbackEnabled ? {
             enabled: true,
@@ -494,7 +620,20 @@ export function transformFormToDTOStep2(
     formData: FormData,
     sessionId: string,
     packageSessionIds: string[],
-    previousSchedule?: PreviousScheduleInput | null
+    previousSchedule?: PreviousScheduleInput | null,
+    /**
+     * Batches the admin unlinked during this edit. `linkParticipants` on the
+     * backend is purely additive apart from this list — it deletes ONLY the ids
+     * named here — so leaving it empty (as this used to) meant a deselected
+     * batch stayed linked and kept showing up under the class.
+     */
+    deletedPackageSessionIds: string[] = [],
+    /**
+     * Ids of the registration fields this class had when it was opened for editing.
+     * The add/update arrays never delete anything server-side, so a field the admin
+     * removed stayed on the learner form unless its id is named in `removed_field_ids`.
+     */
+    savedFieldIds: string[] = []
 ): LiveSessionStep2RequestDTO {
     const {
         accessType,
@@ -510,10 +649,13 @@ export function transformFormToDTOStep2(
         paymentVendor,
         requireEmailVerification,
         requirePhoneVerification,
+        publishToCatalogue,
         whatsappOtpTemplateName,
+        whatsappOtpSender,
         recordingAutoLink,
         audiencePushEnabled,
         audiencePushAudienceIds,
+        instructorUserIds,
     } = formData;
 
     const addedNotificationActions: NotificationActionDTO[] = [];
@@ -555,8 +697,12 @@ export function transformFormToDTOStep2(
         });
     }
 
-    if (notifySettings.beforeLive && notifySettings.beforeLiveTime) {
-        notifySettings.beforeLiveTime.forEach(({ time }) => {
+    // The "Notify Before" list has no on/off switch: a reminder row the admin added IS the opt-in.
+    // Gating on `beforeLive` (only set when an institute default reminder pre-filled the list) dropped
+    // every reminder added by hand, even though the preview showed it.
+    const beforeLiveTimes = (notifySettings.beforeLiveTime ?? []).filter(({ time }) => !!time);
+    if (beforeLiveTimes.length > 0) {
+        beforeLiveTimes.forEach(({ time }) => {
             addedNotificationActions.push({
                 id: null,
                 type: 'BEFORE_LIVE',
@@ -576,6 +722,13 @@ export function transformFormToDTOStep2(
             time: null,
         });
     }
+
+    // Public classes only. Sent on or off on every save, so unticking it later switches the
+    // confirmation off (the backend keeps one setting per class).
+    const registrationConfirmation =
+        accessType === AccessType.PUBLIC
+            ? { notify: !!notifySettings.onRegistration, notify_by: notifyByPayload }
+            : undefined;
     const { added_fields, update_fields } = fields.reduce(
         (acc, field, index) => {
             const fieldData: CustomFieldDTO = {
@@ -602,22 +755,32 @@ export function transformFormToDTOStep2(
         }
     );
 
+    // Public classes only: that is the only mode where the admin sees (and can edit) the
+    // field list. A private class submits an empty list, which must not read as "remove all".
+    const keptFieldIds = new Set(fields.map((field) => field.id).filter(Boolean));
+    const removedFieldIds =
+        accessType === AccessType.PUBLIC
+            ? [...new Set(savedFieldIds)].filter((id) => !!id && !keptFieldIds.has(id))
+            : [];
+
     const { old_meeting_date, old_start_time } = toOldScheduleFields(previousSchedule);
 
     const result: LiveSessionStep2RequestDTO = {
         session_id: sessionId,
         access_type: accessType,
         package_session_ids: batchSelectionType === 'batch' ? packageSessionIds : [],
-        deleted_package_session_ids: [],
+        deleted_package_session_ids: batchSelectionType === 'batch' ? deletedPackageSessionIds : [],
         join_link: joinLink,
         old_meeting_date,
         old_start_time,
         added_notification_actions: addedNotificationActions,
         updated_notification_actions: [],
         deleted_notification_action_ids: [],
+        ...(registrationConfirmation ? { registration_confirmation: registrationConfirmation } : {}),
         added_fields: added_fields,
         updated_fields: update_fields,
         deleted_field_ids: [],
+        removed_field_ids: removedFieldIds,
         payment_config: {
             enabled: !!paymentEnabled,
             price: paymentEnabled ? parseFloat(paymentPrice ?? '') || null : null,
@@ -625,15 +788,26 @@ export function transformFormToDTOStep2(
             vendor: paymentEnabled ? paymentVendor || null : null,
         },
         require_email_verification: !!requireEmailVerification,
+        // Only a public class can be in the catalogue.
+        publish_to_catalogue: accessType === AccessType.PUBLIC && !!publishToCatalogue,
         require_phone_verification: !!requirePhoneVerification,
         whatsapp_otp_template_name: requirePhoneVerification
             ? (whatsappOtpTemplateName ?? '')
             : '',
+        whatsapp_otp_sender: requirePhoneVerification ? (whatsappOtpSender ?? '') : '',
         audience_push_config: {
             enabled: !!audiencePushEnabled,
             audience_ids: audiencePushEnabled ? (audiencePushAudienceIds ?? []) : [],
         },
     };
+
+    // Only sent when the form actually carries a list. Omitting it leaves the
+    // stored instructors untouched, which is what keeps callers that don't know
+    // about instructors (and the edit flows that don't render the picker)
+    // from silently wiping them.
+    if (instructorUserIds) {
+        result.instructor_user_ids = instructorUserIds;
+    }
 
     // Add individual user IDs if individual selection is used
     if (batchSelectionType === 'individual' && selectedLearners) {

@@ -1,0 +1,7 @@
+{
+    "selectedCount": "{{count}} таңдалды",
+    "search": {
+        "placeholder": "{{label}} іздеу...",
+        "noResults": "Ештеңе табылмады."
+    }
+}

@@ -1,0 +1,17 @@
+{
+    "previewButton": "Предпросмотр приглашения",
+    "instituteLogoAlt": "Логотип института",
+    "courseBannerAlt": "Баннер курса",
+    "coursePreviewAlt": "Изображение предпросмотра курса",
+    "levelLabel": "Уровень",
+    "learnersGainHeading": "Что получат учащиеся",
+    "aboutCourseHeading": "О курсе",
+    "youtubePlayerTitle": "Видеоплеер YouTube",
+    "videoNotSupported": "Ваш браузер не поддерживает тег video.",
+    "registrationHeading": "Регистрационные данные",
+    "registrationSubheading": "Заполните свои данные для зачисления на курс",
+    "phoneNumberLabel": "Номер телефона",
+    "phoneNumberPlaceholder": "123 456 7890",
+    "registerButton": "Зарегистрироваться",
+    "resetFormButton": "Очистить форму"
+}

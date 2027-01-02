@@ -1,0 +1,81 @@
+{
+    "filters": {
+        "all": "Барлығы",
+        "upcoming": "Алдағы",
+        "awaitingReview": "Тексеруді күтуде",
+        "completed": "Аяқталған",
+        "noShows": "Келмегендер",
+        "cancelled": "Бас тартылған"
+    },
+    "fallback": {
+        "mentor": "Тәлімгер",
+        "learner": "Білім алушы",
+        "mentorLower": "тәлімгер",
+        "learnerLower": "білім алушы"
+    },
+    "columns": {
+        "mentor": "Тәлімгер",
+        "mentee": "Тәлім алушы",
+        "when": "Уақыты",
+        "duration": "Ұзақтығы",
+        "topic": "Тақырып",
+        "status": "Күйі",
+        "rating": "Рейтинг",
+        "actions": "Әрекеттер"
+    },
+    "openSessionDetails": "Сессия мәліметтерін ашу",
+    "durationMinutes_one": "{{count}} минут",
+    "durationMinutes_other": "{{count}} минут",
+    "durationMinutesShort_one": "{{count}} мин",
+    "durationMinutesShort_other": "{{count}} мин",
+    "whoAndTemplate": "{{mentor}} және {{student}}",
+    "viewSessionAria": "Сессия мәліметтерін көру: {{who}}",
+    "viewSessionDetailsTitle": "Сессия мәліметтерін көру",
+    "joinSessionAria": "Сессияға қосылу: {{who}}",
+    "noMeetingLinkAria": "Кездесу сілтемесі әлі жоқ: {{who}}",
+    "joinMeetingTitle": "Кездесуге қосылу",
+    "noMeetingLinkTitle": "Кездесу сілтемесі әлі жоқ",
+    "rescheduleAria": "Бұл сессияның уақытын ауыстыру",
+    "rescheduleTitle": "Уақытын ауыстыру",
+    "cancelAria": "Бұл сессиядан бас тарту",
+    "cancelTitle": "Бас тарту",
+    "mentorsFilterLabel": "Тәлімгер",
+    "mentorsSearchPlaceholder": "Тәлімгерлерді іздеу",
+    "loadError": "Сессияларды жүктеу мүмкін болмады.",
+    "retry": "Қайталау",
+    "emptyStateFiltered": "Бұл сүзгіге сәйкес сессиялар жоқ",
+    "emptyStateAll": "Әзірге сессиялар жоқ",
+    "emptyStateHint": "Тәлімгерлердің брондау беттері арқылы брондалған сессиялар осында көрсетіледі.",
+    "lifecycle": {
+        "completed": "Аяқталған",
+        "noShow": "Келмеді",
+        "cancelled": "Бас тартылған",
+        "rescheduled": "Уақыты ауыстырылған",
+        "upcoming": "Алдағы",
+        "awaitingReview": "Тексеруді күтуде"
+    },
+    "detailDialog": {
+        "heading": "Сессия мәліметтері",
+        "defaultTitle": "Тәлімгерлік сессия",
+        "openMeetingLink": "Кездесу сілтемесін ашу",
+        "mentorNotesLabel": "Тәлімгердің жазбалары",
+        "learnerFeedbackLabel": "Білім алушының пікірі",
+        "ratingOutOfFive": "{{rating}}/5"
+    },
+    "fieldLabels": {
+        "mentor": "Тәлімгер",
+        "learner": "Білім алушы",
+        "when": "Уақыты",
+        "duration": "Ұзақтығы",
+        "topic": "Тақырып",
+        "bookingStatus": "Брондау күйі"
+    },
+    "searchPlaceholder": "Тәлімгер, {{learner}} немесе тақырып бойынша іздеу",
+    "shownCount_one": "{{count}} сессия көрсетілді",
+    "shownCount_other": "{{count}} сессия көрсетілді",
+    "week": {
+        "title": "Осы апта",
+        "subtitle": "Бүгін және келесі алты күн · мәліметтер үшін сессияны басыңыз",
+        "more": "тағы +{{count}}"
+    }
+}

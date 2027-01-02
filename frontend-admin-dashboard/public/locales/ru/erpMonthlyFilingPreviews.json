@@ -1,0 +1,63 @@
+{
+    "errors": {
+        "build": "Не удалось сформировать эту отчётность."
+    },
+    "empty": {
+        "nothingToFile": "Подавать нечего"
+    },
+    "ecr": {
+        "emptyText": "За этот месяц взносов PF не зафиксировано."
+    },
+    "esi": {
+        "emptyText": "В этом месяце нет сотрудников в пределах потолка зарплаты ESI."
+    },
+    "pt": {
+        "emptyText": "В этом месяце профессиональный налог не удерживался.",
+        "slabSummary": "Сводка по ставкам"
+    },
+    "wps": {
+        "emptyText": "За этот месяц нет утверждённых записей зарплаты."
+    },
+    "stats": {
+        "members": "Участники",
+        "epfWages": "Зарплата для EPF",
+        "epfContribution": "Взнос EPF",
+        "epsContribution": "Взнос EPS",
+        "insuredPersons": "Застрахованные лица",
+        "totalWages": "Общая зарплата",
+        "ipContribution": "Взнос IP",
+        "employerContribution": "Взнос работодателя",
+        "state": "Штат",
+        "employees": "Сотрудники",
+        "totalPt": "Всего PT",
+        "totalNetPay": "Всего к выплате",
+        "establishment": "Организация"
+    },
+    "table": {
+        "member": "Участник",
+        "uan": "UAN",
+        "epfWages": "Зарплата для EPF",
+        "employeeShare": "Сотрудник",
+        "eps": "EPS",
+        "diff": "Разн.",
+        "ncp": "NCP",
+        "employee": "Сотрудник",
+        "ipNumber": "Номер IP",
+        "days": "Дней",
+        "wage": "Зарплата",
+        "ip": "IP",
+        "employer": "Работодатель",
+        "slabAmount": "Сумма по ставке",
+        "employees": "Сотрудники",
+        "total": "Итого",
+        "gross": "Брутто",
+        "pt": "PT",
+        "iban": "IBAN",
+        "basic": "Оклад",
+        "other": "Прочее",
+        "deductions": "Удержания",
+        "net": "Нетто",
+        "fixed": "Фиксированное",
+        "variable": "Переменное"
+    }
+}

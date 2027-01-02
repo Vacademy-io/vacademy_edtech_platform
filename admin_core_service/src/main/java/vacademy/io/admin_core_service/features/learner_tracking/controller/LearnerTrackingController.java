@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.admin_core_service.features.learner_tracking.dto.ActivityLogDTO;
 import vacademy.io.admin_core_service.features.learner_tracking.service.LearnerTrackingService;
+import vacademy.io.admin_core_service.features.slide_simulation.SimulationSlideGuard;
 import vacademy.io.common.auth.config.PageConstants;
 import vacademy.io.common.auth.model.CustomUserDetails;
 
@@ -14,9 +15,12 @@ import vacademy.io.common.auth.model.CustomUserDetails;
 public class LearnerTrackingController {
 
         private final LearnerTrackingService learnerTrackingService;
+        private final SimulationSlideGuard simulationSlideGuard;
 
-        public LearnerTrackingController(LearnerTrackingService learnerTrackingService) {
+        public LearnerTrackingController(LearnerTrackingService learnerTrackingService,
+                        SimulationSlideGuard simulationSlideGuard) {
                 this.learnerTrackingService = learnerTrackingService;
+                this.simulationSlideGuard = simulationSlideGuard;
         }
 
         @PostMapping("/add-or-update-document-activity")
@@ -57,6 +61,9 @@ public class LearnerTrackingController {
          * checkbox). Idempotent and reversible — pass completed=false to undo,
          * which recomputes the slide's real percentage from its activity logs
          * rather than zeroing it.
+         *
+         * A Simulation slide is refused, whatever slideType says: the service picks
+         * the progress row from that parameter alone, so the slide itself is read.
          */
         @PostMapping("/mark-slide-completion")
         public ResponseEntity<Boolean> markSlideCompletion(
@@ -68,6 +75,7 @@ public class LearnerTrackingController {
                         @RequestParam(required = false) String packageSessionId,
                         @RequestParam(defaultValue = "true") boolean completed,
                         @RequestAttribute("user") CustomUserDetails user) {
+                simulationSlideGuard.refuseHandCompletion(slideId);
                 return ResponseEntity.ok(learnerTrackingService.markSlideCompletion(
                                 slideId,
                                 slideType,

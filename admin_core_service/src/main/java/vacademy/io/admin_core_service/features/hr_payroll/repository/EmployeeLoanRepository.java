@@ -15,6 +15,8 @@ public interface EmployeeLoanRepository extends JpaRepository<EmployeeLoan, Stri
 
     List<EmployeeLoan> findByInstituteIdAndStatusOrderByCreatedAtDesc(String instituteId, String status);
 
+    List<EmployeeLoan> findByInstituteIdOrderByCreatedAtDesc(String instituteId);
+
     @Query("SELECT l FROM EmployeeLoan l WHERE l.employee.id = :employeeId AND l.status = 'ACTIVE'")
     List<EmployeeLoan> findActiveLoans(@Param("employeeId") String employeeId);
 }

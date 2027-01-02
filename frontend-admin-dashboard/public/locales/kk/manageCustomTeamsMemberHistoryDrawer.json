@@ -1,0 +1,47 @@
+{
+    "defaultMemberName": "Мүше",
+    "enrolledCourses_one": "Тіркелген курс ({{count}})",
+    "enrolledCourses_other": "Тіркелген курстар ({{count}})",
+    "readOnlyLedger": {
+        "title": "Тек оқуға арналған есеп",
+        "body": "Тек негізгі институт әкімшісі осы {{org}} әкімшісінің есебінде бөліп төлемдерді өңдей, CPO жеңілдіктерін қолдана немесе офлайн төлемдерді тіркей алады."
+    },
+    "noMemberSelected": "Мүше таңдалмаған.",
+    "channels": {
+        "inApp": "қолданбада",
+        "email": "эл. пошта"
+    },
+    "toast": {
+        "linkCopied": "Төлем сілтемесі көшірілді",
+        "copyFailed": "Буферге көшіру мүмкін болмады",
+        "reminderSentTo": "Еске салу жіберілді: {{email}}",
+        "reminderFired": "Еске салу жіберілді",
+        "reminderFailed": "Еске салуды жіберу сәтсіз аяқталды",
+        "toRecipient": "{{email}} мекенжайына",
+        "invoiceReminderSentVia": "Еске салу жіберілді{{where}}, арналар: {{channels}}",
+        "invoiceReminderNoChannels": "Еске салу{{where}} — ешбір арна арқылы жеткізілмеді (Шот баптауларын тексеріңіз)",
+        "invoiceReminderFailed": "Шот бойынша еске салуды жіберу сәтсіз аяқталды"
+    },
+    "invoices": {
+        "heading": "Шоттар",
+        "loading": "Шоттар жүктелуде...",
+        "headingWithCount_one": "Шот ({{count}})",
+        "headingWithCount_other": "Шоттар ({{count}})",
+        "createInvoice": "Шот жасау",
+        "noInvoicesYet": "Әзірге шоттар жоқ. Жоғарыдағы батырмамен жасаңыз.",
+        "sendInstallmentReminderTitle": "Бөліп төлем мерзімі туралы еске салу жіберу",
+        "resendPaymentReminderTitle": "Төлем мерзімі туралы еске салуды қайта жіберу (эл. пошта + қолданбадағы хабарлама)",
+        "sending": "Жіберілуде…",
+        "remind": "Еске салу",
+        "copyPaymentLinkTitle": "Оқушының төлем сілтемесін көшіру",
+        "copied": "Көшірілді",
+        "copyLink": "Сілтемені көшіру",
+        "markPaidTitle": "Осы шот бойынша офлайн / қолмен төлемді тіркеу",
+        "markPaid": "Төленген деп белгілеу",
+        "viewPdfTitle": "PDF-ті жаңа қойындыда ашу",
+        "view": "Қарау",
+        "downloadPdfTitle": "Шот PDF-ін жүктеп алу",
+        "save": "Сақтау",
+        "noPdf": "PDF жоқ"
+    }
+}

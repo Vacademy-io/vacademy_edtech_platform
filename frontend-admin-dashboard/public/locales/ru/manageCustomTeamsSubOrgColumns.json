@@ -1,0 +1,48 @@
+{
+    "columns": {
+        "name": "Название института",
+        "email": "Эл. почта",
+        "phone": "Телефон",
+        "address": "Адрес",
+        "city": "Город",
+        "state": "Штат",
+        "pincode": "Индекс",
+        "status": "Статус",
+        "learners": "Учащиеся",
+        "seats": "Места",
+        "createdOn": "Дата создания",
+        "actions": "Действия"
+    },
+    "csv": {
+        "name": "Название",
+        "admin": "Администратор",
+        "email": "Эл. почта",
+        "phone": "Телефон",
+        "address": "Адрес",
+        "city": "Город",
+        "state": "Штат",
+        "pincode": "Индекс",
+        "status": "Статус",
+        "learners": "Учащиеся",
+        "seatsUsed": "Занято мест",
+        "seatsTotal": "Всего мест",
+        "inviteCode": "Код приглашения",
+        "createdOn": "Дата создания"
+    },
+    "fallback": {
+        "unknown": "Неизвестно"
+    },
+    "seats": {
+        "percentUsedAriaLabel_one": "Занято {{percent}}% мест",
+        "percentUsedAriaLabel_few": "Занято {{percent}}% мест",
+        "percentUsedAriaLabel_many": "Занято {{percent}}% мест",
+        "percentUsedAriaLabel_other": "Занято {{percent}}% мест"
+    },
+    "actions": {
+        "ariaLabel": "Действия: {{name}}",
+        "thisRow": "эта строка",
+        "openDetails": "Открыть сведения",
+        "copyInviteLink": "Копировать ссылку-приглашение",
+        "shareCredentials": "Поделиться учётными данными"
+    }
+}

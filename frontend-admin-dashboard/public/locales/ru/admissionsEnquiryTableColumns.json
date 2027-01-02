@@ -1,0 +1,45 @@
+{
+    "aria": {
+        "selectAll": "Выбрать все",
+        "selectRow": "Выбрать строку",
+        "openMenu": "Открыть меню"
+    },
+    "columns": {
+        "serialNumber": "№",
+        "class": "Класс",
+        "studentName": "{{learnerLabel}}: имя",
+        "gender": "Пол",
+        "dateOfBirth": "Дата рождения",
+        "parentName": "Имя родителя",
+        "parentEmail": "Эл. почта родителя",
+        "parentMobile": "Телефон родителя",
+        "trackingId": "ID отслеживания",
+        "status": "Статус",
+        "source": "Источник",
+        "counsellor": "Консультант",
+        "leadInterestScore": "Оценка интереса лида",
+        "actions": "Действия"
+    },
+    "status": {
+        "new": "Новый",
+        "contacted": "Связались",
+        "qualified": "Квалифицирован",
+        "notEligible": "Не подходит",
+        "followUp": "Повторный контакт",
+        "closed": "Закрыт",
+        "converted": "Конвертирован",
+        "admitted": "Зачислен"
+    },
+    "source": {
+        "website": "Сайт",
+        "googleAds": "Google Ads",
+        "facebook": "Facebook",
+        "instagram": "Instagram",
+        "referral": "Рекомендация",
+        "other": "Другое"
+    },
+    "actionsMenu": {
+        "viewDetails": "Просмотреть данные",
+        "activityLog": "Журнал активности"
+    }
+}

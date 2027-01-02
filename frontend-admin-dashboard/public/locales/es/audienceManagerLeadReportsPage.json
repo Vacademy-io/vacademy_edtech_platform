@@ -1,0 +1,65 @@
+{
+    "header": {
+        "navTitle": "Centro de informes",
+        "title": "Centro de informes",
+        "subtitle": "Estado del pipeline, orígenes, actividad de llamadas, velocidad del embudo e higiene de seguimientos: todo en un solo lugar.",
+        "refresh": "Actualizar"
+    },
+    "filters": {
+        "presetLabel": "{{days}} d",
+        "from": "Desde",
+        "to": "Hasta",
+        "apply": "Aplicar",
+        "reset": "Restablecer",
+        "noInstitute": "Elija un instituto para ver los informes."
+    },
+    "tabs": {
+        "overview": "Resumen",
+        "sources": "Orígenes",
+        "funnel": "Embudo",
+        "dispositions": "Disposiciones",
+        "calling": "Llamadas",
+        "leadCalls": "Llamadas a leads",
+        "callIntelligence": "Inteligencia CRM",
+        "activity": "Actividad",
+        "followups": "Seguimientos",
+        "counsellors": "Asesores",
+        "conversions": "Conversiones",
+        "manager": "Gerente",
+        "revenue": "Ingresos",
+        "admissions": "Admisiones",
+        "cohort": "Cohorte",
+        "forecast": "Pronóstico",
+        "custom": "Generador",
+        "utm": "Campañas (UTM)"
+    },
+    "counsellorPicker": {
+        "ariaLabel": "Filtrar por asesor",
+        "allCounsellors": "Todos los asesores"
+    },
+    "campaignPicker": {
+        "ariaLabel": "Filtrar por campaña",
+        "allCampaigns": "Todas las campañas",
+        "untitledCampaign": "Campaña sin título"
+    },
+    "descriptions": {
+        "overview": "Leads recibidos, cuántos se convirtieron, velocidad de respuesta y de dónde vinieron.",
+        "funnel": "Cómo avanzan los leads de una etapa a otra y dónde se pierden.",
+        "dispositions": "Qué pasó con cada lead: resultados de llamadas y estados definidos por los asesores.",
+        "followups": "Seguimientos abiertos ahora, agrupados según su nivel de atraso.",
+        "sources": "Leads, conversiones e ingresos por cada origen.",
+        "utm": "Visitas al sitio web y consultas por campaña, origen y medio UTM.",
+        "calling": "Llamadas marcadas, conectadas y tiempo de conversación por asesor y por día.",
+        "leadCalls": "Cada lead con su última llamada, próxima devolución de llamada y cantidad de llamadas.",
+        "callIntelligence": "Puntuaciones de IA y consejos de orientación a partir de llamadas grabadas.",
+        "activity": "Notas, llamadas, cambios de estado y seguimientos realizados por cada asesor.",
+        "counsellors": "Leads, conversiones, tiempo de respuesta y trabajo vencido de cada asesor.",
+        "conversions": "Leads que se inscribieron en un curso, por asesor y campaña.",
+        "manager": "Vista a nivel de equipo para gerentes: carga de trabajo y desempeño por asesor.",
+        "revenue": "Pagos recibidos, por día, origen y asesor.",
+        "admissions": "Estudiantes admitidos cada mes (tarifas, pagado y pendiente) por curso, origen y asesor.",
+        "cohort": "Leads agrupados por el mes en que llegaron y cuántos se convirtieron después.",
+        "forecast": "Conversiones e ingresos esperados a partir de los leads abiertos hoy.",
+        "custom": "Cree su propio informe: elija las filas, columnas y filtros."
+    }
+}

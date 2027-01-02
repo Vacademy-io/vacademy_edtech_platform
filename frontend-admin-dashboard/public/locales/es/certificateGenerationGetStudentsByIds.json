@@ -1,0 +1,6 @@
+{
+    "errors": {
+        "fetchFailed": "No se pudieron obtener los detalles del estudiante: {{message}}",
+        "unknownError": "Error desconocido"
+    }
+}

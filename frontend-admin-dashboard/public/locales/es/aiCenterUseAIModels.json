@@ -1,0 +1,4 @@
+{
+    "providerModelFallback": "Modelo {{provider}}",
+    "defaultModelFallback": "Modelo predeterminado"
+}

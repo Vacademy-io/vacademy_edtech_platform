@@ -1,0 +1,62 @@
+{
+    "dialog": {
+        "title": "Өтініш-анкеталарды жаппай импорттау",
+        "description": "CSV жүктеңіз, сыныпты/топты таңдаңыз, алдын ала қарап, импортты растаңыз"
+    },
+    "steps": {
+        "label": "{{number}}-қадам"
+    },
+    "upload": {
+        "templateHint": "CSV үлгісін жүктеп алыңыз және толтырылған өтініш берушілердің жауаптарын жүктеңіз",
+        "dropzoneCta": "`.csv` файлын жүктеу үшін басыңыз",
+        "validRowsLabel": "Жарамды жолдар",
+        "skippedRowsLabel": "Өткізілген жолдар"
+    },
+    "classSelect": {
+        "helperText": "Өтініш-анкеталарды жіберу үшін қажетті сыныпты/топты таңдаңыз.",
+        "placeholder": "Сыныпты/топты таңдаңыз"
+    },
+    "sample": {
+        "studentName": "John Student",
+        "fatherName": "John Father",
+        "motherName": "Jane Mother"
+    },
+    "columns": {
+        "studentName": "Оқушының аты",
+        "gender": "Жынысы",
+        "dateOfBirth": "Туған күні",
+        "fatherName": "Әкесінің аты",
+        "fatherEmail": "Әкесінің электрондық поштасы",
+        "fatherMobile": "Әкесінің телефоны",
+        "motherName": "Анасының аты",
+        "motherEmail": "Анасының электрондық поштасы",
+        "motherMobile": "Анасының телефоны",
+        "status": "Күйі",
+        "source": "Дереккөз"
+    },
+    "preview": {
+        "summary_one": "{{count}} жарамды жол алдын ала қаралуда",
+        "summary_other": "{{count}} жарамды жол алдын ала қаралуда"
+    },
+    "errors": {
+        "onlyCsvSupported": "Тек .csv файлдары қолдау табады",
+        "missingRequiredColumns": "Міндетті баған(дар) жоқ: {{columns}}",
+        "failedToParseCsv": "CSV оқу сәтсіз аяқталды"
+    },
+    "toasts": {
+        "importResult_one": "{{count}} өтініш-анкета импортталды ({{failedCount}} сәтсіз)",
+        "importResult_other": "{{count}} өтініш-анкета импортталды ({{failedCount}} сәтсіз)",
+        "importFailedFallback": "Өтініш-анкеталарды импорттау сәтсіз аяқталды",
+        "instituteDetailsUnavailable": "Институт мәліметтері қолжетімсіз",
+        "selectClassBatch": "Сыныпты/топты таңдаңыз",
+        "invalidClassBatchSelection": "Сынып/топ таңдауы жарамсыз"
+    },
+    "buttons": {
+        "downloadTemplate": "Үлгіні жүктеп алу",
+        "back": "Артқа",
+        "cancel": "Бас тарту",
+        "next": "Келесі",
+        "confirmImport": "Импортты растау",
+        "importing": "Импортталуда..."
+    }
+}

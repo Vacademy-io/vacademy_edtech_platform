@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.subject.service;
 
+import vacademy.io.admin_core_service.features.content_scope.service.ContentScopeGuard;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -42,6 +43,7 @@ public class SubjectService {
     private final ChapterPackageSessionMappingRepository chapterPackageSessionMappingRepository;
     private final ModuleManager moduleManager;
     private final LearnerTrackingAsyncService learnerTrackingAsyncService;
+    private final ContentScopeGuard contentScopeGuard;
 
     /**
      * Adds a new subject to the system.
@@ -61,6 +63,9 @@ public class SubjectService {
         if (Objects.isNull(commaSeparatedPackageSessionIds)) {
             throw new VacademyException("Package Session Id cannot be null");
         }
+        // Branch lectures: subjects are shared structure, refused for a branch-scoped caller.
+        contentScopeGuard.requireStructureWrite(user,
+                Arrays.asList(getPackageSessionIds(commaSeparatedPackageSessionIds)), null, null);
 
         validateSubject(subjectDTO); // Validate the subject DTO before proceeding.
 
@@ -121,6 +126,7 @@ public class SubjectService {
         if (Objects.isNull(subjectId)) {
             throw new VacademyException("Subject id can not be null");
         }
+        contentScopeGuard.requireStructureWrite(user, null, List.of(subjectId), null);
         Subject subject = subjectRepository.findById(subjectId).get();
         if (Objects.isNull(subject)) {
             throw new VacademyException("Subject not found");
@@ -144,6 +150,8 @@ public class SubjectService {
         if (subjectIds == null || subjectIds.isEmpty()) {
             throw new VacademyException("Subject IDs cannot be null or empty");
         }
+        contentScopeGuard.requireStructureWrite(user,
+                packageSessionId == null ? null : List.of(packageSessionId), subjectIds, null);
 
         List<Subject> subjects = subjectRepository.findAllById(subjectIds);
 
@@ -199,6 +207,9 @@ public class SubjectService {
         if (updateSubjectOrderDTOS == null || updateSubjectOrderDTOS.isEmpty()) {
             throw new IllegalArgumentException("No subject order updates provided.");
         }
+        contentScopeGuard.requireStructureWrite(user,
+                updateSubjectOrderDTOS.stream().map(UpdateSubjectOrderDTO::getPackageSessionId).toList(),
+                updateSubjectOrderDTOS.stream().map(UpdateSubjectOrderDTO::getSubjectId).toList(), null);
 
         // Fetch all mappings once
         List<SubjectPackageSession> subjectPackageSessions = subjectPackageSessionRepository
@@ -388,26 +399,8 @@ public class SubjectService {
         return subjectRepository.findSubjectForFaculty(userId, packageSessionId);
     }
 
-    public void addDefaultSubject(String commaSeparatedPackageSessionIds) {
-        String[] packageSessionIds = commaSeparatedPackageSessionIds.split(",");
-        List<SubjectPackageSession> subjectPackageSessions = new ArrayList<>();
-        Subject subject = subjectRepository.findById("DEFAULT").get();
-        for (String packageSessionId : packageSessionIds) {
-            Optional<SubjectPackageSession> optionalSubjectPackageSession = subjectPackageSessionRepository
-                    .findBySubjectIdAndPackageSessionId(subject.getId(), packageSessionId);
-            if (optionalSubjectPackageSession.isEmpty()) {
-                PackageSession packageSession = packageSessionRepository.findById(packageSessionId).get();
-
-                Integer maxOrder = subjectPackageSessionRepository
-                        .findMaxSubjectOrderByPackageSessionId(packageSessionId);
-                Integer newOrder = (maxOrder == null) ? 1 : maxOrder + 1;
-
-                SubjectPackageSession newMapping = new SubjectPackageSession(subject, packageSession, newOrder);
-                subjectPackageSessions.add(newMapping);
-            }
-        }
-        subjectPackageSessionRepository.saveAll(subjectPackageSessions);
-    }
+    // addDefaultSubject (linked batches to the platform-wide subject row with id "DEFAULT", shared
+    // by every institute) was removed: callers use BatchStructureSeedService.resolveOrCreateBatchSubject.
 
     @Transactional
     public String addRequestSubject(SubjectDTO subjectDTO, String commaSeparatedPackageSessionIds,
@@ -415,6 +408,8 @@ public class SubjectService {
         if (Objects.isNull(commaSeparatedPackageSessionIds)) {
             throw new VacademyException("Package Session Id cannot be null");
         }
+        contentScopeGuard.requireStructureWrite(user,
+                Arrays.asList(getPackageSessionIds(commaSeparatedPackageSessionIds)), null, null);
 
         validateSubject(subjectDTO); // Validate the subject DTO before proceeding.
 
@@ -451,6 +446,39 @@ public class SubjectService {
             }
         }
         return subjectDTO.getId();
+    }
+
+
+    /** Upper bound on one {@link #getSubjectsByIds} lookup — a screen never shows more. */
+    private static final int MAX_SUBJECT_IDS_PER_LOOKUP = 200;
+
+    /**
+     * Resolves stored subject ids to their names.
+     *
+     * The institute-wide subject list is deduplicated by name and scoped to live package
+     * sessions, so it cannot resolve most subject ids that other features persisted (an
+     * assessment stores a raw subject id). Callers that only need a label use this, which
+     * looks the ids up directly and therefore also covers subjects whose course was
+     * deleted. Unknown ids are simply absent from the result.
+     */
+    public List<SubjectDTO> getSubjectsByIds(List<String> subjectIds) {
+        if (subjectIds == null || subjectIds.isEmpty()) {
+            return List.of();
+        }
+        List<String> distinctIds = subjectIds.stream()
+                .filter(Objects::nonNull)
+                .map(String::trim)
+                .filter(id -> !id.isEmpty())
+                .distinct()
+                // Callers resolve the labels on one screen at a time, so a page's worth is
+                // always enough. Bounded so a caller cannot turn this into an arbitrarily
+                // large IN clause.
+                .limit(MAX_SUBJECT_IDS_PER_LOOKUP)
+                .toList();
+        if (distinctIds.isEmpty()) {
+            return List.of();
+        }
+        return subjectRepository.findAllByIdIn(distinctIds).stream().map(SubjectDTO::new).toList();
     }
 
 }

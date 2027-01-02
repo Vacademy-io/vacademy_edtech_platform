@@ -95,6 +95,7 @@ export function HeaderSettingsDialog() {
                         <div className="flex items-center justify-between">
                             <Label>Show Logo</Label>
                             <Switch
+                                aria-label="Show Logo"
                                 checked={headerSettings.logo.visible}
                                 onCheckedChange={(checked) =>
                                     updateHeaderSettings({
@@ -109,6 +110,7 @@ export function HeaderSettingsDialog() {
                                 <div className="flex items-center space-x-2">
                                     <Label>Use Institute Logo</Label>
                                     <Switch
+                                        aria-label="Use Institute Logo"
                                         checked={settings.headerSettings.logo.showInstitutionLogo}
                                         onCheckedChange={(checked) =>
                                             updateHeaderSettings({
@@ -169,7 +171,7 @@ export function HeaderSettingsDialog() {
                                             })
                                         }
                                     >
-                                        <SelectTrigger>
+                                        <SelectTrigger aria-label="Position">
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -182,6 +184,7 @@ export function HeaderSettingsDialog() {
                                 <div className="space-y-2">
                                     <Label>Size (px)</Label>
                                     <Input
+                                        aria-label="Size (px)"
                                         type="number"
                                         min={20}
                                         max={150}
@@ -248,7 +251,7 @@ export function HeaderSettingsDialog() {
                                     })
                                 }
                             >
-                                <SelectTrigger>
+                                <SelectTrigger aria-label="Border Style">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -264,6 +267,7 @@ export function HeaderSettingsDialog() {
                         <div className="space-y-2">
                             <Label>Border Width (px)</Label>
                             <Input
+                                aria-label="Border Width (px)"
                                 type="number"
                                 min={0}
                                 max={10}
@@ -297,6 +301,7 @@ export function HeaderSettingsDialog() {
                         <div className="space-y-2">
                             <Label>Padding (px)</Label>
                             <Input
+                                aria-label="Padding (px)"
                                 type="number"
                                 min={0}
                                 max={48}

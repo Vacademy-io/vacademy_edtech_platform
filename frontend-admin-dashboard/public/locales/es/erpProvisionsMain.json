@@ -1,0 +1,94 @@
+{
+    "description": "Lo que la institución adeudaría a su personal por antigüedad, y el bono legal del año. Son provisiones contables: nada aquí paga a nadie hasta que lo materialice en nómina.",
+    "tabs": {
+        "eosb": "Fin de servicio (EOSB)",
+        "gratuity": "Gratificación",
+        "bonus": "Bono legal"
+    },
+    "asOf": {
+        "label": "Fecha de corte",
+        "downloadCsv": "Descargar CSV",
+        "preparing": "Preparando…"
+    },
+    "gratuity": {
+        "downloadSuccess": "Provisión de gratificación descargada",
+        "downloadError": "No se pudo descargar la provisión de gratificación.",
+        "computeError": "No se pudo calcular la provisión de gratificación.",
+        "emptyTitle": "No hay empleados para provisionar",
+        "emptyDescription": "Nadie en la plantilla tiene antigüedad registrada a esta fecha.",
+        "stats": {
+            "employees": "Empleados",
+            "totalLiability": "Pasivo total",
+            "vested": "Consolidado",
+            "monthlyRunRate": "Ritmo mensual"
+        },
+        "table": {
+            "employee": "Empleado",
+            "years": "Años",
+            "monthlyBasic": "Básico mensual",
+            "liability": "Pasivo",
+            "runRate": "Ritmo",
+            "vested": "Consolidado"
+        },
+        "vestedChip": "Consolidado",
+        "notYetChip": "Aún no"
+    },
+    "eosb": {
+        "downloadSuccess": "Provisión de EOSB descargada",
+        "downloadError": "No se pudo descargar la provisión de EOSB.",
+        "description": "El pasivo legal es lo que un empleado podría reclamar hoy; la acumulación contable es lo que los libros ya deberían reflejar. Difieren antes de que el empleado califique.",
+        "computeError": "No se pudo calcular la provisión de EOSB.",
+        "emptyTitle": "No hay empleados para provisionar",
+        "emptyDescription": "Nadie en la plantilla tiene antigüedad registrada a esta fecha.",
+        "stats": {
+            "employees": "Empleados",
+            "statutoryLiability": "Pasivo legal",
+            "accountingAccrual": "Acumulación contable",
+            "monthlyRunRate": "Ritmo mensual"
+        },
+        "table": {
+            "employee": "Empleado",
+            "years": "Años",
+            "monthlyBasic": "Básico mensual",
+            "statutory": "Legal",
+            "accrual": "Acumulación",
+            "eligible": "Elegible"
+        },
+        "eligibleChip": "Elegible",
+        "notYetChip": "Aún no"
+    },
+    "bonus": {
+        "financialYear": "Año fiscal",
+        "rate": "Tasa (%)",
+        "rateHint": "La ley permite de 8,33 % a 20 %.",
+        "invalidRateTitle": "Ingrese una tasa entre 8,33 y 20",
+        "invalidRateDescription": "La Ley de Pago de Bonos establece esos valores como mínimo y máximo.",
+        "computeError": "No se pudo calcular el bono.",
+        "emptyTitle": "Nadie para calcular",
+        "emptyDescription": "Ningún empleado estuvo en la plantilla durante este año fiscal.",
+        "stats": {
+            "eligibleEmployees": "Empleados elegibles",
+            "totalBonus": "Bono total",
+            "appliedRate": "Tasa aplicada"
+        },
+        "payCardTitle": "Pagar este bono",
+        "payCardDescription": "Crea un ajuste de tipo BONUS por cada empleado elegible. Una ejecución de nómina de bonos de ese mes los paga y les aplica impuestos.",
+        "payoutLabel": "Pago",
+        "materializing": "Creando…",
+        "materialize": "Materializar",
+        "table": {
+            "employee": "Empleado",
+            "monthlyBasic": "Básico mensual",
+            "months": "Meses",
+            "wageBase": "Base salarial",
+            "bonus": "Bono"
+        },
+        "materializeSuccess_one": "{{count}} ajuste de bono creado para {{period}}",
+        "materializeSuccess_many": "{{count}} ajustes de bono creados para {{period}}",
+        "materializeSuccess_other": "{{count}} ajustes de bono creados para {{period}}",
+        "alreadyExisted_one": " · {{count}} ya existía",
+        "alreadyExisted_many": " · {{count}} ya existían",
+        "alreadyExisted_other": " · {{count}} ya existían",
+        "materializeError": "No se pudieron crear los ajustes de bono."
+    }
+}

@@ -1,44 +1,23 @@
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { ColumnDef } from '@tanstack/react-table';
 import { useQuery } from '@tanstack/react-query';
-import { MagnifyingGlass } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 import { MyTable, TableData } from '@/components/design-system/table';
 import { MyPagination } from '@/components/design-system/pagination';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
-import { Input } from '@/components/ui/input';
 import {
     FeeSearchFilterDTO,
     FinancalManagementPaginatedResponse,
     StudentFeePaymentRowDTO,
 } from '@/types/manage-finances';
+import { cn } from '@/lib/utils';
 import { fetchManageFinancesLogs, getManageFinancesQueryKey } from '@/services/manage-finances';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { RoleTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
-
-// ─── Helpers ────────────────────────────────────────────────────────────────
-
-const STATUS_STYLES: Record<string, { bg: string; text: string; dot: string }> = {
-    PAID: { bg: 'bg-emerald-50', text: 'text-emerald-700', dot: 'bg-emerald-500' },
-    OVERDUE: { bg: 'bg-red-50', text: 'text-red-700', dot: 'bg-red-500' },
-    PARTIAL: { bg: 'bg-amber-50', text: 'text-amber-700', dot: 'bg-amber-500' },
-    PENDING: { bg: 'bg-slate-100', text: 'text-slate-600', dot: 'bg-slate-400' },
-};
-
-function StatusPill({ status }: { status: string }) {
-    const style = STATUS_STYLES[status] || STATUS_STYLES['PENDING']!;
-    return (
-        <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${style.bg} ${style.text}`}
-        >
-            <span className={`inline-block h-1.5 w-1.5 rounded-full ${style.dot}`} />
-            {status}
-        </span>
-    );
-}
-
-const formatCurrency = (amount: number) =>
-    new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(amount);
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { FeeStatusPill, rupees } from './parts';
+import { SearchField } from '@/components/design-system/search-field';
 
 // ─── Component ──────────────────────────────────────────────────────────────
 
@@ -47,6 +26,8 @@ interface StudentSearchStepProps {
 }
 
 export function StudentSearchStep({ onSelectStudent }: StudentSearchStepProps) {
+    const { t } = useTranslation('financialManagementStudentSearchStep');
+    const learnerTerm = getTerminology(RoleTerms.Learner, SystemTerms.Learner);
     const { getDetailsFromPackageSessionId, instituteDetails } = useInstituteDetailsStore();
 
     const [filter, setFilter] = useState<FeeSearchFilterDTO>({
@@ -71,7 +52,7 @@ export function StudentSearchStep({ onSelectStudent }: StudentSearchStepProps) {
         return () => clearTimeout(debounceRef.current);
     }, [searchInput]);
 
-    const { data, isLoading, error } = useQuery({
+    const { data, isLoading, isFetching, error, refetch } = useQuery({
         queryKey: getManageFinancesQueryKey(filter),
         queryFn: () => fetchManageFinancesLogs(filter),
         staleTime: 30000,
@@ -119,21 +100,21 @@ export function StudentSearchStep({ onSelectStudent }: StudentSearchStepProps) {
                 cell: ({ row }) => {
                     const r = row.original;
                     return (
-                        <div className="space-y-0.5 min-w-[140px]">
-                            <div className="font-semibold text-gray-800">
+                        <div className="min-w-36 space-y-0.5">
+                            <div className="font-medium text-neutral-900">
                                 {r.student_name || '\u2014'}
                             </div>
                             {r.phone && (
-                                <div className="text-[11px] text-gray-400">{r.phone}</div>
+                                <div className="text-caption text-neutral-600">{r.phone}</div>
                             )}
                         </div>
                     );
                 },
-                size: 260,
+                size: 240,
             },
             {
                 id: 'package',
-                header: 'Course / Package',
+                header: t('table.coursePackage'),
                 accessorFn: (row) => {
                     const ids = row.package_session_ids || [];
                     return ids.length ? ids.map((id) => getPackageName(id)).join(', ') : '\u2014';
@@ -143,57 +124,51 @@ export function StudentSearchStep({ onSelectStudent }: StudentSearchStepProps) {
                     const names = ids.map((id) => getPackageName(id));
                     const display = names.length > 0 ? names.join(', ') : '\u2014';
                     return (
-                        <div
-                            className="text-sm text-gray-700 truncate"
-                            title={display}
-                        >
+                        <div className="truncate text-body text-neutral-800" title={display}>
                             {display}
                         </div>
                     );
                 },
-                size: 340,
+                size: 320,
             },
             {
                 id: 'dueAmount',
-                header: 'Due',
+                header: t('table.due'),
                 accessorFn: (row) => row.due_amount ?? 0,
                 cell: ({ row }) => {
                     const due = row.original.due_amount ?? 0;
-                    return (
-                        <div
-                            className={`font-semibold ${due > 0 ? 'text-orange-600' : 'text-gray-400'}`}
-                        >
-                            {formatCurrency(due)}
-                        </div>
-                    );
+                    return <div className="tabular-nums text-neutral-900">{rupees(due)}</div>;
                 },
-                size: 180,
+                size: 140,
             },
             {
                 id: 'overdueAmount',
-                header: 'Overdue',
+                header: t('table.overdue'),
                 accessorFn: (row) => row.overdue_amount ?? 0,
                 cell: ({ row }) => {
                     const od = row.original.overdue_amount ?? 0;
                     return (
                         <div
-                            className={`font-semibold ${od > 0 ? 'text-red-600' : 'text-gray-400'}`}
+                            className={cn(
+                                'tabular-nums',
+                                od > 0 ? 'font-medium text-danger-600' : 'text-neutral-900'
+                            )}
                         >
-                            {formatCurrency(od)}
+                            {rupees(od)}
                         </div>
                     );
                 },
-                size: 180,
+                size: 140,
             },
             {
                 id: 'status',
-                header: 'Status',
+                header: t('table.status'),
                 accessorFn: (row) => row.status || '',
-                cell: ({ row }) => <StatusPill status={row.original.status} />,
-                size: 160,
+                cell: ({ row }) => <FeeStatusPill status={row.original.status} />,
+                size: 130,
             },
         ],
-        [getPackageName]
+        [getPackageName, t]
     );
 
     const handlePageChange = (page: number) => {
@@ -202,23 +177,18 @@ export function StudentSearchStep({ onSelectStudent }: StudentSearchStepProps) {
 
     return (
         <div className="space-y-4">
-            {/* Search Input */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
-                <div className="relative max-w-md">
-                    <MagnifyingGlass
-                        size={18}
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                    />
-                    <Input
-                        placeholder="Search by student name or phone..."
-                        value={searchInput}
-                        onChange={(e) => setSearchInput(e.target.value)}
-                        className="pl-10"
-                    />
-                </div>
+            <div className="flex flex-wrap items-center gap-3">
+                <SearchField
+                    placeholder={t('searchPlaceholder')}
+                    aria-label={t('redesign.findTitle', { learner: learnerTerm.toLowerCase() })}
+                    value={searchInput}
+                    onChange={(e) => setSearchInput(e.target.value)}
+                />
+                <p className="text-caption text-neutral-600">
+                    {t('pickHint', { learner: learnerTerm.toLowerCase() })}
+                </p>
             </div>
 
-            {/* Results */}
             {isLoading && (
                 <div className="flex h-48 items-center justify-center">
                     <DashboardLoader />
@@ -226,68 +196,44 @@ export function StudentSearchStep({ onSelectStudent }: StudentSearchStepProps) {
             )}
 
             {error && (
-                <div className="rounded-xl border border-red-200 bg-red-50 p-8 text-center">
-                    <p className="font-semibold text-red-800">Unable to load students</p>
-                    <p className="mt-2 text-sm text-red-600">
-                        {error instanceof Error ? error.message : 'Please try again.'}
-                    </p>
-                </div>
+                <ErrorState
+                    title={t('errors.unableToLoad')}
+                    message={error instanceof Error ? error.message : t('errors.tryAgain')}
+                    onRetry={() => void refetch()}
+                    retrying={isFetching}
+                />
             )}
 
             {!isLoading && !error && tableData && tableData.content.length === 0 && (
-                <div className="rounded-xl border border-gray-200 bg-white p-12 text-center">
-                    <p className="text-lg font-semibold text-gray-600">No students found.</p>
-                    <p className="mt-2 text-sm text-gray-400">
-                        Try searching by name or phone number.
-                    </p>
-                </div>
+                <EmptyState
+                    title={t('empty.noStudentsFound')}
+                    description={t('empty.trySearching')}
+                />
             )}
 
             {!isLoading && !error && tableData && tableData.content.length > 0 && (
-                <div className="space-y-4">
-                    <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-                        <MyTable
-                            data={tableData}
-                            columns={columns}
-                            isLoading={false}
-                            error={null}
-                            currentPage={filter.page}
-                            scrollable={true}
-                            enableColumnResizing={true}
-                            enableColumnPinning={false}
-                            onCellClick={(row: StudentFeePaymentRowDTO) => {
-                                onSelectStudent(row);
-                            }}
-                        />
-                    </div>
-
-                    {tableData.total_pages > 1 && (
-                        <div className="flex items-center justify-between rounded-xl border border-gray-100 bg-white px-5 py-3 shadow-sm">
-                            <div className="text-sm text-gray-500 font-medium">
-                                Showing{' '}
-                                <span className="font-semibold text-gray-800">
-                                    {tableData.page_no * tableData.page_size + 1}
-                                </span>
-                                {' \u2013 '}
-                                <span className="font-semibold text-gray-800">
-                                    {Math.min(
-                                        (tableData.page_no + 1) * tableData.page_size,
-                                        tableData.total_elements
-                                    )}
-                                </span>{' '}
-                                of{' '}
-                                <span className="font-semibold text-gray-800">
-                                    {tableData.total_elements}
-                                </span>
-                            </div>
-                            <MyPagination
-                                currentPage={filter.page}
-                                totalPages={tableData.total_pages}
-                                onPageChange={handlePageChange}
-                            />
-                        </div>
-                    )}
-                </div>
+                <>
+                    <MyTable
+                        data={tableData}
+                        columns={columns}
+                        isLoading={false}
+                        error={null}
+                        currentPage={filter.page}
+                        scrollable={true}
+                        enableColumnResizing={true}
+                        enableColumnPinning={false}
+                        onCellClick={(row: StudentFeePaymentRowDTO) => {
+                            onSelectStudent(row);
+                        }}
+                    />
+                    <MyPagination
+                        currentPage={filter.page}
+                        totalPages={tableData.total_pages}
+                        onPageChange={handlePageChange}
+                        totalElements={tableData.total_elements}
+                        pageSize={tableData.page_size}
+                    />
+                </>
             )}
         </div>
     );

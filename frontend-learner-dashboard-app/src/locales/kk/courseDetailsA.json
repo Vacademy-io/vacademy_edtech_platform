@@ -1,0 +1,166 @@
+{
+  "leaderboard": {
+    "trigger": {
+      "compactAriaLabel": "{{course}} көшбасшылар тақтасы",
+      "compactTitle": "Көшбасшылар тақтасы",
+      "cardTitle": "Көшбасшылар тақтасы",
+      "cardSubtitleRanked_one": "Сіз: {{rank}} · {{count}} белгі",
+      "cardSubtitleRanked_other": "Сіз: {{rank}} · {{count}} белгі",
+      "cardSubtitleDefault": "Осы {{course}} бойынша орныңызды көріңіз",
+      "unranked": "орын жоқ"
+    },
+    "dialog": {
+      "title": "{{course}} көшбасшылар тақтасы",
+      "copyLinkTitle": "Ашық сілтемені көшіру",
+      "shareTitle": "Бөлісу",
+      "shareAriaLabel": "Көшбасшылар тақтасымен бөлісу",
+      "loading": "Көшбасшылар тақтасы жүктелуде…",
+      "emptyText": "Көшбасшылар тақтасында әзірге белсенділік жоқ — оқуды бастап, көшбасшыға айналыңыз!",
+      "rankingLabel": "Рейтинг",
+      "learnersCount": "{{count}} {{learners}}",
+      "footer": "Оқу белсенділігі бойынша рейтинг • оқыған сайын көтеріле бересіз"
+    },
+    "standing": {
+      "label": "Сіздің орныңыз",
+      "unranked": "Орын жоқ",
+      "badgesEarned_one": "белгі алынды",
+      "badgesEarned_other": "белгі алынды",
+      "viewYourBadgesTitle": "Белгілеріңізді көру"
+    },
+    "row": {
+      "viewBadgesTitle": "Белгілерді көру"
+    },
+    "badgesDialog": {
+      "yourBadges": "Сіздің белгілеріңіз",
+      "othersBadges": "{{name}} белгілері",
+      "defaultName": "Оқушы",
+      "empty": "Белгілер әзірге алынбаған."
+    },
+    "toast": {
+      "linkCopied": "Көшбасшылар тақтасының сілтемесі көшірілді"
+    }
+  },
+  "subscriptionCancel": {
+    "autoRenewing": "Автоматты жаңартылатын жазылым",
+    "renewsOn": "{{date}} күні жаңартылады",
+    "recurringActive": "Қайталанатын жазылым белсенді",
+    "cancelButton": "Жазылымнан бас тарту",
+    "cancelling": "Бас тартылуда...",
+    "confirmTitle": "Осы жазылымнан бас тарту керек пе?",
+    "confirmDescription": "Автоматты жаңарту тоқтайды. {{endDate}} дейін қолжетімділік сақталады, қайта ақы алынбайды.",
+    "endOfCurrentPeriod": "ағымдағы кезеңнің соңы",
+    "keepButton": "Жазылымды сақтау",
+    "toast": {
+      "successTitle": "Автотөлем тоқтатылды",
+      "successDescription": "Ағымдағы кезең соңына дейін қолжетімділік сақталады.",
+      "errorTitle": "Автотөлемді тоқтату мүмкін болмады",
+      "errorDescription": "Біраздан кейін қайталап көріңіз."
+    }
+  },
+  "certificate": {
+    "completedTitle": "{{course}} аяқталды!",
+    "congratsMessage": "Құттықтаймыз! Сіз сертификат алдыңыз.",
+    "viewCertificate": "Сертификатты көру",
+    "downloadCertificate": "Сертификатты жүктеу",
+    "previewAriaLabel": "Сертификатты алдын ала қарау",
+    "previewTitle": "Сертификатты алдын ала қарау",
+    "previewHeading": "{{courseTitle}} — сертификатты алдын ала қарау",
+    "refreshAriaLabel": "Сертификатты жаңарту",
+    "refreshTitle": "Соңғы үлгімен қайта беру",
+    "refreshing": "Жаңартылуда",
+    "refresh": "Жаңарту",
+    "closePreviewAriaLabel": "Алдын ала қарауды жабу",
+    "close": "Жабу",
+    "courseFieldLabel": "{{course}}:",
+    "sessionFieldLabel": "Сессия:",
+    "levelFieldLabel": "Деңгей:"
+  },
+  "contentSections": {
+    "aboutThisCourse": "Бұл {{course}} туралы",
+    "whatYoullLearn": "Нені үйренесіз",
+    "whoShouldJoin": "Кімге арналған"
+  },
+  "detailsCollapsible": {
+    "highlights": "{{course}} артықшылықтары"
+  },
+  "detailsPage": {
+    "heading": "{{course}} туралы толық ақпарат"
+  },
+  "ratings": {
+    "heading": "Рейтингтер мен пікірлер",
+    "subheading": "Қауымдастық пікірлері мен бағалары",
+    "form": {
+      "feedbackLabel": "Сіздің пікіріңіз",
+      "feedbackPlaceholder": "Пікіріңізді жазыңыз...",
+      "ratingLabel": "Рейтинг",
+      "starCount_one": "{{count}} жұлдыз",
+      "starCount_other": "{{count}} жұлдыз",
+      "submitting": "Жіберілуде...",
+      "submit": "Пікірді жіберу"
+    },
+    "reviewsCount": "{{count}} пікір",
+    "empty": {
+      "title": "Пікірлер әзірге жоқ",
+      "description": "Осы {{course}} туралы алғашқы болып пікір білдіріңіз"
+    },
+    "toast": {
+      "submitFailed": "Рейтингті жіберу мүмкін болмады",
+      "unexpectedError": "Күтпеген қате орын алды",
+      "thankYou": "Пікіріңіз үшін рақмет!",
+      "selectRatingFirst": "Жіберу алдында рейтингті таңдаңыз"
+    }
+  },
+  "detailsSkeleton": {
+    "loadingAriaLabel": "{{course}} мазмұны жүктелуде"
+  },
+  "enrollment": {
+    "configurationTitle": "{{course}} баптаулары",
+    "previewMode": "{{course}} алдын ала қарау режимі",
+    "previewNotice": "Құрылымды қараңыз. {{slides}} және материалдарға қол жеткізу үшін тіркеліңіз.",
+    "classSection": "Сынып / Бөлім",
+    "classSectionPlaceholder": "Сынып немесе бөлімді таңдаңыз",
+    "noActiveSessions": "Белсенді {{sessions}} жоқ",
+    "notEnrolled": "Тіркелмеген",
+    "requiresConfiguration": "Бұл {{course}} баптауды қажет етеді.",
+    "contactTeacherToEnroll": "Тіркелу үшін {{teacher}} қызметіне хабарласыңыз.",
+    "enrollNow": "Қазір тіркелу"
+  },
+  "header": {
+    "viewLess": "Азырақ көрсету",
+    "viewMore": "Көбірек көрсету",
+    "courseMediaAlt": "{{course}} медиасы",
+    "courseBannerAlt": "{{course}} баннері"
+  },
+  "sidebar": {
+    "overview": "{{course}} шолуы",
+    "author": "Автор",
+    "courseTime": "{{course}} уақыты",
+    "enrollNow": "Қазір тіркелу",
+    "courseProgress": "{{course}} барысы",
+    "completion": "Аяқталуы",
+    "certificateOnCompletion": "Сертификат аяқталғаннан кейін жасалады",
+    "unknownInstructor": "Белгісіз {{teacher}}"
+  },
+  "statsSidebar": {
+    "overview": "{{course}} шолуы",
+    "author": "Автор",
+    "courseTime": "{{course}} уақыты"
+  },
+  "schema": {
+    "invalidEmail": "Email мекенжайы жарамсыз.",
+    "instructorNameRequired": "Нұсқаушы аты міндетті.",
+    "levelNameRequired": "Деңгей атауы міндетті.",
+    "durationNonNegative": "Ұзақтығы теріс емес бүтін сан болуы керек.",
+    "sessionNameRequired": "Сессия атауы міндетті.",
+    "statusNameRequired": "Күй атауы міндетті.",
+    "startDateFormat": "Басталу күні YYYY-MM-DD форматында болуы керек.",
+    "levelDetailRequired": "Әр сессияға кемінде бір деңгей мәліметі қажет.",
+    "titleRequired": "Атауы міндетті.",
+    "descriptionMinLength": "Сипаттама кемінде 10 таңбадан тұруы керек.",
+    "tagRequired": "Кемінде бір тег қажет.",
+    "invalidImageUrl": "Сурет үшін жарамды URL болуы керек.",
+    "instructorRequired": "Кемінде бір нұсқаушы қажет.",
+    "sessionRequired": "Кемінде бір сессия қажет.",
+    "mockCourseTitleRequired": "Сынақ {{course}} атауы міндетті."
+  }
+}

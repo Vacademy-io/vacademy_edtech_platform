@@ -1,17 +1,21 @@
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Warning, TrendDown, Lightbulb, ArrowRight, XCircle, CheckCircle } from '@phosphor-icons/react';
-import { ResponsiveContainer, FunnelChart, Funnel, LabelList, Tooltip, Cell } from 'recharts';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { CheckCircle } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 import type { DailyParticipationResponse, ChurnAlert } from '@/types/challenge-analytics';
+import { BarRow } from '@/components/design-system/bar-row';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { cn } from '@/lib/utils';
+import { ChartHeading } from './day-charts';
 
 interface ChurnAnalysisProps {
     data: DailyParticipationResponse | undefined;
     isLoading: boolean;
 }
 
-const FUNNEL_COLORS = ['#10B981', '#22C55E', '#84CC16', '#EAB308', '#F59E0B', '#F97316', '#EF4444'];
-
 export function ChurnAnalysis({ data, isLoading }: ChurnAnalysisProps) {
+    const { t } = useTranslation('challengeAnalyticsChurnAnalysis');
+
     if (isLoading) {
         return (
             <Card className="shadow-sm">
@@ -27,17 +31,13 @@ export function ChurnAnalysis({ data, isLoading }: ChurnAnalysisProps) {
 
     if (!data || !data.daily_participation || !data.daily_participation.days.length) {
         return (
-            <Card className="shadow-sm">
-                <CardHeader className="flex flex-row items-center gap-2">
-                    <TrendDown className="h-5 w-5 text-red-500" weight="fill" />
-                    <CardTitle className="text-base font-semibold">Attrition & Churn Analysis</CardTitle>
-                </CardHeader>
-                <CardContent>
+            <SectionCard
+                title={t('title')}
+            >
                     <div className="flex h-[200px] items-center justify-center text-gray-500">
-                        No data available for churn analysis
+                        {t('noData')}
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
         );
     }
 
@@ -52,8 +52,8 @@ export function ChurnAnalysis({ data, isLoading }: ChurnAnalysisProps) {
             if (day.outgoing.total_messages === 0) {
                 alerts.push({
                     type: 'critical',
-                    message: `Day ${day.day_number} has no outgoing messages`,
-                    action: 'Schedule content immediately',
+                    message: t('alerts.noOutgoingMessages', { dayNumber: day.day_number }),
+                    action: t('actions.scheduleContentImmediately'),
                     day_number: day.day_number,
                     day_label: day.day_label,
                 });
@@ -62,8 +62,11 @@ export function ChurnAnalysis({ data, isLoading }: ChurnAnalysisProps) {
             else if (day.response_rate < 30 && day.outgoing.total_messages > 0) {
                 alerts.push({
                     type: 'warning',
-                    message: `Day ${day.day_number} has ${day.response_rate.toFixed(1)}% response rate`,
-                    action: 'Review and optimize content',
+                    message: t('alerts.lowResponseRate', {
+                        dayNumber: day.day_number,
+                        rate: day.response_rate.toFixed(1),
+                    }),
+                    action: t('actions.reviewAndOptimizeContent'),
                     day_number: day.day_number,
                     day_label: day.day_label,
                 });
@@ -77,8 +80,12 @@ export function ChurnAnalysis({ data, isLoading }: ChurnAnalysisProps) {
                     if (dropPercentage >= 50) {
                         alerts.push({
                             type: 'urgent',
-                            message: `${dropPercentage.toFixed(0)}% drop from Day ${day.day_number - 1} to Day ${day.day_number}`,
-                            action: 'Investigate content change',
+                            message: t('alerts.suddenDrop', {
+                                dropPercentage: dropPercentage.toFixed(0),
+                                previousDay: day.day_number - 1,
+                                dayNumber: day.day_number,
+                            }),
+                            action: t('actions.investigateContentChange'),
                             day_number: day.day_number,
                             day_label: day.day_label,
                         });
@@ -95,16 +102,9 @@ export function ChurnAnalysis({ data, isLoading }: ChurnAnalysisProps) {
     const urgentAlerts = alerts.filter((a) => a.type === 'urgent');
     const warningAlerts = alerts.filter((a) => a.type === 'warning');
 
-    // Prepare funnel data
-    const funnelData = days
-        .filter((day) => day.outgoing.unique_users > 0)
-        .slice(0, 7) // Show first 7 days for funnel
-        .map((day, index) => ({
-            name: `Day ${day.day_number}`,
-            value: day.outgoing.unique_users,
-            label: day.day_label,
-            fill: FUNNEL_COLORS[index % FUNNEL_COLORS.length],
-        }));
+    // The first seven days that reached somebody.
+    const funnelDays = days.filter((day) => day.outgoing.unique_users > 0).slice(0, 7);
+    const mostUsers = Math.max(1, ...funnelDays.map((day) => day.outgoing.unique_users));
 
     // Calculate overall churn rate
     const firstDayUsers = days[0]?.outgoing.unique_users || 0;
@@ -119,197 +119,102 @@ export function ChurnAnalysis({ data, isLoading }: ChurnAnalysisProps) {
         const recommendations: string[] = [];
 
         if (criticalAlerts.length > 0) {
-            recommendations.push('Schedule automated messages for days with no content');
+            recommendations.push(t('recommendations.scheduleAutomatedMessages'));
         }
         if (urgentAlerts.length > 0) {
-            recommendations.push('Review content strategy - significant engagement drops detected');
+            recommendations.push(t('recommendations.reviewContentStrategy'));
         }
         if (parseFloat(churnRate) > 50) {
-            recommendations.push('Consider adding incentives or engagement hooks mid-challenge');
+            recommendations.push(t('recommendations.addIncentives'));
         }
         if (summary.overall_response_rate < 50) {
-            recommendations.push('A/B test different message formats to improve response rates');
+            recommendations.push(t('recommendations.abTestFormats'));
         }
         if (recommendations.length === 0) {
-            recommendations.push('Great job! Engagement levels are healthy. Consider targeting power users for referrals.');
+            recommendations.push(t('recommendations.healthyEngagement'));
         }
 
         return recommendations;
     };
 
+    const churn = parseFloat(churnRate);
+    const retention = parseFloat(retentionRate);
+    const dotOf = { critical: 'bg-danger-600', urgent: 'bg-warning-600', warning: 'bg-warning-400' };
+
     return (
-        <Card className="shadow-sm">
-            <CardHeader className="pb-2">
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                        <div className="rounded-lg bg-red-100 p-2">
-                            <TrendDown className="h-5 w-5 text-red-600" weight="fill" />
-                        </div>
-                        <div>
-                            <CardTitle className="text-base font-semibold">Attrition & Churn Analysis</CardTitle>
-                            <p className="text-xs text-gray-500">Identify drop-off points and optimize engagement</p>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-4">
-                        <div className="text-center">
-                            <span className="text-xs text-gray-500">Churn Rate</span>
-                            <p className={`text-lg font-bold ${parseFloat(churnRate) > 50 ? 'text-red-600' : parseFloat(churnRate) > 30 ? 'text-amber-600' : 'text-green-600'}`}>
-                                {churnRate}%
-                            </p>
-                        </div>
-                        <div className="text-center">
-                            <span className="text-xs text-gray-500">Retention</span>
-                            <p className={`text-lg font-bold ${parseFloat(retentionRate) >= 70 ? 'text-green-600' : parseFloat(retentionRate) >= 50 ? 'text-amber-600' : 'text-red-600'}`}>
-                                {retentionRate}%
-                            </p>
-                        </div>
-                    </div>
+        <SectionCard title={t('title')} description={t('subtitle')} flush>
+            <StatStrip columns={5} compact className="border-y border-neutral-200">
+                <Stat
+                    label={t('churnRate')}
+                    value={`${churnRate}%`}
+                    tone={churn > 50 ? 'danger' : churn > 30 ? 'warning' : 'neutral'}
+                />
+                <Stat
+                    label={t('retention')}
+                    value={`${retentionRate}%`}
+                    tone={retention >= 70 ? 'success' : 'neutral'}
+                />
+                <Stat label={t('critical')} value={criticalAlerts.length} tone="danger" />
+                <Stat label={t('urgent')} value={urgentAlerts.length} tone="warning" />
+                <Stat label={t('warning')} value={warningAlerts.length} />
+            </StatStrip>
+            <div className="grid gap-8 p-5 lg:grid-cols-2">
+                <div className="min-w-0">
+                    <ChartHeading>{t('funnelHeading')}</ChartHeading>
+                    {funnelDays.length > 0 ? (
+                        funnelDays.map((day) => (
+                            <BarRow
+                                key={day.day_number}
+                                label={`${day.day_number}. ${day.day_label}`}
+                                value={day.outgoing.unique_users}
+                                max={mostUsers}
+                            />
+                        ))
+                    ) : (
+                        <p className="text-body text-neutral-600">{t('funnelInsufficientData')}</p>
+                    )}
                 </div>
-            </CardHeader>
-            <CardContent>
-                <div className="grid gap-6 lg:grid-cols-2">
-                    {/* Funnel Chart */}
-                    <div>
-                        <h4 className="mb-3 text-sm font-medium text-gray-700">User Drop-off Funnel</h4>
-                        {funnelData.length > 0 ? (
-                            <div className="h-[280px]">
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <FunnelChart>
-                                        <Tooltip
-                                            content={({ active, payload }) => {
-                                                if (active && payload && payload.length) {
-                                                    return (
-                                                        <div className="rounded-lg border bg-white px-3 py-2 shadow-lg">
-                                                            <p className="font-medium">{payload[0]?.payload?.name}</p>
-                                                            <p className="text-sm text-gray-600">{payload[0]?.payload?.label}</p>
-                                                            <p className="font-semibold text-primary">
-                                                                {payload[0]?.value?.toLocaleString()} users
-                                                            </p>
-                                                        </div>
-                                                    );
-                                                }
-                                                return null;
-                                            }}
-                                        />
-                                        <Funnel
-                                            dataKey="value"
-                                            data={funnelData}
-                                            isAnimationActive
-                                        >
-                                            <LabelList
-                                                position="right"
-                                                fill="#666"
-                                                stroke="none"
-                                                dataKey="name"
-                                                fontSize={11}
-                                            />
-                                            {funnelData.map((entry, index) => (
-                                                <Cell key={`cell-${index}`} fill={entry.fill} />
-                                            ))}
-                                        </Funnel>
-                                    </FunnelChart>
-                                </ResponsiveContainer>
-                            </div>
-                        ) : (
-                            <div className="flex h-[280px] items-center justify-center text-gray-500">
-                                Insufficient data for funnel visualization
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Alerts & Recommendations */}
-                    <div className="space-y-4">
-                        {/* Alerts Summary */}
-                        <div className="grid grid-cols-3 gap-2">
-                            <div className={`rounded-lg p-3 ${criticalAlerts.length > 0 ? 'bg-red-100' : 'bg-gray-50'}`}>
-                                <div className="flex items-center gap-2">
-                                    <XCircle className={`h-4 w-4 ${criticalAlerts.length > 0 ? 'text-red-600' : 'text-gray-400'}`} weight="fill" />
-                                    <span className="text-xs font-medium text-gray-600">Critical</span>
-                                </div>
-                                <p className={`mt-1 text-xl font-bold ${criticalAlerts.length > 0 ? 'text-red-600' : 'text-gray-400'}`}>
-                                    {criticalAlerts.length}
-                                </p>
-                            </div>
-                            <div className={`rounded-lg p-3 ${urgentAlerts.length > 0 ? 'bg-orange-100' : 'bg-gray-50'}`}>
-                                <div className="flex items-center gap-2">
-                                    <Warning className={`h-4 w-4 ${urgentAlerts.length > 0 ? 'text-orange-600' : 'text-gray-400'}`} weight="fill" />
-                                    <span className="text-xs font-medium text-gray-600">Urgent</span>
-                                </div>
-                                <p className={`mt-1 text-xl font-bold ${urgentAlerts.length > 0 ? 'text-orange-600' : 'text-gray-400'}`}>
-                                    {urgentAlerts.length}
-                                </p>
-                            </div>
-                            <div className={`rounded-lg p-3 ${warningAlerts.length > 0 ? 'bg-amber-100' : 'bg-gray-50'}`}>
-                                <div className="flex items-center gap-2">
-                                    <Warning className={`h-4 w-4 ${warningAlerts.length > 0 ? 'text-amber-600' : 'text-gray-400'}`} weight="fill" />
-                                    <span className="text-xs font-medium text-gray-600">Warning</span>
-                                </div>
-                                <p className={`mt-1 text-xl font-bold ${warningAlerts.length > 0 ? 'text-amber-600' : 'text-gray-400'}`}>
-                                    {warningAlerts.length}
-                                </p>
-                            </div>
-                        </div>
-
-                        {/* Alert List */}
-                        {alerts.length > 0 ? (
-                            <div className="max-h-[180px] space-y-2 overflow-y-auto">
-                                {alerts.slice(0, 5).map((alert, index) => (
-                                    <div
-                                        key={index}
-                                        className={`flex items-start gap-3 rounded-lg border p-3 ${
-                                            alert.type === 'critical'
-                                                ? 'border-red-200 bg-red-50'
-                                                : alert.type === 'urgent'
-                                                ? 'border-orange-200 bg-orange-50'
-                                                : 'border-amber-200 bg-amber-50'
-                                        }`}
-                                    >
-                                        <Warning
-                                            className={`mt-0.5 h-4 w-4 flex-shrink-0 ${
-                                                alert.type === 'critical'
-                                                    ? 'text-red-600'
-                                                    : alert.type === 'urgent'
-                                                    ? 'text-orange-600'
-                                                    : 'text-amber-600'
-                                            }`}
-                                            weight="fill"
-                                        />
-                                        <div className="flex-1">
-                                            <p className="text-sm font-medium text-gray-800">{alert.message}</p>
-                                            <p className="mt-0.5 text-xs text-gray-600">{alert.day_label}</p>
-                                            <div className="mt-2 flex items-center gap-1 text-xs text-gray-500">
-                                                <ArrowRight className="h-3 w-3" />
-                                                <span>{alert.action}</span>
-                                            </div>
-                                        </div>
+                <div className="min-w-0">
+                    {alerts.length > 0 ? (
+                        <ul className="divide-y divide-neutral-100">
+                            {alerts.slice(0, 5).map((alert, index) => (
+                                <li key={index} className="flex items-start gap-3 py-2.5 first:pt-0">
+                                    <span
+                                        aria-hidden
+                                        className={cn(
+                                            'mt-1.5 size-2 shrink-0 rounded-full',
+                                            dotOf[alert.type]
+                                        )}
+                                    />
+                                    <div className="min-w-0">
+                                        <p className="text-body font-medium text-neutral-900">
+                                            {alert.message}
+                                        </p>
+                                        <p className="text-caption text-neutral-600">
+                                            {[alert.day_label, alert.action]
+                                                .filter(Boolean)
+                                                .join(' · ')}
+                                        </p>
                                     </div>
-                                ))}
-                            </div>
-                        ) : (
-                            <div className="flex items-center gap-2 rounded-lg bg-green-50 p-4">
-                                <CheckCircle className="h-5 w-5 text-green-600" weight="fill" />
-                                <span className="text-sm text-green-700">No critical issues detected! Engagement is healthy.</span>
-                            </div>
-                        )}
-                    </div>
-                </div>
-
-                {/* Recommendations */}
-                <div className="mt-6 rounded-lg bg-blue-50 p-4">
-                    <div className="mb-2 flex items-center gap-2">
-                        <Lightbulb className="h-5 w-5 text-blue-600" weight="fill" />
-                        <h4 className="font-medium text-blue-800">Recommendations</h4>
-                    </div>
-                    <ul className="space-y-1">
+                                </li>
+                            ))}
+                        </ul>
+                    ) : (
+                        <p className="flex items-center gap-2 text-body text-neutral-900">
+                            <CheckCircle className="size-4 text-success-600" weight="fill" />
+                            {t('noCriticalIssues')}
+                        </p>
+                    )}
+                    <h4 className="mb-2 mt-6 text-body font-semibold text-neutral-900">
+                        {t('recommendationsHeading')}
+                    </h4>
+                    <ul className="list-disc space-y-1 ps-4 text-body text-neutral-700">
                         {getRecommendations().map((rec, index) => (
-                            <li key={index} className="flex items-start gap-2 text-sm text-blue-700">
-                                <span className="mt-1.5 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-blue-400" />
-                                {rec}
-                            </li>
+                            <li key={index}>{rec}</li>
                         ))}
                     </ul>
                 </div>
-            </CardContent>
-        </Card>
+            </div>
+        </SectionCard>
     );
 }

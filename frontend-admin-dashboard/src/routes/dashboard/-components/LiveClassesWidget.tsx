@@ -1,9 +1,10 @@
 import React from 'react';
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
-import { Plus, PencilSimpleLine, DownloadSimple, VideoCamera } from '@phosphor-icons/react';
+import { Plus, PencilSimpleLine, DownloadSimple } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
-import { useUpcomingSessions } from '@/routes/study-library/live-session/-hooks/useLiveSessions';
+import { useDashboardSessionsForRole } from '../-hooks/useDashboardSources';
+import { getRolesForCurrentInstitute } from '@/lib/auth/instituteUtils';
 import { useLiveSessionStore } from '@/routes/study-library/live-session/schedule/-store/sessionIdstore';
 import {
     getSessionBySessionId,
@@ -21,9 +22,11 @@ import {
     fetchSessionDetails,
     SessionDetailsResponse,
 } from '@/routes/study-library/live-session/-hooks/useSessionDetails';
+import { AiClassBadge } from '@/routes/study-library/live-session/-components/ai-class/AiClassBits';
+import { isAiClassLinkType } from '@/routes/study-library/live-session/-utils/ai-class';
 import { useLiveSessionReport } from '@/routes/study-library/live-session/-hooks/useLiveSessionReport';
 import {
-    registrationColumns,
+    buildRegistrationColumns,
     REGISTRATION_WIDTH,
     RegistrationTableData,
 } from '@/routes/study-library/live-session/-constants/reportTable';
@@ -40,7 +43,7 @@ import Papa from 'papaparse';
 import { toast } from 'sonner';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import {
-    reportColumns,
+    buildReportColumns,
     REPORT_WIDTH,
     ReportTableData,
 } from '@/routes/study-library/live-session/-constants/reportTable';
@@ -48,14 +51,39 @@ import { DashboardLoader } from '@/components/core/dashboard-loader';
 import EditLiveLinkDialog from './EditLiveLinkDialog';
 import { getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { useLiveClassActionVisibility } from '@/lib/display-settings/live-class-actions';
+import { useLiveSessionSettings } from '@/hooks/useLiveSessionSettings';
+import { CardLink } from '@/components/design-system/card-link';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SectionCard } from '@/components/design-system/section-card';
+import { formatDay } from '@/lib/formatters';
 
 interface LiveClassesWidgetProps {
     instituteId: string;
 }
 
 const LiveClassesWidget: React.FC<LiveClassesWidgetProps> = ({ instituteId }) => {
+    const { t } = useTranslation('dashboardLiveClassesWidget');
+    const { t: tEditLink } = useTranslation('dashboardEditLiveLinkDialog');
+    // Column headers are translated, so the definitions are built from the
+    // report-table namespace (same pattern as live-session-card).
+    const { t: tReportTable } = useTranslation('studyLibraryLiveSessionReportTable');
+    const registrationColumns = buildRegistrationColumns(tReportTable);
+    const reportColumns = buildReportColumns(tReportTable);
     const navigate = useNavigate();
-    const { data: upcomingData } = useUpcomingSessions(instituteId);
+    const { canEditSessions, canDeleteSessions } = useLiveClassActionVisibility();
+    const { settings: schedulingSettings, isLoading: schedulingLoading } = useLiveSessionSettings();
+    const canSchedule =
+        !schedulingLoading &&
+        (schedulingSettings.singleScheduleEnabled || schedulingSettings.bulkScheduleEnabled);
+    // Shared with the KPI band's "classes today" so the list is fetched once per load.
+    // A teacher (not an admin) sees their own classes here, not the whole institute's.
+    const ownOnly = React.useMemo(() => {
+        const roles = getRolesForCurrentInstitute();
+        return roles.includes('TEACHER') && !roles.includes('ADMIN');
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- re-read on institute switch
+    }, [instituteId]);
+    const { data: upcomingData } = useDashboardSessionsForRole(instituteId, ownOnly);
     const queryClient = useQueryClient();
     const {
         mutateAsync: fetchReport,
@@ -122,7 +150,7 @@ const LiveClassesWidget: React.FC<LiveClassesWidgetProps> = ({ instituteId }) =>
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
         setIsRegistrationExporting(false);
-        toast.success('Registrations downloaded successfully.');
+        toast.success(t('csvExport.registrationsDownloaded'));
     };
 
     const handleExportAttendance = () => {
@@ -130,7 +158,12 @@ const LiveClassesWidget: React.FC<LiveClassesWidgetProps> = ({ instituteId }) =>
         const csvData = tableAttendanceData.content.map((item) => ({
             index: item.index,
             username: item.username,
-            attendanceStatus: item.attendanceStatus === 'PRESENT' ? 'Present' : item.attendanceStatus === 'ABSENT' ? 'Absent' : 'Unmarked',
+            attendanceStatus:
+                item.attendanceStatus === 'PRESENT'
+                    ? t('csvExport.attendanceStatus.present')
+                    : item.attendanceStatus === 'ABSENT'
+                      ? t('csvExport.attendanceStatus.absent')
+                      : t('csvExport.attendanceStatus.unmarked'),
         }));
         const csv = Papa.unparse(csvData);
         const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -143,7 +176,7 @@ const LiveClassesWidget: React.FC<LiveClassesWidgetProps> = ({ instituteId }) =>
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
         setIsAttendanceExporting(false);
-        toast.success('Attendance report downloaded successfully.');
+        toast.success(t('csvExport.attendanceDownloaded'));
     };
 
     const [dialogOpen, setDialogOpen] = React.useState(false);
@@ -151,6 +184,9 @@ const LiveClassesWidget: React.FC<LiveClassesWidgetProps> = ({ instituteId }) =>
     const sessions: LiveSession[] = upcomingData ? upcomingData.flatMap((day) => day.sessions) : [];
     const sessionsToShow = sessions.slice(0, 2);
     const remainingCount = sessions.length > 2 ? sessions.length - 2 : 0;
+    const liveTerm = getTerminologyPlural(ContentTerms.LiveSession, SystemTerms.LiveSession);
+    const iconButton =
+        'flex size-8 shrink-0 items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
     const { clearSessionId, clearStep1Data } = useLiveSessionStore();
 
     // Delete confirmation state
@@ -254,171 +290,140 @@ const LiveClassesWidget: React.FC<LiveClassesWidgetProps> = ({ instituteId }) =>
     };
 
     return (
-        <Card className="w-full bg-white shadow-sm">
-            <CardHeader className="p-4 pb-2">
-                <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                        <span className="flex size-7 items-center justify-center rounded-lg bg-orange-50 text-orange-600">
-                            <VideoCamera size={14} weight="duotone" />
-                        </span>
-                        <div className="min-w-0">
-                            <CardTitle className="text-sm font-semibold">
-                                {getTerminologyPlural(
-                                    ContentTerms.LiveSession,
-                                    SystemTerms.LiveSession
-                                )}
-                            </CardTitle>
-                            <CardDescription className="line-clamp-1 text-[11px] text-neutral-500 sm:text-xs">
-                                {sessions.length > 0
-                                    ? `${sessions.length} upcoming session${sessions.length === 1 ? '' : 's'}`
-                                    : 'No upcoming sessions scheduled'}
-                            </CardDescription>
-                        </div>
-                    </div>
+        <SectionCard
+            title={liveTerm}
+            description={
+                sessions.length > 0
+                    ? t('header.upcomingSessionsCount', { count: sessions.length })
+                    : t('header.noUpcomingSessions')
+            }
+            actions={
+                canSchedule && (
                     <MyButton
                         type="button"
-                        scale="medium"
+                        scale="small"
                         layoutVariant="default"
                         buttonType="secondary"
                         onClick={handleAdd}
-                        className="shrink-0 text-xs sm:text-sm"
                     >
-                        <Plus size={14} className="mr-1" />
-                        Add
+                        <Plus size={14} />
+                        {t('header.addButton')}
                     </MyButton>
-                </div>
-            </CardHeader>
-            <div className="flex flex-col gap-2 p-4 pt-2">
-                <div className="flex flex-1 flex-col gap-2">
-                    {sessionsToShow.length === 0 && (
-                        <div className="flex flex-col items-center justify-center gap-2 rounded-md border border-dashed border-neutral-200 bg-neutral-50/50 py-6 text-center">
-                            <VideoCamera
-                                size={20}
-                                weight="duotone"
-                                className="text-neutral-300"
-                            />
-                            <div className="text-[11px] text-neutral-500">
-                                No{' '}
-                                {getTerminologyPlural(
-                                    ContentTerms.LiveSession,
-                                    SystemTerms.LiveSession
-                                ).toLowerCase()}{' '}
-                                scheduled yet
+                )
+            }
+            className="w-full"
+        >
+            {sessionsToShow.length === 0 ? (
+                <EmptyState
+                    compact
+                    title={t('emptyState.noSessionsScheduledYet', { term: liveTerm.toLowerCase() })}
+                />
+            ) : (
+                <ul className="-my-3 flex flex-col divide-y divide-neutral-100">
+                    {sessionsToShow.map((session) => (
+                        <li key={session.session_id} className="flex items-start gap-3 py-3">
+                            <div className="flex w-20 shrink-0 flex-col">
+                                <span className="text-body font-semibold tabular-nums text-neutral-900">
+                                    {format(
+                                        new Date(`${session.meeting_date}T${session.start_time}`),
+                                        'h:mm a'
+                                    )}
+                                </span>
+                                <span className="text-caption text-neutral-500">
+                                    {formatDay(session.meeting_date, { short: true })}
+                                </span>
                             </div>
-                        </div>
-                    )}
-                    {sessionsToShow.map((session) => {
-                        const time = format(
-                            new Date(`${session.meeting_date}T${session.start_time}`),
-                            'h:mm a'
-                        );
-                        return (
-                            <div
-                                key={session.session_id}
-                                className="flex flex-col gap-2 rounded-lg border border-neutral-200 bg-white p-3 transition-colors hover:border-primary-200"
-                            >
-                                {/* Header row with time and dropdown */}
-                                <div className="flex items-start justify-between">
-                                    <div className="flex flex-col">
-                                        <span className="text-[10px] uppercase tracking-wide text-neutral-500">
-                                            Upcoming
-                                        </span>
-                                        <span className="text-base font-semibold text-primary-600">
-                                            {time}
-                                        </span>
-                                    </div>
-                                    <DropdownMenu>
-                                        <DropdownMenuTrigger asChild>
-                                            <button className="text-neutral-500 hover:text-neutral-700">
-                                                <DotsThreeVertical
-                                                    size={16}
-                                                    className="sm:size-5"
-                                                />
-                                            </button>
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent align="end">
-                                            <DropdownMenuItem
-                                                onClick={(e) => handleDeleteClick(session, e)}
-                                            >
-                                                Delete Session
-                                            </DropdownMenuItem>
-                                            <DropdownMenuItem
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    handleViewRegistrations(session);
-                                                }}
-                                            >
-                                                View Participant Details
-                                            </DropdownMenuItem>
-                                        </DropdownMenuContent>
-                                    </DropdownMenu>
-                                </div>
-
-                                {/* Title */}
-                                <div className="mb-1">
-                                    <span className="text-xs font-medium sm:text-sm">
-                                        {session.title}
-                                    </span>
-                                </div>
-
-                                {/* Link input row */}
-                                <div className="flex items-center gap-1 sm:gap-2">
-                                    <input
-                                        className="min-w-0 flex-1 rounded border bg-gray-50 px-2 py-1 text-xs sm:text-sm"
-                                        value={session.meeting_link}
-                                        readOnly
-                                    />
-                                    <button
-                                        onClick={() => handleEdit(session)}
-                                        className="shrink-0 text-neutral-500 hover:text-neutral-700"
+                            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                <span className="text-body font-medium text-neutral-900">
+                                    {session.title}
+                                </span>
+                                {/* An AI class has no link to show or change. */}
+                                {isAiClassLinkType(session.link_type) ? (
+                                    <AiClassBadge linkType={session.link_type} />
+                                ) : (
+                                    <span
+                                        className="select-all truncate text-caption text-neutral-500"
+                                        title={session.meeting_link}
                                     >
-                                        <PencilSimpleLine size={14} className="sm:size-4" />
-                                    </button>
-                                </div>
+                                        {session.meeting_link}
+                                    </span>
+                                )}
                             </div>
-                        );
-                    })}
+                            {canEditSessions && !isAiClassLinkType(session.link_type) && (
+                                <button
+                                    type="button"
+                                    onClick={() => handleEdit(session)}
+                                    aria-label={tEditLink('heading')}
+                                    title={tEditLink('heading')}
+                                    className={iconButton}
+                                >
+                                    <PencilSimpleLine size={16} />
+                                </button>
+                            )}
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <button
+                                        type="button"
+                                        aria-label={session.title}
+                                        className={iconButton}
+                                    >
+                                        <DotsThreeVertical size={18} />
+                                    </button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    <DropdownMenuItem
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleViewRegistrations(session);
+                                        }}
+                                    >
+                                        {t('sessionCard.viewParticipantDetails')}
+                                    </DropdownMenuItem>
+                                    {canDeleteSessions && (
+                                        <DropdownMenuItem
+                                            className="text-danger-600 focus:text-danger-700"
+                                            onClick={(e) => handleDeleteClick(session, e)}
+                                        >
+                                            {t('sessionCard.deleteSession')}
+                                        </DropdownMenuItem>
+                                    )}
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </li>
+                    ))}
                     {remainingCount > 0 && (
-                        <div className="self-start text-xs text-neutral-500">
-                            +{remainingCount} More
-                        </div>
+                        <li className="py-3">
+                            <CardLink href="/study-library/live-session">
+                                {t('moreCount', { count: remainingCount })}
+                            </CardLink>
+                        </li>
                     )}
-                </div>
-            </div>
+                </ul>
+            )}
 
             {/* Participant details dialog */}
             <MyDialog
                 open={dialogOpen}
                 onOpenChange={setDialogOpen}
-                heading="Participant Details"
-                className="w-[95vw] max-w-4xl sm:w-[80vw]"
+                heading={t('participantDialog.heading')}
+                className="w-dialog-xl"
             >
                 <div className="flex h-full flex-col gap-3 p-2 text-sm sm:p-4">
                     <div className="mt-2 h-full rounded-lg sm:mt-4">
                         <Tabs value={selectedTab} onValueChange={handleTabChange}>
                             <div className="flex flex-row justify-between">
-                                <TabsList className="inline-flex h-auto justify-start gap-2 rounded-none border-b !bg-transparent p-0 sm:gap-4">
+                                <TabsList variant="line">
                                     <TabsTrigger
                                         key={'Registration'}
-                                        value={'Registration'}
-                                        className={`flex gap-1 rounded-none px-4 py-2 text-xs !shadow-none sm:gap-1.5 sm:px-8 sm:text-sm lg:px-12 ${
-                                            selectedTab === 'Registration'
-                                                ? 'rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                                : 'border-none bg-transparent'
-                                        }`}
+                                        value={'Registration'} className="gap-1 sm:gap-1.5"
                                     >
-                                        Registered Users
+                                        {t('participantDialog.tabs.registeredUsers')}
                                     </TabsTrigger>
                                     <TabsTrigger
                                         key={'Attendance'}
-                                        value={'Attendance'}
-                                        className={`flex gap-1 rounded-none px-4 py-2 text-xs !shadow-none sm:gap-1.5 sm:px-8 sm:text-sm lg:px-12 ${
-                                            selectedTab === 'Attendance'
-                                                ? 'rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                                : 'border-none bg-transparent'
-                                        }`}
+                                        value={'Attendance'} className="gap-1 sm:gap-1.5"
                                     >
-                                        Attendance
+                                        {t('participantDialog.tabs.attendance')}
                                     </TabsTrigger>
                                 </TabsList>
                             </div>
@@ -430,7 +435,7 @@ const LiveClassesWidget: React.FC<LiveClassesWidgetProps> = ({ instituteId }) =>
                                     <>
                                         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                                             <h3 className="mb-1 text-base font-semibold sm:mb-2 sm:text-lg">
-                                                Registrations
+                                                {t('participantDialog.registration.title')}
                                             </h3>
                                             <MyButton
                                                 type="button"
@@ -447,7 +452,7 @@ const LiveClassesWidget: React.FC<LiveClassesWidgetProps> = ({ instituteId }) =>
                                                             size={16}
                                                             className="mr-1 sm:mr-2 sm:size-5"
                                                         />
-                                                        Export
+                                                        {t('participantDialog.registration.exportButton')}
                                                     </>
                                                 )}
                                             </MyButton>
@@ -459,7 +464,7 @@ const LiveClassesWidget: React.FC<LiveClassesWidgetProps> = ({ instituteId }) =>
                                             error={reportError as Error | null}
                                             columnWidths={REGISTRATION_WIDTH}
                                             currentPage={1}
-                                            className="!h-[60vh] !w-full sm:!h-[70%]"
+                                            className={`!h-[60vh] !w-full sm:!h-[70%]` /* design-lint-ignore: viewport-relative table height inside dialog tab, no fixed-size token fits a scrollable table area */}
                                         />
                                     </>
                                 )}
@@ -471,7 +476,7 @@ const LiveClassesWidget: React.FC<LiveClassesWidgetProps> = ({ instituteId }) =>
                                     <>
                                         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                                             <h3 className="mb-1 text-base font-semibold sm:mb-2 sm:text-lg">
-                                                Attendance
+                                                {t('participantDialog.attendance.title')}
                                             </h3>
                                             <MyButton
                                                 type="button"
@@ -488,7 +493,7 @@ const LiveClassesWidget: React.FC<LiveClassesWidgetProps> = ({ instituteId }) =>
                                                             size={16}
                                                             className="mr-1 sm:mr-2 sm:size-5"
                                                         />
-                                                        Export
+                                                        {t('participantDialog.attendance.exportButton')}
                                                     </>
                                                 )}
                                             </MyButton>
@@ -500,7 +505,7 @@ const LiveClassesWidget: React.FC<LiveClassesWidgetProps> = ({ instituteId }) =>
                                             error={reportError as Error | null}
                                             columnWidths={REPORT_WIDTH}
                                             currentPage={1}
-                                            className="!h-[60vh] !w-full sm:!h-[70%]"
+                                            className={`!h-[60vh] !w-full sm:!h-[70%]` /* design-lint-ignore: viewport-relative table height inside dialog tab, no fixed-size token fits a scrollable table area */}
                                         />
                                     </>
                                 )}
@@ -512,14 +517,14 @@ const LiveClassesWidget: React.FC<LiveClassesWidgetProps> = ({ instituteId }) =>
 
             {/* Confirm delete dialog */}
             <MyDialog
-                heading="Attendance Report"
+                heading={t('deleteDialog.heading')}
                 open={openDeleteDialog}
                 onOpenChange={() => setOpenDeleteDialog(!openDeleteDialog)}
-                className="w-[95vw] max-w-md sm:w-fit sm:max-w-4xl"
+                className="w-dialog-md max-w-md sm:w-fit sm:max-w-4xl"
             >
                 <div className="flex h-full flex-col gap-3 p-3 sm:p-4">
                     <div className="text-sm sm:text-lg">
-                        Do you want to delete every class for this session
+                        {t('deleteDialog.confirmMessage')}
                     </div>
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                         <MyButton
@@ -528,7 +533,7 @@ const LiveClassesWidget: React.FC<LiveClassesWidgetProps> = ({ instituteId }) =>
                             }}
                             className="w-full sm:w-auto"
                         >
-                            Yes
+                            {t('deleteDialog.yes')}
                         </MyButton>
                         <MyButton
                             onClick={(e) => {
@@ -536,7 +541,7 @@ const LiveClassesWidget: React.FC<LiveClassesWidgetProps> = ({ instituteId }) =>
                             }}
                             className="w-full sm:w-auto"
                         >
-                            No
+                            {t('deleteDialog.no')}
                         </MyButton>
                     </div>
                 </div>
@@ -548,7 +553,7 @@ const LiveClassesWidget: React.FC<LiveClassesWidgetProps> = ({ instituteId }) =>
                 currentLink={sessionToEdit?.meeting_link || ''}
                 onUpdate={handleUpdateLink}
             />
-        </Card>
+        </SectionCard>
     );
 };
 

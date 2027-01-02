@@ -1,0 +1,83 @@
+{
+    "title": {
+        "markInactive": "{{name}} белсенді емес деп белгілеу",
+        "reassignFrom_one": "{{name}} кеңесшісінен {{count}} лидті қайта тағайындау",
+        "reassignFrom_other": "{{name}} кеңесшісінен {{count}} лидті қайта тағайындау",
+        "reassign_one": "{{count}} лидті қайта тағайындау",
+        "reassign_other": "{{count}} лидті қайта тағайындау"
+    },
+    "fallback": {
+        "counsellor": "кеңесші",
+        "they": "Олар"
+    },
+    "markInactive": {
+        "noLeads": "{{name}}: тағайындалған лид жоқ — растау оны тек офлайн етеді.",
+        "withLeads_one": "Алдымен тағайындалған {{count}} лидті қайта тағайындаңыз. Растағанда кеңесші бір амалмен офлайн болады.",
+        "withLeads_other": "Алдымен тағайындалған {{count}} лидті қайта тағайындаңыз. Растағанда кеңесші бір амалмен офлайн болады."
+    },
+    "showingFirstOf": "{{total}} ішінен алғашқы {{shown}} көрсетілуде — растау барлық {{total}} ауыстырады.",
+    "moveTo": "Ауыстыру",
+    "moveAllTo": "Барлығын ауыстыру",
+    "selectCounsellorPlaceholder": "— Кеңесшіні таңдаңыз —",
+    "offlineLabel": "(офлайн)",
+    "ratingSuffix": "· рейтинг {{rating}}",
+    "roundRobinActive_one": "Лидтер {{count}} белсенді кеңесшіге тең бөлінеді.",
+    "roundRobinActive_other": "Лидтер {{count}} белсенді кеңесшіге тең бөлінеді.",
+    "roundRobinAll_one": "Лидтер {{count}} кеңесшіге тең бөлінеді.",
+    "roundRobinAll_other": "Лидтер {{count}} кеңесшіге тең бөлінеді.",
+    "generatingPreview": "Алдын ала қарау жасалуда…",
+    "noOpenLeads": "Қайта тағайындайтын ашық лид жоқ.",
+    "leadsAdjustTargets_one": "{{count}} лид · мақсаттарды орнында түзетіңіз",
+    "leadsAdjustTargets_other": "{{count}} лид · мақсаттарды орнында түзетіңіз",
+    "reshuffle": "Қайта араластыру",
+    "tableLead": "Лид",
+    "tableTargetCounsellor": "Қабылдаушы кеңесші",
+    "cancel": "Бас тарту",
+    "markInactiveWithoutReassign": "Қайта тағайындамай белсенді емес ету",
+    "markingInactive": "Белсенді емес деп белгіленуде…",
+    "working": "Орындалуда…",
+    "reassigning": "Қайта тағайындалуда…",
+    "confirmMarkInactive": "Белсенді емес етуді растау",
+    "reassignAndMarkInactive": "Қайта тағайындап, белсенді емес ету",
+    "confirmReassign": "Қайта тағайындауды растау",
+    "modeLabel": {
+        "single": "Біреуіне ауыстыру",
+        "roundRobin": "Кезекпен",
+        "manual": "Арнайы (алдын ала қарау)"
+    },
+    "modeDescription": {
+        "single": "Барлық лид → бір кеңесші",
+        "roundRobin": "Белсенділерге бөлу",
+        "manual": "Әр лидті жеке өзгерту"
+    },
+    "toast": {
+        "previewFailed": "Алдын ала қарау сәтсіз",
+        "pickTarget": "Лидтерді қабылдайтын кеңесшіні таңдаңыз",
+        "generatePreviewFirst": "Алдымен алдын ала қарауды жасаңыз",
+        "reassignFailed": "Қайта тағайындау сәтсіз",
+        "markedInactive": "Белсенді емес деп белгіленді",
+        "reassignedAndMarkedInactive_one": "{{count}} лид қайта тағайындалып, белсенді емес деп белгіленді",
+        "reassignedAndMarkedInactive_other": "{{count}} лид қайта тағайындалып, белсенді емес деп белгіленді",
+        "reassignedCount_one": "{{count}} лид қайта тағайындалды",
+        "reassignedCount_other": "{{count}} лид қайта тағайындалды",
+        "partialFailure_one": "{{count}} лид ауыстырылды, содан кейін тапсыру тоқтады. Қалғанын ауыстыру үшін қайталаңыз; ауыстырылғаны жоғалмайды.",
+        "partialFailure_other": "{{count}} лид ауыстырылды, содан кейін тапсыру тоқтады. Қалғанын ауыстыру үшін қайталаңыз; ауыстырылғаны жоғалмайды."
+    },
+    "handover": {
+        "disable": {
+            "title": "{{name}} өшіру: алдымен лидтерін тапсырыңыз",
+            "intro_one": "{{name}} әлі {{count}} ашық лидке иелік етеді. Оны кім алатынын таңдаңыз; содан кейін бірден {{name}} өшіріледі.",
+            "intro_other": "{{name}} әлі {{count}} ашық лидке иелік етеді. Оларды кім алатынын таңдаңыз; содан кейін бірден {{name}} өшіріледі.",
+            "confirm": "Қайта тағайындап, өшіру"
+        },
+        "delete": {
+            "title": "{{name}} жою: алдымен лидтерін тапсырыңыз",
+            "intro_one": "{{name}} әлі {{count}} ашық лидке иелік етеді. Оны кім алатынын таңдаңыз; содан кейін бірден {{name}} жойылады.",
+            "intro_other": "{{name}} әлі {{count}} ашық лидке иелік етеді. Оларды кім алатынын таңдаңыз; содан кейін бірден {{name}} жойылады.",
+            "confirm": "Қайта тағайындап, жою"
+        },
+        "moved_one": "{{count}} лид ауыстырылды",
+        "moved_other": "{{count}} лид ауыстырылды"
+    },
+    "progress": "{{total}} лидтің {{done}} ауыстырылуда…"
+}

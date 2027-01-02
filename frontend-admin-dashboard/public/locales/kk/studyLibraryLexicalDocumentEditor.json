@@ -1,0 +1,89 @@
+{
+    "placeholder": "Осында жаза бастау үшін басыңыз...",
+    "customBlocks": {
+        "image": {
+            "title": "Сурет",
+            "description": "Сурет жүктеу"
+        },
+        "video": {
+            "title": "Бейне",
+            "description": "Бейнефайл жүктеу"
+        },
+        "embed": {
+            "title": "Ендіру",
+            "description": "YouTube, Vimeo, Loom немесе кез келген URL"
+        },
+        "file": {
+            "title": "Файл",
+            "description": "Жүктеп алынатын файл тіркеу"
+        },
+        "callout": {
+            "title": "Ескерту блогы",
+            "description": "Ерекшеленген жазба жолағы"
+        },
+        "audio": {
+            "title": "Аудио",
+            "description": "Аудиоклип жүктеу"
+        },
+        "pdfViewer": {
+            "title": "PDF қарау құралы",
+            "description": "Білім алушыларға арналған кірістірілген PDF"
+        },
+        "math": {
+            "title": "Математика (LaTeX)",
+            "description": "KaTeX арқылы көрсетілетін формула"
+        },
+        "mermaid": {
+            "title": "Mermaid диаграммасы",
+            "description": "Блок-схемалар, реттілік диаграммалары және т.б."
+        },
+        "fillBlanks": {
+            "title": "Бос орындарды толтыру",
+            "description": "Интерактивті толықтыру жаттығуы"
+        },
+        "toc": {
+            "title": "Мазмұны",
+            "description": "Тақырыптардан автоматты жасалады"
+        },
+        "jupyter": {
+            "title": "Jupyter жазу кітапшасы",
+            "description": "GitHub-тан жазу кітапшасын ендіру"
+        },
+        "scratch": {
+            "title": "Scratch жобасы",
+            "description": "Scratch жобасын ендіру"
+        },
+        "flashcard": {
+            "title": "Флэш-карта",
+            "description": "Алды/арты аударылатын карта"
+        },
+        "tabs": {
+            "title": "Қойындылар",
+            "description": "Қойындыларға бөлінген мазмұн"
+        },
+        "quiz": {
+            "title": "Тест",
+            "description": "Кірістірілген көп таңдаулы немесе дұрыс/бұрыс сұрақ"
+        },
+        "timeline": {
+            "title": "Хронология",
+            "description": "Қадамдық хронология"
+        },
+        "columns": {
+            "title": "Бағандар",
+            "description": "Қатар орналасу"
+        },
+        "accordion": {
+            "title": "Аккордеон",
+            "description": "Жиналмалы бөлімдер — әрқайсысы пішімделген мазмұнды қолдайды"
+        },
+        "code": {
+            "title": "Код",
+            "description": "Синтаксисі ерекшеленген код үзіндісі"
+        },
+        "codeEditor": {
+            "title": "Код редакторы (іске қосылатын)",
+            "description": "Білім алушыларға арналған интерактивті орындау ортасы"
+        }
+    }
+}

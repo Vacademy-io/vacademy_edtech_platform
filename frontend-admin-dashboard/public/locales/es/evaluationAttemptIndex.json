@@ -1,0 +1,10 @@
+{
+    "evaluateResponse": "Evaluar respuesta",
+    "pageDescription": "Esta página muestra todos los detalles relacionados con una evaluación.",
+    "couldNotLoadAnswerSheet": "No se pudo cargar la hoja de respuestas",
+    "couldNotLoadAnswerSheetBody": "No se pudo cargar la respuesta subida por el estudiante. Puede que aún no se haya enviado o que el archivo no esté disponible temporalmente. Si el estudiante compartió su hoja de respuestas de otra manera, puede subirla en su nombre.",
+    "back": "Atrás",
+    "retry": "Reintentar",
+    "uploadAnswerSheet": "Subir hoja de respuestas",
+    "gettingResponseFile": "Obteniendo el archivo de respuesta, espere..."
+}

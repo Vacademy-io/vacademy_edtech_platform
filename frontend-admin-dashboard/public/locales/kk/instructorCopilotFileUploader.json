@@ -1,0 +1,19 @@
+{
+    "defaultAcceptMsg": "Қолдау көрсетілетін пішімдер: MP3, WAV, M4A, OGG",
+    "dropHere": "Файлды осында тастаңыз",
+    "dragDrop": "Файлды осында сүйреп әкеліңіз",
+    "clickToBrowse": "немесе шолу үшін басыңыз",
+    "formatsAndMaxSize": "{{formats}} (ең көбі {{maxSize}}MB)",
+    "uploading": "Жүктелуде... {{percent}}%",
+    "units": {
+        "bytes": "Байт",
+        "kb": "КБ",
+        "mb": "МБ",
+        "gb": "ГБ"
+    },
+    "errors": {
+        "fileTooLarge": "Файл тым үлкен. Ең үлкен өлшемі {{maxSize}}MB.",
+        "invalidFileType": "Файл түрі жарамсыз. {{formats}}",
+        "uploadFailed": "Файлды жүктеу мүмкін болмады. Қайталап көріңіз."
+    }
+}

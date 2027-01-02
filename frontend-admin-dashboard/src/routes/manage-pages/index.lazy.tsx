@@ -4,7 +4,7 @@ import { CatalogueList } from './-components/CatalogueList';
 
 export const Route = createLazyFileRoute('/manage-pages/')({
     component: () => (
-        <LayoutContainer intrnalMargin={false}>
+        <LayoutContainer>
             <CatalogueList />
         </LayoutContainer>
     ),

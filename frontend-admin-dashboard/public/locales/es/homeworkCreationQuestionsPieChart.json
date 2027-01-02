@@ -1,0 +1,26 @@
+{
+    "labels": {
+        "createdOn": "Creada el:",
+        "startDateAndTime": "Fecha y hora de inicio:",
+        "endDateAndTime": "Fecha y hora de finalización:",
+        "duration": "Duración:",
+        "totalParticipants": "Total de participantes:"
+    },
+    "stats": {
+        "avgDuration": "Duración prom.",
+        "avgMarks": "Puntos prom.",
+        "minutesValue": "{{value}} min"
+    },
+    "legend": {
+        "ongoing": "En curso",
+        "ongoingWithCount": "En curso ({{value}})",
+        "pending": "Pendientes",
+        "pendingWithCount": "Pendientes ({{value}})",
+        "attempted": "Intentados",
+        "attemptedWithCount": "Intentados ({{value}})"
+    },
+    "unavailable": {
+        "title": "El resumen no está disponible para el instituto seleccionado",
+        "body": "Esta tarea no está vinculada al instituto seleccionado actualmente. Cambie al instituto al que pertenece y recargue la página."
+    }
+}

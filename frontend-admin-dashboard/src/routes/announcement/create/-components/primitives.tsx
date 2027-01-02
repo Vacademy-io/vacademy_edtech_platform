@@ -1,58 +1,50 @@
 import type { ReactNode } from 'react';
 import type { Icon } from '@phosphor-icons/react';
-import { ArrowClockwise, Info, WarningCircle } from '@phosphor-icons/react';
-import { cn } from '@/lib/utils';
-import { MyButton } from '@/components/design-system/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { WarningCircle } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
+import { EmptyState as HouseEmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { Highlights } from '@/components/design-system/highlights';
+import { SectionCard as HouseSectionCard } from '@/components/design-system/section-card';
 
 interface SectionCardProps {
     title: string;
     description?: string;
+    /** Kept so callers need no change; titles are type only. */
     Icon?: Icon;
+    /** Before the title — e.g. a step number. */
+    badge?: ReactNode;
     action?: ReactNode;
     children: ReactNode;
     className?: string;
     /** Adds a danger outline when the section holds a blocking error. */
     invalid?: boolean;
+    /** DOM id, so a progress step or "Edit" link can scroll to this card. */
+    id?: string;
 }
 
 export function SectionCard({
     title,
     description,
-    Icon: SectionIcon,
+    badge,
     action,
     children,
     className,
     invalid,
+    id,
 }: SectionCardProps) {
     return (
-        <Card
-            className={cn(
-                'border-border/80 shadow-sm transition-colors',
-                invalid && 'border-danger-400',
-                className
-            )}
+        <HouseSectionCard
+            id={id}
+            title={title}
+            description={description}
+            leading={badge}
+            actions={action}
+            invalid={invalid}
+            className={className}
+            bodyClassName="space-y-4"
         >
-            <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0 pb-4">
-                <div className="flex min-w-0 items-start gap-3">
-                    {SectionIcon && (
-                        <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-md bg-primary-50 text-primary-500">
-                            <SectionIcon className="size-5" weight="duotone" />
-                        </span>
-                    )}
-                    <div className="min-w-0">
-                        <CardTitle className="text-subtitle font-semibold">{title}</CardTitle>
-                        {description && (
-                            <CardDescription className="mt-1 text-caption">
-                                {description}
-                            </CardDescription>
-                        )}
-                    </div>
-                </div>
-                {action && <div className="shrink-0">{action}</div>}
-            </CardHeader>
-            <CardContent className="space-y-4">{children}</CardContent>
-        </Card>
+            {children}
+        </HouseSectionCard>
     );
 }
 
@@ -78,76 +70,62 @@ interface IssueSummaryProps {
 }
 
 export function IssueSummary({ blockers, warnings, showBlockers }: IssueSummaryProps) {
+    const { t } = useTranslation('announcementCreatePrimitives');
     const visibleBlockers = showBlockers ? blockers : [];
     if (visibleBlockers.length === 0 && warnings.length === 0) return null;
 
     return (
-        <div className="space-y-3">
-            {visibleBlockers.length > 0 && (
-                <div
-                    role="alert"
-                    className="rounded-md border border-danger-400 bg-danger-50 p-3 text-caption text-danger-600"
-                >
-                    <p className="flex items-center gap-2 font-semibold">
-                        <WarningCircle className="size-4 shrink-0" weight="fill" />
-                        {visibleBlockers.length === 1
-                            ? 'One thing needs fixing'
-                            : `${visibleBlockers.length} things need fixing`}
-                    </p>
-                    <ul className="mt-2 list-disc space-y-1 pl-6">
-                        {visibleBlockers.map((issue) => (
-                            <li key={issue}>{issue}</li>
-                        ))}
-                    </ul>
-                </div>
-            )}
-            {warnings.length > 0 && (
-                <div className="rounded-md border border-warning-400 bg-warning-50 p-3 text-caption text-warning-600">
-                    <p className="flex items-center gap-2 font-semibold">
-                        <Info className="size-4 shrink-0" weight="fill" />
-                        Worth checking
-                    </p>
-                    <ul className="mt-2 list-disc space-y-1 pl-6">
-                        {warnings.map((issue) => (
-                            <li key={issue}>{issue}</li>
-                        ))}
-                    </ul>
-                </div>
-            )}
-        </div>
+        <Highlights
+            className="grid-cols-1 sm:grid-cols-1 md:grid-cols-1"
+            items={[
+                ...(visibleBlockers.length > 0
+                    ? [
+                          {
+                              key: 'blockers',
+                              tone: 'danger' as const,
+                              title: t('issueSummary.title', { count: visibleBlockers.length }),
+                              text: <IssueList issues={visibleBlockers} />,
+                          },
+                      ]
+                    : []),
+                ...(warnings.length > 0
+                    ? [
+                          {
+                              key: 'warnings',
+                              tone: 'warning' as const,
+                              title: t('issueSummary.worthChecking'),
+                              text: <IssueList issues={warnings} />,
+                          },
+                      ]
+                    : []),
+            ]}
+        />
     );
 }
 
-interface LoadFailureProps {
+const IssueList = ({ issues }: { issues: string[] }) => (
+    <span className="flex flex-col gap-0.5">
+        {issues.map((issue) => (
+            <span key={issue}>{issue}</span>
+        ))}
+    </span>
+);
+
+/** Shown instead of an empty list when a lookup fails, so the user can recover without a reload. */
+export function LoadFailure({
+    message,
+    onRetry,
+    className,
+}: {
     message: string;
     onRetry?: () => void;
     className?: string;
-}
-
-/** Shown instead of an empty list when a lookup fails, so the user can recover without a reload. */
-export function LoadFailure({ message, onRetry, className }: LoadFailureProps) {
-    return (
-        <div
-            className={cn(
-                'flex flex-wrap items-center justify-between gap-3 rounded-md border border-danger-400 bg-danger-50 p-3',
-                className
-            )}
-        >
-            <p className="flex items-start gap-2 text-caption text-danger-600">
-                <WarningCircle className="mt-0.5 size-4 shrink-0" weight="fill" />
-                <span>{message}</span>
-            </p>
-            {onRetry && (
-                <MyButton buttonType="secondary" scale="small" onClick={onRetry}>
-                    <ArrowClockwise className="mr-1 size-4" />
-                    Retry
-                </MyButton>
-            )}
-        </div>
-    );
+}) {
+    return <ErrorState title={message} onRetry={onRetry} className={className} />;
 }
 
 interface EmptyStateProps {
+    /** Kept so callers need no change; the house empty state draws its own mark. */
     Icon?: Icon;
     title: string;
     description?: string;
@@ -155,27 +133,15 @@ interface EmptyStateProps {
     className?: string;
 }
 
-export function EmptyState({
-    Icon: EmptyIcon,
-    title,
-    description,
-    action,
-    className,
-}: EmptyStateProps) {
+export function EmptyState({ title, description, action, className }: EmptyStateProps) {
     return (
-        <div
-            className={cn(
-                'flex flex-col items-center gap-2 rounded-md border border-dashed border-border bg-muted/40 px-4 py-8 text-center',
-                className
-            )}
-        >
-            {EmptyIcon && <EmptyIcon className="size-8 text-muted-foreground" weight="duotone" />}
-            <p className="text-body font-semibold text-foreground">{title}</p>
-            {description && (
-                <p className="max-w-md text-caption text-muted-foreground">{description}</p>
-            )}
-            {action && <div className="mt-2">{action}</div>}
-        </div>
+        <HouseEmptyState
+            compact
+            title={title}
+            description={description}
+            action={action}
+            className={className}
+        />
     );
 }
 

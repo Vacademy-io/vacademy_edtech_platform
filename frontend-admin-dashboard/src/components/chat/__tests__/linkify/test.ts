@@ -29,13 +29,13 @@ describe('linkifySegments', () => {
 
     it('keeps query strings, including the invite links teachers paste', () => {
         const url =
-            'https://learner.shikshanation.com/learner-invitation-response?instituteId=35675130-7c65-41d6-a869-0811d2e1753e&inviteCode=pako7s';
+            'https://learner.exampleacademy.com/learner-invitation-response?instituteId=11111111-2222-4333-8444-555555555555&inviteCode=pako7s';
         expect(links(`👉Register Now: ${url}`)).toEqual([[url, url]]);
     });
 
     it('finds every link in a multi-line broadcast', () => {
         const message = [
-            '📱 Download the Shiksha Nation App:',
+            '📱 Download the Example Academy App:',
             '🍎 iOS: https://l1nk.dev/wkcg0g9',
             '🤖 Android: https://l1nk.dev/akzpcnu',
         ].join('\n');

@@ -1,0 +1,42 @@
+{
+    "alerts": {
+        "fillRequired": "Заполните поля «Название проекта» и «URL содержимого»",
+        "deploySuccess": "Блокнот успешно развёрнут!"
+    },
+    "header": {
+        "configuration": "Настройка блокнота Jupyter"
+    },
+    "tabs": {
+        "preview": "Предпросмотр",
+        "settings": "Настройки"
+    },
+    "form": {
+        "projectName": {
+            "label": "Название проекта",
+            "placeholder": "pythoncourse"
+        },
+        "contentUrl": {
+            "label": "URL содержимого (ссылка на репозиторий Github с блокнотом)",
+            "placeholder": "https://github.com/amirtds/jupyter-notebooks"
+        },
+        "contentBranch": {
+            "label": "Ветка содержимого"
+        },
+        "notebookLocation": {
+            "label": "Расположение блокнота"
+        }
+    },
+    "deploy": {
+        "button": "Развернуть блокнот",
+        "deploying": "Развёртывание блокнота..."
+    },
+    "status": {
+        "readyToDeploy": "Готово к развёртыванию:",
+        "summary": "{{projectName}} из {{contentUrl}} (ветка {{contentBranch}}, расположение {{notebookLocation}})"
+    },
+    "preview": {
+        "iframeTitle": "Предпросмотр блокнота Jupyter",
+        "notConfigured": "Блокнот не настроен",
+        "switchToSettingsHint": "Перейдите на вкладку «Настройки», чтобы настроить блокнот Jupyter"
+    }
+}

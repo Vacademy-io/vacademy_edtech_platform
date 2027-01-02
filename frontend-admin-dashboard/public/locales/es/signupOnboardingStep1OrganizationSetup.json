@@ -1,0 +1,15 @@
+{
+    "heading": "Comparte los datos de tu organización",
+    "logoAlt": "logotipo",
+    "instituteNameLabel": "Nombre del instituto",
+    "instituteNamePlaceholder": "Nombre del instituto",
+    "instituteTypeLabel": "Tipo de instituto",
+    "continue": "Continuar",
+    "schema": {
+        "instituteNameRequired": "El nombre del instituto es obligatorio",
+        "instituteTypeRequired": "Selecciona el tipo de instituto"
+    },
+    "addLogo": "Subir logotipo",
+    "changeLogo": "Cambiar logotipo",
+    "logoHint": "También puede añadirlo más tarde."
+}

@@ -1,0 +1,45 @@
+{
+  "courseDetailsPage": {
+    "selectors": {
+      "sessionPlaceholder": "{{session}} таңдау",
+      "levelPlaceholder": "{{level}} таңдау"
+    },
+    "mobileCard": {
+      "overview": "{{course}} шолуы",
+      "author": "Автор",
+      "courseTime": "{{course}} уақыты"
+    },
+    "sections": {
+      "whatYoullLearn": "Нені үйренесіз?",
+      "aboutThisCourse": "Осы {{course}} туралы",
+      "whoShouldJoin": "Кімге қосылу керек?"
+    },
+    "enroll": "Тіркелу",
+    "courseBannerAlt": "{{course}} баннері",
+    "unknownInstructor": "Белгісіз {{instructor}}"
+  },
+  "ratings": {
+    "heading": "Рейтингтер мен пікірлер",
+    "notAvailable": "Жоқ",
+    "reviewsCount_one": "{{count}} пікір",
+    "reviewsCount_other": "{{count}} пікір",
+    "loading": "Пікірлер жүктелуде...",
+    "empty": "Әзірге пікірлер жоқ",
+    "toast": {
+      "submitFailed": "Рейтингті жіберу сәтсіз аяқталды",
+      "unexpectedError": "Күтпеген қате орын алды"
+    }
+  },
+  "videoPlayer": {
+    "unsupported": "Браузеріңіз video тегін қолдамайды.",
+    "vimeoTitle": "Vimeo бейне ойнатқышы",
+    "youtubeTitle": "YouTube бейне ойнатқышы"
+  },
+  "courseStructure": {
+    "heading": "{{course}} құрылымы",
+    "collapseAll": "Барлығын жию",
+    "expandAll": "Барлығын жаю",
+    "noSlides": "Бұл тарауда слайдтар жоқ.",
+    "navHeading": "{{course}} мәліметтері"
+  }
+}

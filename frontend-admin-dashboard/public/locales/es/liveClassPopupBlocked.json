@@ -1,0 +1,47 @@
+{
+    "opening": "Abriendo la clase…",
+    "title": "Tu navegador bloqueó la ventana de la clase",
+    "body": "La clase está lista. Haz clic en «Abrir la clase ahora» para entrar.",
+    "openNow": "Abrir la clase ahora",
+    "stepsTitle": "Para que se abra sola la próxima vez:",
+    "steps": {
+        "edge": [
+            "En el extremo derecho de la barra de direcciones, haz clic en el icono de ventanas emergentes bloqueadas.",
+            "Elige «Permitir siempre ventanas emergentes y redireccionamientos de {{site}}» y haz clic en Listo."
+        ],
+        "chrome": [
+            "En el extremo derecho de la barra de direcciones, haz clic en el icono de ventana emergente bloqueada.",
+            "Elige «Permitir siempre ventanas emergentes y redireccionamientos de {{site}}» y haz clic en Listo."
+        ],
+        "safariMac": [
+            "En la barra de menús, haz clic en Safari → Ajustes para {{site}}.",
+            "Pon «Ventanas emergentes» en Permitir."
+        ],
+        "safariIos": [
+            "Abre la app Ajustes → Apps → Safari (en versiones antiguas: Ajustes → Safari).",
+            "Desactiva «Bloquear ventanas», luego vuelve y toca Iniciar otra vez."
+        ],
+        "chromeIos": [
+            "En Chrome, toca ⋯ → Configuración → Configuración de contenido → Bloquear ventanas emergentes.",
+            "Desactívalo, luego vuelve y toca Iniciar otra vez."
+        ],
+        "chromeAndroid": [
+            "En Chrome, toca ⋮ → Configuración → Configuración de sitios → Ventanas emergentes y redirecciones.",
+            "Actívalo (Permitido), luego vuelve y toca Iniciar otra vez."
+        ],
+        "firefox": [
+            "Haz clic en Opciones (o Preferencias) en la barra amarilla debajo de la barra de direcciones.",
+            "Elige «Permitir ventanas emergentes para {{site}}»."
+        ],
+        "other": [
+            "Abre los ajustes de tu navegador para {{site}}.",
+            "Permite ventanas emergentes y redireccionamientos para este sitio."
+        ]
+    },
+    "ended": {
+        "title": "Esta clase ha terminado",
+        "body": "¿Quieres iniciarla de nuevo? Se abrirá una sala nueva y los estudiantes podrán unirse.",
+        "cancel": "Cancelar",
+        "confirm": "Iniciar de nuevo"
+    }
+}

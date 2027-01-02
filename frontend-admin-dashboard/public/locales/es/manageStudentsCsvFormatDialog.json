@@ -1,0 +1,30 @@
+{
+    "title": "Elegir formato CSV",
+    "sections": {
+        "enrollmentPreferences": "Preferencias de inscripción",
+        "optionalColumnSelection": "Selección de columnas CSV opcionales"
+    },
+    "preferences": {
+        "autoGenerateUsername": "Generar nombre de usuario automáticamente",
+        "autoGeneratePassword": "Generar contraseña automáticamente",
+        "autoGenerateEnrollmentId": "Generar ID de inscripción automáticamente",
+        "setCommonExpiryDate": "Establecer una fecha de caducidad común",
+        "daysFromToday": "días a partir de hoy",
+        "addStudentStatus": "Añadir estado del alumno",
+        "selectStatusPlaceholder": "Seleccionar estado",
+        "statusActive": "Activo",
+        "statusInactive": "Inactivo"
+    },
+    "columns": {
+        "fatherName": "Nombre del padre/tutor",
+        "collegeName": "Nombre de la universidad/escuela",
+        "motherName": "Nombre de la madre/tutora",
+        "state": "Estado/Provincia",
+        "city": "Ciudad",
+        "fatherEmail": "Correo del padre/tutor",
+        "motherEmail": "Correo de la madre/tutora",
+        "pincode": "Código postal",
+        "fatherMobile": "Móvil del padre/tutor",
+        "motherMobile": "Móvil de la madre/tutora"
+    }
+}

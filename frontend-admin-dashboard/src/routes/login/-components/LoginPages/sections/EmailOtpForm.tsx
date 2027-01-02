@@ -1,3 +1,4 @@
+import { hostProduct } from '@/lib/product-host';
 import React, { useState, useRef, useEffect } from 'react';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
@@ -6,22 +7,25 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useNavigate } from '@tanstack/react-router';
 import axios from 'axios';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { Form, FormControl, FormField, FormItem } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { MyInput } from '@/components/design-system/input';
 import { MyButton } from '@/components/design-system/button';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Mail, RefreshCw, Shield, ArrowRight } from 'lucide-react';
+import { CodeBoxes, codeBox, OtherWays, QuietLink, Working } from '../ui/sign-in-parts';
 
 // Removed unused auth imports
 import { LOGIN_OTP, REQUEST_OTP } from '@/constants/urls';
 import { handleLoginFlow, navigateFromLoginFlow } from '@/lib/auth/loginFlowHandler';
 import { trackEvent } from '@/lib/amplitude';
 import { getCachedInstituteBranding } from '@/services/domain-routing';
+import { uniformAuthAnswer } from '@/lib/auth/uniform-auth-answer';
 
-const emailSchema = z.object({
-    email: z.string().email({ message: 'Invalid email address' }),
-});
+const buildEmailSchema = (t: TFunction) =>
+    z.object({
+        email: z.string().email({ message: t('invalidEmail') }),
+    });
 
 const otpSchema = z.object({
     otp: z
@@ -30,7 +34,7 @@ const otpSchema = z.object({
         .transform((val) => val.join('')),
 });
 
-type EmailFormValues = z.infer<typeof emailSchema>;
+type EmailFormValues = { email: string };
 type OtpFormValues = { otp: string[] };
 
 export function EmailLogin({
@@ -44,6 +48,7 @@ export function EmailLogin({
     allowUsernamePasswordAuth?: boolean;
     allowPhoneAuth?: boolean;
 }) {
+    const { t } = useTranslation('loginEmailOtpForm');
     const [isOtpSent, setIsOtpSent] = useState(false);
     const [email, setEmail] = useState('');
     const [timer, setTimer] = useState(0);
@@ -57,7 +62,7 @@ export function EmailLogin({
     const [allowPhoneAuth, setAllowPhoneAuth] = useState(false);
 
     const emailForm = useForm<EmailFormValues>({
-        resolver: zodResolver(emailSchema),
+        resolver: zodResolver(buildEmailSchema(t)),
         defaultValues: {
             email: '',
         },
@@ -110,7 +115,12 @@ export function EmailLogin({
             const instituteId = getCachedInstituteBranding()?.instituteId;
             return axios.post(
                 REQUEST_OTP,
-                { email, client_name: 'ADMIN', ...(instituteId && { institute_id: instituteId }) },
+                {
+                    email,
+                    client_name: 'ADMIN',
+                    ...(instituteId && { institute_id: instituteId }),
+                    ...(hostProduct() && { product: hostProduct()?.key }),
+                },
                 {
                     headers: {
                         'Content-Type': 'application/json',
@@ -122,16 +132,17 @@ export function EmailLogin({
         onMutate: () => {
             setIsLoading(true);
         },
-        onSuccess: () => {
+        onSuccess: (response) => {
             setIsLoading(false);
             setIsOtpSent(true);
             startTimer();
-            toast.success('OTP sent successfully');
+            // Switch on in auth_service: the same "if an account exists" answer for every email.
+            toast.success(uniformAuthAnswer(response?.data) ?? t('toast.otpSent'));
         },
         onError: () => {
             setIsLoading(false);
-            toast.error('This email is not registered', {
-                description: 'Please try again with a registered email',
+            toast.error(t('toast.emailNotRegistered'), {
+                description: t('toast.emailNotRegisteredDescription'),
                 duration: 3000,
             });
         },
@@ -179,13 +190,27 @@ export function EmailLogin({
             }
         },
         onError: () => {
-            toast.error('Invalid OTP', {
-                description: 'Please check your OTP and try again',
+            toast.error(t('toast.invalidOtp'), {
+                description: t('toast.invalidOtpDescription'),
                 duration: 3000,
             });
             otpForm.reset();
         },
     });
+
+    // A code signs in once, so a double tap must not send it twice.
+    const verifying = useRef(false);
+    const verifyOnce = (data: { email: string; otp: string }) => {
+        if (verifying.current) return;
+        verifying.current = true;
+        setIsLoading(true);
+        verifyOtpMutation.mutate(data, {
+            onSettled: () => {
+                verifying.current = false;
+                setIsLoading(false);
+            },
+        });
+    };
 
     const onEmailSubmit = (data: EmailFormValues) => {
         setEmail(data.email);
@@ -195,13 +220,13 @@ export function EmailLogin({
     const onOtpSubmit = () => {
         const otpArray = otpForm.getValues().otp;
         if (otpArray.every((val) => val !== '')) {
-            verifyOtpMutation.mutate({
+            verifyOnce({
                 email,
                 otp: otpArray.join(''),
             });
         } else {
             setIsLoading(false);
-            toast.error('Please fill all OTP fields');
+            toast.error(t('toast.fillAllOtpFields'));
         }
     };
 
@@ -263,261 +288,159 @@ export function EmailLogin({
     };
 
     return (
-        <div className="w-full">
-            <AnimatePresence mode="wait">
-                {!isOtpSent ? (
-                    <motion.div
-                        key="email"
-                        initial={{ opacity: 0, x: 30 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -30 }}
-                        transition={{ duration: 0.2 }}
+        <div className="flex w-full flex-col gap-4">
+            {!isOtpSent ? (
+                <Form {...emailForm}>
+                    <form
+                        onSubmit={emailForm.handleSubmit(onEmailSubmit)}
+                        className="flex w-full flex-col gap-4"
                     >
-                        <Form {...emailForm}>
-                            <form
-                                onSubmit={emailForm.handleSubmit(onEmailSubmit)}
-                                className="w-full"
-                            >
-                                <div className="flex w-full flex-col items-center justify-center gap-8 px-16">
-                                    <FormField
-                                        control={emailForm.control}
-                                        name="email"
-                                        render={({ field }) => (
-                                            <FormItem>
-                                                <FormControl>
-                                                    <MyInput
-                                                        inputType="email"
-                                                        inputPlaceholder="Enter your email address"
-                                                        input={field.value}
-                                                        onChangeFunction={field.onChange}
-                                                        error={
-                                                            emailForm.formState.errors.email
-                                                                ?.message
-                                                        }
-                                                        required={true}
-                                                        size="large"
-                                                        label="Email Address"
-                                                        // Real login identifier
-                                                        // — keep browser fill.
-                                                        autoComplete="email"
-                                                        {...field}
-                                                        className="w-[348px]"
-                                                    />
-                                                </FormControl>
-                                            </FormItem>
-                                        )}
-                                    />
-                                </div>
-                                <div className="mt-10 flex flex-col items-center gap-1">
-                                    <MyButton
-                                        type="submit"
-                                        scale="large"
-                                        buttonType="primary"
-                                        layoutVariant="default"
-                                        disabled={isLoading}
-                                        className="w-full"
-                                    >
-                                        {isLoading ? (
-                                            <div className="flex items-center justify-center space-x-2">
-                                                <motion.div
-                                                    animate={{ rotate: 360 }}
-                                                    transition={{
-                                                        duration: 1,
-                                                        repeat: Infinity,
-                                                        ease: 'linear',
-                                                    }}
-                                                >
-                                                    <RefreshCw className="size-4" />
-                                                </motion.div>
-                                                <span className="text-sm">Sending code...</span>
-                                            </div>
-                                        ) : (
-                                            <div className="flex items-center justify-center space-x-2">
-                                                <Mail className="size-4" />
-                                                <span className="text-sm">
-                                                    Send Verification Code
-                                                </span>
-                                                <ArrowRight className="size-3" />
-                                            </div>
-                                        )}
-                                    </MyButton>
-                                </div>
-                            </form>
-                        </Form>
-                    </motion.div>
-                ) : (
-                    <motion.div
-                        key="otp"
-                        initial={{ opacity: 0, x: 30 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -30 }}
-                        transition={{ duration: 0.2 }}
-                        className="w-full"
-                    >
-                        {/* OTP Header */}
-                        <motion.div
-                            initial={{ y: 10, opacity: 0 }}
-                            animate={{ y: 0, opacity: 1 }}
-                            transition={{ delay: 0.1 }}
-                            className="mb-6 text-center"
+                        <FormField
+                            control={emailForm.control}
+                            name="email"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormControl>
+                                        <MyInput
+                                            inputType="email"
+                                            inputPlaceholder={t('emailPlaceholder')}
+                                            input={field.value}
+                                            onChangeFunction={field.onChange}
+                                            error={emailForm.formState.errors.email?.message}
+                                            required={true}
+                                            size="large"
+                                            label={t('emailLabel')}
+                                            // Real login identifier — keep browser fill.
+                                            autoComplete="email"
+                                            {...field}
+                                            className="h-10 w-full"
+                                        />
+                                    </FormControl>
+                                </FormItem>
+                            )}
+                        />
+                        <MyButton
+                            type="submit"
+                            scale="large"
+                            buttonType="primary"
+                            layoutVariant="default"
+                            disabled={isLoading}
+                            className="h-10 w-full"
                         >
-                            <h3 className="mb-2 text-lg font-semibold text-gray-900">
-                                Check your email
-                            </h3>
-                            <p className="text-sm text-gray-600">
-                                We&apos;ve sent a 6-digit code to{' '}
-                                <span className="font-medium text-gray-800">{email}</span>
+                            {isLoading ? (
+                                <Working>{t('sendingCode')}</Working>
+                            ) : (
+                                t('sendVerificationCode')
+                            )}
+                        </MyButton>
+                    </form>
+                </Form>
+            ) : (
+                <Form {...otpForm}>
+                    <form
+                        onSubmit={otpForm.handleSubmit(onOtpSubmit)}
+                        className="flex w-full flex-col gap-4"
+                    >
+                        <div className="flex flex-col gap-1">
+                            <h2 className="text-title text-neutral-900">{t('checkYourEmail')}</h2>
+                            <p className="text-body text-neutral-600">
+                                {t('codeSentTo')}{' '}
+                                <span className="break-all font-medium text-neutral-900">
+                                    {email}
+                                </span>
                             </p>
-                        </motion.div>
-
-                        <Form {...otpForm}>
-                            <form onSubmit={otpForm.handleSubmit(onOtpSubmit)} className="w-full">
-                                <div className="flex w-full flex-col items-center justify-center gap-8 px-16">
-                                    <div className="flex justify-center gap-2">
-                                        {[0, 1, 2, 3, 4, 5].map((index) => (
-                                            <FormField
-                                                key={index}
-                                                control={otpForm.control}
-                                                name={`otp.${index}`}
-                                                render={({ field }) => (
-                                                    <FormItem>
-                                                        <FormControl>
-                                                            <Input
-                                                                {...field}
-                                                                ref={(el) =>
-                                                                (otpInputRefs.current[index] =
-                                                                    el)
-                                                                }
-                                                                type="text"
-                                                                inputMode="numeric"
-                                                                maxLength={1}
-                                                                className="size-12 rounded-lg border border-neutral-200 bg-white text-center text-lg font-semibold shadow-sm transition-colors hover:bg-neutral-50 focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
-                                                                onChange={(e) =>
-                                                                    handleOtpChange(e.target, index)
-                                                                }
-                                                                onKeyDown={(e) =>
-                                                                    handleOtpKeyDown(e, index)
-                                                                }
-                                                                onPaste={(e) => handleOtpPaste(e)}
-                                                            />
-                                                        </FormControl>
-                                                    </FormItem>
-                                                )}
-                                            />
-                                        ))}
-                                    </div>
-                                    {otpForm.formState.errors.otp && (
-                                        <div className="text-center text-sm text-red-600">
-                                            Please enter a valid 6-digit verification code
-                                        </div>
+                        </div>
+                        <CodeBoxes>
+                            {[0, 1, 2, 3, 4, 5].map((index) => (
+                                <FormField
+                                    key={index}
+                                    control={otpForm.control}
+                                    name={`otp.${index}`}
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormControl>
+                                                <Input
+                                                    {...field}
+                                                    ref={(el) => (otpInputRefs.current[index] = el)}
+                                                    type="text"
+                                                    inputMode="numeric"
+                                                    maxLength={1}
+                                                    className={codeBox}
+                                                    onChange={(e) =>
+                                                        handleOtpChange(e.target, index)
+                                                    }
+                                                    onKeyDown={(e) => handleOtpKeyDown(e, index)}
+                                                    onPaste={(e) => handleOtpPaste(e)}
+                                                />
+                                            </FormControl>
+                                        </FormItem>
                                     )}
-                                </div>
-                                <div className="mt-10 flex flex-col items-center gap-1">
-                                    <MyButton
-                                        type="submit"
-                                        scale="large"
-                                        buttonType="primary"
-                                        layoutVariant="default"
-                                        disabled={
-                                            !otpForm
-                                                .getValues()
-                                                .otp.every((value) => value !== '') || isLoading
-                                        }
-                                        className="w-full"
-                                    >
-                                        {isLoading ? (
-                                            <div className="flex items-center justify-center space-x-2">
-                                                <motion.div
-                                                    animate={{ rotate: 360 }}
-                                                    transition={{
-                                                        duration: 1,
-                                                        repeat: Infinity,
-                                                        ease: 'linear',
-                                                    }}
-                                                >
-                                                    <RefreshCw className="size-4" />
-                                                </motion.div>
-                                                <span className="text-sm">Verifying...</span>
-                                            </div>
-                                        ) : (
-                                            <div className="flex items-center justify-center space-x-2">
-                                                <Shield className="size-4" />
-                                                <span className="text-sm">Verify & Sign In</span>
-                                                <ArrowRight className="size-3" />
-                                            </div>
-                                        )}
-                                    </MyButton>
-
-                                    <div className="flex items-center justify-center space-x-3 text-sm">
-                                        <button
-                                            type="button"
-                                            onClick={handleBackToEmail}
-                                            className="hover:text-primary-600 text-primary-500 transition-colors"
-                                        >
-                                            Back to email
-                                        </button>
-                                        <div className="h-3 w-px bg-gray-300"></div>
-                                        <button
-                                            type="button"
-                                            className={`transition-colors ${timer > 0
-                                                    ? 'cursor-not-allowed text-gray-400'
-                                                    : 'hover:text-primary-600 text-primary-500'
-                                                }`}
-                                            onClick={() =>
-                                                timer === 0 && sendOtpMutation.mutate(email)
-                                            }
-                                            disabled={timer > 0}
-                                        >
-                                            {timer > 0 ? (
-                                                <span>Resend in {timer}s</span>
-                                            ) : (
-                                                <span>Resend code</span>
-                                            )}
-                                        </button>
-                                    </div>
-                                </div>
-                            </form>
-                        </Form>
-                    </motion.div>
-                )}
-            </AnimatePresence>
-
-            {(allowUsernamePasswordAuthProp ?? allowUsernamePasswordAuth) && (
-                <div className="mt-6 text-center">
-                    <button
-                        type="button"
-                        className="hover:text-primary-600 text-sm text-primary-500 transition-colors"
-                        onClick={onSwitchToUsername}
-                    >
-                        Prefer username login?
-                    </button>
-                </div>
-            )}
-
-            {(allowPhoneAuthProp ?? allowPhoneAuth) && onSwitchToPhone && (
-                <div className="mt-2 text-center">
-                    <button
-                        type="button"
-                        className="hover:text-primary-600 text-sm text-primary-500 transition-colors"
-                        onClick={onSwitchToPhone}
-                    >
-                        Use Phone OTP Instead?
-                    </button>
-                </div>
-            )}
-
-            {allowSignup && (
-                <div className="mt-4 text-center">
-                    <p className="text-sm">
-                        Don&apos;t have an account?&nbsp;&nbsp;
-                        <span
-                            className="cursor-pointer text-primary-500"
-                            onClick={() => navigate({ to: '/signup' })}
+                                />
+                            ))}
+                        </CodeBoxes>
+                        {otpForm.formState.errors.otp && (
+                            <p role="alert" className="text-caption text-danger-600">
+                                {t('validOtpRequired')}
+                            </p>
+                        )}
+                        <MyButton
+                            type="submit"
+                            scale="large"
+                            buttonType="primary"
+                            layoutVariant="default"
+                            disabled={
+                                !otpForm.getValues().otp.every((value) => value !== '') || isLoading
+                            }
+                            className="h-10 w-full"
                         >
-                            Create One
-                        </span>
-                    </p>
-                </div>
+                            {isLoading ? <Working>{t('verifying')}</Working> : t('verifyAndSignIn')}
+                        </MyButton>
+                        <OtherWays>
+                            <QuietLink onClick={handleBackToEmail}>{t('backToEmail')}</QuietLink>
+                            <QuietLink
+                                onClick={() => timer === 0 && sendOtpMutation.mutate(email)}
+                                disabled={timer > 0}
+                            >
+                                {timer > 0 ? t('resendIn', { count: timer }) : t('resendCode')}
+                            </QuietLink>
+                        </OtherWays>
+                    </form>
+                </Form>
+            )}
+
+            {((allowUsernamePasswordAuthProp ?? allowUsernamePasswordAuth) ||
+                ((allowPhoneAuthProp ?? allowPhoneAuth) && onSwitchToPhone)) && (
+                <OtherWays>
+                    {(allowUsernamePasswordAuthProp ?? allowUsernamePasswordAuth) && (
+                        <QuietLink onClick={onSwitchToUsername}>
+                            {t('preferUsernameLogin')}
+                        </QuietLink>
+                    )}
+                    {(allowPhoneAuthProp ?? allowPhoneAuth) && onSwitchToPhone && (
+                        <QuietLink onClick={onSwitchToPhone}>{t('usePhoneOtpInstead')}</QuietLink>
+                    )}
+                </OtherWays>
+            )}
+
+            {(allowSignup || !!hostProduct()) && (
+                <p className="text-center text-body text-neutral-600">
+                    {t('noAccount')}{' '}
+                    <QuietLink
+                        onClick={() => {
+                            const ownProduct = hostProduct();
+                            if (ownProduct) {
+                                navigate({
+                                    to: '/signup/start',
+                                    search: { product: ownProduct.key },
+                                });
+                            } else {
+                                navigate({ to: '/signup' });
+                            }
+                        }}
+                    >
+                        {t('createOne')}
+                    </QuietLink>
+                </p>
             )}
         </div>
     );

@@ -1,0 +1,58 @@
+{
+    "step1": {
+        "planNameLabel": "Жоспар атауы *",
+        "planNamePlaceholder": "Жоспар атауын енгізіңіз",
+        "planCurrencyLabel": "Жоспар валютасы",
+        "setAsDefault": "Әдепкі жоспар ретінде орнату"
+    },
+    "units": {
+        "days": "Күн",
+        "months": "Ай"
+    },
+    "subscription": {
+        "title": "Жазылым жоспарының конфигурациясы",
+        "durationUnitLabel": "Ұзақтық бірлігі",
+        "durationUnitHint": "Бұл бірлік барлық баға аралықтарына қолданылады",
+        "pricingIntervals": "Баға аралықтары",
+        "addInterval": "Аралық қосу",
+        "intervalTitleLabel": "Атауы",
+        "durationLabel": "Ұзақтығы ({{unit}})",
+        "priceLabel": "Бағасы",
+        "featuresLabel": "Мүмкіндіктер",
+        "removeInterval": "Аралықты жою",
+        "intervalPlanFallback": "{{value}} {{unit}} жоспары",
+        "planChangeLabel": "Мүшелер бұл жоспарға ауыса алады",
+        "planChangeHint": "(алдымен бұл нұсқа үшін жоспар ауыстыруды қосыңыз)"
+    },
+    "donation": {
+        "title": "Қайырымдылық конфигурациясы",
+        "suggestedAmountsLabel": "Ұсынылатын сомалар ({{currency}})",
+        "suggestedAmountsPlaceholder": "10, 25, 50, 100",
+        "minimumAmountLabel": "Ең аз сома ({{currency}})",
+        "allowCustomAmounts": "Еркін соманы енгізуге рұқсат ету"
+    },
+    "discounts": {
+        "title": "Жоспарға жеңілдік қолдану",
+        "subtitle": "Әр жоспар аралығына немесе баға деңгейіне жеңілдік орнатыңыз",
+        "subscriptionIntervalColumn": "Жазылым аралығы",
+        "originalPriceColumn": "Бастапқы баға",
+        "discountTypeColumn": "Жеңілдік түрі",
+        "discountAmountColumn": "Жеңілдік мөлшері",
+        "finalPriceColumn": "Соңғы баға",
+        "planTypeColumn": "Жоспар түрі",
+        "noDiscount": "Жеңілдіксіз",
+        "percentOff": "% жеңілдік",
+        "flatOff": "Тұрақты жеңілдік",
+        "oneTimePayment": "Бір реттік төлем",
+        "save": "{{amount}} үнемдеңіз",
+        "noPricingInfo": "Бұл жоспар түрі үшін баға туралы ақпарат жоқ."
+    },
+    "actions": {
+        "back": "Артқа",
+        "cancel": "Бас тарту",
+        "saving": "Сақталуда...",
+        "updatePlan": "Жоспарды жаңарту",
+        "next": "Келесі",
+        "updatePaymentPlan": "Төлем жоспарын жаңарту"
+    }
+}

@@ -673,6 +673,54 @@ body.excalidraw-cursor-resize * {
     }
   }
 
+  // Vacademy: an editor narrower than the phone breakpoint on a tablet or
+  // desktop screen (e.g. the slide editor on an iPad, set in App.tsx
+  // refreshEditorBreakpoints). Keep the desktop layout, let the toolbar wrap,
+  // and give the properties panel its own full-width row under the toolbar
+  // instead of the fixed 15vw offset, so nothing is cut off at the right.
+  &.excalidraw--narrow {
+    .App-menu_top {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-gap: 0.5rem;
+    }
+
+    .App-menu_top__left {
+      display: contents;
+    }
+
+    .selected-shape-actions {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      pointer-events: none !important;
+
+      > * {
+        pointer-events: var(--ui-pointerEvents);
+      }
+    }
+
+    .App-menu__left {
+      position: static;
+      width: fit-content;
+      max-width: 100%;
+    }
+
+    .panelColumn {
+      flex-wrap: wrap;
+    }
+
+    // The container is a min-content grid; as a flex row the toolbar island
+    // takes the available width and its tool row wraps inside it.
+    .App-toolbar-container {
+      display: flex;
+    }
+
+    .App-toolbar > .Stack_horizontal {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+  }
+
   .excalidraw__paragraph {
     margin: 1rem 0;
   }

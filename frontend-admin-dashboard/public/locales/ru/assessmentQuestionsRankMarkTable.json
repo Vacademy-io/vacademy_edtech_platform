@@ -1,0 +1,8 @@
+{
+    "columns": {
+        "rank": "Место",
+        "marks": "Баллы",
+        "percentile": "Процентиль",
+        "participants": "Кол-во участников"
+    }
+}

@@ -1,0 +1,32 @@
+{
+    "title": "Agregar nuevo descuento",
+    "fields": {
+        "title": {
+            "label": "Título del descuento",
+            "placeholder": "Ingrese el título del descuento"
+        },
+        "code": {
+            "label": "Código de descuento",
+            "placeholder": "Ingrese el código de descuento"
+        },
+        "type": {
+            "label": "Tipo de descuento",
+            "placeholder": "Seleccionar tipo",
+            "options": {
+                "percent": "Porcentaje de descuento",
+                "rupees": "Descuento en rupias"
+            }
+        },
+        "value": {
+            "label": "Valor del descuento",
+            "placeholderPercent": "Ingrese el porcentaje (p. ej., 10)",
+            "placeholderRupees": "Ingrese el monto (p. ej., 500)"
+        },
+        "expires": {
+            "label": "Fecha de vencimiento"
+        }
+    },
+    "actions": {
+        "save": "Guardar"
+    }
+}

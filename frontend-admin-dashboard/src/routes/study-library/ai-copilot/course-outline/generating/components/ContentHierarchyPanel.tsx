@@ -1,22 +1,23 @@
 import React, { useMemo } from 'react';
 import { motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import {
-    ChevronDown,
-    ChevronRight,
+    CaretDown,
+    CaretRight,
     FileText,
     Video,
     Code,
-    FileQuestion,
-    ClipboardList,
+    Exam,
+    ClipboardText,
     FileCode,
-    Loader2,
+    CircleNotch,
     CheckCircle,
     Clock,
     File,
-    Layers,
+    Stack,
     BookOpen,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import { SlideGeneration, SlideType, SessionProgress } from '../../../shared/types';
 
 interface ContentHierarchyPanelProps {
@@ -30,28 +31,28 @@ interface ContentHierarchyPanelProps {
 const getSlideIcon = (type: SlideType) => {
     switch (type) {
         case 'objectives':
-            return <FileText className="h-3.5 w-3.5 text-blue-600" />;
+            return <FileText className="h-3.5 w-3.5 text-neutral-500" />;
         case 'topic':
-            return <FileText className="h-3.5 w-3.5 text-blue-600" />;
+            return <FileText className="h-3.5 w-3.5 text-neutral-500" />;
         case 'quiz':
         case 'assessment':
         case 'ASSESSMENT':
-            return <FileQuestion className="h-3.5 w-3.5 text-purple-600" />;
+            return <Exam className="h-3.5 w-3.5 text-neutral-500" />;
         case 'homework':
         case 'assignment':
-            return <ClipboardList className="h-3.5 w-3.5 text-orange-600" />;
+            return <ClipboardText className="h-3.5 w-3.5 text-orange-600" />;
         case 'solution':
-            return <FileCode className="h-3.5 w-3.5 text-indigo-600" />;
+            return <FileCode className="h-3.5 w-3.5 text-neutral-500" />;
         case 'doc':
-            return <FileText className="h-3.5 w-3.5 text-blue-600" />;
+            return <FileText className="h-3.5 w-3.5 text-neutral-500" />;
         case 'pdf':
             return <File className="h-3.5 w-3.5 text-red-600" />;
         case 'video':
             return <Video className="h-3.5 w-3.5 text-red-600" />;
         case 'ai-video':
-            return <Video className="h-3.5 w-3.5 text-purple-600" />;
+            return <Video className="h-3.5 w-3.5 text-neutral-500" />;
         case 'ai-slides':
-            return <Layers className="h-3.5 w-3.5 text-teal-600" />;
+            return <Stack className="h-3.5 w-3.5 text-teal-600" />;
         case 'ai-storybook':
             return <BookOpen className="h-3.5 w-3.5 text-rose-600" />;
         case 'video-code':
@@ -63,7 +64,7 @@ const getSlideIcon = (type: SlideType) => {
         case 'ai-video-code':
             return (
                 <div className="flex items-center">
-                    <Video className="h-3.5 w-3.5 text-blue-600" />
+                    <Video className="h-3.5 w-3.5 text-neutral-500" />
                 </div>
             );
         case 'code-editor':
@@ -78,7 +79,7 @@ const getStatusIcon = (status: 'pending' | 'generating' | 'completed') => {
         case 'completed':
             return <CheckCircle className="h-3.5 w-3.5 text-green-500" />;
         case 'generating':
-            return <Loader2 className="h-3.5 w-3.5 text-indigo-500 animate-spin" />;
+            return <CircleNotch className="h-3.5 w-3.5 text-primary-500 animate-spin" />;
         case 'pending':
         default:
             return <Clock className="h-3.5 w-3.5 text-neutral-400" />;
@@ -92,6 +93,7 @@ export const ContentHierarchyPanel: React.FC<ContentHierarchyPanelProps> = ({
     onChapterToggle,
     onSlideSelect,
 }) => {
+    const { t } = useTranslation('studyLibraryContentHierarchyPanel');
     const totalSlides = useMemo(() => {
         return sessionsWithProgress.reduce((acc, session) => acc + session.slides.filter(s => s.slideTitle !== '_placeholder_').length, 0);
     }, [sessionsWithProgress]);
@@ -119,25 +121,26 @@ export const ContentHierarchyPanel: React.FC<ContentHierarchyPanelProps> = ({
             {/* Header */}
             <div className="flex-shrink-0 px-4 py-3 border-b border-neutral-200 bg-neutral-50">
                 <div className="flex items-center gap-2 mb-2">
-                    <Layers className="h-5 w-5 text-indigo-600" />
-                    <h2 className="text-lg font-semibold text-neutral-900">Course Structure</h2>
+                    <h2 className="text-title text-neutral-900">
+                        {t('courseStructure')}
+                    </h2>
                 </div>
                 <div className="flex items-center gap-4 text-xs text-neutral-500">
                     <span className="flex items-center gap-1">
                         <CheckCircle className="h-3 w-3 text-green-500" />
-                        {completedSlides}/{totalSlides} completed
+                        {t('completedRatio', { completed: completedSlides, total: totalSlides })}
                     </span>
                     {generatingSlides > 0 && (
                         <span className="flex items-center gap-1">
-                            <Loader2 className="h-3 w-3 text-indigo-500 animate-spin" />
-                            {generatingSlides} generating
+                            <CircleNotch className="h-3 w-3 text-primary-500 animate-spin" />
+                            {t('generatingCount', { count: generatingSlides })}
                         </span>
                     )}
                 </div>
                 {hasAiVideo && (
-                    <div className="mt-1 flex items-center gap-1 text-[10px] text-neutral-500">
+                    <div className="mt-1 flex items-center gap-1 text-2xs text-neutral-500">
                         <Clock className="h-3 w-3" />
-                        AI video will be available after few minutes
+                        {t('aiVideoDelay')}
                     </div>
                 )}
             </div>
@@ -163,12 +166,12 @@ export const ContentHierarchyPanel: React.FC<ContentHierarchyPanelProps> = ({
                             >
                                 <span className="flex-shrink-0 text-neutral-400">
                                     {isExpanded ? (
-                                        <ChevronDown className="h-4 w-4" />
+                                        <CaretDown className="h-4 w-4" />
                                     ) : (
-                                        <ChevronRight className="h-4 w-4" />
+                                        <CaretRight className="h-4 w-4" />
                                     )}
                                 </span>
-                                <span className="flex-shrink-0 w-5 h-5 rounded bg-indigo-100 text-indigo-700 text-xs font-medium flex items-center justify-center">
+                                <span className="flex-shrink-0 w-5 h-5 rounded bg-neutral-50 text-neutral-700 text-xs font-medium flex items-center justify-center">
                                     {sessionIndex + 1}
                                 </span>
                                 <span className="flex-1 text-sm font-medium text-neutral-800 truncate">
@@ -178,8 +181,11 @@ export const ContentHierarchyPanel: React.FC<ContentHierarchyPanelProps> = ({
                                     {isSessionComplete ? (
                                         <CheckCircle className="h-4 w-4 text-green-500" />
                                     ) : (
-                                        <span className="text-[10px] text-neutral-400">
-                                            {sessionCompletedCount}/{visibleSlides.length}
+                                        <span className="text-2xs text-neutral-500">
+                                            {t('ratio', {
+                                                completed: sessionCompletedCount,
+                                                total: visibleSlides.length,
+                                            })}
                                         </span>
                                     )}
                                 </span>
@@ -200,9 +206,9 @@ export const ContentHierarchyPanel: React.FC<ContentHierarchyPanelProps> = ({
                                             onClick={() => onSlideSelect(slide)}
                                             className={cn(
                                                 'w-full flex items-center gap-2 px-3 py-2 rounded-md text-left transition-colors',
-                                                'hover:bg-indigo-50',
+                                                'hover:bg-primary-50',
                                                 selectedSlideId === slide.id
-                                                    ? 'bg-indigo-100 border border-indigo-200'
+                                                    ? 'bg-primary-50 border border-primary-300'
                                                     : 'border border-transparent'
                                             )}
                                         >
@@ -212,7 +218,7 @@ export const ContentHierarchyPanel: React.FC<ContentHierarchyPanelProps> = ({
                                             <span className={cn(
                                                 'flex-1 text-xs truncate',
                                                 selectedSlideId === slide.id
-                                                    ? 'text-indigo-900 font-medium'
+                                                    ? 'text-neutral-700 font-medium'
                                                     : 'text-neutral-700'
                                             )}>
                                                 {slide.slideTitle}

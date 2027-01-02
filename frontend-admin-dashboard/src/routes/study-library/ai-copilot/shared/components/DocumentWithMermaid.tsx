@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { MermaidDiagram } from './MermaidDiagram';
 import { extractMermaidDiagrams, MermaidDiagramInfo } from '../utils/mermaidExtractor';
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 
 interface DocumentWithMermaidProps {
     /**
@@ -48,7 +50,7 @@ export const DocumentWithMermaid: React.FC<DocumentWithMermaidProps> = ({
 
         // Extract mermaid diagrams from the HTML
         const { cleanedHtml, diagrams: extractedDiagrams } = extractMermaidDiagrams(htmlContent);
-        setProcessedHtml(cleanedHtml);
+        setProcessedHtml(sanitizeContentHtml(cleanedHtml));
         setDiagrams(extractedDiagrams);
     }, [htmlContent]);
 
@@ -139,6 +141,7 @@ export const DocumentWithMermaidSimple: React.FC<DocumentWithMermaidProps> = ({
     htmlContent,
     className = '',
 }) => {
+    const { t } = useTranslation('studyLibraryDocumentWithMermaid');
     const [sections, setSections] = useState<Array<{ type: 'html' | 'mermaid'; content: string }>>([]);
     const [hasError, setHasError] = useState(false);
 
@@ -172,8 +175,7 @@ export const DocumentWithMermaidSimple: React.FC<DocumentWithMermaidProps> = ({
                     const { cleanedHtml, diagrams } = extractMermaidDiagrams(wrappedHtml);
                     
                     // Use the same marker-based splitting approach as HTML content
-                    const tempDiv = document.createElement('div');
-                    tempDiv.innerHTML = cleanedHtml;
+                    const tempDiv = new DOMParser().parseFromString('<body>' + cleanedHtml, 'text/html').body;
                     const placeholders = Array.from(tempDiv.querySelectorAll('.mermaid-placeholder'));
                     const markerMap = new Map<string, string>();
                     
@@ -185,7 +187,7 @@ export const DocumentWithMermaidSimple: React.FC<DocumentWithMermaidProps> = ({
                         if (diagramId && encodedCode) {
                             const code = decodeURIComponent(encodedCode);
                             markerMap.set(marker, code);
-                            const markerText = document.createTextNode(marker);
+                            const markerText = tempDiv.ownerDocument.createTextNode(marker);
                             placeholder.parentNode?.replaceChild(markerText, placeholder);
                         }
                     });
@@ -235,8 +237,7 @@ export const DocumentWithMermaidSimple: React.FC<DocumentWithMermaidProps> = ({
                 }
                 
                 // Use a simpler approach: replace placeholders with unique markers, then split
-                const tempDiv = document.createElement('div');
-                tempDiv.innerHTML = cleanedHtml || htmlContent;
+                const tempDiv = new DOMParser().parseFromString('<body>' + (cleanedHtml || htmlContent), 'text/html').body;
                 
                 // Find all placeholders and replace with markers
                 const placeholders = Array.from(tempDiv.querySelectorAll('.mermaid-placeholder'));
@@ -252,7 +253,7 @@ export const DocumentWithMermaidSimple: React.FC<DocumentWithMermaidProps> = ({
                         markerMap.set(marker, code);
                         
                         // Replace placeholder with marker text node
-                        const markerText = document.createTextNode(marker);
+                        const markerText = tempDiv.ownerDocument.createTextNode(marker);
                         placeholder.parentNode?.replaceChild(markerText, placeholder);
                     }
                 });
@@ -305,7 +306,7 @@ export const DocumentWithMermaidSimple: React.FC<DocumentWithMermaidProps> = ({
                 <div 
                     className="document-html-section prose prose-sm max-w-none"
                     style={{ maxWidth: '100%', overflow: 'hidden', wordWrap: 'break-word' }}
-                    dangerouslySetInnerHTML={{ __html: htmlContent }} 
+                    dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(htmlContent) }} 
                 />
             </div>
         );
@@ -407,7 +408,7 @@ export const DocumentWithMermaidSimple: React.FC<DocumentWithMermaidProps> = ({
                             }}
                         >
                             <div style={{ maxWidth: '100%', width: '100%' }}>
-                                <React.Suspense fallback={<div style={{ padding: '20px', textAlign: 'center' }}>Loading diagram...</div>}>
+                                <React.Suspense fallback={<div style={{ padding: '20px', textAlign: 'center' }}>{t('loadingDiagram')}</div>}>
                                     <MermaidDiagram
                                         code={section.content}
                                         className="my-4"
@@ -422,7 +423,7 @@ export const DocumentWithMermaidSimple: React.FC<DocumentWithMermaidProps> = ({
                             key={`html-${index}`}
                             className="document-html-section"
                             style={{ maxWidth: '100%', overflow: 'hidden', wordWrap: 'break-word' }}
-                            dangerouslySetInnerHTML={{ __html: section.content }}
+                            dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(section.content) }}
                         />
                     );
                 }

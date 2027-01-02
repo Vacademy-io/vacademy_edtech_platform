@@ -1,0 +1,12 @@
+{
+    "heading": "Clasificación",
+    "table": {
+        "duration": "{{minutes}} min {{seconds}} s",
+        "percentileLabel": "Percentil",
+        "marksLabel": "Puntos"
+    },
+    "export": {
+        "pdfSuccess": "Datos de la clasificación exportados a PDF correctamente",
+        "csvSuccess": "Datos de la clasificación exportados a CSV correctamente"
+    }
+}

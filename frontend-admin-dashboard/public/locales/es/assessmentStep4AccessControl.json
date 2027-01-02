@@ -1,0 +1,43 @@
+{
+    "header": {
+        "title": "Control de acceso",
+        "description": "Controle quién puede gestionar, ver los resultados y evaluar esta evaluación.",
+        "update": "Actualizar",
+        "save": "Guardar",
+        "publish": "Publicar"
+    },
+    "sections": {
+        "creationAccess": "Acceso para crear evaluaciones",
+        "creationAccessSurvey": "Acceso para crear encuestas",
+        "liveNotification": "Notificación de evaluación en vivo",
+        "liveNotificationSurvey": "Notificación de encuesta en vivo",
+        "submissionReportAccess": "Acceso a envíos e informes de la evaluación",
+        "submissionReportAccessSurvey": "Acceso a envíos e informes de la encuesta",
+        "evaluationProcess": "Proceso de evaluación"
+    },
+    "toasts": {
+        "updateSuccess": "¡Su evaluación se actualizó correctamente!",
+        "saveSuccess": "¡Su evaluación se guardó correctamente!",
+        "updatePublishSuccess": "¡Su evaluación se actualizó y publicó correctamente!",
+        "publishSuccess": "¡Su evaluación se publicó correctamente!",
+        "cancelInviteSuccess": "¡La invitación para este usuario se canceló correctamente!"
+    },
+    "errors": {
+        "saveFailed": "No se pudo guardar el control de acceso.",
+        "publishFailed": "No se pudo publicar la evaluación."
+    },
+    "card": {
+        "addButton": "Agregar",
+        "addUserTitle": "Agregar usuario",
+        "roleTypeLabel": "Tipo de rol",
+        "selectAll": "Seleccionar todo",
+        "cancelInvitation": "Cancelar invitación",
+        "attention": "Atención",
+        "confirmCancel": {
+            "prefix": "¿Seguro que desea cancelar la invitación para",
+            "suffix": "?"
+        },
+        "yes": "Sí",
+        "done": "Listo"
+    }
+}

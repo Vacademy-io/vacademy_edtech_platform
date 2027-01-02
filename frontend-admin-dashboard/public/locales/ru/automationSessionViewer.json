@@ -1,0 +1,26 @@
+{
+    "sessionsAndAnalytics": "Сессии и аналитика",
+    "statusFilter": {
+        "all": "Все статусы",
+        "active": "Активные",
+        "completed": "Завершённые",
+        "error": "Ошибка",
+        "timedOut": "Истекло время"
+    },
+    "refresh": "Обновить",
+    "stats": {
+        "total": "Всего",
+        "active": "Активные",
+        "completed": "Завершённые",
+        "errors": "Ошибки",
+        "timedOut": "Истекло время"
+    },
+    "loadingSessions": "Загрузка сессий...",
+    "noSessionsFound": "Сессии не найдены",
+    "userId": "ID: {{id}}",
+    "nodeLabel": "Узел:",
+    "noMessages": "Для этой сессии нет записанных сообщений",
+    "selectSessionPrompt": "Выберите сессию, чтобы просмотреть диалог",
+    "bot": "Бот",
+    "user": "Пользователь"
+}

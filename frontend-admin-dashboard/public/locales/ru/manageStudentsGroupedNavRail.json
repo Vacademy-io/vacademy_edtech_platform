@@ -1,0 +1,11 @@
+{
+    "ariaLabelProfileSections": "Разделы профиля",
+    "group": {
+        "Snapshot": "Сводка",
+        "Learning": "Обучение",
+        "Finance": "Финансы",
+        "CRM": "CRM",
+        "Account": "Аккаунт",
+        "Records": "Записи"
+    }
+}

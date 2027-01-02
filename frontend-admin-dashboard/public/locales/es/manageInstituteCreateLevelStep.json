@@ -1,0 +1,27 @@
+{
+    "form": {
+        "levelSelectionLabel": "Selección de {{term}}",
+        "selectExisting": "Seleccionar {{term}} existente",
+        "createNew": "Crear {{term}} nuevo",
+        "selectALevelPlaceholder": "Seleccione un {{term}}",
+        "durationDays_one": "{{count}} día",
+        "durationDays_many": "{{count}} días",
+        "durationDays_other": "{{count}} días",
+        "duplicateFromPreExisting": "Duplicar materiales de estudio de un {{term}} existente",
+        "duplicateFrom": "Duplicar desde {{term}}",
+        "selectForDuplication": "Seleccionar {{term}} para duplicar",
+        "searchLevel": "Buscar {{term}}…",
+        "noLevelsYet": "No hay {{term}} para reutilizar: agregue uno nuevo abajo.",
+        "searchSession": "Buscar {{term}}…",
+        "noOtherSessions": "No hay otros {{term}} de los que copiar material.",
+        "title": "Elegir {{term}}",
+        "subtitle": "Elija el {{term}} que estudiarán los estudiantes de este grupo.",
+        "selectExistingHint": "Reutilice un {{term}} que su instituto ya tiene",
+        "createNewHint": "Agregue un {{term}} con su propia duración",
+        "optionalHint": "Opcional. Omítalo para usar el {{term}} predeterminado."
+    },
+    "validation": {
+        "pleaseSelectLevel": "Seleccione un nivel",
+        "pleaseSelectSessionToDuplicate": "Seleccione una sesión desde la cual duplicar"
+    }
+}

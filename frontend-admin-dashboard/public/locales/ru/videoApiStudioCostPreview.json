@@ -1,0 +1,78 @@
+{
+    "hook": {
+        "previewFailedFallback": "Не удалось выполнить предпросмотр"
+    },
+    "avatarRow": {
+        "presetAvatar": "Готовый аватар",
+        "customAvatar": "Свой аватар",
+        "labelWithName": "{{label}} — {{name}}",
+        "perShotIdentityImages": "Изображения персонажей для каждого кадра"
+    },
+    "inline": {
+        "expectedCredits_one": "~{{value}} кредит",
+        "expectedCredits_few": "~{{value}} кредита",
+        "expectedCredits_many": "~{{value}} кредитов",
+        "expectedCredits_other": "~{{value}} кредита",
+        "range": "({{low}}–{{high}})",
+        "balanceAvailable": "Доступно: {{value}}"
+    },
+    "modal": {
+        "title": "Подтверждение генерации",
+        "estimating": "Оценка стоимости…",
+        "loadFailed": "Не удалось загрузить оценку: {{error}}. Вы всё равно можете продолжить.",
+        "selections": {
+            "heading": "Ваш выбор",
+            "quality": "Качество",
+            "model": "Модель",
+            "modelDefault": "по умолчанию",
+            "duration": "Длительность",
+            "orientation": "Ориентация",
+            "orientationLandscape": "Альбомная",
+            "orientationPortrait": "Портретная",
+            "audience": "Аудитория",
+            "language": "Язык",
+            "voice": "Голос",
+            "captions": "Субтитры",
+            "backgroundMusic": "Фоновая музыка",
+            "soundEffects": "Звуковые эффекты",
+            "reviewMode": "Режим проверки",
+            "reviewModeOn": "вкл. (остановка на сценарии)",
+            "attachments": "Вложения",
+            "attachmentsValue_one": "{{count}} файл",
+            "attachmentsValue_few": "{{count}} файла",
+            "attachmentsValue_many": "{{count}} файлов",
+            "attachmentsValue_other": "{{count}} файла"
+        },
+        "cost": {
+            "heading": "Ориентировочная стоимость",
+            "component": "Компонент",
+            "credits": "Кредиты",
+            "expectedTotal": "Ожидаемый итог",
+            "range": "Диапазон: {{low}}–{{high}} кредитов"
+        },
+        "balance": {
+            "current": "Текущий баланс",
+            "currentValue": "Кредитов: {{value}}",
+            "afterExpected": "После ожидаемого списания",
+            "afterHigh": "Худший случай (максимум)",
+            "insufficient": "Недостаточно кредитов для покрытия максимальной оценки."
+        },
+        "assumptions": {
+            "summary": "Допущения"
+        },
+        "footer": {
+            "cancel": "Отмена",
+            "insufficientTopUp": "Недостаточно кредитов — пополните",
+            "confirm": "Подтвердить и сгенерировать",
+            "confirmCredits_one": " · {{value}} кредит",
+            "confirmCredits_few": " · {{value}} кредита",
+            "confirmCredits_many": " · {{value}} кредитов",
+            "confirmCredits_other": " · {{value}} кредита"
+        }
+    },
+    "common": {
+        "on": "вкл.",
+        "off": "выкл.",
+        "emptyValue": "—"
+    }
+}

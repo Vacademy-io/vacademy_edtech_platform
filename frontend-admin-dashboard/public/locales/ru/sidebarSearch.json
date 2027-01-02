@@ -1,0 +1,25 @@
+{
+    "categoryAiTools": "ИИ-инструменты",
+    "categoryCrm": "CRM",
+    "categoryErp": "ERP",
+    "categoryLms": "LMS",
+    "locked": "Заблокировано",
+    "noResultsFound": "Ничего не найдено",
+    "searchPlaceholder": "Поиск страниц, учеников, лидов, курсов, настроек… или задайте вопрос",
+    "settingsDomainHeading": "Настройки · {{domain}}",
+    "tryDifferentSearchTerm": "Попробуйте другой запрос",
+    "categoryCommerce": "Торговля",
+    "topBarPlaceholder": "Поиск страниц, учеников, лидов…",
+    "groups": {
+        "learners": "Ученики",
+        "leads": "Лиды",
+        "courses": "Курсы",
+        "staff": "Сотрудники",
+        "assistant": "Ассистент",
+        "recent": "Недавние"
+    },
+    "askAssistant": "Спросить ассистента: «{{query}}»",
+    "askHint": "Enter",
+    "searchingRecords": "Ищем учеников, лидов и курсы…",
+    "panelPlaceholder": "Найти страницу, ученика, лида…"
+}

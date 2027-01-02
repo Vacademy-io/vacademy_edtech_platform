@@ -237,6 +237,10 @@ public class DocxToHtmlController {
     }
 
     // Regular question marker: "(1.)" or "1.)" — leading parenthesis optional.
+    // cleanHtmlTags strips the surrounding <p> tags, so each extra Word paragraph appended to a question stem or
+    // explanation needs an explicit line break, otherwise the lines run together.
+    private static final String PARAGRAPH_BREAK = "<br>";
+
     private static final Pattern REGULAR_QUESTION_PATTERN = Pattern.compile("^\\s*\\(?\\d+\\.\\)\\s?.*");
     // Option marker: "(a.)", "(A.)", "(a)" or "(A)" — single letter, dot optional, any case.
     private static final Pattern OPTION_LINE_PATTERN = Pattern.compile("^\\s*\\([a-zA-Z]\\.?\\)\\s?.*");
@@ -429,7 +433,7 @@ public class DocxToHtmlController {
                         break;
                     }
 
-                    question.appendQuestionHtml(cleanHtmlTags(multiLineParagraph.outerHtml(), subQuestionUpdateRegex));
+                    question.appendQuestionHtml(PARAGRAPH_BREAK + cleanHtmlTags(multiLineParagraph.outerHtml(), subQuestionUpdateRegex));
                 }
 
                 if (!isValidQuestion) {
@@ -530,7 +534,7 @@ public class DocxToHtmlController {
                         String filteredInternalText = paragraphs.get(i).outerHtml().replaceAll(explanationRegex, "")
                                 .trim();
 
-                        question.appendExplanationHtml(cleanHtmlTags(filteredInternalText, explanationRegex));
+                        question.appendExplanationHtml(PARAGRAPH_BREAK + cleanHtmlTags(filteredInternalText, explanationRegex));
                     }
                 }
 
@@ -550,14 +554,24 @@ public class DocxToHtmlController {
                 question.setQuestionResponseType(QuestionResponseType.OPTION.name());
 
                 // Multi-line question stem: append until any known marker (option/tag/answer/explanation/next question).
+                // A table (e.g. "match the following") is kept whole: its cells are paragraphs too, and labels
+                // like "(A)" or "(1)" inside it must not be mistaken for option / question markers.
+                Element questionTable = outermostTable(paragraph);
                 while (i + 1 < paragraphs.size()) {
-                    String nextText = paragraphs.get(i + 1).text().trim();
+                    Element nextParagraph = paragraphs.get(i + 1);
+                    Element stemTable = outermostTable(nextParagraph);
+                    if (stemTable != null && stemTable != questionTable) {
+                        i = lastParagraphInside(paragraphs, i + 1, stemTable);
+                        question.appendQuestionHtml(tableHtml(stemTable));
+                        continue;
+                    }
+                    String nextText = nextParagraph.text().trim();
                     if (isOptionLine(nextText) || isTagLine(nextText) || nextText.startsWith("Ans:")
                             || nextText.startsWith("Exp:") || isRegularQuestionLine(nextText)) {
                         break;
                     }
                     i++;
-                    question.appendQuestionHtml(cleanHtmlTags(paragraphs.get(i).outerHtml(), questionUpdateRegex));
+                    question.appendQuestionHtml(PARAGRAPH_BREAK + cleanHtmlTags(paragraphs.get(i).outerHtml(), questionUpdateRegex));
                 }
 
                 // Tags may sit right after the stem, before options (e.g. "Tag: Graph Theory").
@@ -661,11 +675,17 @@ public class DocxToHtmlController {
                             && !paragraphs.get(i + 1).text().matches(comprehensionQuestionRegex)
                             && !paragraphs.get(i + 1).text().matches(subQuestionRegex)
                             && !paragraphs.get(i + 1).text().matches(subQuestionRegexWithSpace)) {
+                        Element explanationTable = outermostTable(paragraphs.get(i + 1));
+                        if (explanationTable != null) {
+                            i = lastParagraphInside(paragraphs, i + 1, explanationTable);
+                            question.appendExplanationHtml(tableHtml(explanationTable));
+                            continue;
+                        }
                         i++;
                         String filteredInternalText = paragraphs.get(i).outerHtml().replaceAll(explanationRegex, "")
                                 .trim();
 
-                        question.appendExplanationHtml(cleanHtmlTags(filteredInternalText, explanationRegex));
+                        question.appendExplanationHtml(PARAGRAPH_BREAK + cleanHtmlTags(filteredInternalText, explanationRegex));
                     }
                 }
 
@@ -679,6 +699,35 @@ public class DocxToHtmlController {
 
         // Return combined data
         return questions;
+    }
+
+    // Outermost table that contains this paragraph, or null when the paragraph is not inside a table.
+    private static Element outermostTable(Element paragraph) {
+        Element found = null;
+        for (Element parent : paragraph.parents()) {
+            if ("table".equalsIgnoreCase(parent.tagName())) {
+                found = parent;
+            }
+        }
+        return found;
+    }
+
+    // Index of the last paragraph (from "from" onwards) that still sits inside the given table.
+    private static int lastParagraphInside(Elements paragraphs, int from, Element table) {
+        int last = from;
+        while (last + 1 < paragraphs.size() && paragraphs.get(last + 1).parents().contains(table)) {
+            last++;
+        }
+        return last;
+    }
+
+    // Table markup with visible borders, since the converted HTML carries no styling of its own.
+    private static String tableHtml(Element table) {
+        Element copy = table.clone();
+        copy.attr("border", "1");
+        copy.attr("cellpadding", "6");
+        copy.attr("style", "border-collapse:collapse");
+        return copy.outerHtml();
     }
 
     private void setEvaluation(String ans, QuestionDTO question) {

@@ -9,7 +9,6 @@ import {
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
     DropdownMenu,
@@ -19,24 +18,27 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
-    MoreHorizontal,
-    Edit,
+    DotsThree,
+    PencilSimple,
     Plus,
     Minus,
     Infinity as InfinityIcon,
-    AlertTriangle,
-    Loader2,
-    ChevronLeft,
-    ChevronRight,
-    ChevronsLeft,
-    ChevronsRight,
-} from 'lucide-react';
+    Warning,
+    CircleNotch,
+    CaretLeft,
+    CaretRight,
+    CaretDoubleLeft,
+    CaretDoubleRight,
+} from '@phosphor-icons/react';
 import { PackageSessionInventory } from '../-types/inventory-types';
 import { UpdateCapacityDialog } from './update-capacity-dialog';
+import { HeldSlots } from './held-slots';
 import { useReserveSlot, useReleaseSlot } from '../-hooks/use-inventory-data';
 import { toast } from 'sonner';
 import { getTerminology, getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, OtherTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { SectionCard } from '@/components/design-system/section-card';
+import { actionName } from '@/lib/action-names';
 
 interface InventoryTableViewProps {
     items: PackageSessionInventory[];
@@ -73,7 +75,7 @@ export const InventoryTableView = ({
 
         try {
             await reserveSlot.mutateAsync(item.id);
-            toast.success('Slot reserved successfully');
+            toast.success('Slot reserved');
         } catch (error) {
             toast.error('Failed to reserve slot');
         }
@@ -87,7 +89,7 @@ export const InventoryTableView = ({
 
         try {
             await releaseSlot.mutateAsync(item.id);
-            toast.success('Slot released successfully');
+            toast.success('Slot released');
         } catch (error) {
             toast.error('Failed to release slot');
         }
@@ -117,7 +119,7 @@ export const InventoryTableView = ({
         if (percentage <= 10) {
             return (
                 <Badge variant="destructive" className="animate-pulse gap-1">
-                    <AlertTriangle className="size-3" />
+                    <Warning className="size-3" />
                     Critical ({available}/{max})
                 </Badge>
             );
@@ -126,7 +128,7 @@ export const InventoryTableView = ({
         if (percentage <= 20) {
             return (
                 <Badge className="gap-1 border-orange-200 bg-orange-100 text-orange-700 dark:border-orange-800 dark:bg-orange-950 dark:text-orange-300">
-                    <AlertTriangle className="size-3" />
+                    <Warning className="size-3" />
                     Low ({available}/{max})
                 </Badge>
             );
@@ -135,7 +137,7 @@ export const InventoryTableView = ({
         return (
             <Badge
                 variant="secondary"
-                className="gap-1 border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-300"
+                className="gap-1 border-info-200 bg-info-50 text-info-700"
             >
                 {available}/{max} available
             </Badge>
@@ -169,7 +171,7 @@ export const InventoryTableView = ({
 
         if (percentage <= 10) {
             return (
-                <span className="animate-pulse font-bold text-red-600 dark:text-red-400">
+                <span className="animate-pulse font-semibold text-red-600 dark:text-red-400">
                     {available.toLocaleString()}
                 </span>
             );
@@ -188,33 +190,27 @@ export const InventoryTableView = ({
 
     if (isLoading && items.length === 0) {
         return (
-            <Card>
-                <CardHeader>
-                    <CardTitle>{`${getTerminologyPlural(ContentTerms.Package, SystemTerms.Package)} ${getTerminologyPlural(ContentTerms.Batch, SystemTerms.Batch)} ${getTerminology(OtherTerms.Inventory, SystemTerms.Inventory)}`}</CardTitle>
-                </CardHeader>
-                <CardContent>
+            <SectionCard
+                title={`${getTerminologyPlural(ContentTerms.Package, SystemTerms.Package)} ${getTerminologyPlural(ContentTerms.Batch, SystemTerms.Batch)} ${getTerminology(OtherTerms.Inventory, SystemTerms.Inventory)}`}
+            >
                     <div className="space-y-3">
                         {[1, 2, 3, 4, 5].map((i) => (
                             <Skeleton key={i} className="h-12 w-full" />
                         ))}
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
         );
     }
 
     return (
         <>
-            <Card className="border-0 shadow-lg">
-                <CardHeader className="pb-3">
-                    <CardTitle className="text-lg font-semibold">
-                        {`${getTerminologyPlural(ContentTerms.Package, SystemTerms.Package)} ${getTerminologyPlural(ContentTerms.Batch, SystemTerms.Batch)} ${getTerminology(OtherTerms.Inventory, SystemTerms.Inventory)}`}
-                        <span className="ml-2 text-sm font-normal text-muted-foreground">
-                            ({totalElements} {getTerminologyPlural(ContentTerms.Batch, SystemTerms.Batch).toLowerCase()})
-                        </span>
-                    </CardTitle>
-                </CardHeader>
-                <CardContent className="p-0">
+            <SectionCard
+                title={<>{`${getTerminologyPlural(ContentTerms.Package, SystemTerms.Package)} ${getTerminologyPlural(ContentTerms.Batch, SystemTerms.Batch)} ${getTerminology(OtherTerms.Inventory, SystemTerms.Inventory)}`}
+                    <span className="ms-2 text-sm font-normal text-muted-foreground">
+                        ({totalElements} {getTerminologyPlural(ContentTerms.Batch, SystemTerms.Batch).toLowerCase()})
+                    </span></>}
+                flush
+            >
                     {items.length === 0 ? (
                         <div className="p-10 text-center text-muted-foreground">
                             {`No ${getTerminologyPlural(ContentTerms.Batch, SystemTerms.Batch).toLowerCase()} match the current filters.`}
@@ -258,13 +254,16 @@ export const InventoryTableView = ({
                                                 {getCapacityDisplay(item)}
                                             </TableCell>
                                             <TableCell className="text-center">
-                                                {getAvailableDisplay(item)}
+                                                <div className="flex flex-wrap items-center justify-center gap-2">
+                                                    {getAvailableDisplay(item)}
+                                                    <HeldSlots item={item} />
+                                                </div>
                                             </TableCell>
                                             <TableCell>{getAvailabilityBadge(item)}</TableCell>
                                             <TableCell className="text-right">
                                                 <DropdownMenu>
                                                     <DropdownMenuTrigger asChild>
-                                                        <Button
+                                                        <Button title={actionName('more')}
                                                             variant="ghost"
                                                             size="icon"
                                                             disabled={
@@ -274,9 +273,9 @@ export const InventoryTableView = ({
                                                         >
                                                             {reserveSlot.isPending ||
                                                             releaseSlot.isPending ? (
-                                                                <Loader2 className="size-4 animate-spin" />
+                                                                <CircleNotch className="size-4 animate-spin" />
                                                             ) : (
-                                                                <MoreHorizontal className="size-4" />
+                                                                <DotsThree className="size-4" />
                                                             )}
                                                         </Button>
                                                     </DropdownMenuTrigger>
@@ -290,7 +289,7 @@ export const InventoryTableView = ({
                                                                 setIsCapacityDialogOpen(true);
                                                             }}
                                                         >
-                                                            <Edit className="mr-2 size-4" />
+                                                            <PencilSimple className="size-4" />
                                                             Update Capacity
                                                         </DropdownMenuItem>
                                                         <DropdownMenuSeparator />
@@ -301,14 +300,14 @@ export const InventoryTableView = ({
                                                                 item.availableSlots === 0
                                                             }
                                                         >
-                                                            <Minus className="mr-2 size-4" />
+                                                            <Minus className="size-4" />
                                                             Reserve Slot
                                                         </DropdownMenuItem>
                                                         <DropdownMenuItem
                                                             onClick={() => handleRelease(item)}
                                                             disabled={item.isUnlimited}
                                                         >
-                                                            <Plus className="mr-2 size-4" />
+                                                            <Plus className="size-4" />
                                                             Release Slot
                                                         </DropdownMenuItem>
                                                     </DropdownMenuContent>
@@ -328,47 +327,46 @@ export const InventoryTableView = ({
                                 Page {page + 1} of {totalPages}
                             </p>
                             <div className="flex items-center gap-1">
-                                <Button
+                                <Button title={actionName('first')}
                                     variant="outline"
                                     size="icon"
                                     className="size-8"
                                     onClick={() => onPageChange(0)}
                                     disabled={page === 0}
                                 >
-                                    <ChevronsLeft className="size-4" />
+                                    <CaretDoubleLeft className="size-4" />
                                 </Button>
-                                <Button
+                                <Button title={actionName('previous')}
                                     variant="outline"
                                     size="icon"
                                     className="size-8"
                                     onClick={() => onPageChange(page - 1)}
                                     disabled={page === 0}
                                 >
-                                    <ChevronLeft className="size-4" />
+                                    <CaretLeft className="size-4" />
                                 </Button>
-                                <Button
+                                <Button title={actionName('next')}
                                     variant="outline"
                                     size="icon"
                                     className="size-8"
                                     onClick={() => onPageChange(page + 1)}
                                     disabled={page >= totalPages - 1}
                                 >
-                                    <ChevronRight className="size-4" />
+                                    <CaretRight className="size-4" />
                                 </Button>
-                                <Button
+                                <Button title={actionName('last')}
                                     variant="outline"
                                     size="icon"
                                     className="size-8"
                                     onClick={() => onPageChange(totalPages - 1)}
                                     disabled={page >= totalPages - 1}
                                 >
-                                    <ChevronsRight className="size-4" />
+                                    <CaretDoubleRight className="size-4" />
                                 </Button>
                             </div>
                         </div>
                     )}
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             {/* Update Capacity Dialog */}
             <UpdateCapacityDialog

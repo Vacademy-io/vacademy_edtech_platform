@@ -5,9 +5,10 @@
  */
 
 import React from 'react';
-import { AlertTriangle, X, CheckCircle, AlertCircle } from 'lucide-react';
+import { Warning, X, CheckCircle, WarningCircle } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { actionName } from '@/lib/action-names';
 
 export interface TemplateValidationWarningProps {
     isValid: boolean;
@@ -42,7 +43,7 @@ export const TemplateValidationWarning: React.FC<TemplateValidationWarningProps>
     if (missingVariables.length > 0) {
         return (
             <Alert className={`border-red-200 bg-red-50 text-red-800 ${className}`}>
-                <AlertTriangle className="h-4 w-4 text-red-600" />
+                <Warning className="h-4 w-4 text-red-600" />
                 <AlertDescription>
                     <div className="space-y-2">
                         <div className="font-medium">
@@ -67,7 +68,7 @@ export const TemplateValidationWarning: React.FC<TemplateValidationWarningProps>
                     </div>
                 </AlertDescription>
                 {onDismiss && (
-                    <Button
+                    <Button title={actionName('close')}
                         size="sm"
                         variant="ghost"
                         onClick={onDismiss}
@@ -83,7 +84,7 @@ export const TemplateValidationWarning: React.FC<TemplateValidationWarningProps>
     if (warnings.length > 0) {
         return (
             <Alert className={`border-yellow-200 bg-yellow-50 text-yellow-800 ${className}`}>
-                <AlertCircle className="h-4 w-4 text-yellow-600" />
+                <WarningCircle className="h-4 w-4 text-yellow-600" />
                 <AlertDescription>
                     <div className="space-y-2">
                         <div className="font-medium">
@@ -102,7 +103,7 @@ export const TemplateValidationWarning: React.FC<TemplateValidationWarningProps>
                     </div>
                 </AlertDescription>
                 {onDismiss && (
-                    <Button
+                    <Button title={actionName('close')}
                         size="sm"
                         variant="ghost"
                         onClick={onDismiss}
@@ -118,7 +119,7 @@ export const TemplateValidationWarning: React.FC<TemplateValidationWarningProps>
     if (errorMessage) {
         return (
             <Alert className={`border-red-200 bg-red-50 text-red-800 ${className}`}>
-                <AlertTriangle className="h-4 w-4 text-red-600" />
+                <Warning className="h-4 w-4 text-red-600" />
                 <AlertDescription>
                     <div className="space-y-2">
                         <div className="font-medium">Validation Error</div>
@@ -136,7 +137,7 @@ export const TemplateValidationWarning: React.FC<TemplateValidationWarningProps>
                     </div>
                 </AlertDescription>
                 {onDismiss && (
-                    <Button
+                    <Button title={actionName('close')}
                         size="sm"
                         variant="ghost"
                         onClick={onDismiss}

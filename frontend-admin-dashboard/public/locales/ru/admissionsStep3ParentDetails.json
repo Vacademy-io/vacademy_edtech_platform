@@ -1,0 +1,65 @@
+{
+    "father": {
+        "sectionLabel": "Отец",
+        "sectionHeading": "Данные",
+        "name": {
+            "label": "Имя отца",
+            "placeholder": "Введите имя отца"
+        },
+        "mobile": {
+            "label": "Номер телефона"
+        },
+        "email": {
+            "label": "Адрес эл. почты",
+            "placeholder": "Введите эл. почту"
+        },
+        "aadhaar": {
+            "label": "Номер Aadhaar"
+        },
+        "qualification": {
+            "label": "Образование",
+            "placeholder": "Введите образование"
+        },
+        "occupation": {
+            "label": "Род занятий",
+            "placeholder": "Введите род занятий"
+        }
+    },
+    "mother": {
+        "sectionLabel": "Мать",
+        "sectionHeading": "Данные",
+        "name": {
+            "label": "Имя матери",
+            "placeholder": "Введите имя матери"
+        },
+        "mobile": {
+            "label": "Номер телефона"
+        },
+        "email": {
+            "label": "Адрес эл. почты",
+            "placeholder": "Введите эл. почту"
+        },
+        "aadhaar": {
+            "label": "Номер Aadhaar"
+        },
+        "qualification": {
+            "label": "Образование",
+            "placeholder": "Введите образование"
+        },
+        "occupation": {
+            "label": "Род занятий",
+            "placeholder": "Введите род занятий"
+        }
+    },
+    "guardian": {
+        "sectionLabel": "Опекун",
+        "sectionHeading": "Данные",
+        "name": {
+            "label": "Имя опекуна",
+            "placeholder": "Введите имя опекуна"
+        },
+        "mobile": {
+            "label": "Телефон опекуна"
+        }
+    }
+}

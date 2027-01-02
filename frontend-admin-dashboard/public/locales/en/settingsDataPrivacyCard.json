@@ -1,0 +1,37 @@
+{
+    "header": {
+        "title": "Data privacy",
+        "description": "Hide lead contact details from this role. They are only hidden on screen."
+    },
+    "rows": {
+        "maskLeadNames": {
+            "label": "Mask lead names",
+            "hint": "Shows only the first letter of each name."
+        },
+        "maskPhoneNumbers": {
+            "label": "Mask phone numbers",
+            "hint": "Shows only the last two digits."
+        },
+        "showPhoneCountryCode": {
+            "label": "Show country code on masked numbers",
+            "hint": "Masked numbers keep their country code, e.g. +971 ••••••••67, so staff can tell Indian numbers from international ones."
+        },
+        "maskEmails": {
+            "label": "Mask email addresses",
+            "hint": "Shows only the first letter of the address and domain."
+        },
+        "blockExport": {
+            "label": "Block export",
+            "hint": "Hides export buttons and stops CSV and Excel downloads."
+        },
+        "blockImport": {
+            "label": "Block import",
+            "hint": "Hides import buttons and stops bulk uploads."
+        }
+    },
+    "toast": {
+        "exportBlocked": "Export is turned off for your role.",
+        "importBlocked": "Import is turned off for your role.",
+        "editBlocked": "Hidden contact details cannot be saved or sent by your role."
+    }
+}

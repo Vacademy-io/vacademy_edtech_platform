@@ -1,0 +1,31 @@
+{
+    "heading": {
+        "title": "Detalles de la tarea"
+    },
+    "helmet": {
+        "title": "Detalles de la tarea",
+        "description": "Esta página muestra todos los detalles de una tarea."
+    },
+    "actions": {
+        "previewHomework": "Vista previa de la tarea",
+        "exportOffline": "Exportar sin conexión",
+        "noSectionsError": "No se han agregado secciones a esta tarea."
+    },
+    "badge": {
+        "visibility": {
+            "PRIVATE": "Privada",
+            "PUBLIC": "Pública"
+        },
+        "status": {
+            "COMPLETED": "Completada"
+        }
+    },
+    "tabs": {
+        "overview": "Resumen",
+        "submissions": "Entregas",
+        "basicInfo": "Información básica",
+        "questions": "Preguntas",
+        "participants": "Participantes",
+        "accessControl": "Control de acceso"
+    }
+}

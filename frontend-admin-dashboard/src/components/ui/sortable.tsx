@@ -35,6 +35,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { Slot, type SlotProps } from '@radix-ui/react-slot';
 
 import { composeRefs } from '@/lib/compose-refs';
+import { actionName } from '@/lib/action-names';
 import { cn } from '@/lib/utils';
 import { Button, type ButtonProps } from '@/components/ui/button';
 
@@ -338,6 +339,7 @@ const SortableDragHandle = React.forwardRef<HTMLButtonElement, SortableDragHandl
                 // builders) fell through to a native submit, reloading the page mid-drag.
                 // Before the spread, so a caller can still override it.
                 type="button"
+                title={actionName('drag')}
                 data-state={isDragging ? 'dragging' : undefined}
                 className={cn('cursor-grab data-[state=dragging]:cursor-grabbing', className)}
                 {...attributes}

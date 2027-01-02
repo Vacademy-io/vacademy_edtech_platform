@@ -29,6 +29,7 @@ import { LOGIN_OTP, REQUEST_OTP } from "@/constants/urls";
 import { fetchAndStoreInstituteDetails } from "@/services/fetchAndStoreInstituteDetails";
 import { fetchAndStoreStudentDetails } from "@/services/studentDetails";
 import { navigateAfterLogin } from "@/lib/auth/post-login-redirect";
+import { uniformAuthAnswer } from "@/lib/auth/uniform-auth-answer";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
 
@@ -138,10 +139,13 @@ export function ModalEmailLogin({
         onMutate: () => {
             setIsLoading(true);
         },
-        onSuccess: () => {
+        onSuccess: (response) => {
             setIsOtpSent(true);
             startTimer();
-            toast.success(i18n.t("auth:toasts.otpSentExclaim"));
+            // Switch on in auth_service: the same "if an account exists" answer for every email.
+            toast.success(
+                uniformAuthAnswer(response?.data) ?? i18n.t("auth:toasts.otpSentExclaim"),
+            );
             if (onEmailVerificationSuccess) {
                 onEmailVerificationSuccess(email);
             }
@@ -447,6 +451,20 @@ export function ModalEmailLogin({
         },
     });
 
+    // A code signs in once, so a double tap must not send it twice.
+    const verifying = useRef(false);
+    const verifyOnce = (data: { email: string; otp: string }) => {
+        if (verifying.current) return;
+        verifying.current = true;
+        setIsLoading(true);
+        verifyOtpMutation.mutate(data, {
+            onSettled: () => {
+                verifying.current = false;
+                setIsLoading(false);
+            },
+        });
+    };
+
     const onEmailSubmit = (data: EmailFormValues) => {
         setEmail(data.email);
         sendOtpMutation.mutate(data.email);
@@ -455,7 +473,7 @@ export function ModalEmailLogin({
     const onOtpSubmit = () => {
         const otpArray = otpForm.getValues().otp;
         if (otpArray.every((val) => val !== "")) {
-            verifyOtpMutation.mutate({
+            verifyOnce({
                 email,
                 otp: otpArray.join(""),
             });

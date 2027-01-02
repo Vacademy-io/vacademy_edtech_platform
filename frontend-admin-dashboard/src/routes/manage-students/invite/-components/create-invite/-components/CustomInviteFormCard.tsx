@@ -1,5 +1,5 @@
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useFieldArray, UseFormReturn } from 'react-hook-form';
 import { InviteLinkFormValues } from '../GenerateInviteLinkSchema';
 import { Sortable, SortableDragHandle, SortableItem } from '@/components/ui/sortable';
@@ -19,6 +19,8 @@ import {
     FormFieldRow,
     FormFieldRowHeader,
 } from '@/components/common/custom-fields/FormFieldRow';
+import { SectionCard } from '@/components/design-system/section-card';
+import { actionName } from '@/lib/action-names';
 
 interface CustomInviteFormCardProps {
     form: UseFormReturn<InviteLinkFormValues>;
@@ -55,6 +57,7 @@ const CustomInviteFormCard = ({
     handleCloseDialog,
     handleEditFieldAt,
 }: CustomInviteFormCardProps) => {
+    const { t } = useTranslation('manageStudentsCustomInviteFormCard');
     const [editingIndex, setEditingIndex] = useState<number | null>(null);
     const { control, getValues } = form;
     const { fields: customFieldsArray, move: moveCustomField } = useFieldArray({
@@ -67,16 +70,11 @@ const CustomInviteFormCard = ({
     });
     const customFields = getValues('custom_fields');
     return (
-        <Card className="mb-4">
-            <CardHeader>
-                <CardTitle className="flex flex-col text-lg font-semibold">
-                    <span className="text-2xl font-bold">Customize Invite Form</span>
-                    <span className="text-sm text-gray-600">
-                        Configure the fields students will fill out
-                    </span>
-                </CardTitle>
-            </CardHeader>
-            <CardContent>
+        <SectionCard
+            title={<><span className="text-2xl font-semibold">{t('header.title')}</span>
+                <span className="text-sm text-gray-600">{t('header.subtitle')}</span></>}
+            className="mb-4"
+        >
                 <div className="flex w-full flex-col gap-4">
                     <div className="flex flex-col gap-4">
                         <FormFieldRowHeader />
@@ -99,7 +97,6 @@ const CustomInviteFormCard = ({
                                                     name={field.name}
                                                     type={field.type}
                                                     isRequired={field.isRequired}
-                                                    locked={field.oldKey}
                                                     isEditing={isEditing}
                                                     onToggleRequired={() =>
                                                         toggleIsRequired(index)
@@ -173,7 +170,7 @@ const CustomInviteFormCard = ({
                                     handleAddGender('dropdown', 'Gender', false);
                                 }}
                             >
-                                <Plus size={32} /> Add Gender
+                                <Plus size={32} /> {t('quickAddButtons.gender')}
                             </MyButton>
                         )}
                         {!customFields?.some((field) => field.name === 'State') && (
@@ -187,7 +184,7 @@ const CustomInviteFormCard = ({
                                     handleAddOpenFieldValues('textfield', 'State', false);
                                 }}
                             >
-                                <Plus size={32} /> Add State
+                                <Plus size={32} /> {t('quickAddButtons.state')}
                             </MyButton>
                         )}
                         {!customFields?.some((field) => field.name === 'City') && (
@@ -201,7 +198,7 @@ const CustomInviteFormCard = ({
                                     handleAddOpenFieldValues('textfield', 'City', false);
                                 }}
                             >
-                                <Plus size={32} /> Add City
+                                <Plus size={32} /> {t('quickAddButtons.city')}
                             </MyButton>
                         )}
                         {!customFields?.some((field) => field.name === 'School/College') && (
@@ -215,7 +212,7 @@ const CustomInviteFormCard = ({
                                     handleAddOpenFieldValues('textfield', 'School/College', false);
                                 }}
                             >
-                                <Plus size={32} /> Add School/College
+                                <Plus size={32} /> {t('quickAddButtons.schoolCollege')}
                             </MyButton>
                         )}
                         <Dialog
@@ -229,15 +226,15 @@ const CustomInviteFormCard = ({
                                     buttonType="secondary"
                                     onClick={() => form.setValue('isDialogOpen', true)}
                                 >
-                                    <Plus size={32} /> Add Custom Field
+                                    <Plus size={32} /> {t('customFieldDialog.triggerButton')}
                                 </MyButton>
                             </DialogTrigger>
-                            <DialogContent className="flex max-h-[80vh] !w-[500px] flex-col p-0">
-                                <h1 className="shrink-0 rounded-lg bg-primary-50 p-4 text-primary-500">
-                                    Add Custom Field
-                                </h1>
+                            <DialogContent className="flex max-h-dialog-tall !w-dialog-md flex-col p-0">
+                                <h2 className="shrink-0 text-title border-b p-4 text-neutral-900">
+                                    {t('customFieldDialog.title')}
+                                </h2>
                                 <div className="flex-1 flex-col gap-4 overflow-y-auto px-4">
-                                    <h1>Select the type of custom field you want to add:</h1>
+                                    <p>{t('customFieldDialog.typePrompt')}</p>
                                     <RadioGroup
                                         defaultValue={form.watch('selectedOptionValue')}
                                         onValueChange={(value) =>
@@ -247,24 +244,26 @@ const CustomInviteFormCard = ({
                                     >
                                         <div className="flex items-center space-x-2">
                                             <RadioGroupItem value="textfield" id="option-one" />
-                                            <Label htmlFor="option-one">Text Field</Label>
+                                            <Label htmlFor="option-one">
+                                                {t('customFieldDialog.fieldTypeOptions.textField')}
+                                            </Label>
                                         </div>
                                         <div className="flex items-center space-x-2">
                                             <RadioGroupItem value="dropdown" id="option-two" />
-                                            <Label htmlFor="option-two">Dropdown</Label>
+                                            <Label htmlFor="option-two">
+                                                {t('customFieldDialog.fieldTypeOptions.dropdown')}
+                                            </Label>
                                         </div>
                                     </RadioGroup>
                                     {form.watch('selectedOptionValue') === 'textfield' ? (
                                         <div className="flex flex-col gap-1">
-                                            <h1>
-                                                Text Field Name
-                                                <span className="text-subtitle text-danger-600">
-                                                    *
-                                                </span>
-                                            </h1>
+                                            <p>
+                                                {t('customFieldDialog.textFieldNameLabel')}
+                                                <span className="ms-0.5 text-danger-600">*</span>
+                                            </p>
                                             <MyInput
                                                 inputType="text"
-                                                inputPlaceholder="Type Here"
+                                                inputPlaceholder={t('placeholders.typeHere')}
                                                 input={form.watch('textFieldValue')}
                                                 onChangeFunction={(e) =>
                                                     form.setValue('textFieldValue', e.target.value)
@@ -275,15 +274,13 @@ const CustomInviteFormCard = ({
                                         </div>
                                     ) : (
                                         <div className="flex flex-col gap-1">
-                                            <h1>
-                                                Dropdown Name
-                                                <span className="text-subtitle text-danger-600">
-                                                    *
-                                                </span>
-                                            </h1>
+                                            <p>
+                                                {t('customFieldDialog.dropdownNameLabel')}
+                                                <span className="ms-0.5 text-danger-600">*</span>
+                                            </p>
                                             <MyInput
                                                 inputType="text"
-                                                inputPlaceholder="Type Here"
+                                                inputPlaceholder={t('placeholders.typeHere')}
                                                 input={form.watch('textFieldValue')}
                                                 onChangeFunction={(e) =>
                                                     form.setValue('textFieldValue', e.target.value)
@@ -291,7 +288,9 @@ const CustomInviteFormCard = ({
                                                 size="large"
                                                 className="w-full"
                                             />
-                                            <h1 className="mt-4">Dropdown Options</h1>
+                                            <p className="mt-4">
+                                                {t('customFieldDialog.dropdownOptionsLabel')}
+                                            </p>
                                             <div className="flex flex-col gap-4">
                                                 {form
                                                     .watch('dropdownOptions')
@@ -316,7 +315,7 @@ const CustomInviteFormCard = ({
                                                                     className="border-none pl-0"
                                                                 />
                                                                 <div className="flex items-center gap-6">
-                                                                    <MyButton
+                                                                    <MyButton title={actionName('edit')}
                                                                         type="button"
                                                                         scale="medium"
                                                                         buttonType="secondary"
@@ -329,7 +328,7 @@ const CustomInviteFormCard = ({
                                                                     </MyButton>
                                                                     {form.watch('dropdownOptions')
                                                                         .length > 1 && (
-                                                                        <MyButton
+                                                                        <MyButton title={actionName('delete')}
                                                                             type="button"
                                                                             scale="medium"
                                                                             buttonType="secondary"
@@ -352,11 +351,11 @@ const CustomInviteFormCard = ({
                                                 type="button"
                                                 scale="small"
                                                 buttonType="secondary"
-                                                className="mt-2 w-20 min-w-4 border-none font-thin !text-primary-500"
+                                                className="mt-2 w-20 min-w-4 border-none !text-primary-500"
                                                 onClick={handleAddDropdownOptions}
                                             >
                                                 <Plus size={18} />
-                                                Add
+                                                {t('customFieldDialog.addOptionButton')}
                                             </MyButton>
                                         </div>
                                     )}
@@ -374,7 +373,7 @@ const CustomInviteFormCard = ({
                                                 )
                                             }
                                         >
-                                            Done
+                                            {t('customFieldDialog.doneButton')}
                                         </MyButton>
                                     </div>
                                 </div>
@@ -389,13 +388,13 @@ const CustomInviteFormCard = ({
                                 buttonType="secondary"
                                 className="mt-4 w-fit"
                             >
-                                Preview Registration Form
+                                {t('previewDialog.triggerButton')}
                             </MyButton>
                         </DialogTrigger>
-                        <DialogContent className="flex max-h-[80vh] flex-col p-0">
-                            <h1 className="shrink-0 rounded-md bg-primary-50 p-4 font-semibold text-primary-500">
-                                Preview Registration Form
-                            </h1>
+                        <DialogContent className="flex max-h-dialog-tall flex-col p-0">
+                            <h2 className="shrink-0 text-title border-b p-4 text-neutral-900">
+                                {t('previewDialog.title')}
+                            </h2>
                             <div className="flex-1 flex-col gap-4 overflow-y-auto px-4 py-2">
                                 {customFields?.map((testInputFields, idx) => {
                                     return (
@@ -403,7 +402,6 @@ const CustomInviteFormCard = ({
                                             {testInputFields.type === 'dropdown' ? (
                                                 <SelectField
                                                     label={testInputFields.name}
-                                                    labelStyle="font-normal"
                                                     name={testInputFields.name}
                                                     options={
                                                         testInputFields?.options?.map(
@@ -415,21 +413,19 @@ const CustomInviteFormCard = ({
                                                         ) || []
                                                     }
                                                     control={form.control}
-                                                    className="mt-4 w-full font-thin"
+                                                    className="mt-4 w-full"
                                                     required={
                                                         testInputFields.isRequired ? true : false
                                                     }
                                                 />
                                             ) : (
-                                                <div className="flex w-full flex-col gap-[0.4rem]">
-                                                    <h1 className="mt-3 text-sm">
+                                                <div className="flex w-full flex-col gap-1.5">
+                                                    <p className="mt-3 text-sm">
                                                         {testInputFields.name}
                                                         {testInputFields.isRequired && (
-                                                            <span className="text-subtitle text-danger-600">
-                                                                *
-                                                            </span>
+                                                            <span className="ms-0.5 text-danger-600">*</span>
                                                         )}
-                                                    </h1>
+                                                    </p>
                                                     <MyInput
                                                         inputType="text"
                                                         inputPlaceholder={testInputFields.name}
@@ -448,8 +444,7 @@ const CustomInviteFormCard = ({
                         </DialogContent>
                     </Dialog>
                 </div>
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 };
 

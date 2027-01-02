@@ -1,0 +1,23 @@
+{
+    "dialog": {
+        "heading": "Aumentar el tiempo de la evaluación"
+    },
+    "assessment": {
+        "title": "Toda la evaluación",
+        "increaseByLabel": "Aumentar en",
+        "selectSectionPlaceholder": "Seleccionar sección",
+        "doneButton": "Listo"
+    },
+    "section": {
+        "title": "Sección {{index}}",
+        "increaseByLabel": "Aumentar en",
+        "selectSectionPlaceholder": "Seleccionar sección",
+        "doneButton": "Listo"
+    },
+    "question": {
+        "title": "Pregunta {{index}}",
+        "increaseByLabel": "Aumentar en",
+        "selectSectionPlaceholder": "Seleccionar sección",
+        "doneButton": "Listo"
+    }
+}

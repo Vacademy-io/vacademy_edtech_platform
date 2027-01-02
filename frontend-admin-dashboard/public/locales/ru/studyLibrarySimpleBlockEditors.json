@@ -1,0 +1,65 @@
+{
+    "actions": {
+        "save": "Сохранить",
+        "cancel": "Отмена",
+        "uploading": "Загрузка…",
+        "showPreview": "Показать предпросмотр",
+        "hidePreview": "Скрыть предпросмотр"
+    },
+    "fields": {
+        "titleOptional": "Название (необязательно)"
+    },
+    "math": {
+        "title": "Формулы (LaTeX)",
+        "clickToAdd": "Нажмите, чтобы добавить LaTeX",
+        "displayModeLabel": "Выносной режим (по центру)"
+    },
+    "mermaid": {
+        "title": "Диаграмма Mermaid",
+        "render": "Построить"
+    },
+    "audio": {
+        "title": "Аудио",
+        "noAudioUploaded": "Аудио не загружено",
+        "upload": "Загрузить аудио",
+        "replace": "Заменить аудио",
+        "uploadFailed": "Не удалось загрузить аудио"
+    },
+    "pdf": {
+        "title": "PDF",
+        "openInNewTab": "Открыть PDF в новой вкладке",
+        "noPdfUploaded": "PDF не загружен",
+        "upload": "Загрузить PDF",
+        "replace": "Заменить PDF",
+        "uploadFailed": "Не удалось загрузить PDF"
+    },
+    "fillBlanks": {
+        "title": "Заполните пропуски",
+        "clickToAddSentence": "Нажмите, чтобы добавить предложение — отмечайте ответы как {blank:answer}",
+        "sentencePlaceholder": "Вода кипит при {blank:100} градусах Цельсия."
+    },
+    "jupyter": {
+        "title": "Блокнот Jupyter",
+        "titleWithProject": "Блокнот Jupyter: {{projectName}}",
+        "previewTitle": "Предпросмотр блокнота Jupyter",
+        "notConfigured": "Блокнот не настроен — нужны название проекта и URL GitHub.",
+        "fields": {
+            "projectName": "Название проекта",
+            "repositoryUrl": "URL репозитория GitHub",
+            "branch": "Ветка (main)",
+            "notebookLocation": "Расположение блокнота (root)"
+        }
+    },
+    "scratch": {
+        "title": "Проект Scratch",
+        "previewTitle": "Проект Scratch",
+        "notConfigured": "Проект Scratch не настроен — нужен ID проекта.",
+        "fields": {
+            "projectId": "ID проекта Scratch"
+        }
+    },
+    "toc": {
+        "title": "Содержание",
+        "description": "Структура для учащихся создаётся автоматически по заголовкам документа."
+    }
+}

@@ -1,4 +1,5 @@
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { AutomationRunsStrip } from '@/components/shared/crm-enhance/group-summary-strips';
 import { useEffect, useState } from 'react';
 import {
     getWorkflowsByStatusQuery,
@@ -7,39 +8,61 @@ import {
 } from '@/services/workflow-service';
 import { useInstituteQuery } from '@/services/student-list-section/getInstituteDetails';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
-import { WorkflowCard } from './workflow-card';
+import { WorkflowRow } from './workflow-card';
 import { Workflow } from '@/types/workflow/workflow-types';
-import { Input } from '@/components/ui/input';
-import { MagnifyingGlass } from '@phosphor-icons/react';
-import { Button } from '@/components/ui/button';
 import { Plus } from '@phosphor-icons/react';
+import { MyButton } from '@/components/design-system/button';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { FilterSelect } from '@/components/design-system/filter-select';
+import { Segmented } from '@/components/design-system/segmented';
+import { codeToWords } from '@/lib/formatters';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
-import { useNavigate } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { PageHeader } from '@/components/design-system/page-header';
+import { SearchField } from '@/components/design-system/search-field';
 
 /** `null` = no status filter, i.e. show every lifecycle status. */
 type StatusFilter = WorkflowStatus | null;
 
-const STATUS_LABELS: Record<WorkflowStatus, string> = {
-    ACTIVE: 'Active',
-    DRAFT: 'Draft',
-    INACTIVE: 'Inactive',
-};
+/**
+ * created_at as epoch ms for sorting. The API may send a space instead of the ISO `T`, which
+ * Safari refuses to parse, so normalise it; anything unparseable sorts last.
+ */
+function createdAtMs(value: string | null | undefined): number {
+    if (!value) return 0;
+    const ms = Date.parse(value.replace(' ', 'T'));
+    return Number.isNaN(ms) ? 0 : ms;
+}
+
+function buildStatusLabels(t: TFunction): Record<WorkflowStatus, string> {
+    return {
+        ACTIVE: t('statusLabels.active'),
+        DRAFT: t('statusLabels.draft'),
+        INACTIVE: t('statusLabels.inactive'),
+    };
+}
 
 export function WorkflowListPage() {
-    const navigate = useNavigate();
+    const { t } = useTranslation('workflowListPage');
+    const STATUS_LABELS = buildStatusLabels(t);
     const { setNavHeading } = useNavHeadingStore();
     const { data: instituteDetails } = useSuspenseQuery(useInstituteQuery());
 
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedType, setSelectedType] = useState<string | null>(null);
-    const [selectedStatus, setSelectedStatus] = useState<StatusFilter>(null);
+    // Opens on Active (the ones actually running); Draft / Inactive / All are one click away.
+    const [selectedStatus, setSelectedStatus] = useState<StatusFilter>('ACTIVE');
 
     // Status is filtered server-side (the list endpoint only returns workflows whose status is
     // in the payload), so this drives the request rather than a client-side .filter().
     const {
         data: workflows,
         isLoading,
+        isFetching,
         error,
+        refetch,
     } = useQuery(
         getWorkflowsByStatusQuery(
             instituteDetails?.id || '',
@@ -47,13 +70,21 @@ export function WorkflowListPage() {
         )
     );
 
+    // A count on each status button. Same request as the "All"
+    // view (shared cache), so it costs at most one call and only when switched on.
+    const allWorkflows = useQuery({
+        ...getWorkflowsByStatusQuery(instituteDetails?.id || '', WORKFLOW_STATUSES),
+        enabled: !!instituteDetails?.id,
+    });
+    const statusCount = (status: StatusFilter) => {
+        if (!allWorkflows.data) return null;
+        const list = allWorkflows.data as Workflow[];
+        return status ? list.filter((w) => w.status === status).length : list.length;
+    };
+
     useEffect(() => {
-        setNavHeading(
-            <div className="flex w-full items-center justify-between">
-                <h1 className="text-2xl font-semibold">Workflows</h1>
-            </div>
-        );
-    }, [setNavHeading]);
+        setNavHeading(t('heading'));
+    }, [setNavHeading, t]);
 
     // Only take over the whole page on the first load — switching the status filter refetches,
     // and swapping the filter chips out for a full-page loader would make them jump.
@@ -63,167 +94,103 @@ export function WorkflowListPage() {
 
     if (error) {
         return (
-            <div className="flex h-[60vh] flex-col items-center justify-center gap-4">
-                <div className="text-center">
-                    <p className="text-lg font-medium text-red-600">Failed to load workflows</p>
-                    <p className="mt-2 text-sm text-neutral-500">
-                        Please try refreshing the page or contact support if the problem persists.
-                    </p>
-                </div>
-                <Button onClick={() => window.location.reload()}>Retry</Button>
-            </div>
+            <ErrorState
+                title={t('loadFailed.title')}
+                message={t('loadFailed.hint')}
+                onRetry={() => void refetch()}
+                retrying={isFetching}
+            />
         );
     }
 
-    // Filter workflows based on search term and selected type
-    const filteredWorkflows = workflows?.filter((workflow: Workflow) => {
-        // description is nullable on the wire (drafts often have none) — guard both.
-        const matchesSearch =
-            (workflow.name ?? '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-            (workflow.description ?? '').toLowerCase().includes(searchTerm.toLowerCase());
-        const matchesType = !selectedType || workflow.workflow_type === selectedType;
-        return matchesSearch && matchesType;
-    });
+    // Filter workflows based on search term and selected type, newest created first.
+    const filteredWorkflows = workflows
+        ?.filter((workflow: Workflow) => {
+            // description is nullable on the wire (drafts often have none) — guard both.
+            const matchesSearch =
+                (workflow.name ?? '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+                (workflow.description ?? '').toLowerCase().includes(searchTerm.toLowerCase());
+            const matchesType = !selectedType || workflow.workflow_type === selectedType;
+            return matchesSearch && matchesType;
+        })
+        .sort((a: Workflow, b: Workflow) => createdAtMs(b.created_at) - createdAtMs(a.created_at));
+
+    // The Active default is a filter too, but an institute with no workflows at all should
+    // still get the "create your first workflow" empty state, not "nothing matches".
+    const hasNoWorkflowsAtAll = Array.isArray(allWorkflows.data) && allWorkflows.data.length === 0;
+    const isFiltered = !!searchTerm || !!selectedType || (!!selectedStatus && !hasNoWorkflowsAtAll);
 
     // Get unique workflow types for filter
     const workflowTypes = Array.from(
         new Set(workflows?.map((w: Workflow) => w.workflow_type) || [])
     );
 
-    const formatWorkflowType = (type: string) => {
-        // Convert EVENT_DRIVEN to "Event Driven", SCHEDULED to "Scheduled", etc.
-        return type
-            .split('_')
-            .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-            .join(' ');
-    };
-
     return (
-        <div className="container mx-auto p-6">
-            {/* Header Section */}
-            <div className="mb-8 flex flex-col gap-6">
-                <div className="flex items-center justify-between">
-                    <div>
-                        <h1 className="text-3xl font-bold text-neutral-800">
-                            {selectedStatus ? `${STATUS_LABELS[selectedStatus]} Workflows` : 'Workflows'}
-                        </h1>
-                        <p className="mt-1 text-neutral-600">
-                            {filteredWorkflows?.length || 0} workflow
-                            {filteredWorkflows?.length !== 1 ? 's' : ''} found
-                        </p>
-                    </div>
-                    <Button
-                        onClick={() => {
-                            navigate({ to: '/workflow/create' });
-                        }}
-                        className="flex items-center gap-2"
-                    >
-                        <Plus size={20} weight="bold" />
-                        Create Workflow
-                    </Button>
-                </div>
+        <div className="flex flex-col gap-5">
+            <PageHeader
+                title={t('heading')}
+                description={t('description')}
+                actions={
+                    <MyButton asChild buttonType="primary" scale="medium">
+                        <Link to="/workflow/create">
+                            <Plus className="size-4" />
+                            {t('createWorkflow')}
+                        </Link>
+                    </MyButton>
+                }
+            />
+            {/* Admins: last 30 days of runs, from the Automation Dashboard. */}
+            <AutomationRunsStrip />
 
-                {/* Search and Filter Section */}
-                <div className="flex flex-wrap items-center gap-4">
-                    <div className="relative max-w-md flex-1">
-                        <MagnifyingGlass
-                            className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
-                            size={20}
+            {!hasNoWorkflowsAtAll && (
+                <div className="flex flex-wrap items-center gap-2">
+                    <SearchField
+                        placeholder={t('searchPlaceholder')}
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                    <Segmented
+                        label={t('status')}
+                        options={[
+                            ...WORKFLOW_STATUSES.map((status) => ({
+                                value: status as string,
+                                label: STATUS_LABELS[status],
+                                count: statusCount(status),
+                            })),
+                            { value: '', label: t('all'), count: statusCount(null) },
+                        ]}
+                        value={selectedStatus ?? ''}
+                        onChange={(value) => setSelectedStatus((value || null) as StatusFilter)}
+                    />
+                    {(workflowTypes.length > 1 || selectedType) && (
+                        <FilterSelect
+                            label={t('typeLabel')}
+                            allLabel={t('allTypes')}
+                            value={selectedType ?? ''}
+                            onChange={(value) => setSelectedType(value || null)}
+                            options={workflowTypes.map((type) => ({
+                                value: type,
+                                label: codeToWords(type),
+                            }))}
                         />
-                        <Input
-                            type="text"
-                            placeholder="Search workflows..."
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                            className="pl-10"
-                        />
-                    </div>
-
-                    {/* Status Filter */}
-                    <div className="flex items-center gap-2">
-                        <span className="text-sm text-neutral-600">Status:</span>
-                        <div className="flex gap-2">
-                            <Button
-                                variant={selectedStatus === null ? 'default' : 'outline'}
-                                size="sm"
-                                onClick={() => setSelectedStatus(null)}
-                            >
-                                All
-                            </Button>
-                            {WORKFLOW_STATUSES.map((status) => (
-                                <Button
-                                    key={status}
-                                    variant={selectedStatus === status ? 'default' : 'outline'}
-                                    size="sm"
-                                    onClick={() => setSelectedStatus(status)}
-                                >
-                                    {STATUS_LABELS[status]}
-                                </Button>
-                            ))}
-                        </div>
-                    </div>
-
-                    {/* Type Filter */}
-                    {workflowTypes.length > 0 && (
-                        <div className="flex items-center gap-2">
-                            <span className="text-sm text-neutral-600">Filter by type:</span>
-                            <div className="flex gap-2">
-                                <Button
-                                    variant={selectedType === null ? 'default' : 'outline'}
-                                    size="sm"
-                                    onClick={() => setSelectedType(null)}
-                                >
-                                    All
-                                </Button>
-                                {workflowTypes.map((type) => (
-                                    <Button
-                                        key={type}
-                                        variant={selectedType === type ? 'default' : 'outline'}
-                                        size="sm"
-                                        onClick={() => setSelectedType(type)}
-                                    >
-                                        {formatWorkflowType(type)}
-                                    </Button>
-                                ))}
-                            </div>
-                        </div>
                     )}
+                    <span className="ms-auto text-body text-neutral-600">
+                        {t('foundCount', { count: filteredWorkflows?.length || 0 })}
+                    </span>
                 </div>
-            </div>
+            )}
 
-            {/* Workflows Grid */}
             {!filteredWorkflows || filteredWorkflows.length === 0 ? (
-                <div className="flex h-[50vh] flex-col items-center justify-center rounded-lg border-2 border-dashed border-neutral-300 bg-neutral-50">
-                    <div className="max-w-md text-center">
-                        <p className="mb-2 text-lg font-medium text-neutral-500">
-                            {searchTerm || selectedType || selectedStatus
-                                ? 'No workflows found'
-                                : 'No workflows yet'}
-                        </p>
-                        <p className="text-sm text-neutral-400">
-                            {searchTerm || selectedType || selectedStatus
-                                ? 'Try adjusting your search or filter criteria'
-                                : 'Create your first workflow to automate your institute processes'}
-                        </p>
-                        {!searchTerm && !selectedType && !selectedStatus && (
-                            <Button
-                                onClick={() => {
-                                    navigate({ to: '/workflow/create' });
-                                }}
-                                className="mt-4"
-                            >
-                                <Plus size={20} weight="bold" className="mr-2" />
-                                Create Your First Workflow
-                            </Button>
-                        )}
-                    </div>
-                </div>
+                <EmptyState
+                    title={isFiltered ? t('empty.filteredTitle') : t('empty.noneTitle')}
+                    description={isFiltered ? t('empty.filteredHint') : t('empty.noneHint')}
+                />
             ) : (
-                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                <ul className="divide-y divide-neutral-100 overflow-hidden rounded-xl border border-neutral-200 bg-card">
                     {filteredWorkflows.map((workflow: Workflow) => (
-                        <WorkflowCard key={workflow.id} workflow={workflow} />
+                        <WorkflowRow key={workflow.id} workflow={workflow} />
                     ))}
-                </div>
+                </ul>
             )}
         </div>
     );

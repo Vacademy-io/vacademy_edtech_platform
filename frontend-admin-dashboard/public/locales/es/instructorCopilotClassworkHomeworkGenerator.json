@@ -1,0 +1,15 @@
+{
+    "classwork": {
+        "title": "Trabajo en clase",
+        "subtitle": "Actividades y tareas en clase",
+        "taskNumber": "Tarea {{number}}",
+        "completed": "Completada"
+    },
+    "homework": {
+        "title": "Tarea para casa",
+        "subtitle": "Trabajos que se completan después de la clase",
+        "dueDate": "Fecha de entrega: ___________________",
+        "assignmentNumber": "Trabajo {{number}}",
+        "completed": "Completado"
+    }
+}

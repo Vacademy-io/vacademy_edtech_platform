@@ -1,6 +1,7 @@
 import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useContentStore } from '../../-stores/chapter-sidebar-store';
 import { Route } from '../..';
@@ -18,6 +19,7 @@ const AddAssignmentDialog = ({
 }: {
     openState?: ((open: boolean) => void) | undefined;
 }) => {
+    const { t } = useTranslation('studyLibrarySlidesSidebarAddAssignmentDialog');
     const { setActiveItem, getSlideById, items } = useContentStore();
     const { getPackageSessionId } = useInstituteDetailsStore();
     const { courseId, levelId, chapterId, moduleId, subjectId, sessionId } = Route.useSearch();
@@ -34,7 +36,7 @@ const AddAssignmentDialog = ({
     const [title, setTitle] = useState('');
     const [isAssignmentAdding, setIsAssignmentAdding] = useState(false);
 
-    // Function to reorder slides after adding a new one at the bottom
+    // Reorder after adding a slide: bottom or top, per the institute's setting
     const reorderSlidesAfterNewSlide = async (newSlideId: string) => {
         try {
             const currentSlides = items || [];
@@ -55,7 +57,7 @@ const AddAssignmentDialog = ({
             }, 500);
         } catch (error) {
             console.error('Error reordering slides:', error);
-            toast.error('Slide created but reordering failed');
+            toast.error(t('toast.reorderFailed'));
         }
     };
 
@@ -99,10 +101,10 @@ const AddAssignmentDialog = ({
                 // Reorder slides and set as active
                 await reorderSlidesAfterNewSlide(response);
                 openState?.(false);
-                toast.success('Assignment added successfully!');
+                toast.success(t('toast.addSuccess'));
             }
         } catch (error) {
-            toast.error('Failed to add assignment');
+            toast.error(t('toast.addFailed'));
         } finally {
             setIsAssignmentAdding(false);
         }
@@ -112,16 +114,11 @@ const AddAssignmentDialog = ({
         <div className="flex flex-col gap-6 p-6 duration-500 animate-in fade-in slide-in-from-bottom-2">
             {/* Header Section */}
             <div className="space-y-3 border-b border-neutral-100 pb-4 text-center">
-                <div className="mx-auto flex size-16 animate-pulse items-center justify-center rounded-full bg-blue-100">
-                    <File className="size-8 text-blue-600" />
-                </div>
                 <div>
-                    <h3 className="mb-1 text-lg font-semibold text-neutral-700">
-                        Create New Assignment
+                    <h3 className="mb-1 text-title text-neutral-900">
+                        {t('header.title')}
                     </h3>
-                    <p className="text-sm text-neutral-500">
-                        Add a new assignment slide for your students
-                    </p>
+                    <p className="text-sm text-neutral-500">{t('header.subtitle')}</p>
                 </div>
             </div>
 
@@ -131,10 +128,10 @@ const AddAssignmentDialog = ({
                     <MyInput
                         input={title}
                         onChangeFunction={(e) => setTitle(e.target.value)}
-                        label="Assignment Title"
+                        label={t('form.titleLabel')}
                         required={true}
                         inputType="text"
-                        inputPlaceholder="Enter assignment title (e.g., Math Problem Set 1)"
+                        inputPlaceholder={t('form.titlePlaceholder')}
                         className="w-full pr-10"
                     />
                     {title.trim() && (
@@ -146,14 +143,12 @@ const AddAssignmentDialog = ({
 
                 {/* Preview Card */}
                 {title.trim() && (
-                    <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 duration-300 animate-in fade-in slide-in-from-bottom-2">
+                    <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 duration-300 animate-in fade-in slide-in-from-bottom-2">
                         <div className="flex items-center gap-3">
-                            <div className="rounded-lg bg-blue-100 p-2">
-                                <File className="size-5 text-blue-600" />
-                            </div>
+                            <File className="size-5 shrink-0 text-neutral-500" aria-hidden />
                             <div className="flex-1">
-                                <p className="text-sm font-medium text-blue-800">{title}</p>
-                                <p className="text-xs text-blue-600">Assignment • Draft</p>
+                                <p className="text-sm font-medium text-neutral-900">{title}</p>
+                                <p className="text-xs text-neutral-700">{t('preview.assignmentDraft')}</p>
                             </div>
                             <CheckCircle className="size-4 text-green-500" />
                         </div>
@@ -163,8 +158,8 @@ const AddAssignmentDialog = ({
                 {/* Helper Text */}
                 <div className="rounded-lg bg-neutral-50 p-3 text-xs text-neutral-500">
                     <p className="flex items-center gap-2">
-                        <span className="size-1.5 rounded-full bg-blue-500"></span>
-                        The assignment will be created as a draft and can be edited later
+                        <span className="size-1.5 rounded-full bg-primary-500"></span>
+                        {t('helperText')}
                     </p>
                 </div>
             </div>
@@ -175,7 +170,7 @@ const AddAssignmentDialog = ({
                     <MyButton type="button" scale="large" buttonType="primary" className="w-full">
                         <div className="flex items-center justify-center gap-2">
                             <div className="size-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                            Creating Assignment...
+                            {t('creating')}
                         </div>
                     </MyButton>
                 ) : (
@@ -188,7 +183,7 @@ const AddAssignmentDialog = ({
                             ${
                                 !title.trim()
                                     ? 'cursor-not-allowed opacity-50'
-                                    : 'shadow-lg hover:scale-105 hover:shadow-xl active:scale-95'
+                                    : 'shadow-lg hover:shadow-md'
                             }
                         `}
                         onClick={() => handleAddAssignment(title)}
@@ -196,7 +191,7 @@ const AddAssignmentDialog = ({
                     >
                         <div className="flex items-center justify-center gap-2">
                             <File className="size-4" />
-                            Create Assignment
+                            {t('createAssignment')}
                         </div>
                     </MyButton>
                 )}

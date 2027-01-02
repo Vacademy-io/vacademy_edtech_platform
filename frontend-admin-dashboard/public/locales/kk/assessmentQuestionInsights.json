@@ -1,0 +1,31 @@
+{
+    "toasts": {
+        "pdfExportSuccess": "Студенттердің сұрақ талдауы деректері PDF форматында сәтті экспортталды"
+    },
+    "questionCard": {
+        "heading": "Сұрақ ({{number}}.)",
+        "correctAnswerLabel": "Дұрыс жауап:",
+        "explanationLabel": "Түсіндірме:",
+        "topResponsesTitle": "Ең жылдам 3 дұрыс жауап",
+        "secondsSuffix_one": "{{count}} сек",
+        "secondsSuffix_other": "{{count}} сек"
+    },
+    "summary": {
+        "totalAttempts_one": "Барлық әрекеттер: {{count}} студент",
+        "totalAttempts_other": "Барлық әрекеттер: {{count}} студент"
+    },
+    "respondents": {
+        "correctLabel": "Дұрыс жауап бергендер: ",
+        "partialLabel": "Ішінара дұрыс жауап бергендер: ",
+        "wrongLabel": "Қате жауап бергендер: ",
+        "skippedLabel": "Өткізгендер: ",
+        "viewList": "Тізімді көру",
+        "notAvailable": "Жоқ"
+    },
+    "dialogs": {
+        "correctTitle": "Дұрыс жауап бергендер",
+        "partialTitle": "Ішінара дұрыс жауап бергендер",
+        "wrongTitle": "Қате жауап бергендер",
+        "skippedTitle": "Өткізгендер"
+    }
+}

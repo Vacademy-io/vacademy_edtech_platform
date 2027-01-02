@@ -1,0 +1,23 @@
+{
+    "header": {
+        "title_one": "Hoja de contactos · {{count}} plano",
+        "title_many": "Hoja de contactos · {{count}} planos",
+        "title_other": "Hoja de contactos · {{count}} planos"
+    },
+    "empty": "No hay planos que revisar: aprueba para continuar.",
+    "shot": {
+        "label": "Plano {{number}}",
+        "type": "· {{type}}",
+        "keepIt": "Conservar",
+        "redo": "Rehacer",
+        "notePlaceholder": "¿Qué debería cambiar? p. ej., usar una captura real del producto, un titular más grande…"
+    },
+    "footer": {
+        "regenNote_one": "{{count}} plano se regenerará con tus notas.",
+        "regenNote_many": "{{count}} planos se regenerarán con tus notas.",
+        "regenNote_other": "{{count}} planos se regenerarán con tus notas.",
+        "allGood": "¿Todo se ve bien?",
+        "submitRedo": "Rehacer {{count}} y finalizar",
+        "submitApprove": "Aprobar y finalizar"
+    }
+}

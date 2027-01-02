@@ -1,15 +1,14 @@
 import { useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import {
     Check,
-    Sparkle,
     Image as ImageIcon,
     PlayCircle,
-    MagnifyingGlass,
     UploadSimple,
     CircleNotch,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { useFileUpload } from '@/hooks/use-file-upload';
@@ -21,6 +20,7 @@ import {
     type VisualCastingCandidate,
     type VisualCastingGroup,
 } from '../../../-services/video-generation';
+import { SearchField } from '@/components/design-system/search-field';
 
 interface VisualCastingDecisionProps {
     decision: DecisionRequest;
@@ -36,6 +36,7 @@ interface VisualCastingDecisionProps {
  * by the query string (the backend forcing key); a null pick = "AI generates".
  */
 export function VisualCastingDecision({ decision, isSubmitting, onSubmit, apiKey }: VisualCastingDecisionProps) {
+    const { t } = useTranslation('videoApiStudioVisualCastingDecision');
     const groups: VisualCastingGroup[] = useMemo(() => {
         if (decision.payload?.groups?.length) return decision.payload.groups;
         if (decision.payload?.candidates?.length) {
@@ -78,7 +79,7 @@ export function VisualCastingDecision({ decision, isSubmitting, onSubmit, apiKey
         const results = await searchStock(g.kind, term, apiKey);
         setBusyFor(g.query, false);
         if (results.length === 0) {
-            toast.info('No results — try different terms.');
+            toast.info(t('toast.noResults'));
             return;
         }
         setCands((p) => ({ ...p, [g.query]: results }));
@@ -108,7 +109,7 @@ export function VisualCastingDecision({ decision, isSubmitting, onSubmit, apiKey
             setCands((p) => ({ ...p, [g.query]: [cand, ...(p[g.query] ?? [])] }));
             setPicks((p) => ({ ...p, [g.query]: cand.candidate_id }));
         } catch {
-            toast.error('Upload failed. Try a smaller image.');
+            toast.error(t('toast.uploadFailed'));
         } finally {
             setBusyFor(g.query, false);
         }
@@ -125,11 +126,11 @@ export function VisualCastingDecision({ decision, isSubmitting, onSubmit, apiKey
 
     if (groups.length === 0) {
         return (
-            <div className="rounded-xl border bg-white p-6 text-center text-sm text-muted-foreground shadow-sm dark:bg-card">
-                No visual candidates to review.
+            <div className="rounded-xl border bg-white p-6 text-center text-sm text-muted-foreground dark:bg-card">
+                {t('empty.noCandidates')}
                 <div className="mt-3">
                     <Button size="sm" disabled={isSubmitting} onClick={() => onSubmit({ kind: 'auto' })}>
-                        Continue
+                        {t('empty.continue')}
                     </Button>
                 </div>
             </div>
@@ -137,12 +138,12 @@ export function VisualCastingDecision({ decision, isSubmitting, onSubmit, apiKey
     }
 
     return (
-        <div className="rounded-xl border bg-white shadow-sm dark:bg-card">
+        <div className="rounded-xl border bg-white dark:bg-card">
             <div className="flex items-center gap-2 border-b px-4 py-3 text-sm font-semibold text-foreground">
-                <span className="flex size-7 items-center justify-center rounded-md bg-violet-100 dark:bg-violet-900/30">
-                    <ImageIcon className="size-4 text-violet-600" />
+                <span className="flex size-7 items-center justify-center rounded-md bg-neutral-100 text-neutral-600">
+                    <ImageIcon className="size-4" />
                 </span>
-                Pick visuals ({groups.length} {groups.length === 1 ? 'shot' : 'shots'})
+                {t('header.title', { count: groups.length })}
             </div>
 
             <div className="max-h-96 space-y-5 overflow-y-auto p-3">
@@ -156,7 +157,9 @@ export function VisualCastingDecision({ decision, isSubmitting, onSubmit, apiKey
                                 <span className="inline-flex size-5 items-center justify-center rounded-full bg-muted text-xs font-semibold text-foreground">
                                     {(g.shot_index ?? gi) + 1}
                                 </span>
-                                <span className="truncate text-muted-foreground">{g.query || 'visual'}</span>
+                                <span className="truncate text-muted-foreground">
+                                    {g.query || t('shot.queryFallback')}
+                                </span>
                                 <button
                                     type="button"
                                     disabled={isSubmitting}
@@ -168,31 +171,34 @@ export function VisualCastingDecision({ decision, isSubmitting, onSubmit, apiKey
                                             : 'text-muted-foreground hover:text-foreground'
                                     )}
                                 >
-                                    <Sparkle className="size-3" />
-                                    Generate with AI
+                                    <AiMark className="size-3" />
+                                    {t('shot.generateWithAi')}
                                 </button>
                             </div>
 
                             {/* Search + upload controls */}
                             <div className="flex items-center gap-2 px-1">
-                                <div className="relative flex-1">
-                                    <MagnifyingGlass className="absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-                                    <Input
-                                        value={terms[g.query] ?? ''}
-                                        disabled={isSubmitting || isBusy}
-                                        onChange={(e) =>
+                                <SearchField
+                                    fill
+                                    size="sm"
+                                    className="flex-1"
+                                    value={terms[g.query] ?? ''}
+                                    disabled={isSubmitting || isBusy}
+                                    onChange={(e) =>
                                             setTerms((p) => ({ ...p, [g.query]: e.target.value }))
                                         }
-                                        onKeyDown={(e) => {
+                                    onKeyDown={(e) => {
                                             if (e.key === 'Enter') {
                                                 e.preventDefault();
                                                 void runSearch(g);
                                             }
                                         }}
-                                        placeholder={`Search ${g.kind === 'video' ? 'clips' : 'photos'}…`}
-                                        className="h-8 pl-7 text-xs"
-                                    />
-                                </div>
+                                    placeholder={
+                                            g.kind === 'video'
+                                                ? t('shot.searchPlaceholderClips')
+                                                : t('shot.searchPlaceholderPhotos')
+                                        }
+                                />
                                 <Button
                                     variant="outline"
                                     size="sm"
@@ -203,7 +209,7 @@ export function VisualCastingDecision({ decision, isSubmitting, onSubmit, apiKey
                                     {isBusy ? (
                                         <CircleNotch className="size-3.5 animate-spin" />
                                     ) : (
-                                        'Search'
+                                        t('shot.search')
                                     )}
                                 </Button>
                                 <Button
@@ -214,7 +220,7 @@ export function VisualCastingDecision({ decision, isSubmitting, onSubmit, apiKey
                                     className="h-8 gap-1"
                                 >
                                     <UploadSimple className="size-3.5" />
-                                    Upload
+                                    {t('shot.upload')}
                                 </Button>
                                 <input
                                     ref={(el) => {
@@ -233,7 +239,7 @@ export function VisualCastingDecision({ decision, isSubmitting, onSubmit, apiKey
 
                             {list.length === 0 ? (
                                 <div className="px-1 text-xs text-muted-foreground">
-                                    No candidates — search, upload, or let AI generate it.
+                                    {t('shot.noCandidates')}
                                 </div>
                             ) : (
                                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
@@ -265,7 +271,7 @@ export function VisualCastingDecision({ decision, isSubmitting, onSubmit, apiKey
                                                 )}
                                                 {c.provider === 'upload' && (
                                                     <span className="absolute left-1 top-1 rounded bg-emerald-600 px-1 py-0.5 text-xs font-semibold text-white">
-                                                        Yours
+                                                        {t('shot.yours')}
                                                     </span>
                                                 )}
                                                 {isSel && (
@@ -291,17 +297,17 @@ export function VisualCastingDecision({ decision, isSubmitting, onSubmit, apiKey
                     onClick={() => onSubmit({ kind: 'auto_all' })}
                     className="gap-1.5 text-muted-foreground"
                 >
-                    <Sparkle className="size-3.5" />
-                    Let AI do all
+                    <AiMark className="size-3.5" />
+                    {t('footer.letAiDoAll')}
                 </Button>
                 <Button
                     size="sm"
                     disabled={isSubmitting}
                     onClick={apply}
-                    className="gap-1.5 bg-gradient-to-r from-violet-600 to-indigo-600 text-white hover:from-violet-700 hover:to-indigo-700"
+                    className="gap-1.5 bg-primary-500 hover:bg-primary-solid-hover text-primary-foreground"
                 >
                     <Check className="size-4" />
-                    Use these
+                    {t('footer.useThese')}
                 </Button>
             </div>
         </div>

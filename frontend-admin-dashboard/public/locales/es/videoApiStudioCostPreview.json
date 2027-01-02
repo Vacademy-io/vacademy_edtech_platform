@@ -1,0 +1,75 @@
+{
+    "hook": {
+        "previewFailedFallback": "Falló la vista previa"
+    },
+    "avatarRow": {
+        "presetAvatar": "Avatar predefinido",
+        "customAvatar": "Avatar personalizado",
+        "labelWithName": "{{label}} — {{name}}",
+        "perShotIdentityImages": "Imágenes de identidad por plano"
+    },
+    "inline": {
+        "expectedCredits_one": "~{{value}} crédito",
+        "expectedCredits_many": "~{{value}} créditos",
+        "expectedCredits_other": "~{{value}} créditos",
+        "range": "({{low}}–{{high}})",
+        "balanceAvailable": "{{value}} disponibles"
+    },
+    "modal": {
+        "title": "Confirmar generación",
+        "estimating": "Estimando el costo…",
+        "loadFailed": "No se pudo cargar la estimación: {{error}}. Aún puedes continuar.",
+        "selections": {
+            "heading": "Tus selecciones",
+            "quality": "Calidad",
+            "model": "Modelo",
+            "modelDefault": "predeterminado",
+            "duration": "Duración",
+            "orientation": "Orientación",
+            "orientationLandscape": "Horizontal",
+            "orientationPortrait": "Vertical",
+            "audience": "Audiencia",
+            "language": "Idioma",
+            "voice": "Voz",
+            "captions": "Subtítulos",
+            "backgroundMusic": "Música de fondo",
+            "soundEffects": "Efectos de sonido",
+            "reviewMode": "Modo de revisión",
+            "reviewModeOn": "activado (detenerse en el guion)",
+            "attachments": "Adjuntos",
+            "attachmentsValue_one": "{{count}} archivo",
+            "attachmentsValue_many": "{{count}} archivos",
+            "attachmentsValue_other": "{{count}} archivos"
+        },
+        "cost": {
+            "heading": "Costo estimado",
+            "component": "Componente",
+            "credits": "Créditos",
+            "expectedTotal": "Total esperado",
+            "range": "Rango: {{low}}–{{high}} créditos"
+        },
+        "balance": {
+            "current": "Saldo actual",
+            "currentValue": "{{value}} créditos",
+            "afterExpected": "Tras el cargo esperado",
+            "afterHigh": "Peor caso (alto)",
+            "insufficient": "Créditos insuficientes para cubrir la estimación del peor caso."
+        },
+        "assumptions": {
+            "summary": "Supuestos"
+        },
+        "footer": {
+            "cancel": "Cancelar",
+            "insufficientTopUp": "Créditos insuficientes: recarga",
+            "confirm": "Confirmar y generar",
+            "confirmCredits_one": " · {{value}} crédito",
+            "confirmCredits_many": " · {{value}} créditos",
+            "confirmCredits_other": " · {{value}} créditos"
+        }
+    },
+    "common": {
+        "on": "activado",
+        "off": "desactivado",
+        "emptyValue": "—"
+    }
+}

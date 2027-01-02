@@ -60,6 +60,12 @@ public class AiCallingConfigService {
         return isBlank(globalWebhookSecret) ? null : globalWebhookSecret;
     }
 
+    /** True when the institute has its own webhook secret (not the global one). */
+    public boolean hasOwnWebhookSecret(String instituteId) {
+        return getDecrypted(instituteId).map(DecryptedCreds::webhookSecret)
+                .filter(s -> !s.isBlank()).isPresent();
+    }
+
     public ConfigView getView(String instituteId) {
         AiCallingConfig c = active(instituteId).orElse(null);
         if (c == null) return new ConfigView(null, false, false, false);

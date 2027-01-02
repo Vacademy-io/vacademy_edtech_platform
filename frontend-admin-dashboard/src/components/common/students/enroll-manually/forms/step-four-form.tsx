@@ -15,6 +15,14 @@ import { getUserId } from '@/utils/userDetails';
 import { formatPlanPrice } from '@/utils/finance-utils';
 import { MyDropdown } from '../dropdownForPackageItems';
 import { DropdownValueType } from '../dropdownTypesForPackageItems';
+import { AdminDiscountField, EMPTY_ADMIN_DISCOUNT } from '@/components/common/payments/AdminDiscountField';
+import { useCanApplyDiscounts } from '@/hooks/useCanApplyDiscounts';
+import {
+    getAdminDiscountValidationError,
+    isDiscountablePlanType,
+    type AdminDiscountPreview,
+    type AdminDiscountRequest,
+} from '@/services/admin-discounts';
 
 interface PaymentPlan {
     id: string;
@@ -33,10 +41,15 @@ export const StepFourForm = ({
     initialValues?: StudentTable;
     submitFn: (fn: () => void) => void;
 }) => {
-    const { stepThreeData, stepFourData, setStepFourData, nextStep } = useFormStore();
+    const { stepTwoData, stepThreeData, stepFourData, setStepFourData, nextStep } = useFormStore();
 
     // Get payment plans from step 3 invite data
     const paymentPlans: PaymentPlan[] = stepThreeData?.invite?.payment_plans || [];
+    // Admin discounts only apply to ONE_TIME / SUBSCRIPTION plans (never FREE/DONATION/CPO).
+    const paymentOptionType = stepThreeData?.invite?.payment_option_type;
+    const canApplyDiscounts = useCanApplyDiscounts();
+    const canDiscount = isDiscountablePlanType(paymentOptionType) && canApplyDiscounts;
+    const isSubscription = (paymentOptionType || '').toUpperCase() === 'SUBSCRIPTION';
 
     // File upload using useFileUpload hook
     const fileUpload = useFileUpload();
@@ -52,9 +65,26 @@ export const StepFourForm = ({
             currency: '',
             file_id: '',
             transaction_id: '',
+            admin_discount: EMPTY_ADMIN_DISCOUNT,
         },
         mode: 'onChange',
     });
+
+    const watchedPlanId = form.watch('plan_id');
+    const adminDiscount = (form.watch('admin_discount') as AdminDiscountRequest | undefined) ??
+        EMPTY_ADMIN_DISCOUNT;
+    const selectedPlan = paymentPlans.find((p) => p.id === watchedPlanId);
+    const [discountError, setDiscountError] = useState<string | null>(null);
+
+    // With a discount, the recorded manual payment defaults to the net amount; without one
+    // it goes back to the plan's price.
+    const handleDiscountPreview = (preview: AdminDiscountPreview | null) => {
+        if (preview && adminDiscount.mode !== 'NONE') {
+            form.setValue('amount', String(preview.net_amount));
+        } else if (selectedPlan) {
+            form.setValue('amount', String(selectedPlan.actual_price || 0));
+        }
+    };
 
     // Update form when stepFourData changes
     useEffect(() => {
@@ -114,7 +144,25 @@ export const StepFourForm = ({
         form.setValue('file_id', '');
     };
 
+    const [discountServerError, setDiscountServerError] = useState<string | null>(null);
+
     const onSubmit = (values: StepFourData) => {
+        const discountErr = canDiscount
+            ? getAdminDiscountValidationError(
+                  values.admin_discount as AdminDiscountRequest | undefined,
+                  selectedPlan?.actual_price
+              )
+            : null;
+        if (discountErr) {
+            setDiscountError(discountErr);
+            return;
+        }
+        if (canDiscount && discountServerError && values.admin_discount?.mode !== 'NONE') {
+            setDiscountError(discountServerError);
+            return;
+        }
+        setDiscountError(null);
+        if (!canDiscount) values = { ...values, admin_discount: EMPTY_ADMIN_DISCOUNT };
         console.log('💰 Step 4 - Payment details:', {
             payment_option_id: stepThreeData?.invite?.payment_option_id,
             plan_id: values.plan_id,
@@ -175,7 +223,7 @@ export const StepFourForm = ({
 
                                     return (
                                         <FormItem>
-                                            <FormLabel className="text-subtitle font-semibold">
+                                            <FormLabel>
                                                 Select Payment Plan *
                                             </FormLabel>
                                             <FormControl>
@@ -205,6 +253,12 @@ export const StepFourForm = ({
 
                                                                 // Set plan_id
                                                                 form.setValue('plan_id', value.id);
+                                                                // A discount priced against the old
+                                                                // plan no longer applies.
+                                                                form.setValue(
+                                                                    'admin_discount',
+                                                                    EMPTY_ADMIN_DISCOUNT
+                                                                );
 
                                                                 // Auto-fill amount and currency from plan
                                                                 if (selectedPlan) {
@@ -252,13 +306,40 @@ export const StepFourForm = ({
                                 }}
                             />
 
+                            {/* Admin-granted discount — ONE_TIME / SUBSCRIPTION plans only */}
+                            {canDiscount && watchedPlanId && (
+                                <div className="rounded-lg border border-neutral-200 p-4">
+                                    <AdminDiscountField
+                                        value={adminDiscount}
+                                        onChange={(v) => {
+                                            setDiscountError(null);
+                                            form.setValue('admin_discount', v);
+                                        }}
+                                        paymentPlanId={watchedPlanId}
+                                        isSubscription={isSubscription}
+                                        currency={selectedPlan?.currency || 'INR'}
+                                        packageSessionId={
+                                            stepThreeData?.invite?.package_session_ids?.[0]
+                                        }
+                                        enrollInviteId={stepThreeData?.invite?.id}
+                                        learnerEmail={stepTwoData?.email || undefined}
+                                        onPreview={handleDiscountPreview}
+                                        onServerErrorChange={setDiscountServerError}
+                                        label="Discount (optional)"
+                                    />
+                                    {discountError && (
+                                        <p className="mt-2 text-sm text-red-500">{discountError}</p>
+                                    )}
+                                </div>
+                            )}
+
                             {/* Payment Receipt File Upload (Optional) */}
                             <FormField
                                 control={form.control}
                                 name="file_id"
                                 render={() => (
                                     <FormItem>
-                                        <FormLabel className="text-subtitle font-semibold">
+                                        <FormLabel>
                                             Payment Receipt (Optional)
                                         </FormLabel>
                                         <FormControl>
@@ -269,21 +350,21 @@ export const StepFourForm = ({
                                                     onChange={handleFileChange}
                                                     disabled={isFileUploading}
                                                     className="block w-full cursor-pointer text-sm
-                                                        text-gray-500 file:mr-4 file:rounded
-                                                        file:border-0 file:bg-blue-50
-                                                        file:px-4 file:py-2
-                                                        file:text-sm file:font-semibold
-                                                        file:text-blue-700
-                                                        hover:file:bg-blue-100"
+ text-gray-500 file:me-4 file:rounded
+ file:border-0 file:bg-primary-50
+ file:px-4 file:py-2
+ file:text-sm file:font-semibold
+ file:text-primary-600
+ hover:file:bg-primary-50"
                                                 />
                                                 {isFileUploading && (
-                                                    <div className="text-sm text-blue-600">
+                                                    <div className="text-sm text-primary-600">
                                                         Uploading file...
                                                     </div>
                                                 )}
                                                 {uploadedFileId && (
                                                     <div className="flex items-center gap-2 text-sm text-green-600">
-                                                        <span>✓ File uploaded successfully</span>
+                                                        <span>File uploaded</span>
                                                         <button
                                                             type="button"
                                                             onClick={handleRemoveFile}
@@ -308,7 +389,7 @@ export const StepFourForm = ({
                                 name="transaction_id"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel className="text-subtitle font-semibold">
+                                        <FormLabel>
                                             Transaction ID (Optional)
                                         </FormLabel>
                                         <FormControl>
@@ -323,7 +404,7 @@ export const StepFourForm = ({
                                 )}
                             />
 
-                            <div className="rounded bg-blue-50 p-3 text-sm text-blue-700">
+                            <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-caption text-neutral-700">
                                 <strong>Note:</strong> After selecting a payment plan, you can
                                 optionally provide payment proof by uploading a receipt OR entering
                                 a transaction ID.

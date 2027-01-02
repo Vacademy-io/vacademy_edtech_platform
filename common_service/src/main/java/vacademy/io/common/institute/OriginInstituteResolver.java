@@ -28,13 +28,13 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p><b>Why this exists.</b> Every white-labelled email — OTP above all — picks its sender
  * address and its branding from the institute id the caller supplies. When that id arrives
- * null the send silently degrades to the platform default: a Shiksha Nation admin asking for
- * a login OTP on {@code admin.shikshanation.com} received a Vacademy-branded mail from
+ * null the send silently degrades to the platform default: a client admin asking for
+ * a login OTP on {@code admin.example.com} received a Vacademy-branded mail from
  * {@code support@vacademy.io}, because the admin login form posted only
  * {@code {email, client_name}}. The frontends have been fixed, but "a new caller forgets the
  * field" is a bug class, not a one-off, and the cost of it is a white-label leak in the most
  * visible mail the platform sends. The host the request came from already identifies the
- * institute — {@code institute_domain_routing} maps {@code admin.shikshanation.com} to it —
+ * institute — {@code institute_domain_routing} maps {@code admin.example.com} to it —
  * so we can recover from the omission instead of shipping the wrong branding.
  *
  * <p><b>This is a fallback, never the primary path.</b> Callers must still pass the institute
@@ -164,7 +164,7 @@ public class OriginInstituteResolver {
     }
 
     /**
-     * Resolve a bare hostname (e.g. {@code admin.shikshanation.com}) to an institute id, or null.
+     * Resolve a bare hostname (e.g. {@code admin.example.com}) to an institute id, or null.
      */
     public String resolveInstituteIdFromHost(String host) {
         if (!StringUtils.hasText(host) || !StringUtils.hasText(adminCoreBaseUrl)) {
@@ -225,9 +225,9 @@ public class OriginInstituteResolver {
     /**
      * Split a hostname into the {@code {domain, subdomain}} pair that
      * {@code institute_domain_routing} is keyed by: the first label is the subdomain and the
-     * remainder is the domain, so {@code admin.shikshanation.com} becomes
-     * {@code {shikshanation.com, admin}} and {@code shiksha-nation.vacademy.io} becomes
-     * {@code {vacademy.io, shiksha-nation}}. Mirrors {@code getSubdomain()} in the frontends,
+     * remainder is the domain, so {@code admin.example.com} becomes
+     * {@code {example.com, admin}} and {@code academy.vacademy.io} becomes
+     * {@code {vacademy.io, academy}}. Mirrors {@code getSubdomain()} in the frontends,
      * including its {@code www} skip. Returns null when there is no subdomain to speak of, since
      * a bare apex maps to no portal row.
      */

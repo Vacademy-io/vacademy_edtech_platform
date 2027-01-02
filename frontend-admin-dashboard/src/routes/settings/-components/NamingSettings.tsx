@@ -1,13 +1,11 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Separator } from '@/components/ui/separator';
-import { Badge } from '@/components/ui/badge';
-import { FloppyDisk, ArrowCounterClockwise, GearSix } from '@phosphor-icons/react';
+import { ArrowCounterClockwise } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import useLocalStorage from '@/hooks/use-local-storage';
 import { notifyNamingSettingsUpdated } from '@/hooks/useNamingSettingsVersion';
@@ -24,10 +22,17 @@ import {
     defaultNamingSettings,
     NamingSettingsType,
     OTHER_TERMS,
+    RAIL_GROUP_TERMS,
     ROLE_TERMS,
     systemValueDescription,
 } from '../-constants/terms';
 import { toast } from 'sonner';
+import {
+    takeSuggestedWords,
+    withSuggestedWords,
+} from '@/components/shared/admission-setup/words';
+import { SectionCard } from '@/components/design-system/section-card';
+import { PageHeader } from '@/components/design-system/page-header';
 
 export enum ContentTerms {
     Course = 'Course',
@@ -65,6 +70,10 @@ export enum OtherTerms {
     Invite = 'Invite',
     Inventory = 'Inventory',
     SubOrg = 'SubOrg',
+    /** Role label on a learner enrolled through a Sub-Org (org role LEARNER). */
+    SubOrgMember = 'SubOrgMember',
+    /** Role label on a Sub-Org's admin (org role ADMIN / ROOT_ADMIN). */
+    SubOrgAdmin = 'SubOrgAdmin',
 }
 
 export enum SystemTerms {
@@ -89,6 +98,8 @@ export enum SystemTerms {
     Invite = 'Invite',
     Inventory = 'Inventory',
     SubOrg = 'Sub-Org',
+    SubOrgMember = 'Sub-Org Member',
+    SubOrgAdmin = 'Sub-Org Admin',
     /** @deprecated Use SystemTerms.Subject instead */
     Subjects = 'Subject',
     /** @deprecated Use SystemTerms.Module instead */
@@ -142,6 +153,7 @@ const mergeWithDefaults = (
     });
 
 export default function NamingSettings() {
+    const { t } = useTranslation('settingsNaming');
     const [settings, setSettings] = useState<NamingSettingsType[] | null>(null);
     const { getValue: getNamingSettingsStorage, setValue: setNamingSettingsStorage } = useLocalStorage<
         NamingSettingsType[]
@@ -209,8 +221,15 @@ export default function NamingSettings() {
                         };
                     });
 
-                    setSettings(settingsArray);
                     setNamingSettingsStorage(settingsArray);
+                    // Arriving from the admission set-up: its suggested words are filled in over the
+                    // fresh values, unsaved, for the admin to review and save here.
+                    const suggestedFor = takeSuggestedWords();
+                    const suggested = suggestedFor
+                        ? withSuggestedWords(suggestedFor, settingsArray)
+                        : null;
+                    setSettings(suggested?.changed ? suggested.settings : settingsArray);
+                    if (suggested?.changed) setHasChanges(true);
                 } else {
                     // API returned nothing: fall back to any cached customizations,
                     // merged onto defaults so new terms (e.g. Sub-Org) still appear.
@@ -222,9 +241,7 @@ export default function NamingSettings() {
                 if (!savedSettings || savedSettings.length === 0) {
                     setSettings(defaultNamingSettings);
                 }
-                toast.error(
-                    'Failed to sync settings with server.'
-                );
+                toast.error(t('toasts.syncFailed'));
             }
         };
 
@@ -234,8 +251,16 @@ export default function NamingSettings() {
     const handleCustomValueChange = (key: string, newValue: string) => {
         if (!settings) return;
 
+        // Menu-group names have no plural form: keep it equal to the name.
+        const singularOnly = (RAIL_GROUP_TERMS as readonly string[]).includes(key);
         const updatedSettings = settings.map((item) =>
-            item.key === key ? { ...item, customValue: newValue } : item
+            item.key === key
+                ? {
+                      ...item,
+                      customValue: newValue,
+                      ...(singularOnly ? { customPluralValue: newValue } : {}),
+                  }
+                : item
         );
 
         setSettings(updatedSettings);
@@ -289,17 +314,17 @@ export default function NamingSettings() {
             setNamingSettingsStorage(settings);
             notifyNamingSettingsUpdated();
             setHasChanges(false);
-            toast.success('Settings saved');
+            toast.success(t('toasts.settingsSaved'));
         } catch (error) {
             console.error('Failed to save settings:', error);
-            toast.error('Failed to save settings. Please try again.');
+            toast.error(t('toasts.saveFailed'));
         } finally {
             setIsLoading(false);
         }
     };
 
     if (!settings) {
-        return <div className="flex items-center justify-center p-8">Loading...</div>;
+        return <div className="flex items-center justify-center">{t('loading')}</div>;
     }
 
     const terminologyData = settings;
@@ -314,85 +339,103 @@ export default function NamingSettings() {
     const otherTerms = terminologyData.filter((item) =>
         (OTHER_TERMS as readonly string[]).includes(item.key)
     );
+    const railGroupTerms = terminologyData.filter((item) =>
+        (RAIL_GROUP_TERMS as readonly string[]).includes(item.key)
+    );
 
     return (
-        <div className=" space-y-6 p-2">
-            <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                    <h1 className="flex items-center gap-2 text-lg font-bold">
-                        <GearSix className="size-6" />
-                        Naming Settings
-                    </h1>
-                    <p className="text-sm text-muted-foreground">
-                        Customize the naming conventions used throughout your institute
-                        <br />
-                        <span className="text-xs  text-primary-500">
-                            Please enter singular form of the term
-                        </span>
-                    </p>
-                </div>
-                <div className="flex items-center gap-2">
-                    <Button variant="outline" onClick={resetAllToDefault} disabled={isLoading}>
-                        <ArrowCounterClockwise className="mr-2 size-4" />
-                        Reset All
-                    </Button>
-                    <MyButton
-                        onClick={saveSettings}
-                        disabled={isLoading || !hasChanges}
-                        className="bg-primary-500"
-                    >
-                        <FloppyDisk className="mr-2 size-4" />
-                        {isLoading ? 'Saving...' : 'Save Changes'}
-                    </MyButton>
-                </div>
-            </div>
+        <div className="space-y-6">
+            <PageHeader
+                title={t('header.title')}
+                description={t('header.description')}
+                actions={
+                    <>
+                        <MyButton
+                            buttonType="secondary"
+                            scale="medium"
+                            onClick={resetAllToDefault}
+                            disable={isLoading}
+                        >
+                            {t('actions.resetAll')}
+                        </MyButton>
+                        <MyButton
+                            scale="medium"
+                            onClick={saveSettings}
+                            disable={isLoading || !hasChanges}
+                        >
+                            {isLoading ? t('actions.saving') : t('actions.saveChanges')}
+                        </MyButton>
+                    </>
+                }
+            />
 
             {hasChanges && (
-                <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
-                    <p className="text-sm text-amber-800">
-                        You have unsaved changes. Don&apos;t forget to save your updates.
-                    </p>
-                </div>
+                <p role="status" className="text-body text-warning-700">
+                    {t('unsavedChangesBanner')}
+                </p>
             )}
 
             <div className="grid gap-6">
                 {/* Reusable term row renderer */}
                 {[
-                    { title: 'Content & Structure', description: 'Customize terms related to course content and structure', terms: contentTerms },
-                    { title: 'User Roles', description: 'Customize terms for different user roles in your institute', terms: roleTerms },
-                    { title: 'Other', description: 'Customize terms for other features', terms: otherTerms },
+                    {
+                        title: t('sections.menuGroups.title'),
+                        description: t('sections.menuGroups.description'),
+                        terms: railGroupTerms,
+                        singularOnly: true,
+                    },
+                    {
+                        title: t('sections.contentStructure.title'),
+                        description: t('sections.contentStructure.description'),
+                        terms: contentTerms,
+                        singularOnly: false,
+                    },
+                    {
+                        title: t('sections.userRoles.title'),
+                        description: t('sections.userRoles.description'),
+                        terms: roleTerms,
+                        singularOnly: false,
+                    },
+                    {
+                        title: t('sections.other.title'),
+                        description: t('sections.other.description'),
+                        terms: otherTerms,
+                        singularOnly: false,
+                    },
                 ].map((section) => (
-                    <Card key={section.title}>
-                        <CardHeader>
-                            <CardTitle>{section.title}</CardTitle>
-                            <CardDescription>{section.description}</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            {section.terms.map((item) => (
+                    <SectionCard
+                        key={section.title}
+                        title={section.title}
+                        description={section.description}
+                        bodyClassName="divide-y divide-neutral-100"
+                    >
+                        {section.terms.map((item) => {
+                            const unchanged =
+                                item.customValue === item.systemValue &&
+                                item.customPluralValue === item.systemPluralValue;
+                            return (
                                 <div
                                     key={item.key}
-                                    className="grid grid-cols-1 items-center gap-4 rounded-lg border p-4 md:grid-cols-[1fr_1fr_1fr_auto]"
+                                    className="grid grid-cols-1 gap-x-4 gap-y-3 py-4 first:pt-0 last:pb-0 md:grid-cols-12"
                                 >
-                                    <div className="space-y-1">
-                                        <Label className="text-sm font-medium">
+                                    <div className="md:col-span-5">
+                                        <p className="text-body font-medium text-neutral-900">
                                             {item.systemValue}
-                                        </Label>
-                                        <div className="flex items-center gap-2">
-                                            <Badge
-                                                variant="secondary"
-                                                className="text-xs text-muted-foreground"
-                                            >
-                                                {
-                                                    systemValueDescription[
+                                        </p>
+                                        <p className="text-pretty text-caption text-neutral-600">
+                                            {
+                                                systemValueDescription[
                                                     item.key as keyof typeof systemValueDescription
-                                                    ]
-                                                }
-                                            </Badge>
-                                        </div>
+                                                ]
+                                            }
+                                        </p>
                                     </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor={`custom-${item.key}`} className="text-sm">
-                                            Singular
+                                    <div className="space-y-1 md:col-span-3">
+                                        <Label
+                                            htmlFor={`custom-${item.key}`}
+                                            className="text-caption text-neutral-600"
+                                        >
+                                            {t('row.singular')}
                                         </Label>
                                         <Input
                                             id={`custom-${item.key}`}
@@ -403,48 +446,56 @@ export default function NamingSettings() {
                                             placeholder={item.systemValue}
                                         />
                                     </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor={`plural-${item.key}`} className="text-sm">
-                                            Plural
-                                        </Label>
-                                        <Input
-                                            id={`plural-${item.key}`}
-                                            value={item.customPluralValue}
-                                            onChange={(e) =>
-                                                handlePluralValueChange(item.key, e.target.value)
-                                            }
-                                            placeholder={item.systemPluralValue}
-                                        />
+                                    <div className="space-y-1 md:col-span-3">
+                                        {!section.singularOnly && (
+                                            <>
+                                                <Label
+                                                    htmlFor={`plural-${item.key}`}
+                                                    className="text-caption text-neutral-600"
+                                                >
+                                                    {t('row.plural')}
+                                                </Label>
+                                                <Input
+                                                    id={`plural-${item.key}`}
+                                                    value={item.customPluralValue}
+                                                    onChange={(e) =>
+                                                        handlePluralValueChange(
+                                                            item.key,
+                                                            e.target.value
+                                                        )
+                                                    }
+                                                    placeholder={item.systemPluralValue}
+                                                />
+                                            </>
+                                        )}
                                     </div>
-                                    <div className="flex justify-end pt-6">
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            onClick={() => resetToDefault(item.key)}
-                                            disabled={
-                                                item.customValue === item.systemValue &&
-                                                item.customPluralValue === item.systemPluralValue
-                                            }
-                                        >
-                                            <ArrowCounterClockwise className="mr-1 size-3" />
-                                            Reset
-                                        </Button>
-                                    </div>
+                                    {/* Only a name that was changed can be put back. */}
+                                    {!unchanged && (
+                                        <div className="flex items-end md:col-span-1 md:justify-end">
+                                            <Button
+                                                variant="ghost"
+                                                size="icon"
+                                                aria-label={t('row.reset')}
+                                                title={t('row.reset')}
+                                                onClick={() => resetToDefault(item.key)}
+                                            >
+                                                <ArrowCounterClockwise className="size-4" />
+                                            </Button>
+                                        </div>
+                                    )}
                                 </div>
-                            ))}
-                        </CardContent>
-                    </Card>
+                            );
+                        })}
+                        </SectionCard>
                 ))}
             </div>
 
-            <Separator />
-
-            <div className="text-sm text-muted-foreground">
-                <p>
-                    <strong>Note:</strong> Changes will be applied across your entire institute once
-                    saved. All users will see the updated terminology in their interface.
+            <p className="text-body text-neutral-600">
+                    <Trans i18nKey="settingsNaming:footerNote">
+                        <strong>Note:</strong> Changes will be applied across your entire institute
+                        once saved. All users will see the updated terminology in their interface.
+                    </Trans>
                 </p>
-            </div>
         </div>
     );
 }

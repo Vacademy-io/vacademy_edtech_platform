@@ -1,0 +1,14 @@
+{
+    "trigger": {
+        "entireAssessment": "Evaluación completa"
+    },
+    "dialog": {
+        "title": "Reevaluar a todos: {{term}}",
+        "attention": "Atención",
+        "confirmText": "¿Está seguro de que desea reevaluar a todos: {{term}}?",
+        "confirmButton": "Sí"
+    },
+    "toasts": {
+        "revaluateSuccess": "El intento de esta evaluación se ha reevaluado para todos los estudiantes. ¡Los participantes deben revisar su correo!"
+    }
+}

@@ -24,4 +24,9 @@ public class AddScormSlideDTO {
     private boolean newSlide;
     private String id;
     private boolean notify;
+    /**
+     * "Replace file" on an existing slide: point the slide at the package in scormSlide.id.
+     * Without it an update ignores scormSlide, so a stale id from another save cannot swap the package back.
+     */
+    private boolean replacePackage;
 }

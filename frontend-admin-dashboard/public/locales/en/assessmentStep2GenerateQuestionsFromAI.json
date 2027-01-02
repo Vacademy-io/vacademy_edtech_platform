@@ -1,0 +1,9 @@
+{
+    "trigger": {
+        "title": "Create with AI",
+        "subtitle": "From a topic, a file, a recording, a photo or an existing paper"
+    },
+    "dialog": {
+        "title": "Create questions with AI"
+    }
+}

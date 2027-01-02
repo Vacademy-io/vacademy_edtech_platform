@@ -1,0 +1,25 @@
+{
+    "board": "Кеңес",
+    "class": "Сынып",
+    "subject": "Пән",
+    "choose": "Таңдаңыз…",
+    "classLabel": "{{number}}-сынып",
+    "whichBook": "Қай кітап?",
+    "chapters_one": "{{count}} тарау",
+    "chapters_other": "{{count}} тарау",
+    "pages_one": "{{formatted}} бет",
+    "pages_other": "{{formatted}} бет",
+    "pickHeading": "Оқу бағдарламасынан",
+    "orOwn": "…немесе өз білім қорларыңыздың бірі:",
+    "browser": {
+        "heading": "Оқулықтар",
+        "description": "NCERT оқулықтары, тарау бойынша, тегін пайдалануға болады. Сыныпты таңдап, кітапты ашыңыз және таңдаған тарауларыңыздан тест немесе курс жасаңыз.",
+        "empty": "Бұл сынып үшін әлі ештеңе жүктелмеген.",
+        "createPaper": "Сұрақ қағазын жасау",
+        "createCourse": "Курс жасау"
+    },
+    "boardOrExam": "Кеңес / Емтихан",
+    "loading": "Жүктелуде…",
+    "stateBoards": "Штат кеңестері",
+    "competitiveExams": "Бәсекелестік емтихандар"
+}

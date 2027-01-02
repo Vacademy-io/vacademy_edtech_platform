@@ -12,9 +12,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import vacademy.io.assessment_service.features.assessment.dto.AssessmentQuestionPreviewDto;
+import vacademy.io.assessment_service.features.question_core.util.CbeConfigRedactor;
 import vacademy.io.assessment_service.features.assessment.dto.admin_get_dto.SectionDto;
 import vacademy.io.assessment_service.features.question_core.enums.QuestionTypes;
 import vacademy.io.assessment_service.features.assessment.entity.*;
+import vacademy.io.assessment_service.features.assessment.enums.AssessmentStatus;
 import vacademy.io.assessment_service.features.assessment.enums.UserRegistrationSources;
 import vacademy.io.assessment_service.features.assessment.repository.AssessmentRepository;
 import vacademy.io.assessment_service.features.assessment.repository.AssessmentUserRegistrationRepository;
@@ -24,6 +26,7 @@ import vacademy.io.assessment_service.features.learner_assessment.dto.LearnerAss
 import vacademy.io.assessment_service.features.learner_assessment.dto.LearnerAssessmentStartPreviewResponse;
 import vacademy.io.assessment_service.features.learner_assessment.dto.StartAssessmentRequest;
 import vacademy.io.assessment_service.features.learner_assessment.enums.AssessmentAttemptEnum;
+import vacademy.io.assessment_service.features.learner_assessment.service.StartRegistrationRule;
 import vacademy.io.assessment_service.features.learner_assessment.service.UserRegistrationService;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.core.utils.DateUtil;
@@ -62,17 +65,28 @@ public class LearnerAssessmentAttemptStartManager {
     @Autowired
     vacademy.io.assessment_service.features.translation.service.TranslationService translationService;
 
+    @Autowired
+    vacademy.io.assessment_service.features.exam_interface.service.ExamInterfaceService examInterfaceService;
 
+    @Autowired
+    vacademy.io.assessment_service.features.learner_assessment.service.StartAnswerContent startAnswerContent;
+
+    @Autowired
+    StartRegistrationRule startRegistrationRule;
+
+
+    /** {@code opening} is what {@link StartRegistrationRule#opening} answered for this request. */
     @Transactional
-    public ResponseEntity<LearnerAssessmentStartPreviewResponse> startAssessmentPreview(CustomUserDetails user, String assessmentId, String instituteId, String batchIds, BasicParticipantDTO basicParticipantDTO) {
+    public ResponseEntity<LearnerAssessmentStartPreviewResponse> startAssessmentPreview(CustomUserDetails user, String assessmentId, String instituteId, String batchIds, BasicParticipantDTO basicParticipantDTO, StartRegistrationRule.Opening opening) {
 
         Optional<Assessment> assessment = assessmentRepository.findByAssessmentIdAndInstituteId(assessmentId, instituteId);
         if (assessment.isEmpty()) {
             throw new VacademyException("Assessment not found");
         }
+        verifyVisibleToLearners(assessment.get());
 
         Optional<AssessmentUserRegistration> assessmentUserRegistration = userRegistrationService.findByAssessmentIdAndUserId(assessmentId, user.getUserId());
-        AssessmentUserRegistration newAssessmentUserRegistration = verifyAssessmentRegistration(assessment.get(), assessmentUserRegistration, batchIds, basicParticipantDTO);
+        AssessmentUserRegistration newAssessmentUserRegistration = verifyAssessmentRegistration(user, assessment.get(), assessmentUserRegistration, batchIds, basicParticipantDTO, opening);
         verifyAssessmentStart(assessment.get());
 
         // Reuse a leftover PREVIEW attempt (learner opened the instructions but
@@ -105,6 +119,7 @@ public class LearnerAssessmentAttemptStartManager {
         List<SectionDto> sectionDtos = createSectionDtoList(assessment.get());
         translationService.localizeSectionDtos(sectionDtos);
         learnerAssessmentStartPreviewResponse.setSectionDtos(sectionDtos);
+        learnerAssessmentStartPreviewResponse.setExamInterface(examInterfaceService.read(assessment.get()));
         return ResponseEntity.ok(learnerAssessmentStartPreviewResponse);
     }
 
@@ -127,6 +142,15 @@ public class LearnerAssessmentAttemptStartManager {
      * A null bound means "unbounded on that side"; no end date is stored as the
      * 9999 sentinel, which never trips the check.
      */
+    /**
+     * A test an admin has hidden from learners cannot be opened or started. An attempt that is
+     * already LIVE is not stopped here, so a learner in the middle of the test can still submit.
+     */
+    private void verifyVisibleToLearners(Assessment assessment) {
+        if (assessment != null && AssessmentStatus.HIDDEN.name().equals(assessment.getStatus()))
+            throw new VacademyException("This assessment is not available right now");
+    }
+
     private void verifyAssessmentStart(Assessment assessment) {
         Date now = new Date();
         if (assessment.getBoundStartTime() != null && assessment.getBoundStartTime().after(now))
@@ -148,7 +172,7 @@ public class LearnerAssessmentAttemptStartManager {
         }
     }
 
-    AssessmentUserRegistration verifyAssessmentRegistration(Assessment assessment, Optional<AssessmentUserRegistration> assessmentUserRegistration, String batchIds, BasicParticipantDTO basicParticipantDTO) {
+    AssessmentUserRegistration verifyAssessmentRegistration(CustomUserDetails user, Assessment assessment, Optional<AssessmentUserRegistration> assessmentUserRegistration, String batchIds, BasicParticipantDTO basicParticipantDTO, StartRegistrationRule.Opening opening) {
         if (assessmentUserRegistration.isPresent()) return assessmentUserRegistration.get();
         if (!StringUtils.hasText(batchIds)) throw new VacademyException("Batch ids not found");
         List<String> batchIdList = Arrays.stream(batchIds.split(",")).toList();
@@ -156,19 +180,28 @@ public class LearnerAssessmentAttemptStartManager {
         List<AssessmentBatchRegistration> assessmentBatchRegistrations = assessment.getBatchRegistrations().stream().toList();
         List<String> assessmentBatchIds = assessmentBatchRegistrations.stream().map(AssessmentBatchRegistration::getBatchId).toList();
 
-        // Find the first matching assessment batch registration
-        Optional<AssessmentBatchRegistration> matchingBatchRegistration = assessmentBatchRegistrations.stream()
+        // Find the matching assessment batch registrations; the first one is taken
+        List<AssessmentBatchRegistration> matchingBatchRegistrations = assessmentBatchRegistrations.stream()
                 .filter(registration -> batchIdList.contains(registration.getBatchId()))
-                .findFirst();
+                .toList();
 
-        if (matchingBatchRegistration.isEmpty())
+        if (matchingBatchRegistrations.isEmpty())
             throw new VacademyException("Assessment batch not found"); // TODO: Add error()
 
-        var newAssessmentUserRegistration = createAssessmentUserRegistration(assessment, basicParticipantDTO, matchingBatchRegistration.get());
-        return assessmentUserRegistrationRepository.save(newAssessmentUserRegistration);
+        if (startRegistrationRule.isEnforced()) {
+            // Outside the assessment's window the answer is about the window, whoever opens it.
+            verifyAssessmentStart(assessment);
+            AssessmentBatchRegistration batchOfTheCaller = startRegistrationRule.batchFor(opening, matchingBatchRegistrations, basicParticipantDTO);
+            return assessmentUserRegistrationRepository.save(createAssessmentUserRegistration(assessment, basicParticipantDTO, batchOfTheCaller, user.getUserId()));
+        }
+
+        var newAssessmentUserRegistration = createAssessmentUserRegistration(assessment, basicParticipantDTO, matchingBatchRegistrations.get(0), basicParticipantDTO.getUserId());
+        AssessmentUserRegistration saved = assessmentUserRegistrationRepository.save(newAssessmentUserRegistration);
+        startRegistrationRule.registered(opening, matchingBatchRegistrations, basicParticipantDTO);
+        return saved;
     }
 
-    private AssessmentUserRegistration createAssessmentUserRegistration(Assessment assessment, BasicParticipantDTO basicParticipantDTO, AssessmentBatchRegistration matchingBatchRegistration) {
+    private AssessmentUserRegistration createAssessmentUserRegistration(Assessment assessment, BasicParticipantDTO basicParticipantDTO, AssessmentBatchRegistration matchingBatchRegistration, String userId) {
         AssessmentUserRegistration newAssessmentUserRegistration = new AssessmentUserRegistration();
         newAssessmentUserRegistration.setAssessment(assessment);
         newAssessmentUserRegistration.setUserEmail(basicParticipantDTO.getEmail());
@@ -182,7 +215,7 @@ public class LearnerAssessmentAttemptStartManager {
         newAssessmentUserRegistration.setRegistrationTime(new Date());
         newAssessmentUserRegistration.setFaceFileId(basicParticipantDTO.getFileId());
         newAssessmentUserRegistration.setInstituteId(matchingBatchRegistration.getInstituteId());
-        newAssessmentUserRegistration.setUserId(basicParticipantDTO.getUserId());
+        newAssessmentUserRegistration.setUserId(userId);
         return newAssessmentUserRegistration;
     }
 
@@ -211,6 +244,8 @@ public class LearnerAssessmentAttemptStartManager {
             AssessmentQuestionPreviewDto question = new AssessmentQuestionPreviewDto(mapping.getQuestion(), mapping);
             question.fillOptionsOfQuestion(mapping.getQuestion());
             redactHiddenTestExpectedStdout(question);
+            redactCbeSecrets(question);
+            startAnswerContent.apply(question);
             questions.add(question);
         }
         return questions;
@@ -252,8 +287,21 @@ public class LearnerAssessmentAttemptStartManager {
                 }
             }
             preview.setEvaluationJson(mapper.writeValueAsString(root));
-        } catch (Exception ignored) {
-            // If parsing fails, fall through and leave the original JSON; the client must still tolerate it.
+        } catch (Exception e) {
+            // A set-up that cannot be read is not sent: the screen shows its note for a missing one either way.
+            preview.setEvaluationJson(null);
+        }
+    }
+
+    // CBE_RESPONSE: the config carries the model solution, marking scheme, solution
+    // file and grading notes. The learner gets the parts, prompts and templates only.
+    // Covers preview, start and restart/resume (all build their sections here).
+    static void redactCbeSecrets(AssessmentQuestionPreviewDto preview) {
+        if (preview == null) return;
+        String evaluationJson = preview.getEvaluationJson();
+        String redacted = CbeConfigRedactor.redact(evaluationJson, preview.getQuestionType());
+        if (redacted != evaluationJson) {
+            preview.setEvaluationJson(redacted);
         }
     }
 
@@ -294,11 +342,22 @@ public class LearnerAssessmentAttemptStartManager {
         if (maybeAttempt.isEmpty()) throw new VacademyException("Student attempt not found");
         StudentAttempt studentAttempt = maybeAttempt.get();
 
+        // The attempt id is the only input here, and `user` used to be ignored entirely
+        // — so any authenticated caller could flip another learner's PREVIEW attempt to
+        // LIVE and reset its start time out from under them.
+        //
+        // Checked BEFORE the idempotent replay below: that path returns the attempt's
+        // real startTime and registration id, so letting a non-owner reach it would leak
+        // another learner's exam state even though it mutates nothing.
+        LearnerAssessmentAttemptStatusManager.assertOwnershipOrStaff(studentAttempt, user, "start-assessment");
+
         if (AssessmentAttemptEnum.LIVE.name().equals(studentAttempt.getStatus()) && studentAttempt.getStartTime() != null)
             return ResponseEntity.ok(buildStartAssessmentResponse(studentAttempt, studentAttempt.getStartTime()));
 
         if (!AssessmentAttemptEnum.PREVIEW.name().equals(studentAttempt.getStatus()))
             throw new VacademyException("Assessment already live or in preview");
+        if (studentAttempt.getRegistration() != null)
+            verifyVisibleToLearners(studentAttempt.getRegistration().getAssessment());
 
         Date startTime = DateUtil.getCurrentUtcTime();
         studentAttempt.setStartTime(startTime);

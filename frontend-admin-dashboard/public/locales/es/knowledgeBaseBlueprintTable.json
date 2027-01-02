@@ -1,0 +1,36 @@
+{
+    "typeLabel": {
+        "MCQS": "Opción múltiple",
+        "MCQM": "Opción múltiple (varias respuestas)",
+        "TRUE_FALSE": "Verdadero / falso",
+        "ONE_WORD": "Una palabra",
+        "LONG_ANSWER": "Respuesta larga",
+        "NUMERIC": "Numérica",
+        "PASSAGE": "Pasaje / comprensión",
+        "ASSERTION_REASON": "Afirmación–Razón"
+    },
+    "difficultyLabel": {
+        "EASY": "Fácil",
+        "MEDIUM": "Medio",
+        "HARD": "Difícil"
+    },
+    "columns": {
+        "section": "Sección",
+        "whatItTests": "Qué evalúa",
+        "type": "Tipo",
+        "questions": "Preguntas",
+        "marksEach": "Puntos c/u",
+        "difficulty": "Dificultad",
+        "total": "Total"
+    },
+    "aria": {
+        "oneFewer": "Una pregunta menos en {{topic}}",
+        "oneMore": "Una pregunta más en {{topic}}",
+        "marksPer": "Puntos por pregunta en {{topic}}",
+        "remove": "Quitar {{topic}}"
+    },
+    "footer": {
+        "total": "Total"
+    },
+    "pageRange": "pág. {{range}}"
+}

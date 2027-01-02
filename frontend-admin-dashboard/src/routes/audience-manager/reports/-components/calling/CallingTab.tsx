@@ -7,8 +7,7 @@
  * Sections (top to bottom):
  *   1. KPI row — total dials · connected · connect rate · total talk time,
  *      derived client-side from the calls-daily `days[]` payload.
- *   2. Daily call activity — hand-rolled SVG dual-line series (dials vs
- *      connected), same idiom as the Overview tab's TrendChart.
+ *   2. Daily call activity — calls made, and the ones that connected, on the shared TrendChart.
  *   3. Per-counsellor table — sortable, outcome chips, client-side CSV export.
  *   4. Hourly heatmap — 7×24 CSS grid, cell intensity = dials on the
  *      primary-* token scale, native-title tooltips.
@@ -21,23 +20,9 @@
  * single "deploy pending" notice instead of broken sections.
  */
 import { Fragment, useMemo, useState } from 'react';
-import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import {
-    ArrowsClockwise,
-    CaretDown,
-    CaretUp,
-    ChartLineUp,
-    DownloadSimple,
-    GridFour,
-    Percent,
-    Phone,
-    PhoneCall,
-    Timer,
-    Users,
-    WarningCircle,
-    Wrench,
-} from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
+import { ArrowsClockwise, DownloadSimple } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { MyButton } from '@/components/design-system/button';
 import { CallIntelligenceSummary } from '@/components/shared/leads';
@@ -50,10 +35,16 @@ import {
     isReportEndpointMissing,
     type CallingReportParams,
     type CallsByCounsellorRow,
-    type CallsDailyPoint,
     type CallsHeatmapCell,
 } from './calling-reports-service';
 import { buildCsv, downloadCsv } from './calling-csv';
+import { fmtDayShort, SortableHeader } from '../report-shared';
+import { useDataPrivacy } from '@/lib/privacy/data-privacy';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SectionCard } from '@/components/design-system/section-card';
+import { TrendChart, TrendLegend } from '@/components/design-system/charts/trend-chart';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 // ── Formatting helpers ─────────────────────────────────────────────────
 
@@ -85,25 +76,6 @@ function fmtMinSec(seconds: number | null | undefined): string {
     return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-/** Connect-rate buckets — green ≥40%, amber 20–39.99%, red <20%. */
-function connectRateClass(rate: number | null | undefined): string {
-    if (rate == null) return 'text-neutral-400';
-    if (rate >= 40) return 'text-success-700 font-semibold';
-    if (rate >= 20) return 'text-warning-700 font-medium';
-    return 'text-danger-600 font-medium';
-}
-
-/** Terminal CALL_STATUS → chip classes. Static enumeration so Tailwind keeps them. */
-const OUTCOME_CHIP_CLASSES: Record<string, string> = {
-    COMPLETED: 'bg-success-50 text-success-700',
-    NO_ANSWER: 'bg-warning-50 text-warning-700',
-    BUSY: 'bg-warning-100 text-warning-700',
-    FAILED: 'bg-danger-50 text-danger-600',
-    CANCELLED: 'bg-neutral-100 text-neutral-600',
-    IN_PROGRESS: 'bg-info-50 text-info-700',
-};
-const OUTCOME_CHIP_FALLBACK = 'bg-neutral-100 text-neutral-600';
-
 /** Union of outcome keys across rows, ordered by the backend enum's lifecycle order. */
 function orderedOutcomeKeys(rows: CallsByCounsellorRow[]): string[] {
     const present = new Set<string>();
@@ -127,6 +99,8 @@ export default function CallingTab(props: {
     counsellorUserId?: string;
 }) {
     const { instituteId, fromDate, toDate, teamId, counsellorUserId } = props;
+    const { blockExport } = useDataPrivacy();
+    const { t } = useTranslation('audienceManagerCallingTab');
     const params: CallingReportParams = { instituteId, fromDate, toDate, teamId, counsellorUserId };
 
     // Don't burn retries on endpoints that aren't deployed yet.
@@ -150,6 +124,10 @@ export default function CallingTab(props: {
 
     const daily = dailyQuery.data;
     const days = useMemo(() => daily?.days ?? [], [daily]);
+    const dailySeries = [
+        { key: 'dials' as const, label: t('dailyChart.legendDials') },
+        { key: 'connected' as const, label: t('dailyChart.legendConnected') },
+    ];
     const byCounsellor = useMemo(() => daily?.by_counsellor ?? [], [daily]);
 
     // KPI totals derived client-side from days[] (contract: no totals object on the wire).
@@ -166,7 +144,7 @@ export default function CallingTab(props: {
     }, [days]);
 
     if (!instituteId) {
-        return <EmptyBlock message="Pick an institute to view calling reports." />;
+        return <EmptyBlock message={t('empty.pickInstitute')} />;
     }
 
     // Both endpoints ship in the same backend release — one notice for the tab.
@@ -178,10 +156,23 @@ export default function CallingTab(props: {
     }
 
     const dailyLoading = dailyQuery.isLoading;
+    // Nobody called in this range: one card says so, not one per chart.
+    const quiet =
+        dailyQuery.isSuccess &&
+        !heatmapQuery.isLoading &&
+        totals.dials === 0 &&
+        byCounsellor.length === 0 &&
+        (heatmapQuery.data?.cells.length ?? 0) === 0;
 
     const exportDailyCsv = () => {
         const csv = buildCsv(
-            ['Date', 'Dials', 'Connected', 'Connect rate (%)', 'Talk time (seconds)'],
+            [
+                t('csv.daily.date'),
+                t('csv.daily.dials'),
+                t('csv.daily.connected'),
+                t('csv.daily.connectRate'),
+                t('csv.daily.talkTime'),
+            ],
             days.map((d) => [
                 d.date,
                 d.dials,
@@ -197,12 +188,12 @@ export default function CallingTab(props: {
         const outcomeKeys = orderedOutcomeKeys(byCounsellor);
         const csv = buildCsv(
             [
-                'Counsellor',
-                'Dials',
-                'Connected',
-                'Connect rate (%)',
-                'Talk time (seconds)',
-                'Avg call (seconds)',
+                t('csv.counsellor.counsellor'),
+                t('csv.counsellor.dials'),
+                t('csv.counsellor.connected'),
+                t('csv.counsellor.connectRate'),
+                t('csv.counsellor.talkTime'),
+                t('csv.counsellor.avgCall'),
                 ...outcomeKeys.map(humanizeCallStatus),
             ],
             byCounsellor.map((r) => [
@@ -235,101 +226,85 @@ export default function CallingTab(props: {
                 toMillis={toMillis}
             />
             {/* 1 — KPI row */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <KpiStat
-                    label="Total Dials"
-                    value={fmtNumber(totals.dials)}
-                    sub={
+            <StatStrip>
+                <Stat label={t('kpi.totalDials.label')} value={fmtNumber(totals.dials)} hint={
                         days.length > 0
-                            ? `across ${days.length} day${days.length === 1 ? '' : 's'}`
+                            ? t('kpi.totalDials.sub', { count: days.length })
                             : undefined
-                    }
-                    icon={<Phone size={20} weight="bold" />}
-                    tone="primary"
-                    loading={dailyLoading}
-                />
-                <KpiStat
-                    label="Connected"
-                    value={fmtNumber(totals.connected)}
-                    sub={totals.dials > 0 ? `of ${fmtNumber(totals.dials)} dials` : undefined}
-                    icon={<PhoneCall size={20} weight="bold" />}
-                    tone="success"
-                    loading={dailyLoading}
-                />
-                <KpiStat
-                    label="Connect Rate"
+                    } loading={dailyLoading} />
+                <Stat label={t('kpi.connected.label')} value={fmtNumber(totals.connected)} hint={
+                        totals.dials > 0
+                            ? t('kpi.connected.sub', {
+                                  count: totals.dials,
+                                  dials: fmtNumber(totals.dials),
+                              })
+                            : undefined
+                    } loading={dailyLoading} />
+                <Stat
+                    label={t('kpi.connectRate.label')}
                     value={fmtPct(totals.connectRate)}
-                    sub="connected ÷ dials"
-                    icon={<Percent size={20} weight="bold" />}
-                    tone="info"
+                    hint={t('kpi.connectRate.sub')}
                     loading={dailyLoading}
                 />
-                <KpiStat
-                    label="Talk Time"
+                <Stat
+                    label={t('kpi.talkTime.label')}
                     value={fmtTalkHm(totals.talkSeconds)}
-                    sub="hours : minutes"
-                    icon={<Timer size={20} weight="bold" />}
-                    tone="warning"
+                    hint={t('kpi.talkTime.sub')}
                     loading={dailyLoading}
                 />
-            </div>
+            </StatStrip>
 
+            {quiet && (
+                <SectionCard title={t('dailyChart.heading')}>
+                    <EmptyBlock message={t('empty.noCallsInRange')} />
+                </SectionCard>
+            )}
+
+            {!quiet && (
+            <>
             {/* 2 — Daily dials vs connected */}
-            <section className="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                        <ChartLineUp size={18} className="text-neutral-500" />
-                        <h2 className="text-base font-semibold text-neutral-900">
-                            Daily call activity
-                        </h2>
-                    </div>
-                    <div className="flex items-center gap-4">
-                        <div className="flex items-center gap-4 text-xs text-neutral-600">
-                            <span className="flex items-center gap-1">
-                                <span className="size-2 rounded-full bg-blue-500" /> Dials
-                            </span>
-                            <span className="flex items-center gap-1">
-                                <span className="size-2 rounded-full bg-green-600" /> Connected
-                            </span>
-                        </div>
-                        <MyButton
-                            buttonType="secondary"
-                            scale="small"
-                            onClick={exportDailyCsv}
-                            disable={days.length === 0}
-                        >
-                            <span className="flex items-center gap-2">
-                                <DownloadSimple size={14} />
-                                Export CSV
-                            </span>
-                        </MyButton>
-                    </div>
-                </div>
+            <SectionCard
+                title={t('dailyChart.heading')}
+                actions={<div className="flex items-center gap-4">
+                        <TrendLegend series={dailySeries} />
+                        {!blockExport && (
+                            <MyButton
+                                buttonType="secondary"
+                                scale="small"
+                                onClick={exportDailyCsv}
+                                disable={days.length === 0}
+                            >
+                                <span className="flex items-center gap-2">
+                                    <DownloadSimple size={14} />
+                                    {t('dailyChart.exportCsv')}
+                                </span>
+                            </MyButton>
+                        )}
+                    </div>}
+                bodyClassName="flex flex-col gap-4"
+            >
                 {dailyLoading ? (
                     <LoadingBlock />
                 ) : dailyQuery.isError ? (
                     <ErrorNotice onRetry={() => dailyQuery.refetch()} />
                 ) : days.length === 0 ? (
-                    <EmptyBlock message="No calls in this range." />
+                    <EmptyBlock message={t('empty.noCallsInRange')} />
                 ) : (
-                    <DailyCallsChart points={days} />
+                    <TrendChart
+                        data={days}
+                        x="date"
+                        series={dailySeries}
+                        formatX={fmtDayShort}
+                        label={t('dailyChart.ariaLabel')}
+                        emptyText={t('empty.noCallsInRange')}
+                    />
                 )}
-            </section>
+            </SectionCard>
 
             {/* 3 — Per-counsellor table */}
-            <section className="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                        <Users size={18} className="text-neutral-500" />
-                        <h2 className="text-base font-semibold text-neutral-900">
-                            Counsellor call performance
-                        </h2>
-                        {byCounsellor.length > 0 && (
-                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-600">
-                                {byCounsellor.length}
-                            </span>
-                        )}
-                    </div>
+            <SectionCard
+                title={t('counsellorTable.heading')}
+                actions={!blockExport && (
                     <MyButton
                         buttonType="secondary"
                         scale="small"
@@ -338,44 +313,41 @@ export default function CallingTab(props: {
                     >
                         <span className="flex items-center gap-2">
                             <DownloadSimple size={14} />
-                            Export CSV
+                            {t('counsellorTable.exportCsv')}
                         </span>
                     </MyButton>
-                </div>
+                )}
+                bodyClassName="flex flex-col gap-4"
+            >
                 {dailyLoading ? (
                     <LoadingBlock />
                 ) : dailyQuery.isError ? (
                     <ErrorNotice onRetry={() => dailyQuery.refetch()} />
                 ) : byCounsellor.length === 0 ? (
-                    <EmptyBlock message="No counsellor call activity in this range." />
+                    <EmptyBlock message={t('empty.noCounsellorActivity')} />
                 ) : (
                     <CounsellorCallsTable rows={byCounsellor} />
                 )}
-            </section>
+            </SectionCard>
 
             {/* 4 — Hourly heatmap */}
-            <section className="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                        <GridFour size={18} className="text-neutral-500" />
-                        <h2 className="text-base font-semibold text-neutral-900">
-                            Calling hours heatmap
-                        </h2>
-                    </div>
-                    <span className="text-xs text-neutral-500">
-                        Day × hour, in your institute&apos;s report timezone
-                    </span>
-                </div>
+            <SectionCard
+                title={t('heatmap.heading')}
+                actions={<span className="text-caption text-neutral-500">{t('heatmap.timezoneNote')}</span>}
+                bodyClassName="flex flex-col gap-4"
+            >
                 {heatmapQuery.isLoading ? (
                     <LoadingBlock />
                 ) : heatmapQuery.isError ? (
                     <ErrorNotice onRetry={() => heatmapQuery.refetch()} />
                 ) : (heatmapQuery.data?.cells.length ?? 0) === 0 ? (
-                    <EmptyBlock message="No calls in this range." />
+                    <EmptyBlock message={t('empty.noCallsInRange')} />
                 ) : (
                     <CallsHeatmap cells={heatmapQuery.data?.cells ?? []} />
                 )}
-            </section>
+            </SectionCard>
+            </>
+            )}
         </div>
     );
 }
@@ -384,32 +356,29 @@ export default function CallingTab(props: {
 
 /** The reports endpoints aren't on this backend yet (immediate post-merge reality). */
 function DeployPendingNotice() {
+    const { t } = useTranslation('audienceManagerCallingTab');
     return (
-        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 p-10 text-center">
-            <Wrench size={28} className="text-neutral-400" />
-            <p className="text-sm font-medium text-neutral-700">
-                Calling reports aren&apos;t available on this server yet
-            </p>
-            <p className="max-w-md text-xs text-neutral-500">
-                The reporting endpoints haven&apos;t been deployed to this environment. Check back
-                after the next backend release.
-            </p>
-        </div>
+        <EmptyState
+            title={t('deployPending.title')}
+            description={t('deployPending.description')}
+        />
     );
 }
 
 function ErrorNotice({ onRetry }: { onRetry: () => void }) {
+    const { t } = useTranslation('audienceManagerCallingTab');
     return (
-        <div className="flex flex-col items-center gap-3 py-8 text-center">
-            <WarningCircle size={24} className="text-danger-500" />
-            <p className="text-sm text-neutral-600">Couldn&apos;t load this report.</p>
-            <MyButton buttonType="secondary" scale="small" onClick={onRetry}>
-                <span className="flex items-center gap-2">
-                    <ArrowsClockwise size={14} />
-                    Retry
-                </span>
-            </MyButton>
-        </div>
+        <EmptyState
+            compact
+            tone="danger"
+            title={t('error.loadFailed')}
+            action={<MyButton buttonType="secondary" scale="small" onClick={onRetry}>
+                    <span className="flex items-center gap-2">
+                        <ArrowsClockwise size={14} />
+                        {t('error.retry')}
+                    </span>
+                </MyButton>}
+        />
     );
 }
 
@@ -418,161 +387,7 @@ function LoadingBlock() {
 }
 
 function EmptyBlock({ message }: { message: string }) {
-    return (
-        <div className="flex h-32 items-center justify-center text-sm text-neutral-400">
-            {message}
-        </div>
-    );
-}
-
-// ── KPI card ───────────────────────────────────────────────────────────
-
-interface KpiStatProps {
-    label: string;
-    value: string;
-    sub?: string | undefined;
-    icon: ReactNode;
-    tone: 'primary' | 'success' | 'info' | 'warning';
-    loading?: boolean;
-}
-function KpiStat({ label, value, sub, icon, tone, loading }: KpiStatProps) {
-    // Mirrors the Overview tab's KpiCard tone palette for visual consistency.
-    const toneToIconClass: Record<KpiStatProps['tone'], string> = {
-        primary: 'bg-blue-100 text-blue-600',
-        success: 'bg-green-100 text-green-700',
-        info: 'bg-indigo-100 text-indigo-600',
-        warning: 'bg-amber-100 text-amber-700',
-    };
-    return (
-        <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
-            <div className="flex items-start justify-between">
-                <span className="text-xs font-medium uppercase tracking-wide text-neutral-500">
-                    {label}
-                </span>
-                <div
-                    className={cn(
-                        'flex size-10 items-center justify-center rounded-lg',
-                        toneToIconClass[tone]
-                    )}
-                >
-                    {icon}
-                </div>
-            </div>
-            {loading ? (
-                <span className="h-8 w-24 animate-pulse rounded bg-neutral-100" />
-            ) : (
-                <span className="text-3xl font-bold tracking-tight text-neutral-900">{value}</span>
-            )}
-            {sub && <span className="text-xs text-neutral-500">{sub}</span>}
-        </div>
-    );
-}
-
-// ── Daily dials vs connected (area-filled line chart) ──────────────────
-// Same hand-rolled SVG idiom as the Overview tab's TrendChart — no chart libs.
-
-function DailyCallsChart({ points }: { points: CallsDailyPoint[] }) {
-    const W = 700;
-    const H = 180;
-    const PAD = 32;
-    const maxY = Math.max(1, ...points.map((p) => Math.max(p.dials, p.connected)));
-    const stepX = (W - PAD * 2) / Math.max(1, points.length - 1);
-    const yFor = (v: number) => H - PAD - (v / maxY) * (H - PAD * 2);
-    const xFor = (i: number) => PAD + i * stepX;
-    const line = (key: 'dials' | 'connected') =>
-        points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xFor(i)} ${yFor(p[key])}`).join(' ');
-    const area = (key: 'dials' | 'connected') =>
-        `${line(key)} L ${xFor(points.length - 1)} ${H - PAD} L ${xFor(0)} ${H - PAD} Z`;
-    const ticks = Array.from(
-        new Set([0, Math.floor(points.length / 2), points.length - 1].filter((i) => i >= 0))
-    );
-
-    return (
-        <div className="overflow-x-auto">
-            <svg
-                viewBox={`0 0 ${W} ${H}`}
-                className="h-44 w-full"
-                preserveAspectRatio="none"
-                role="img"
-                aria-label="Daily dials and connected calls"
-            >
-                {/* gridlines */}
-                <line
-                    x1={PAD}
-                    y1={H - PAD}
-                    x2={W - PAD}
-                    y2={H - PAD}
-                    className="stroke-neutral-200"
-                />
-                <line x1={PAD} y1={PAD} x2={PAD} y2={H - PAD} className="stroke-neutral-200" />
-                {[0.25, 0.5, 0.75].map((f) => (
-                    <line
-                        key={f}
-                        x1={PAD}
-                        y1={PAD + f * (H - PAD * 2)}
-                        x2={W - PAD}
-                        y2={PAD + f * (H - PAD * 2)}
-                        className="stroke-neutral-100"
-                    />
-                ))}
-                {/* Area fills — translucent solids via Tailwind opacity modifier (no hex). */}
-                <path d={area('dials')} className="fill-blue-500/20" />
-                <path d={area('connected')} className="fill-green-600/20" />
-                {/* Lines */}
-                <path d={line('dials')} strokeWidth="2" fill="none" className="stroke-blue-500" />
-                <path
-                    d={line('connected')}
-                    strokeWidth="2"
-                    fill="none"
-                    className="stroke-green-600"
-                />
-                {/* Points */}
-                {points.map((p, i) => (
-                    <g key={p.date}>
-                        <circle cx={xFor(i)} cy={yFor(p.dials)} r={3} className="fill-blue-500" />
-                        <circle
-                            cx={xFor(i)}
-                            cy={yFor(p.connected)}
-                            r={3}
-                            className="fill-green-600"
-                        />
-                    </g>
-                ))}
-                {/* X labels */}
-                {ticks.map((i) => (
-                    <text
-                        key={i}
-                        x={xFor(i)}
-                        y={H - 10}
-                        fontSize="10"
-                        textAnchor="middle"
-                        className="fill-neutral-400"
-                    >
-                        {points[i]?.date.slice(5)}
-                    </text>
-                ))}
-                {/* Y bounds */}
-                <text
-                    x={PAD - 5}
-                    y={PAD + 5}
-                    fontSize="10"
-                    textAnchor="end"
-                    className="fill-neutral-400"
-                >
-                    {maxY}
-                </text>
-                <text
-                    x={PAD - 5}
-                    y={H - PAD}
-                    fontSize="10"
-                    textAnchor="end"
-                    className="fill-neutral-400"
-                >
-                    0
-                </text>
-            </svg>
-        </div>
-    );
+    return <EmptyState compact title={message} />;
 }
 
 // ── Sortable per-counsellor table ──────────────────────────────────────
@@ -586,6 +401,7 @@ type SortKey =
     | 'avg_call_seconds';
 
 function CounsellorCallsTable({ rows }: { rows: CallsByCounsellorRow[] }) {
+    const { t } = useTranslation('audienceManagerCallingTab');
     const [sortKey, setSortKey] = useState<SortKey>('dials');
     const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
 
@@ -617,12 +433,11 @@ function CounsellorCallsTable({ rows }: { rows: CallsByCounsellorRow[] }) {
     };
 
     return (
-        <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-                <thead>
-                    <tr className="border-b border-neutral-200 text-left text-xs uppercase tracking-wide text-neutral-500">
+        <Table flush>
+                <TableHeader>
+                    <TableRow className="whitespace-nowrap">
                         <SortableHeader
-                            label="Counsellor"
+                            label={t('counsellorTable.headers.counsellor')}
                             sortKey="name"
                             current={sortKey}
                             dir={sortDir}
@@ -630,145 +445,97 @@ function CounsellorCallsTable({ rows }: { rows: CallsByCounsellorRow[] }) {
                             align="left"
                         />
                         <SortableHeader
-                            label="Dials"
+                            label={t('counsellorTable.headers.dials')}
                             sortKey="dials"
                             current={sortKey}
                             dir={sortDir}
                             onClick={toggleSort}
                         />
                         <SortableHeader
-                            label="Connected"
+                            label={t('counsellorTable.headers.connected')}
                             sortKey="connected"
                             current={sortKey}
                             dir={sortDir}
                             onClick={toggleSort}
                         />
                         <SortableHeader
-                            label="Connect %"
+                            label={t('counsellorTable.headers.connectRate')}
                             sortKey="connect_rate"
                             current={sortKey}
                             dir={sortDir}
                             onClick={toggleSort}
                         />
                         <SortableHeader
-                            label="Talk time"
+                            label={t('counsellorTable.headers.talkTime')}
                             sortKey="talk_seconds"
                             current={sortKey}
                             dir={sortDir}
                             onClick={toggleSort}
                         />
                         <SortableHeader
-                            label="Avg call"
+                            label={t('counsellorTable.headers.avgCall')}
                             sortKey="avg_call_seconds"
                             current={sortKey}
                             dir={sortDir}
                             onClick={toggleSort}
                         />
-                        <th className="py-2 pr-3 text-left">Outcomes</th>
-                    </tr>
-                </thead>
-                <tbody>
+                        <TableHead>
+                            {t('counsellorTable.headers.outcomes')}
+                        </TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
                     {sortedRows.map((r) => (
-                        <tr
+                        <TableRow
                             key={r.user_id}
-                            className="border-b border-neutral-100 last:border-0 hover:bg-neutral-50"
                         >
-                            <td className="py-2.5 pr-3 font-medium text-neutral-900">{r.name}</td>
-                            <td className="py-2.5 pr-3 text-right text-neutral-800">{r.dials}</td>
-                            <td className="py-2.5 pr-3 text-right text-neutral-800">
+                            <TableCell className="font-medium text-neutral-900">{r.name}</TableCell>
+                            <TableCell className="text-end">{r.dials}</TableCell>
+                            <TableCell className="text-end">
                                 {r.connected}
-                            </td>
-                            <td
-                                className={cn(
-                                    'py-2.5 pr-3 text-right',
-                                    connectRateClass(r.connect_rate)
-                                )}
-                            >
-                                {fmtPct(r.connect_rate)}
-                            </td>
-                            <td className="py-2.5 pr-3 text-right text-neutral-800">
+                            </TableCell>
+                            <TableCell className="text-end">{fmtPct(r.connect_rate)}</TableCell>
+                            <TableCell className="text-end">
                                 {fmtTalkHm(r.talk_seconds)}
-                            </td>
-                            <td className="py-2.5 pr-3 text-right text-neutral-800">
+                            </TableCell>
+                            <TableCell className="text-end">
                                 {fmtMinSec(r.avg_call_seconds)}
-                            </td>
-                            <td className="py-2.5 pr-3">
-                                <OutcomeChips outcomes={r.outcomes} />
-                            </td>
-                        </tr>
+                            </TableCell>
+                            <TableCell>
+                                <Outcomes outcomes={r.outcomes} />
+                            </TableCell>
+                        </TableRow>
                     ))}
-                </tbody>
-            </table>
-        </div>
+                </TableBody>
+            </Table>
     );
 }
 
-function OutcomeChips({ outcomes }: { outcomes: Record<string, number> }) {
+/** How the calls ended, most common first: "Completed 12 · No answer 5". */
+function Outcomes({ outcomes }: { outcomes: Record<string, number> }) {
     const entries = Object.entries(outcomes ?? {})
         .filter(([, n]) => n > 0)
         .sort((a, b) => b[1] - a[1]);
-    if (entries.length === 0) return <span className="text-xs text-neutral-400">—</span>;
+    if (entries.length === 0) return <span className="text-neutral-500">—</span>;
     return (
-        <div className="flex max-w-xs flex-wrap gap-1">
-            {entries.map(([status, n]) => (
-                <span
-                    key={status}
-                    className={cn(
-                        'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium',
-                        OUTCOME_CHIP_CLASSES[status] ?? OUTCOME_CHIP_FALLBACK
-                    )}
-                >
-                    {humanizeCallStatus(status)}
-                    <span className="font-semibold">{n}</span>
-                </span>
+        <span className="text-caption text-neutral-600">
+            {entries.map(([status, n], i) => (
+                <Fragment key={status}>
+                    {i > 0 && ' · '}
+                    <span className="whitespace-nowrap">
+                        {humanizeCallStatus(status)}{' '}
+                        <span className="font-medium text-neutral-900">{fmtNumber(n)}</span>
+                    </span>
+                </Fragment>
             ))}
-        </div>
-    );
-}
-
-interface SortableHeaderProps {
-    label: string;
-    sortKey: SortKey;
-    current: SortKey;
-    dir: 'asc' | 'desc';
-    onClick: (k: SortKey) => void;
-    align?: 'left' | 'right';
-}
-function SortableHeader({
-    label,
-    sortKey,
-    current,
-    dir,
-    onClick,
-    align = 'right',
-}: SortableHeaderProps) {
-    const active = current === sortKey;
-    return (
-        <th
-            className={cn(
-                'cursor-pointer select-none py-2 pr-3 transition-colors hover:text-neutral-700',
-                align === 'right' ? 'text-right' : 'text-left',
-                active && 'text-neutral-700'
-            )}
-            onClick={() => onClick(sortKey)}
-        >
-            <span
-                className={cn(
-                    'inline-flex items-center gap-0.5',
-                    align === 'right' && 'justify-end'
-                )}
-            >
-                {label}
-                {active && (dir === 'asc' ? <CaretUp size={10} /> : <CaretDown size={10} />)}
-            </span>
-        </th>
+        </span>
     );
 }
 
 // ── Hourly heatmap (7×24 CSS grid, no chart library) ───────────────────
 
 /** dow 1 = Monday … 7 = Sunday (backend contract). */
-const DOW_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
+const DOW_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 
 /** Intensity buckets relative to the busiest cell — static classes so Tailwind keeps them. */
@@ -792,6 +559,8 @@ const HEAT_LEGEND_CLASSES = [
 ] as const;
 
 function CallsHeatmap({ cells }: { cells: CallsHeatmapCell[] }) {
+    const { t } = useTranslation('audienceManagerCallingTab');
+    const dowLabels = DOW_KEYS.map((k) => t(`heatmap.days.${k}`));
     const byKey = useMemo(() => {
         const m = new Map<string, CallsHeatmapCell>();
         for (const c of cells) m.set(`${c.dow}-${c.hour}`, c);
@@ -813,15 +582,15 @@ function CallsHeatmap({ cells }: { cells: CallsHeatmapCell[] }) {
                     {/* Hour header row (label every 3 hours to avoid clutter) */}
                     <span aria-hidden="true" />
                     {HOURS.map((h) => (
-                        <span key={`hh-${h}`} className="pb-1 text-center text-xs text-neutral-400">
+                        <span key={`hh-${h}`} className="pb-1 text-center text-caption text-neutral-500">
                             {h % 3 === 0 ? h : ''}
                         </span>
                     ))}
-                    {DOW_LABELS.map((label, i) => {
+                    {dowLabels.map((label, i) => {
                         const dow = i + 1; // 1 = Mon … 7 = Sun
                         return (
                             <Fragment key={dow}>
-                                <span className="pr-2 text-xs leading-5 text-neutral-500">
+                                <span className="pe-2 text-caption leading-5 text-neutral-500">
                                     {label}
                                 </span>
                                 {HOURS.map((h) => {
@@ -836,8 +605,16 @@ function CallsHeatmap({ cells }: { cells: CallsHeatmapCell[] }) {
                                             key={h}
                                             title={
                                                 dials > 0
-                                                    ? `${label} ${hourLabel} — ${dials} dial${dials === 1 ? '' : 's'} · ${pct}% connected`
-                                                    : `${label} ${hourLabel} — no dials`
+                                                    ? t('heatmap.tooltip.withDials', {
+                                                          day: label,
+                                                          hour: hourLabel,
+                                                          count: dials,
+                                                          pct,
+                                                      })
+                                                    : t('heatmap.tooltip.noDials', {
+                                                          day: label,
+                                                          hour: hourLabel,
+                                                      })
                                             }
                                             className={cn('h-5 rounded-sm', heatClass(dials, max))}
                                         />
@@ -849,12 +626,12 @@ function CallsHeatmap({ cells }: { cells: CallsHeatmapCell[] }) {
                 </div>
             </div>
             {/* Intensity legend */}
-            <div className="flex items-center justify-end gap-1 text-xs text-neutral-500">
-                <span className="mr-1">Fewer</span>
+            <div className="flex items-center justify-end gap-1 text-caption text-neutral-500">
+                <span className="me-1">{t('heatmap.legendFewer')}</span>
                 {HEAT_LEGEND_CLASSES.map((c) => (
                     <span key={c} className={cn('size-3 rounded-sm', c)} />
                 ))}
-                <span className="ml-1">More</span>
+                <span className="ms-1">{t('heatmap.legendMore')}</span>
             </div>
         </div>
     );

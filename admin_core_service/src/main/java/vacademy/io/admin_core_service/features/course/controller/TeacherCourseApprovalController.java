@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.course.controller;
 
+import vacademy.io.admin_core_service.features.content_scope.service.ContentScopeGuard;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -25,6 +26,7 @@ import java.util.List;
 public class TeacherCourseApprovalController {
 
     private final CourseApprovalService courseApprovalService;
+    private final ContentScopeGuard contentScopeGuard;
 
     /**
      * Get teacher's own courses (draft, in review, published)
@@ -82,6 +84,9 @@ public class TeacherCourseApprovalController {
     public ResponseEntity<String> createEditableCopy(
             @RequestParam String originalCourseId,
             @RequestAttribute("user") CustomUserDetails teacher) {
+        // Branch lectures: a branch-scoped caller edits their own lectures directly; the whole-course
+        // editable copy (and its merge back) rewrites shared content and is refused.
+        contentScopeGuard.requireUnrestrictedForCourse(teacher, originalCourseId);
         String tempCourseId = courseApprovalService.createEditableCopyWithValidation(originalCourseId, teacher);
         return ResponseEntity.ok("Editable copy created with ID: " + tempCourseId);
     }
@@ -94,6 +99,18 @@ public class TeacherCourseApprovalController {
             @RequestParam String courseId,
             @RequestAttribute("user") CustomUserDetails teacher) {
         String result = courseApprovalService.submitForReviewWithValidation(courseId, teacher);
+        return ResponseEntity.ok(result);
+    }
+
+    /**
+     * Publish own draft course directly (no admin review). The FE only offers
+     * this when the role's "Require approval before publishing" toggle is off.
+     */
+    @PostMapping("/publish")
+    public ResponseEntity<String> publishCourse(
+            @RequestParam String courseId,
+            @RequestAttribute("user") CustomUserDetails teacher) {
+        String result = courseApprovalService.publishByTeacher(courseId, teacher);
         return ResponseEntity.ok(result);
     }
 

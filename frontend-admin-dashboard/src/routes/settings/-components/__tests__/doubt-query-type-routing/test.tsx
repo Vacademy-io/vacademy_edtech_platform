@@ -20,9 +20,13 @@ const STORED_SETTINGS = {
     ],
 };
 
-const axiosGet = vi.fn<unknown[], Promise<{ data: unknown }>>(async () => ({ data: [] }));
-const axiosPost = vi.fn<unknown[], Promise<{ data: unknown }>>(async () => ({ data: {} }));
-const axiosCall = vi.fn<unknown[], Promise<{ data: unknown }>>(async () => ({
+const axiosGet = vi.fn<(...args: unknown[]) => Promise<{ data: unknown }>>(async () => ({
+    data: [],
+}));
+const axiosPost = vi.fn<(...args: unknown[]) => Promise<{ data: unknown }>>(async () => ({
+    data: {},
+}));
+const axiosCall = vi.fn<(...args: unknown[]) => Promise<{ data: unknown }>>(async () => ({
     data: { data: structuredClone(STORED_SETTINGS) },
 }));
 
@@ -40,9 +44,7 @@ vi.mock('@/lib/auth/instituteUtils', () => ({
     getCurrentInstituteId: () => 'inst-1',
 }));
 
-vi.mock('@/hooks/usePushNotifications', () => ({
-    usePushNotifications: () => ({ ensurePermission: vi.fn(async () => true) }),
-}));
+vi.mock('@/components/common/notifications/PushDeviceRow', () => ({ PushDeviceRow: () => null }));
 
 vi.mock('@/routes/dashboard/-hooks/useInstituteAssignees', () => ({
     useInstituteAssignees: () => ({
@@ -93,7 +95,7 @@ const savedType = (key: string) =>
     };
 
 const save = async () => {
-    fireEvent.click(screen.getByText('Save settings'));
+    fireEvent.click(screen.getByText('Save changes'));
     await waitFor(() => expect(axiosPost).toHaveBeenCalledTimes(1));
 };
 

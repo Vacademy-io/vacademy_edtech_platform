@@ -1,0 +1,23 @@
+{
+    "title": "Ученики по этапам",
+    "stages": {
+        "ENQUIRY": "Обращение",
+        "APPLICATION": "Заявление",
+        "ADMITTED": "Зачислен"
+    },
+    "emptyState": "Нет учеников на этапе «{{stage}}»",
+    "columns": {
+        "index": "№",
+        "studentName": "Имя ученика",
+        "parentName": "Имя родителя",
+        "source": "Источник",
+        "date": "Дата",
+        "stage": "Этап"
+    },
+    "pagination": {
+        "showing": "Показано {{from}}–{{to}} из {{total}}",
+        "pageOf": "Страница {{current}} из {{total}}",
+        "previous": "Назад",
+        "next": "Далее"
+    }
+}

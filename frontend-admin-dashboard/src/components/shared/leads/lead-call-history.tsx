@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
+    ChatsCircle,
     NotePencil,
-    Phone,
     PhoneIncoming,
     PhoneOutgoing,
     PlayCircle,
@@ -13,9 +13,12 @@ import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { fetchCallHistory, fetchCallRecordingUrl, type CallLogItem } from './services/call-history';
 import { CallIntelligencePanel } from './call-intelligence-panel';
 import { CallPromisedSends } from './call-promised-sends';
+import { CallConversation } from '@/routes/audience-manager/call-log/-components/CallConversation';
 import { ManualCallUploadDialog } from './manual-call-upload-dialog';
 import { AddLeadNoteDialog } from '@/components/shared/add-lead-note-dialog';
 import type { CallActivity } from '@/components/shared/lead-calls/call-activity';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { formatDateTime } from '@/lib/formatters';
 
 /**
  * Lead Call History — drop-in panel for the StudentSidebar timeline tab.
@@ -26,6 +29,9 @@ import type { CallActivity } from '@/components/shared/lead-calls/call-activity'
 
 interface LeadCallHistoryProps {
     userId: string;
+    /** Lead's audience response id — lets the Add-activity dialog opened from a
+     *  call row schedule a follow-up. */
+    audienceResponseId?: string | null;
     className?: string;
 }
 
@@ -55,7 +61,7 @@ const STATUS_TONE: Record<string, string> = {
     NO_ANSWER: 'bg-warning-50 text-warning-700',
     BUSY: 'bg-warning-50 text-warning-700',
     FAILED: 'bg-danger-50 text-danger-700',
-    CANCELLED: 'bg-neutral-100 text-neutral-600',
+    CANCELLED: 'bg-neutral-100 text-neutral-700',
 };
 
 /** Tone for the AI-call disposition badge, keyed by lower-cased raw value. */
@@ -80,7 +86,11 @@ const prettifyDisposition = (raw: string): string =>
 export function CallStatusPill({ status, className }: { status: string; className?: string }) {
     const label = STATUS_LABEL[status] ?? status;
     const tone = STATUS_TONE[status] ?? 'bg-neutral-100 text-neutral-600';
-    return <span className={cn('rounded-full px-2 py-0.5 text-xs', tone, className)}>{label}</span>;
+    return (
+        <span className={cn('rounded-full px-2 py-0.5 text-caption font-medium', tone, className)}>
+            {label}
+        </span>
+    );
 }
 
 /**
@@ -104,7 +114,7 @@ export function CallRecordingPlayButton({
     if (url) return <audio controls src={url} className={cn('h-8 w-full', className)} />;
     if (unavailable) {
         return (
-            <span className={cn('text-xs text-neutral-400', className)}>Recording unavailable</span>
+            <span className={cn('text-xs text-neutral-500', className)}>Recording unavailable</span>
         );
     }
 
@@ -140,7 +150,7 @@ export function CallRecordingPlayButton({
     );
 }
 
-export function LeadCallHistory({ userId, className }: LeadCallHistoryProps) {
+export function LeadCallHistory({ userId, audienceResponseId, className }: LeadCallHistoryProps) {
     const instituteId = getCurrentInstituteId() ?? '';
     const query = useQuery({
         queryKey: ['telephony-call-history', userId, instituteId],
@@ -163,28 +173,44 @@ export function LeadCallHistory({ userId, className }: LeadCallHistoryProps) {
                 <ManualCallUploadDialog userId={userId} />
             </div>
             {items.length === 0 ? (
-                <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-neutral-200 bg-neutral-50 p-8 text-center text-sm text-neutral-500">
-                    <Phone className="size-6 text-neutral-400" />
-                    <span>No calls yet</span>
-                </div>
+                <EmptyState compact title="No calls yet" />
             ) : (
-                items.map((c) => <CallHistoryRow key={c.id} item={c} instituteId={instituteId} />)
+                items.map((c) => (
+                    <CallHistoryRow
+                        key={c.id}
+                        item={c}
+                        instituteId={instituteId}
+                        audienceResponseId={audienceResponseId}
+                    />
+                ))
             )}
         </div>
     );
 }
 
-function CallHistoryRow({ item, instituteId }: { item: CallLogItem; instituteId: string }) {
+const AI_CALL_PROVIDERS = new Set(['VACADEMY_AI', 'AAVTAAR', 'MOCK']);
+
+function CallHistoryRow({
+    item,
+    instituteId,
+    audienceResponseId,
+}: {
+    item: CallLogItem;
+    instituteId: string;
+    audienceResponseId?: string | null;
+}) {
     const [recordingUrl, setRecordingUrl] = useState<string | null>(null);
     const [loadingUrl, setLoadingUrl] = useState(false);
     const [noteDialogOpen, setNoteDialogOpen] = useState(false);
+    const [transcriptOpen, setTranscriptOpen] = useState(false);
     const label = STATUS_LABEL[item.status] ?? item.status;
     const tone = STATUS_TONE[item.status] ?? 'bg-neutral-100 text-neutral-600';
 
     const isInbound = item.direction === 'INBOUND';
-    // AI voice-agent calls (Aavtaar) get an "AI" tag + attempt number so a
-    // counsellor can tell a bot dial from a human one at a glance.
-    const isAi = (item.providerType ?? '').toUpperCase() === 'AAVTAAR';
+    // AI voice-agent calls get an "AI" tag + attempt number so a counsellor can
+    // tell a bot dial from a human one at a glance. Same providers the Call Log
+    // groups as AI.
+    const isAi = AI_CALL_PROVIDERS.has((item.providerType ?? '').toUpperCase());
     // The lead's phone is the From on inbound, the To on outbound. Masked
     // versions are what the backend exposes — fine for display + audit.
     const leadPhone = isInbound ? item.fromNumberMasked : item.toNumberMasked;
@@ -210,48 +236,43 @@ function CallHistoryRow({ item, instituteId }: { item: CallLogItem; instituteId:
     };
 
     return (
-        <div
-            className={cn(
-                'rounded-md border bg-white p-3',
-                isInbound
-                    ? 'border-l-4 border-y-neutral-200 border-l-info-500 border-r-neutral-200'
-                    : 'border-neutral-200'
-            )}
-        >
+        <div className="rounded-lg border border-neutral-200 bg-card p-3">
             <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                     {isInbound ? (
-                        <PhoneIncoming className="size-4 text-info-600" />
+                        <PhoneIncoming className="size-4 text-neutral-700" />
                     ) : (
-                        <PhoneOutgoing className="size-4 text-neutral-400" />
+                        <PhoneOutgoing className="size-4 text-neutral-500" />
                     )}
                     <span
                         className={cn(
                             'text-sm font-medium',
-                            isInbound ? 'text-info-700' : 'text-neutral-700'
+                            isInbound ? 'text-neutral-900' : 'text-neutral-700'
                         )}
                     >
                         {isInbound ? 'Lead called back' : 'Outbound'}
                     </span>
                     {isAi && (
-                        <span className="rounded-full bg-primary-100 px-2 py-0.5 text-xs font-medium text-primary-700">
+                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                             AI
                         </span>
                     )}
-                    <span className={cn('rounded-full px-2 py-0.5 text-xs', tone)}>{label}</span>
+                    <span className={cn('rounded-full px-2 py-0.5 text-caption font-medium', tone)}>
+                        {label}
+                    </span>
                     {item.aiDisposition && (
                         <span
                             className={cn(
-                                'rounded-full px-2 py-0.5 text-xs',
+                                'rounded-full px-2 py-0.5 text-caption font-medium',
                                 DISPOSITION_TONE[item.aiDisposition.toLowerCase()] ??
-                                    'bg-neutral-100 text-neutral-600'
+                                    'bg-neutral-100 text-neutral-700'
                             )}
                         >
                             {prettifyDisposition(item.aiDisposition)}
                         </span>
                     )}
                     {isAi && item.aiCallRetry != null && (
-                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs text-neutral-600">
+                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                             Attempt {item.aiCallRetry + 1}
                         </span>
                     )}
@@ -259,9 +280,9 @@ function CallHistoryRow({ item, instituteId }: { item: CallLogItem; instituteId:
                         · {formatDuration(item.durationSeconds)}
                     </span>
                 </div>
-                <span className="text-xs text-neutral-400">
+                <span className="text-xs text-neutral-500">
                     {item.startTime || item.createdAt
-                        ? new Date((item.startTime || item.createdAt) as string).toLocaleString()
+                        ? formatDateTime((item.startTime || item.createdAt) as string)
                         : ''}
                 </span>
             </div>
@@ -309,12 +330,28 @@ function CallHistoryRow({ item, instituteId }: { item: CallLogItem; instituteId:
                 summary, the two ratings, action items, objections and coaching
                 tips when the recording has been transcribed + analyzed. */}
             <div className="mt-2">
-                <CallPromisedSends
-                    instituteId={instituteId}
-                    callLogId={item.id}
-                    className="mb-2"
-                />
-                <CallIntelligencePanel callLogId={item.id} />
+                <CallPromisedSends instituteId={instituteId} callLogId={item.id} className="mb-2" />
+                {isAi && (
+                    <div className="mb-2 space-y-2">
+                        <button
+                            type="button"
+                            onClick={() => setTranscriptOpen((open) => !open)}
+                            className="inline-flex items-center gap-1 rounded-md border border-neutral-200 px-2 py-1 text-xs text-neutral-700 hover:bg-neutral-50"
+                        >
+                            <ChatsCircle className="size-4" />
+                            {transcriptOpen ? 'Hide transcript' : 'Transcript'}
+                        </button>
+                        {transcriptOpen && (
+                            <CallConversation
+                                instituteId={instituteId}
+                                callLogId={item.id}
+                                hasRecording={item.hasRecording}
+                                textOnly
+                            />
+                        )}
+                    </div>
+                )}
+                <CallIntelligencePanel callLogId={item.id} hideTranscript={isAi} />
             </div>
             {/* Add-note affordance — opens AddLeadNoteDialog pre-filled with
                 action_type=CALL_LOG and a link to this call row, so the
@@ -335,6 +372,7 @@ function CallHistoryRow({ item, instituteId }: { item: CallLogItem; instituteId:
                 open={noteDialogOpen}
                 onOpenChange={setNoteDialogOpen}
                 userId={item.userId}
+                audienceResponseId={audienceResponseId ?? undefined}
                 initialActionType="CALL_LOG"
                 initialCallActivity={initialCallActivity}
                 hideCallRecordingControls

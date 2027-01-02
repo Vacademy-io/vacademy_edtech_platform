@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { DndContext, DragEndEvent, DragOverlay, DragStartEvent } from '@dnd-kit/core';
 import {
     CertificateGenerationSession,
@@ -19,12 +20,14 @@ import {
 } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { nanoid } from 'nanoid';
+import { toast } from 'sonner';
 import { PdfUploadSection } from '../pdf-upload/pdf-upload-section';
 import { FieldPalette } from '../field-palette/field-palette';
 import { ImageAnnotationEditor } from '../pdf-editor/pdf-annotation-editor';
 import { CertificatePreview } from '../certificate-preview/certificate-preview';
 import { certificateGenerationService } from '../../-services/pdf-generation-service';
 import { downloadManager } from '../../-services/download-manager';
+import { Segmented } from '@/components/design-system/segmented';
 
 interface PdfAnnotationStepProps {
     session: CertificateGenerationSession;
@@ -37,6 +40,7 @@ export const PdfAnnotationStep = ({
     onSessionUpdate,
     onPrevStep,
 }: PdfAnnotationStepProps) => {
+    const { t, i18n } = useTranslation('certificateGenerationPdfAnnotationStep');
     const [activeView, setActiveView] = useState<'upload' | 'design' | 'preview'>('upload');
     const [isGenerating, setIsGenerating] = useState(false);
     const [generationProgress, setGenerationProgress] = useState({ completed: 0, total: 0 });
@@ -47,67 +51,67 @@ export const PdfAnnotationStep = ({
         const systemFields: AvailableField[] = [
             {
                 name: 'user_id',
-                displayName: 'User ID',
+                displayName: t('fields.userId.label'),
                 type: 'text',
                 isRequired: true,
                 source: 'system',
-                sampleValue: 'USR001',
+                sampleValue: t('fields.userId.sample'),
             },
             {
                 name: 'enrollment_number',
-                displayName: 'Enrollment Number',
+                displayName: t('fields.enrollmentNumber.label'),
                 type: 'text',
                 isRequired: true,
                 source: 'system',
-                sampleValue: 'ENR2024001',
+                sampleValue: t('fields.enrollmentNumber.sample'),
             },
             {
                 name: 'student_name',
-                displayName: 'Student Name',
+                displayName: t('fields.studentName.label'),
                 type: 'text',
                 isRequired: true,
                 source: 'system',
-                sampleValue: 'John Doe',
+                sampleValue: t('fields.studentName.sample'),
             },
             {
                 name: 'full_name',
-                displayName: 'Full Name',
+                displayName: t('fields.fullName.label'),
                 type: 'text',
                 isRequired: false,
                 source: 'system',
-                sampleValue: 'John Michael Doe',
+                sampleValue: t('fields.fullName.sample'),
             },
             {
                 name: 'email',
-                displayName: 'Email Address',
+                displayName: t('fields.email.label'),
                 type: 'text',
                 isRequired: false,
                 source: 'system',
-                sampleValue: 'john.doe@example.com',
+                sampleValue: t('fields.email.sample'),
             },
             {
                 name: 'mobile_number',
-                displayName: 'Mobile Number',
+                displayName: t('fields.mobileNumber.label'),
                 type: 'text',
                 isRequired: false,
                 source: 'system',
-                sampleValue: '+1 (555) 123-4567',
+                sampleValue: t('fields.mobileNumber.sample'),
             },
             {
                 name: 'institute_name',
-                displayName: 'Institute Name',
+                displayName: t('fields.instituteName.label'),
                 type: 'text',
                 isRequired: false,
                 source: 'system',
-                sampleValue: 'University of Technology',
+                sampleValue: t('fields.instituteName.sample'),
             },
             {
                 name: 'completion_date',
-                displayName: 'Completion Date',
+                displayName: t('fields.completionDate.label'),
                 type: 'date',
                 isRequired: false,
                 source: 'system',
-                sampleValue: new Date().toLocaleDateString(),
+                sampleValue: new Date().toLocaleDateString(i18n.language),
             },
         ];
 
@@ -139,7 +143,7 @@ export const PdfAnnotationStep = ({
             }) || [];
 
         return [...systemFields, ...csvFields];
-    }, [session.csvHeaders, session.uploadedCsvData]);
+    }, [session.csvHeaders, session.uploadedCsvData, t, i18n.language]);
 
     // Handle image template upload
     const handleImageTemplateUpload = (template: ImageTemplate) => {
@@ -183,11 +187,28 @@ export const PdfAnnotationStep = ({
 
         if (over && over.id === 'image-editor' && active.data.current?.type === 'field') {
             const field = active.data.current.field as AvailableField;
+            const template = session.imageTemplate;
+            const width = 120;
+            const height = 24;
 
-            // For initial placement, use a default position within the image bounds
-            // The user can then drag it to the exact position they want
-            const defaultX = session.imageTemplate ? session.imageTemplate.width * 0.3 : 100;
-            const defaultY = session.imageTemplate ? session.imageTemplate.height * 0.3 : 100;
+            // Centre the new field where the chip was released (the editor converts the
+            // screen point to template pixels), kept inside the template. Without a drop
+            // point, fall back to the old spot at 30% / 30%.
+            const dropped = active.rect.current.translated;
+            const point = dropped
+                ? over.data.current?.toTemplatePoint?.(
+                      dropped.left + dropped.width / 2,
+                      dropped.top + dropped.height / 2
+                  )
+                : null;
+            const clamp = (value: number, max: number) =>
+                Math.min(Math.max(value, 0), Math.max(max, 0));
+            const x = template
+                ? clamp(point ? point.x - width / 2 : template.width * 0.3, template.width - width)
+                : 100;
+            const y = template
+                ? clamp(point ? point.y - height / 2 : template.height * 0.3, template.height - height)
+                : 100;
 
             const newMapping: FieldMapping = {
                 id: nanoid(),
@@ -195,10 +216,10 @@ export const PdfAnnotationStep = ({
                 displayName: field.displayName,
                 type: field.type,
                 position: {
-                    x: defaultX,
-                    y: defaultY,
-                    width: 120,
-                    height: 24,
+                    x,
+                    y,
+                    width,
+                    height,
                 },
                 style: {
                     fontSize: 14,
@@ -225,7 +246,7 @@ export const PdfAnnotationStep = ({
             !session.fieldMappings ||
             session.fieldMappings.length === 0
         ) {
-            alert('Please upload a template and map some fields first.');
+            toast.error(t('alerts.missingFields'));
             return;
         }
 
@@ -260,13 +281,20 @@ export const PdfAnnotationStep = ({
             await downloadManager.downloadGenerationResult(result, false); // Individual downloads for now
             downloadManager.downloadGenerationSummary(result);
 
-            alert(
-                `Certificate generation completed!\nSuccessful: ${result.successCount}\nErrors: ${result.errorCount}`
+            // The message has one line per count, so keep its line breaks.
+            toast.success(
+                t('alerts.generationSuccess', {
+                    successCount: result.successCount,
+                    errorCount: result.errorCount,
+                }),
+                { className: 'whitespace-pre-line' }
             );
         } catch (error) {
             console.error('Certificate generation failed:', error);
-            alert(
-                `Certificate generation failed: ${error instanceof Error ? error.message : 'Unknown error'}`
+            toast.error(
+                t('alerts.generationFailed', {
+                    message: error instanceof Error ? error.message : t('alerts.unknownError'),
+                })
             );
 
             onSessionUpdate({
@@ -293,65 +321,49 @@ export const PdfAnnotationStep = ({
         <DndContext onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
             <div className="flex flex-col gap-6">
                 {/* Header Section */}
-                <div className="flex flex-col gap-4 rounded-lg border border-neutral-200 bg-gradient-to-br from-white to-neutral-50/30 p-6">
+                <div className="flex flex-col gap-4 rounded-lg border border-neutral-200 bg-card p-6">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                            <div className="rounded-lg bg-purple-100 p-2">
-                                <Certificate className="size-5 text-purple-600" />
+                            <div className="rounded-lg bg-neutral-100 p-2 text-neutral-600">
+                                <Certificate className="size-5" />
                             </div>
                             <div>
                                 <h2 className="text-lg font-semibold text-neutral-700">
-                                    Template Design & Certificate Generation
+                                    {t('header.title')}
                                 </h2>
-                                <p className="text-sm text-neutral-500">
-                                    Upload template and annotate with student data fields
-                                </p>
+                                <p className="text-sm text-neutral-500">{t('header.subtitle')}</p>
                             </div>
                         </div>
 
                         {/* View Toggle */}
-                        <div className="flex items-center gap-1 rounded-lg bg-neutral-100 p-1">
-                            {[
-                                { key: 'upload', label: 'Upload', icon: Upload },
-                                { key: 'design', label: 'Design', icon: PaintBrush },
-                                { key: 'preview', label: 'Preview', icon: Eye },
-                            ].map(({ key, label, icon: Icon }) => (
-                                <button
-                                    key={key}
-                                    onClick={() => setActiveView(key as any)}
-                                    disabled={key === 'design' && !session.imageTemplate}
-                                    className={cn(
-                                        'flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-all',
-                                        activeView === key
-                                            ? 'bg-white text-purple-600 shadow-sm'
-                                            : 'text-neutral-600 hover:text-neutral-700',
-                                        key === 'design' &&
-                                            !session.imageTemplate &&
-                                            'cursor-not-allowed opacity-50'
-                                    )}
-                                >
-                                    <Icon className="size-4" />
-                                    {label}
-                                </button>
-                            ))}
-                        </div>
+                        <Segmented
+                            value={activeView}
+                            onChange={(key) => setActiveView(key as any)}
+                            options={[
+                                { key: 'upload', label: t('viewToggle.upload'), icon: Upload },
+                                { key: 'design', label: t('viewToggle.design'), icon: PaintBrush },
+                                { key: 'preview', label: t('viewToggle.preview'), icon: Eye },
+                            ].map(({ key, label, icon: Icon }) => ({ value: key, label: label, icon: Icon, disabled: key === 'design' && !session.imageTemplate }))}
+                        />
                     </div>
 
                     {/* Progress Indicator */}
                     {isGenerating && (
-                        <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
+                        <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4">
                             <div className="flex items-center gap-3">
-                                <div className="size-5 animate-spin rounded-full border-2 border-blue-300 border-t-blue-600" />
+                                <div className="size-5 animate-spin rounded-full border-2 border-primary-100 border-t-primary-500" />
                                 <div className="flex-1">
-                                    <p className="text-sm font-medium text-blue-800">
-                                        Generating Certificates...
+                                    <p className="text-sm font-medium text-neutral-900">
+                                        {t('progress.generating')}
                                     </p>
-                                    <p className="text-xs text-blue-600">
-                                        {generationProgress.completed} of {generationProgress.total}{' '}
-                                        completed
+                                    <p className="text-xs text-neutral-700">
+                                        {t('progress.status', {
+                                            completed: generationProgress.completed,
+                                            total: generationProgress.total,
+                                        })}
                                     </p>
                                 </div>
-                                <div className="text-sm font-medium text-blue-700">
+                                <div className="text-sm font-medium text-neutral-900">
                                     {Math.round(
                                         (generationProgress.completed / generationProgress.total) *
                                             100
@@ -359,9 +371,9 @@ export const PdfAnnotationStep = ({
                                     %
                                 </div>
                             </div>
-                            <div className="mt-2 h-2 rounded-full bg-blue-200">
+                            <div className="mt-2 h-2 rounded-full bg-neutral-100">
                                 <div
-                                    className="h-2 rounded-full bg-blue-600 transition-all duration-300"
+                                    className="h-2 rounded-full bg-primary-500 transition-all duration-300"
                                     style={{
                                         width: `${(generationProgress.completed / generationProgress.total) * 100}%`,
                                     }}
@@ -418,7 +430,7 @@ export const PdfAnnotationStep = ({
                 </div>
 
                 {/* Action Footer */}
-                <div className="flex justify-between rounded-lg border border-neutral-200/50 bg-gradient-to-r from-neutral-50/50 to-white p-4">
+                <div className="flex justify-between rounded-lg border border-neutral-200/50 bg-card p-4">
                     <MyButton
                         buttonType="secondary"
                         scale="medium"
@@ -427,13 +439,13 @@ export const PdfAnnotationStep = ({
                         className="flex items-center gap-2"
                     >
                         <ArrowLeft className="size-4" />
-                        Back to Student Data
+                        {t('footer.back')}
                     </MyButton>
 
                     <div className="flex items-center gap-3">
                         {session.fieldMappings && session.fieldMappings.length > 0 && (
                             <div className="text-sm text-neutral-600">
-                                {session.fieldMappings.length} fields mapped
+                                {t('footer.fieldsMapped', { count: session.fieldMappings.length })}
                             </div>
                         )}
 
@@ -447,12 +459,12 @@ export const PdfAnnotationStep = ({
                             {isGenerating ? (
                                 <>
                                     <div className="size-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                                    Generating...
+                                    {t('footer.generating')}
                                 </>
                             ) : (
                                 <>
                                     <Download className="size-4" />
-                                    Generate Certificates
+                                    {t('footer.generate')}
                                 </>
                             )}
                         </MyButton>
@@ -461,36 +473,21 @@ export const PdfAnnotationStep = ({
 
                 {/* Help Section */}
                 {!session.imageTemplate && (
-                    <div className="rounded-lg border border-blue-200 bg-blue-50 p-6">
+                    <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-6">
                         <div className="flex items-start gap-3">
-                            <div className="rounded-full bg-blue-100 p-2">
-                                <Star className="size-5 text-blue-600" />
+                            <div className="rounded-full bg-neutral-100 p-2 text-neutral-600">
+                                <Star className="size-5" />
                             </div>
                             <div>
-                                <h3 className="mb-2 text-sm font-medium text-blue-800">
-                                    Getting Started with Certificate Generation
+                                <h3 className="mb-2 text-sm font-medium text-neutral-900">
+                                    {t('help.title')}
                                 </h3>
-                                <ol className="list-inside list-decimal space-y-1 text-xs text-blue-700">
-                                    <li>
-                                        Upload a certificate template (PDF or image) using the
-                                        upload area above
-                                    </li>
-                                    <li>
-                                        Switch to "Design" view to map data fields onto your
-                                        template
-                                    </li>
-                                    <li>
-                                        Drag fields from the palette onto the template where you
-                                        want data to appear
-                                    </li>
-                                    <li>
-                                        Use "Preview" to see how certificates will look with real
-                                        student data
-                                    </li>
-                                    <li>
-                                        Click "Generate Certificates" to create and download all
-                                        certificates
-                                    </li>
+                                <ol className="list-inside list-decimal space-y-1 text-xs text-neutral-700">
+                                    <li>{t('help.step1')}</li>
+                                    <li>{t('help.step2')}</li>
+                                    <li>{t('help.step3')}</li>
+                                    <li>{t('help.step4')}</li>
+                                    <li>{t('help.step5')}</li>
                                 </ol>
                             </div>
                         </div>
@@ -501,11 +498,11 @@ export const PdfAnnotationStep = ({
             {/* Drag Overlay */}
             <DragOverlay>
                 {activeDragField ? (
-                    <div className="rounded-lg border border-blue-200 bg-blue-50 p-2 shadow-lg">
-                        <div className="text-sm font-medium text-blue-800">
+                    <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-2 shadow-lg">
+                        <div className="text-sm font-medium text-neutral-900">
                             {activeDragField.displayName}
                         </div>
-                        <div className="text-xs text-blue-600">{activeDragField.sampleValue}</div>
+                        <div className="text-xs text-neutral-700">{activeDragField.sampleValue}</div>
                     </div>
                 ) : null}
             </DragOverlay>

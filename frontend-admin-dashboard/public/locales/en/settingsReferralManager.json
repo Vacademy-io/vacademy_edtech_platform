@@ -1,0 +1,94 @@
+{
+    "header": {
+        "createNewProgram": "New program"
+    },
+    "emptyState": {
+        "title": "No referral program yet",
+        "description": "Set what a student gets for bringing a friend, and what the friend gets for joining."
+    },
+    "programCard": {
+        "defaultBadge": "Default",
+        "refereeBenefit": {
+            "title": "The new student gets",
+            "empty": "Nothing",
+            "percentOff": "{{value}}% off",
+            "freeDays": "{{value}} free days",
+            "points": "{{value}} points",
+            "bonusContentFallback": "Bonus content",
+            "moneyOff": "{{amount}} off"
+        },
+        "referrerTiers": {
+            "title": "The student who referred gets",
+            "empty": "Nothing",
+            "referralCount_one": "{{count}} referral",
+            "referralCount_other": "{{count}} referrals",
+            "moreTiers_one": "and {{count}} more",
+            "moreTiers_other": "and {{count}} more"
+        },
+        "settings": {
+            "vestingPeriod": "Reward given after",
+            "days_one": "{{count}} day",
+            "days_other": "{{count}} days",
+            "combineOffers": "Works with other offers",
+            "yes": "Yes",
+            "no": "No"
+        },
+        "actions": {
+            "view": "See details",
+            "edit": "Edit",
+            "duplicate": "Make a copy",
+            "delete": "Delete"
+        }
+    },
+    "modal": {
+        "editProgram": "Edit",
+        "close": "Close",
+        "refereeBenefits": {
+            "title": "The new student gets",
+            "empty": "Nothing. Only the student who referred is rewarded.",
+            "deliveryLabel": "Sent by",
+            "contentDetails": {
+                "contentType": "Kind of file",
+                "template": "Template",
+                "templateValue": "Template {{number}}",
+                "file": "File",
+                "uploadedBadge": "Uploaded"
+            }
+        },
+        "referrerRewards": {
+            "referralCount_one": "{{count}} referral",
+            "referralCount_other": "{{count}} referrals",
+            "pointsSystemDetails": {
+                "rewardAt": "Reward at",
+                "pointsValue": "{{value}} points",
+                "referralsNeeded": "Referrals needed",
+                "reward": "Reward for the points",
+                "percentOff": "{{value}}% off",
+                "daysOff": "{{value}} days"
+            }
+        },
+        "settings": {
+            "title": "Rules",
+            "vestingPeriod": "Reward given after",
+            "days_one": "{{count}} day",
+            "days_other": "{{count}} days",
+            "combineWithOtherOffers": "Works with other offers",
+            "yes": "Yes",
+            "no": "No",
+            "programStatus": "Program Status",
+            "default": "Default",
+            "available": "Available"
+        },
+        "reward": "Reward",
+        "channels": {
+            "email": "Email",
+            "whatsapp": "WhatsApp"
+        }
+    },
+    "deleteDialog": {
+        "title": "Delete {{name}}?",
+        "description": "You can't undo this.",
+        "cancel": "Keep it",
+        "confirm": "Delete"
+    }
+}

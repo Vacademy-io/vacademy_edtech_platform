@@ -13,6 +13,7 @@ import vacademy.io.notification_service.features.chatbot_flow.engine.provider.Ch
 import vacademy.io.notification_service.features.chatbot_flow.entity.ChatbotFlowNode;
 import vacademy.io.notification_service.features.chatbot_flow.entity.ChatbotFlowSession;
 import vacademy.io.notification_service.features.chatbot_flow.enums.ChatbotNodeType;
+import vacademy.io.notification_service.util.LogMask;
 
 import java.util.List;
 import java.util.Map;
@@ -76,14 +77,17 @@ public class SendMessageNodeExecutor implements ChatbotNodeExecutor {
             if ("text".equals(messageType)) {
                 String text = (String) config.getOrDefault("text", "");
                 String resolved = variableResolver.resolve(text, variables, context);
-                log.info("SEND_MESSAGE node: phone={}, rawText=[{}], resolved=[{}], configKeys={}",
-                        context.getPhoneNumber(), text, resolved, config.keySet());
+                log.info("SEND_MESSAGE node {}: phone={}, text={}, variables={}, configKeys={}", node.getId(),
+                        context.getPhoneNumber(), LogMask.length(resolved), names(variables), config.keySet());
                 if (resolved == null || resolved.isBlank()) {
                     return NodeExecutionResult.builder()
                             .success(false).errorMessage("Resolved message text is empty").build();
                 }
-                provider.sendText(context.getPhoneNumber(), resolved,
-                        context.getInstituteId(), context.getBusinessChannelId());
+                // Keep the provider's message id: the engine stamps it on the outgoing
+                // notification_log row, and it is the only key the delivered/read webhooks join on.
+                context.setLastProviderMessageId(
+                        provider.sendText(context.getPhoneNumber(), resolved,
+                                context.getInstituteId(), context.getBusinessChannelId()));
                 log.info("Session text message sent to {}", context.getPhoneNumber());
 
             } else {
@@ -101,8 +105,9 @@ public class SendMessageNodeExecutor implements ChatbotNodeExecutor {
                             .build();
                 }
 
-                provider.sendMedia(context.getPhoneNumber(), messageType, mediaUrl, caption,
-                        filename, context.getInstituteId(), context.getBusinessChannelId());
+                context.setLastProviderMessageId(
+                        provider.sendMedia(context.getPhoneNumber(), messageType, mediaUrl, caption,
+                                filename, context.getInstituteId(), context.getBusinessChannelId()));
                 log.info("Session {} message sent to {}", messageType, context.getPhoneNumber());
             }
 
@@ -115,6 +120,16 @@ public class SendMessageNodeExecutor implements ChatbotNodeExecutor {
                     .errorMessage("Send failed: " + e.getMessage())
                     .build();
         }
+    }
+
+    /**
+     * What the variables of a node are called, for its log line: the name of an entry with fields, and
+     * fixed words for an entry of any other kind.
+     */
+    private static List<Object> names(List<?> variables) {
+        return variables == null ? List.of() : variables.stream()
+                .<Object>map(variable -> variable instanceof Map<?, ?> fields ? fields.get("name") : "(not an object)")
+                .toList();
     }
 
     private Map<String, Object> parseConfig(String json) {

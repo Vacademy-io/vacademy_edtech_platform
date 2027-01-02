@@ -1,0 +1,33 @@
+{
+    "emptyState": {
+        "learnerUnavailable": "Данные учащегося недоступны",
+        "noCourseContent": "Материалов курса пока нет",
+        "noCourseContentHint": "Для этой группы не создано ни одного предмета."
+    },
+    "errorState": {
+        "title": "Не удалось загрузить прогресс обучения",
+        "hint": "Что-то пошло не так при получении прогресса учащегося."
+    },
+    "batchPicker": {
+        "label": "Показать прогресс для"
+    },
+    "hero": {
+        "courseFallback": "Курс",
+        "percentComplete": "Пройдено {{percent}}%",
+        "behindOn_one": "Отставание: {{count}} ({{term}})",
+        "behindOn_few": "Отставание: {{count}} ({{term}})",
+        "behindOn_many": "Отставание: {{count}} ({{term}})",
+        "behindOn_other": "Отставание: {{count}} ({{term}})"
+    },
+    "actions": {
+        "learningTimeline": "Хронология обучения",
+        "learningProgress": "Прогресс обучения"
+    },
+    "courseContent": {
+        "heading": "Содержание курса",
+        "selectSubject": "Выберите: {{term}}",
+        "noModules": "Нет элементов «{{moduleTerm}}» ({{subjectTerm}}).",
+        "noChapters": "Нет глав ({{moduleTerm}}).",
+        "moduleLabel": "{{moduleTerm}}: {{moduleName}}"
+    }
+}

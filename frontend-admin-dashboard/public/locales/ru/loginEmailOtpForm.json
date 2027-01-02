@@ -1,0 +1,30 @@
+{
+    "invalidEmail": "Недопустимый адрес электронной почты",
+    "emailPlaceholder": "Введите адрес электронной почты",
+    "emailLabel": "Адрес электронной почты",
+    "sendingCode": "Отправка кода...",
+    "sendVerificationCode": "Отправить код подтверждения",
+    "checkYourEmail": "Проверьте почту",
+    "codeSentTo": "Мы отправили 6-значный код на",
+    "validOtpRequired": "Введите действительный 6-значный код подтверждения",
+    "verifying": "Проверка...",
+    "verifyAndSignIn": "Подтвердить и войти",
+    "backToEmail": "Назад к почте",
+    "resendIn_one": "Повтор через {{count}} с",
+    "resendIn_few": "Повтор через {{count}} с",
+    "resendIn_many": "Повтор через {{count}} с",
+    "resendIn_other": "Повтор через {{count}} с",
+    "resendCode": "Отправить код ещё раз",
+    "preferUsernameLogin": "Предпочитаете вход по имени пользователя?",
+    "usePhoneOtpInstead": "Использовать OTP по телефону?",
+    "noAccount": "Нет аккаунта?",
+    "createOne": "Создать",
+    "toast": {
+        "otpSent": "OTP успешно отправлен",
+        "emailNotRegistered": "Эта почта не зарегистрирована",
+        "emailNotRegisteredDescription": "Повторите попытку с зарегистрированной почтой",
+        "invalidOtp": "Недействительный OTP",
+        "invalidOtpDescription": "Проверьте OTP и повторите попытку",
+        "fillAllOtpFields": "Заполните все поля OTP"
+    }
+}

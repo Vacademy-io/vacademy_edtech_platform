@@ -1,0 +1,17 @@
+{
+    "tabsAriaLabel": "Вкладки",
+    "tabFatherDetails": "Данные отца",
+    "tabMotherDetails": "Данные матери",
+    "tabGuardianDetails": "Данные опекуна",
+    "roleFather": "Отец",
+    "roleMother": "Мать",
+    "roleGuardian": "Опекун",
+    "selectPlaceholder": "Выбрать",
+    "fullNameLabel": "Полное имя",
+    "fullNamePlaceholder": "Полное имя: {{title}}",
+    "mobileNumberLabel": "Номер телефона",
+    "mobileNumberPlaceholder": "Введите номер телефона",
+    "emailAddressLabel": "Адрес эл. почты",
+    "emailPlaceholderExample": "example@email.com",
+    "emailValidationError": "Введите корректный адрес эл. почты"
+}

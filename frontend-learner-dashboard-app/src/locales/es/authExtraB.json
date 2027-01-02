@@ -1,0 +1,108 @@
+{
+    "common": {
+        "emailInvalid": "Ingrese un correo electrónico válido",
+        "fullNameMinLength": "El nombre completo debe tener al menos 2 caracteres",
+        "usernameMinLength": "El nombre de usuario debe tener al menos 3 caracteres",
+        "passwordMinLength": "La contraseña debe tener al menos 8 caracteres",
+        "passwordsDontMatch": "Las contraseñas no coinciden",
+        "registerFailed": "No se pudo registrar al usuario",
+        "creatingAccount": "Creando cuenta...",
+        "createAccount": "Crear cuenta",
+        "back": "Atrás",
+        "verifyContinue": "Verificar y continuar",
+        "completeYourProfileTitle": "Complete su perfil",
+        "fullNameLabel": "Nombre completo",
+        "fullNamePlaceholder": "Su nombre completo",
+        "usernameLabel": "Nombre de usuario *",
+        "usernamePlaceholder": "Elija un nombre de usuario",
+        "passwordLabel": "Contraseña *",
+        "passwordPlaceholder": "Cree una contraseña",
+        "confirmPasswordLabel": "Confirmar contraseña *",
+        "confirmPasswordPlaceholder": "Confirme su contraseña",
+        "resendSuccessToast": "¡Código de verificación reenviado!",
+        "resendFailedToast": "No se pudo reenviar el código de verificación",
+        "invalidOtpToast": "Código de verificación no válido"
+    },
+    "validation": {
+        "usernameMaxLength": "El nombre de usuario debe tener menos de 30 caracteres",
+        "fullNameMaxLength": "El nombre completo debe tener menos de 100 caracteres",
+        "passwordComplexity": "La contraseña debe contener al menos una mayúscula, una minúscula y un número",
+        "instituteIdInvalid": "ID de institución no válido",
+        "emailFormatError": "Formato de correo no válido",
+        "usernameFormatError": "Formato de nombre de usuario no válido",
+        "fullNameFormatError": "Formato de nombre completo no válido",
+        "passwordFormatError": "Formato de contraseña no válido",
+        "instituteIdFormatError": "Formato de ID de institución no válido",
+        "generalFailed": "Falló la validación"
+    },
+    "emailOtpSignup": {
+        "toast": {
+            "alreadyEnrolled": "El usuario ya está inscrito. Inicie sesión.",
+            "otpIncomplete": "Ingrese el código completo de 6 dígitos",
+            "emailVerified": "¡Correo verificado correctamente!",
+            "accountCreated": "¡Cuenta creada correctamente!",
+            "accountCreateFailed": "No se pudo crear la cuenta"
+        },
+        "otpStep": {
+            "checkEmail": "Revise su correo",
+            "codeSentTo": "Enviamos un código de 6 dígitos a",
+            "backToEmail": "Volver al correo",
+            "resendIn": "Reenviar en {{seconds}} s",
+            "resendCode": "Reenviar código",
+            "verifying": "Verificando...",
+            "verifyOtp": "Verificar OTP"
+        },
+        "finalStep": {
+            "subtitle": "Proporcione sus datos para completar el registro",
+            "fullNameLabelRequired": "Nombre completo *",
+            "fullNamePlaceholderEnter": "Ingrese su nombre completo",
+            "showPassword": "Mostrar contraseña",
+            "hidePassword": "Ocultar contraseña",
+            "showConfirmPassword": "Mostrar confirmación de contraseña",
+            "hideConfirmPassword": "Ocultar confirmación de contraseña"
+        },
+        "successStep": {
+            "title": "¡Cuenta creada correctamente!",
+            "subtitle": "Le damos la bienvenida a nuestra plataforma"
+        }
+    },
+    "githubSignup": {
+        "otpLengthError": "El OTP debe tener 6 dígitos",
+        "toast": {
+            "oauthFailed": "No se pudo autenticar con GitHub",
+            "otpSent": "¡Código de verificación enviado a su correo!",
+            "sendOtpFailed": "No se pudo enviar el código de verificación"
+        },
+        "processing": "Procesando...",
+        "otpVerification": {
+            "title": "Verifique su correo",
+            "subtitleSentTo": "Enviamos un código de verificación a",
+            "codeLabel": "Código de verificación",
+            "codePlaceholder": "Ingrese el código de 6 dígitos",
+            "resendIn": "Reenviar código en {{seconds}} s",
+            "resendPrompt": "¿No recibió el código? Reenviar"
+        },
+        "credentialsStep": {
+            "subtitle": "Obtuvimos su nombre de GitHub. Defina su nombre de usuario y contraseña."
+        },
+        "emailOtpStep": {
+            "title": "Se requiere verificación de correo",
+            "subtitle": "Su correo de GitHub es privado. Proporcione un correo electrónico para continuar.",
+            "emailLabel": "Correo electrónico *",
+            "emailPlaceholder": "Ingrese su correo electrónico"
+        },
+        "button": "Continuar con GitHub"
+    },
+    "googleSignup": {
+        "toast": {
+            "oauthFailed": "No se pudo autenticar con Google"
+        },
+        "connecting": "Conectando con Google...",
+        "credentialsStep": {
+            "subtitle": "Obtuvimos su nombre de Google. Defina su nombre de usuario y contraseña."
+        },
+        "button": "Continuar con Google",
+        "testButton": "🧪 Probar registro directo",
+        "backToOptions": "← Volver a las opciones"
+    }
+}

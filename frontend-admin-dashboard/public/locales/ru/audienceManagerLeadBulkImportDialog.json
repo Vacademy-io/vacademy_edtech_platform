@@ -1,0 +1,127 @@
+{
+    "dialog": {
+        "title": "Массовый импорт CSV — {{campaignName}}",
+        "description": "Загрузите CSV-файл, чтобы импортировать сразу несколько лидов."
+    },
+    "steps": {
+        "upload": "Загрузка",
+        "preview": "Предпросмотр",
+        "results": "Результаты"
+    },
+    "loading": {
+        "campaignFields": "Загрузка полей кампании..."
+    },
+    "noCustomFields": {
+        "title": "Пользовательские поля не настроены",
+        "description": "Добавьте пользовательские поля в эту кампанию перед импортом лидов."
+    },
+    "upload": {
+        "downloadTemplateButton": "Скачать шаблон",
+        "fieldsCount_one": "CSV с {{count}} полем + пример строки",
+        "fieldsCount_few": "CSV с {{count}} полями + пример строки",
+        "fieldsCount_many": "CSV с {{count}} полями + пример строки",
+        "fieldsCount_other": "CSV с {{count}} полями + пример строки",
+        "dropzone": {
+            "cta": "Нажмите, чтобы загрузить CSV",
+            "maxRows": "Макс. строк: {{count}}"
+        },
+        "expectedColumns": {
+            "title": "Ожидаемые столбцы",
+            "leadOwnerChip": "Ответственный за лид (email консультанта)",
+            "leadStatusChip": "Статус лида",
+            "leadOwnerLabel": "Ответственный за лид",
+            "leadStatusLabel": "Статус лида",
+            "andConnector": "и",
+            "hintSuffix": "необязательны. Для ответственного укажите email консультанта (или уникальное имя); для статуса — название, например {{statusExamples}}. Если статус пуст, используется {{defaultStatus}}.",
+            "defaultStatusExamples": "Новый, Связались, Заинтересован",
+            "defaultStatusFallback": "ваш статус по умолчанию"
+        }
+    },
+    "preview": {
+        "statTiles": {
+            "totalRows": "Всего строк",
+            "valid": "Корректные",
+            "errors": "Ошибки",
+            "duplicates": "Дубликаты"
+        },
+        "blocked": {
+            "reason_one": "отсутствует обязательный столбец: {{columns}}",
+            "reason_few": "отсутствуют обязательные столбцы: {{columns}}",
+            "reason_many": "отсутствуют обязательные столбцы: {{columns}}",
+            "reason_other": "отсутствуют обязательные столбцы: {{columns}}",
+            "title": "Импорт заблокирован — {{reason}}",
+            "descriptionPrefix": "В вашем файле нет столбца, сопоставленного с",
+            "descriptionSuffix_one": ". Это затрагивает каждую строку, поэтому ничего нельзя импортировать — каждый лид был бы сохранён с пустым полем. Добавьте столбец в CSV (заголовок должен совпадать с названием поля) и загрузите файл снова.",
+            "descriptionSuffix_few": ". Это затрагивает каждую строку, поэтому ничего нельзя импортировать — каждый лид был бы сохранён с пустыми полями. Добавьте столбцы в CSV (заголовок должен совпадать с названием поля) и загрузите файл снова.",
+            "descriptionSuffix_many": ". Это затрагивает каждую строку, поэтому ничего нельзя импортировать — каждый лид был бы сохранён с пустыми полями. Добавьте столбцы в CSV (заголовок должен совпадать с названием поля) и загрузите файл снова.",
+            "descriptionSuffix_other": ". Это затрагивает каждую строку, поэтому ничего нельзя импортировать — каждый лид был бы сохранён с пустыми полями. Добавьте столбцы в CSV (заголовок должен совпадать с названием поля) и загрузите файл снова."
+        },
+        "invalidRows": {
+            "count_one": "{{formatted}} строка не будет импортирована",
+            "count_few": "{{formatted}} строки не будут импортированы",
+            "count_many": "{{formatted}} строк не будут импортированы",
+            "count_other": "{{formatted}} строки не будут импортированы",
+            "downloadReportButton": "Скачать отчёт об ошибках",
+            "note": "Эти строки пропускаются — остальные корректные строки импортируются как обычно. В отчёте перечислены все пропущенные строки с причинами, чтобы вы могли исправить только их и загрузить отдельно.",
+            "duplicateReasonLabel": "Дубликат (тот же email выше в файле)",
+            "reportColumnHeader": "Ошибка импорта"
+        },
+        "columnMapping": {
+            "title": "Сопоставление столбцов",
+            "mappedCount": "(сопоставлено {{mapped}}/{{total}})"
+        },
+        "table": {
+            "rowNumberHeader": "№",
+            "statusHeader": "Статус",
+            "ownerColumnHeader": "Ответственный →",
+            "statusColumnHeader": "Статус →",
+            "duplicateEmailTooltip": "Дубликат email",
+            "showingFirst100_one": "Показана первая {{shown}} из {{formatted}} строки",
+            "showingFirst100_few": "Показаны первые {{shown}} из {{formatted}} строк",
+            "showingFirst100_many": "Показаны первые {{shown}} из {{formatted}} строк",
+            "showingFirst100_other": "Показаны первые {{shown}} из {{formatted}} строки"
+        },
+        "footer": {
+            "backButton": "Назад",
+            "submittingBatch": "Отправка… пакет {{done}}/{{total}}",
+            "submittingRows_one": "Отправка {{count}} строки...",
+            "submittingRows_few": "Отправка {{count}} строк...",
+            "submittingRows_many": "Отправка {{count}} строк...",
+            "submittingRows_other": "Отправка {{count}} строки...",
+            "submitButton_one": "Отправить {{count}} корректную строку",
+            "submitButton_few": "Отправить {{count}} корректные строки",
+            "submitButton_many": "Отправить {{count}} корректных строк",
+            "submitButton_other": "Отправить {{count}} корректной строки"
+        }
+    },
+    "results": {
+        "summary": {
+            "total": "Всего",
+            "success": "Успешно",
+            "failed": "Ошибка",
+            "skipped": "Пропущено"
+        },
+        "showDetailsButton": "Показать подробности",
+        "hideDetailsButton": "Скрыть подробности",
+        "rowLabel": "Строка {{number}}",
+        "statusLabel": {
+            "FAILED": "Ошибка",
+            "SKIPPED": "Пропущено"
+        },
+        "doneButton": "Готово"
+    },
+    "toasts": {
+        "csvEmpty": "CSV-файл пуст",
+        "tooManyRows": "В CSV {{count}} строк. Максимально допустимо {{max}}.",
+        "missingMandatoryColumns": "Отсутствуют обязательные столбцы: {{columns}}. Добавьте их в файл и загрузите снова.",
+        "parseFailed": "Не удалось разобрать CSV: {{message}}",
+        "cannotImport": "Импорт невозможен — {{reason}}. Исправьте файл и загрузите снова.",
+        "noValidRows": "Нет корректных строк для отправки",
+        "allImportedSuccess_one": "Лид ({{count}}) успешно импортирован!",
+        "allImportedSuccess_few": "Все {{count}} лида успешно импортированы!",
+        "allImportedSuccess_many": "Все {{count}} лидов успешно импортированы!",
+        "allImportedSuccess_other": "Все {{count}} лида успешно импортированы!",
+        "importComplete": "Импорт завершён: успешно {{success}}, с ошибкой {{failed}}, пропущено {{skipped}}",
+        "submitFailed": "Не удалось отправить лидов"
+    }
+}

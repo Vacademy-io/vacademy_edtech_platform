@@ -1,0 +1,46 @@
+{
+    "toast": {
+        "linkCopied": "Enlace de reserva copiado",
+        "copyFailed": "No se pudo copiar el enlace",
+        "deleted": "Página de reservas eliminada",
+        "deleteFailed": "No se pudo eliminar la página de reservas",
+        "createdForOtherHost": "Creada: la dirige {{hostName}} y aparece en su lista.",
+        "anotherUser": "otro usuario"
+    },
+    "heading": {
+        "create": "Nueva página de reservas",
+        "edit": "Editar página de reservas",
+        "list": "Páginas de reservas"
+    },
+    "missingInstitute": "Falta el contexto del instituto.",
+    "loading": "Cargando tus páginas de reservas…",
+    "error": {
+        "title": "No se pudieron cargar tus páginas de reservas",
+        "description": "Algo salió mal. Inténtalo de nuevo.",
+        "retry": "Reintentar"
+    },
+    "list": {
+        "title": "Tus páginas de reservas",
+        "description": "Cada página tiene su propio enlace para que las personas elijan un horario en tu calendario. Edita, copia o abre una página a continuación.",
+        "newBookingPage": "Nueva página de reservas",
+        "emptyTitle": "Aún no hay páginas de reservas",
+        "emptyDescription": "Crea una para obtener un enlace de reserva que puedas compartir.",
+        "audienceLabel": "{{term}}: {{label}}",
+        "durationMin_one": "{{count}} min",
+        "durationMin_many": "{{count}} min",
+        "durationMin_other": "{{count}} min"
+    },
+    "actions": {
+        "open": "Abrir página de reservas",
+        "copy": "Copiar enlace de reserva",
+        "edit": "Editar página de reservas",
+        "delete": "Eliminar página de reservas"
+    },
+    "deleteDialog": {
+        "title": "Eliminar página de reservas",
+        "description": "¿Seguro que quieres eliminar \"{{title}}\"? Su enlace de reserva dejará de funcionar. Esta acción no se puede deshacer.",
+        "cancel": "Cancelar",
+        "deleting": "Eliminando...",
+        "delete": "Eliminar"
+    }
+}

@@ -1,0 +1,90 @@
+{
+    "summary": {
+        "types_one": "{{count}} tipo seleccionado",
+        "types_many": "{{count}} de tipos seleccionados",
+        "types_other": "{{count}} tipos seleccionados",
+        "totals": "{{questions}} preguntas · {{marks}} puntos"
+    },
+    "actions": {
+        "expandAll": "Expandir todo",
+        "collapseAll": "Contraer todo",
+        "clearAll": "Borrar todo"
+    },
+    "subtypesCount_one": "{{count}} subtipo",
+    "subtypesCount_many": "{{count}} de subtipos",
+    "subtypesCount_other": "{{count}} subtipos",
+    "chips": {
+        "questions_one": "{{count}} preg.",
+        "questions_many": "{{count}} preg.",
+        "questions_other": "{{count}} preg.",
+        "marks_one": "{{count}} punto",
+        "marks_many": "{{count}} de puntos",
+        "marks_other": "{{count}} puntos"
+    },
+    "fields": {
+        "count": "Cantidad de preguntas",
+        "marksEach": "Puntos / pregunta"
+    },
+    "categories": {
+        "objective": "Opción múltiple y objetivas",
+        "short": "Respuesta corta",
+        "long": "Respuesta larga"
+    },
+    "subtypes": {
+        "mcq_single": {
+            "label": "Una opción correcta",
+            "hint": "Cuatro opciones, una respuesta correcta.",
+            "instruction": "Elija la opción correcta."
+        },
+        "mcq_multi": {
+            "label": "Varias opciones correctas",
+            "hint": "Más de una opción puede ser correcta.",
+            "instruction": "Elija todas las opciones correctas."
+        },
+        "assertion_reason": {
+            "label": "Afirmación – Razón",
+            "hint": "Dos enunciados; evalúe cada uno y la relación entre ambos.",
+            "instruction": "Lea la Afirmación (A) y la Razón (R) y elija la opción correcta."
+        },
+        "case_based": {
+            "label": "Basada en un caso o pasaje",
+            "hint": "Un pasaje breve seguido de una pregunta sobre él.",
+            "instruction": "Lea el pasaje y responda la pregunta que sigue."
+        },
+        "true_false": {
+            "label": "Verdadero o falso",
+            "hint": "Un enunciado; decida si es cierto.",
+            "instruction": "Indique si cada enunciado es verdadero o falso."
+        },
+        "one_word": {
+            "label": "Una palabra / completar el espacio",
+            "hint": "Un término, un valor, un nombre.",
+            "instruction": "Responda con una palabra o una frase breve."
+        },
+        "numerical_short": {
+            "label": "Numérica (corta)",
+            "hint": "Un cálculo de un solo paso.",
+            "instruction": "Muestre su procedimiento."
+        },
+        "short_answer": {
+            "label": "Respuesta corta",
+            "hint": "Unas 40–60 palabras.",
+            "instruction": "Responda en unas 40–60 palabras."
+        },
+        "long_answer": {
+            "label": "Respuesta larga",
+            "hint": "Unas 100–150 palabras.",
+            "instruction": "Responda en unas 100–150 palabras."
+        },
+        "very_long_answer": {
+            "label": "Respuesta muy larga",
+            "hint": "Unas 250–300 palabras, estilo ensayo.",
+            "instruction": "Responda en unas 250–300 palabras."
+        },
+        "numerical_long": {
+            "label": "Problema numérico",
+            "hint": "Varios pasos; muestre cada uno.",
+            "instruction": "Muestre todos los pasos de su cálculo."
+        }
+    }
+}

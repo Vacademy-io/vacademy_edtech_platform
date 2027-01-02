@@ -1,0 +1,45 @@
+{
+  "home": {
+    "yourCourse": "Tu {{course}}",
+    "chooseCourse": "{{course}}. Ver todos tus {{courses}}",
+    "allCourses": "Todos los {{courses}}",
+    "openCourse": "Abrir {{course}}",
+    "percentDone": "{{percent}}% completado",
+    "quickLinks": "Accesos rápidos",
+    "tileWithCount": "{{label}}, {{count}}",
+    "more": "Más",
+    "viewSchedule": "Ver horario"
+  },
+  "pages": {
+    "tests": "Exámenes",
+    "reports": "Informes",
+    "attendance": "Asistencia",
+    "chat": "Mensajes",
+    "mentors": "Mentores",
+    "dailyTasks": "Tareas diarias",
+    "syllabus": "Temario",
+    "fees": "Pagos",
+    "surveys": "Encuestas",
+    "referral": "Referidos"
+  },
+  "course": {
+    "back": "Volver",
+    "search": "Buscar {{slides}}",
+    "onlyUnfinished": "Solo sin terminar",
+    "studyMaterial": "Material de estudio",
+    "materialCode": "ME",
+    "notes_one": "{{count}} apunte",
+    "notes_other": "{{count}} apuntes",
+    "notes_many": "{{count}} apuntes",
+    "countOf": "{{count}} {{slides}}",
+    "done": "{{count}} completados",
+    "continue": "Continuar",
+    "finished": "Terminado",
+    "started": "Empezado",
+    "locked": "Bloqueado",
+    "noSlides": "Aún no hay {{slides}} aquí",
+    "noMatch": "No hay resultados",
+    "loadFailed": "No se pudo cargar esta lista.",
+    "retry": "Reintentar"
+  }
+}

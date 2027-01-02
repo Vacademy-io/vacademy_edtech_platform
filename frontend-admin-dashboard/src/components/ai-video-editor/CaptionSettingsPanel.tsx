@@ -116,7 +116,7 @@ export function CaptionSettingsPanel() {
                 <span className="flex-1 text-[11px] font-medium text-gray-700">
                     Captions
                     {phrases.length > 0 && (
-                        <span className="ml-1.5 rounded-full bg-indigo-100 px-1.5 py-0.5 text-[10px] text-indigo-600">
+                        <span className="ms-1.5 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                             {phrases.length}
                         </span>
                     )}
@@ -162,7 +162,7 @@ export function CaptionSettingsPanel() {
                                 ))}
                                 {activePreset === 'custom' && (
                                     <span
-                                        className="rounded border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700"
+                                        className="rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700"
                                         title="Settings tweaked past every named preset. Pick one to snap back."
                                     >
                                         Custom
@@ -177,7 +177,7 @@ export function CaptionSettingsPanel() {
                                         type="checkbox"
                                         checked={settings.enabled}
                                         onChange={(e) => setCaptionEnabled(e.target.checked)}
-                                        className="size-3.5 accent-indigo-500"
+                                        className="size-3.5 accent-primary-500"
                                     />
                                     Show on canvas
                                 </label>
@@ -249,7 +249,7 @@ export function CaptionSettingsPanel() {
                                             textStrokeWidth: Number(e.target.value),
                                         })
                                     }
-                                    className="w-20 accent-indigo-500"
+                                    className="w-20 accent-primary-500"
                                 />
                                 <span className="w-6 shrink-0 text-right font-mono text-[10px] text-gray-500">
                                     {settings.textStrokeWidth}
@@ -341,7 +341,7 @@ export function CaptionSettingsPanel() {
                                             bgOpacity: Number(e.target.value) / 100,
                                         })
                                     }
-                                    className="w-24 accent-indigo-500"
+                                    className="w-24 accent-primary-500"
                                 />
                                 <span className="w-8 shrink-0 text-right font-mono text-[10px] text-gray-500">
                                     {Math.round(settings.bgOpacity * 100)}%

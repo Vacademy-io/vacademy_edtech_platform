@@ -1,0 +1,54 @@
+{
+    "counts": {
+        "pages_one": "{{formatted}} страница",
+        "pages_few": "{{formatted}} страницы",
+        "pages_many": "{{formatted}} страниц",
+        "pages_other": "{{formatted}} страницы",
+        "passages_one": "{{formatted}} фрагмент",
+        "passages_few": "{{formatted}} фрагмента",
+        "passages_many": "{{formatted}} фрагментов",
+        "passages_other": "{{formatted}} фрагмента",
+        "figures_one": "Схемы и таблицы: {{formatted}}",
+        "figures_few": "Схемы и таблицы: {{formatted}}",
+        "figures_many": "Схемы и таблицы: {{formatted}}",
+        "figures_other": "Схемы и таблицы: {{formatted}}",
+        "credits_one": "{{formatted}} кредит",
+        "credits_few": "{{formatted}} кредита",
+        "credits_many": "{{formatted}} кредитов",
+        "credits_other": "{{formatted}} кредита",
+        "ocrPages_one": "Прочитано отсканированных страниц: {{formatted}}",
+        "ocrPages_few": "Прочитано отсканированных страниц: {{formatted}}",
+        "ocrPages_many": "Прочитано отсканированных страниц: {{formatted}}",
+        "ocrPages_other": "Прочитано отсканированных страниц: {{formatted}}"
+    },
+    "aria": {
+        "stopUsing": "Прекратить использование: {{title}}",
+        "startUsing": "Начать использование: {{title}}",
+        "actionsFor": "Действия для: {{title}}"
+    },
+    "toast": {
+        "nowUsed": "Теперь используется для ответов",
+        "noLongerUsed": "Больше не используется для ответов",
+        "updateFailed": "Не удалось обновить",
+        "reindexing": "Читаем заново — повторная плата не взимается.",
+        "reindexFailed": "Не удалось начать повторное чтение",
+        "removeSuccess": "Удалено",
+        "removeFailed": "Не удалось удалить этот источник"
+    },
+    "readAgain": "Прочитать заново",
+    "remove": "Удалить",
+    "stage": {
+        "working": "В работе",
+        "gettingStarted": "Начало"
+    },
+    "partialWarning": "Страниц, которые не удалось надёжно прочитать: {{lowConfidence}} из {{total}}. Остальное пригодно к использованию — если это важно, загрузите более чёткий скан этих страниц.",
+    "notActive": "Сейчас не используется для ответов.",
+    "emptyState": "Пока ничего не добавлено. Добавьте учебник, конспекты или прошлую работу, чтобы начать.",
+    "deleteDialog": {
+        "title": "Удалить этот источник?",
+        "description": "«{{title}}» и всё, что из него прочитано, будет удалено. Повторное добавление снова потребует кредитов. Чтобы перестать использовать источник, не теряя результат, лучше отключите его.",
+        "cancel": "Отмена",
+        "removing": "Удаление…",
+        "confirm": "Удалить"
+    }
+}

@@ -1,0 +1,65 @@
+{
+    "button": "Reemplazar archivo",
+    "buttonHint": "Sube un archivo nuevo para esta diapositiva sin eliminarla",
+    "heading": "Reemplazar archivo",
+    "intro": {
+        "SCORM": "Sube el nuevo paquete SCORM (.zip). La diapositiva conserva su lugar en el capítulo, su configuración y sus Estadísticas de actividad.",
+        "PDF": "Sube el nuevo PDF. La diapositiva conserva su lugar en el capítulo, su configuración y sus Estadísticas de actividad.",
+        "VIDEO": "Sube el nuevo archivo de video. La diapositiva conserva su lugar en el capítulo, su configuración y sus Estadísticas de actividad.",
+        "AUDIO": "Sube el nuevo archivo de audio. La diapositiva conserva su lugar en el capítulo, su configuración y sus Estadísticas de actividad."
+    },
+    "dropzone": {
+        "title": "Elige el archivo nuevo",
+        "selected": "Seleccionado: {{name}}",
+        "change": "Haz clic o suelta otro archivo para cambiarlo",
+        "hint": {
+            "SCORM": "Suelta un .zip aquí o haz clic para buscar",
+            "PDF": "Suelta un PDF aquí o haz clic para buscar",
+            "VIDEO": "Suelta un video aquí o haz clic para buscar",
+            "AUDIO": "Suelta un audio aquí o haz clic para buscar"
+        }
+    },
+    "kinds": {
+        "SCORM": "SCORM (.zip)",
+        "PDF": "PDF",
+        "VIDEO": "video",
+        "AUDIO": "audio"
+    },
+    "live": {
+        "now": "Los estudiantes ven el archivo nuevo en cuanto lo reemplazas.",
+        "afterPublish": "Los estudiantes ven el archivo nuevo después de que publiques esta diapositiva."
+    },
+    "activity": {
+        "checking": "Comprobando la actividad de los estudiantes en esta diapositiva…",
+        "none": "Ningún estudiante tiene actividad en esta diapositiva todavía, así que no se afectan datos de estudiantes.",
+        "checkFailed": "No se pudo comprobar la actividad de los estudiantes en esta diapositiva. Si la han usado, sus datos en ella pueden perderse.",
+        "title": "Estudiantes con actividad en esta diapositiva: {{count}}. Sus datos pueden perderse.",
+        "loss": {
+            "SCORM": "Se perderán sus datos guardados en este SCORM: lo empezarán de nuevo desde el principio, y su posición, puntuación y respuestas del archivo anterior no se conservan. Los intentos anteriores siguen en Estadísticas de actividad → Ver actividad.",
+            "PDF": "Su progreso hasta ahora se registró en el PDF anterior, así que puede perderse o dejar de coincidir con el nuevo (por ejemplo, páginas leídas).",
+            "VIDEO": "Su progreso hasta ahora se registró en el video anterior, así que puede perderse o dejar de coincidir con el nuevo (por ejemplo, minutos vistos).",
+            "AUDIO": "Su progreso hasta ahora se registró en el audio anterior, así que puede perderse o dejar de coincidir con el nuevo (por ejemplo, minutos escuchados)."
+        }
+    },
+    "videoQuestions": "Las preguntas dentro de este video se quedan en los mismos tiempos. Revísalas después de reemplazar el video.",
+    "actions": {
+        "cancel": "Cancelar",
+        "replace": "Reemplazar archivo",
+        "replaceAnyway": "Reemplazar de todos modos",
+        "uploading": "Subiendo…",
+        "saving": "Guardando…"
+    },
+    "errors": {
+        "wrongType": "Este archivo no corresponde a esta diapositiva. Elige un archivo {{kind}}.",
+        "tooLarge": "Este archivo pesa {{size}}. El límite es {{max}}.",
+        "pdfUnreadable": "No se pudo leer este PDF. Prueba con otro archivo.",
+        "lengthUnreadable": "No se pudo leer la duración de este archivo. Prueba con otro archivo.",
+        "generic": "Algo salió mal"
+    },
+    "toasts": {
+        "replaced": "Archivo reemplazado",
+        "failed": "No se pudo reemplazar el archivo: {{message}}",
+        "scormTrackingWarning": "Puede que el nuevo paquete no informe el progreso ni la puntuación. Revísalo en la vista previa.",
+        "uploadFailed": "La subida falló"
+    }
+}

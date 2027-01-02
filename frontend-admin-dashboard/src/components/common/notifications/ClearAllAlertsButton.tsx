@@ -79,7 +79,7 @@ export function ClearAllAlertsButton({
                     disable={disabled}
                     className={cn('!text-danger-600 hover:!text-danger-500', className)}
                 >
-                    <Broom className="mr-1 size-4" />
+                    <Broom className="size-4" />
                     Clear all
                 </MyButton>
             </AlertDialogTrigger>
@@ -96,7 +96,7 @@ export function ClearAllAlertsButton({
                     <AlertDialogAction
                         onClick={handleConfirm}
                         disabled={isClearing}
-                        className="bg-danger-600 hover:bg-danger-500 focus:ring-danger-600"
+                        className="bg-danger-600 text-white hover:bg-danger-500 focus:ring-danger-600"
                     >
                         {isClearing ? 'Clearing…' : 'Clear all'}
                     </AlertDialogAction>

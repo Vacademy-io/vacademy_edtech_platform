@@ -22,8 +22,9 @@ export interface UpdateStudentCredentialsPayload {
  * only waits on the single-row auth write.
  *
  * A taken username comes back as HTTP 510 (VacademyException's default status)
- * with the reason in `message`; callers should surface that rather than a
- * generic failure.
+ * carrying the platform's ErrorInfo envelope — the reason is in `ex`, NOT in
+ * `message`, which this envelope never has. Callers should surface it rather
+ * than a generic failure.
  */
 export const updateStudentCredentials = async ({
     userId,
@@ -77,6 +78,8 @@ export interface CredentialTemplateConfig {
     template_id?: string;
     template_name?: string;
     template_subject?: string;
+    /** WhatsApp: channel id of the number it goes from; empty = the default number. */
+    whatsapp_sender?: string | null;
 }
 
 export const getCredentialTemplateConfig = async (
@@ -92,10 +95,17 @@ export const getCredentialTemplateConfig = async (
 export const setCredentialTemplateConfig = async (
     instituteId: string,
     channel: CredentialChannel,
-    templateId: string
+    templateId: string,
+    /** WhatsApp: the number it goes from ('' = the default). Left out: the number stays as it was. */
+    whatsappSender?: string
 ) => {
     await authenticatedAxiosInstance.post(LEARNER_CREDENTIALS_TEMPLATE_CONFIG, null, {
-        params: { instituteId, channel, templateId },
+        params: {
+            instituteId,
+            channel,
+            templateId,
+            ...(whatsappSender !== undefined ? { whatsappSender } : {}),
+        },
     });
 };
 

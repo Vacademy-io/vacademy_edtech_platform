@@ -1,0 +1,11 @@
+{
+    "heading": "{{session}} жою",
+    "attention": "Назар аударыңыз",
+    "confirmMessage": "{{session}} ішіндегі барлық деректер жойылады. {{session}} жоюға сенімдісіз бе?",
+    "no": "Жоқ",
+    "yes": "Иә",
+    "toast": {
+        "deleted": " {{session}} сәтті жойылды!",
+        "deleteFailed": "{{session}} жою сәтсіз аяқталды"
+    }
+}

@@ -1,6 +1,6 @@
 import { Capacitor } from "@capacitor/core";
 import { Preferences } from "@capacitor/preferences";
-import { getPlatformFlavorInfo } from "@/utils/platform-flavor";
+import { DEFAULT_APP_ID, getPlatformFlavorInfo } from "@/utils/platform-flavor";
 import { getOAuthRedirectOrigin } from "@/lib/auth/nativeOAuth";
 import {
   getTokenDecodedData,
@@ -102,7 +102,7 @@ export async function loginWithAppleNative(opts: {
 
   const instituteId = await resolveInstituteId(opts.instituteId);
   const flavor = await getPlatformFlavorInfo();
-  const clientId = flavor.appId || "io.vacademy.student.app";
+  const clientId = flavor.appId || DEFAULT_APP_ID;
   const redirectURI = `${await getOAuthRedirectOrigin()}/login/oauth/learner`;
   const nonce = randomNonce();
 

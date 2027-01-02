@@ -1,0 +1,8 @@
+{
+    "dialog": {
+        "heading": "Quitar participantes",
+        "confirmMessagePrefix": "¿Desea quitar a los participantes de",
+        "confirmMessageSuffix": "?",
+        "done": "Listo"
+    }
+}

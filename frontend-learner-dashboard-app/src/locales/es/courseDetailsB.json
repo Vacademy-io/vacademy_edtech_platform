@@ -1,0 +1,68 @@
+{
+    "courseEnrollment": {
+        "configuration": {
+            "title": "Configuración de {{course}}",
+            "previewBadge": "Modo de vista previa de {{course}}",
+            "previewDescription": "Explore la estructura de {{course}}. Inscríbase para acceder a {{slides}} y materiales.",
+            "selectSession": "Seleccionar {{session}}",
+            "selectLevel": "Seleccionar {{level}}",
+            "noSessionsTitleAll": "No hay {{session}} disponible para este {{course}}",
+            "noSessionsTitleEnrolled": "No está inscrito en ninguna {{session}} de este {{course}}",
+            "noSessionsDescriptionAll": "Es posible que este {{course}} no tenga {{session}} activas configuradas.",
+            "noSessionsDescriptionEnrolled": "Comuníquese con su {{teacher}} o {{admin}} para inscribirse."
+        },
+        "certificate": {
+            "title": "Certificado disponible",
+            "description": "Ya puede ver o descargar su certificado.",
+            "viewButton": "Ver certificado"
+        },
+        "enrollButton": "Inscribirse"
+    },
+    "courseSidebar": {
+        "overviewTitle": "Resumen de {{course}}",
+        "errorLoadingCounts": "Error al cargar los recuentos de {{slides}}"
+    },
+    "chapterPath": {
+        "emptyModule": "Aún no hay nada que aprender aquí. ¡Vuelva pronto!",
+        "slideState": {
+            "completed": "completado",
+            "current": "siguiente",
+            "locked": "bloqueado",
+            "upcoming": "sin comenzar"
+        },
+        "slideAriaLabel": "{{title}} — {{state}}",
+        "enrollToStart": "Inscríbase para comenzar a aprender",
+        "locked": "Bloqueado",
+        "start": "Comenzar",
+        "chapterTitle": "{{chapter}}: {{name}}",
+        "moduleComplete": "¡{{module}} completado!",
+        "finishLine": "Meta",
+        "previousModule": "{{module}} anterior",
+        "nextModule": "{{module}} siguiente",
+        "moduleProgress": "{{module}} {{current}} de {{total}}",
+        "noSlidesYet": "Este {{module}} aún no tiene {{slides}}."
+    },
+    "courseContent": {
+        "whatYoullLearn": "Lo que aprenderá",
+        "aboutThisCourse": "Acerca de este {{course}}",
+        "whoShouldJoin": "A quién va dirigido",
+        "instructorsHeading": "{{teacher}}s"
+    },
+    "videoPlayer": {
+        "vimeoTitle": "Reproductor de video de Vimeo",
+        "youtubeTitle": "Reproductor de video de YouTube",
+        "unsupported": "Su navegador no admite la etiqueta de video."
+    },
+    "certificateGeneration": {
+        "toast": {
+            "successTitle": "¡Certificado generado correctamente!",
+            "successDescription": "Ya puede ver su certificado.",
+            "error": "No se pudo generar el certificado. Inténtelo de nuevo más tarde."
+        }
+    },
+    "enrollmentActions": {
+        "toast": {
+            "updateFailed": "No se pudo actualizar el estado de la inscripción. Actualice la página."
+        }
+    }
+}

@@ -1,0 +1,10 @@
+{
+    "menu": {
+        "sendReminder": "Еске салу жіберу",
+        "removeParticipants": "Қатысушыларды жою"
+    },
+    "actionInfo": {
+        "selectedStudents_one": "{{count}} оқушы",
+        "selectedStudents_other": "{{count}} оқушы"
+    }
+}

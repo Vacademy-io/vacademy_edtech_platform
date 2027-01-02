@@ -1,0 +1,70 @@
+{
+    "pageTitle": "Consultas",
+    "selectEnquiryPlaceholder": "Seleccionar consulta",
+    "enquiryTypeLabel": "Tipo de consulta: {{type}}",
+    "addNewEnquiryResponse": "Agregar nueva respuesta de consulta",
+    "copyFormLink": "Copiar enlace del formulario",
+    "copyLinkTitle": "Copiar el enlace de la consulta al portapapeles",
+    "walkInRegister": "Registro presencial",
+    "walkInRegisterTitle": "Abrir el formulario de registro presencial",
+    "toast": {
+        "linkCopied": "¡Enlace de la consulta copiado al portapapeles!",
+        "copyFailed": "No se pudo copiar el enlace"
+    },
+    "filters": {
+        "status": "Estado",
+        "source": "Origen",
+        "dateRange": "Rango de fechas",
+        "class": "Clase"
+    },
+    "searchPlaceholder": "Buscar por nombre o móvil...",
+    "sortBy": {
+        "placeholder": "Ordenar por...",
+        "defaultOrder": "Orden predeterminado",
+        "dateSubmitted": "Fecha de envío",
+        "leadScore": "Puntuación del lead",
+        "parentName": "Nombre del padre/madre"
+    },
+    "showDuplicates": "Mostrar duplicados",
+    "clearAll": "Borrar todo",
+    "selectEnquiryPrompt": "Seleccione una consulta para ver las respuestas",
+    "createNewEnquiryForm": "Crear nuevo formulario de consulta",
+    "walkInRegistration": "Registro presencial",
+    "walkInRegistrationFormTitle": "Formulario de registro presencial",
+    "dateRanges": {
+        "today": "Hoy",
+        "last7Days": "Últimos 7 días",
+        "last30Days": "Últimos 30 días",
+        "last3Months": "Últimos 3 meses",
+        "last6Months": "Últimos 6 meses",
+        "lastYear": "Último año"
+    },
+    "enquiryStatuses": {
+        "new": "Nuevo",
+        "contacted": "Contactado",
+        "notEligible": "No elegible",
+        "qualified": "Calificado",
+        "followUp": "Seguimiento",
+        "closed": "Cerrado",
+        "converted": "Convertido",
+        "admitted": "Admitido"
+    },
+    "sourceTypes": {
+        "website": "Sitio web",
+        "googleAds": "Google Ads",
+        "facebook": "Facebook",
+        "instagram": "Instagram",
+        "referral": "Recomendación",
+        "other": "Otro"
+    },
+    "leadTiers": {
+        "hot": "CALIENTE",
+        "warm": "TIBIO",
+        "cold": "FRÍO"
+    },
+    "pageSubtitle": "Respuestas a sus formularios de consulta: dé seguimiento y luego conviértalas en solicitud o admisión.",
+    "formStatus": "Formulario {{status}}",
+    "quickViews": {
+        "all": "Todas las consultas"
+    }
+}

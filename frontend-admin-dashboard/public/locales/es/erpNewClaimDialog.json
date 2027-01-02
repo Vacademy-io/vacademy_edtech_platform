@@ -1,0 +1,26 @@
+{
+    "heading": "Nuevo reembolso",
+    "cancel": "Cancelar",
+    "submit": "Enviar reembolso",
+    "submitting": "Enviando…",
+    "pendingNotice": "Su reembolso llega a RR. HH. como Pendiente. Una vez aprobado, se paga junto con el salario de un mes futuro. Conserve el recibo: es posible que se lo soliciten.",
+    "fields": {
+        "typeLabel": "¿Para qué fue?",
+        "amountLabel": "Monto gastado",
+        "dateLabel": "Fecha del gasto",
+        "descriptionLabel": "¿Qué fue?",
+        "descriptionPlaceholder": "Taxi del aeropuerto al campus",
+        "descriptionHelp": "Opcional, pero evita que su equipo de RR. HH. tenga que preguntar."
+    },
+    "toasts": {
+        "submitted": "Reembolso enviado"
+    },
+    "errors": {
+        "type": "Elija para qué fue este gasto",
+        "amountRequired": "Ingrese el monto gastado",
+        "amountPositive": "Ingrese un monto mayor que cero",
+        "date": "¿Cuándo hizo el gasto?",
+        "descriptionLength": "Use menos de 500 caracteres",
+        "submitFailed": "No se pudo enviar su reembolso."
+    }
+}

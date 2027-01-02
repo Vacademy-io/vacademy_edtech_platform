@@ -1,0 +1,25 @@
+{
+    "start": "Начало",
+    "issueCount_one": "{{count}} проблема",
+    "issueCount_few": "{{count}} проблемы",
+    "issueCount_many": "{{count}} проблем",
+    "issueCount_other": "{{count}} проблемы",
+    "issues": {
+        "selectTriggerEvent": "Выберите событие-триггер",
+        "selectQuery": "Выберите запрос",
+        "selectRecipientsSource": "Выберите источник данных для получателей",
+        "selectWhatsappTemplate": "Выберите шаблон WhatsApp",
+        "setRecipientsExpression": "Задайте выражение получателей",
+        "enterUrl": "Введите URL",
+        "setSourceExpression": "Задайте выражение источника",
+        "setFilterCondition": "Задайте условие фильтра",
+        "setConditionExpression": "Задайте выражение условия",
+        "setDelayValue": "Задайте значение задержки",
+        "selectTable": "Выберите таблицу",
+        "enterNotificationTitle": "Введите заголовок уведомления",
+        "enterNotificationBody": "Введите текст уведомления",
+        "setDelayDuration": "Задайте длительность задержки",
+        "selectLeadStatus": "Выберите статус лида",
+        "selectLeadTier": "Выберите уровень лида"
+    }
+}

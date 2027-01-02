@@ -1,4 +1,4 @@
-export type StudentSignupProvider = 'google' | 'github' | 'emailOtp';
+export type StudentSignupProvider = 'google' | 'github' | 'emailOtp' | 'phoneOtp';
 export type StudentDefaultProvider = StudentSignupProvider;
 export type UsernameStrategy = 'email' | 'random' | 'manual' |  "both"|' ';
 export type PasswordStrategy = 'manual' | 'autoRandom' | ' ';
@@ -24,6 +24,12 @@ export type SignupProviders = {
   google: boolean;
   github: boolean;
   emailOtp: boolean;
+  /**
+   * Sign up by a WhatsApp code to the learner's number. Off when absent, so
+   * institutes that never saved it keep the old box. Email is still asked
+   * after the number is verified: accounts need one.
+   */
+  phoneOtp?: boolean;
   defaultProvider: StudentDefaultProvider;
 };
 

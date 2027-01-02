@@ -1,18 +1,48 @@
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import {
+    axisWidthFor,
+    CHART,
+    ChartTooltipBox,
+    chartAxis,
+    chartGrid,
+    chartMargin,
+} from '@/components/design-system/charts/chart-kit';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
+import { Skeleton } from '@/components/ui/skeleton';
+import { formatNumber } from '@/lib/formatters';
 import { fetchAnalyticsEngagementTrends } from '../../-services/dashboard-services';
-import { useTheme } from '@/providers/theme/theme-provider';
-import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell } from 'recharts';
-import { Clock, Sun, Moon } from '@phosphor-icons/react';
 
 interface HourlyActivityWidgetProps {
     instituteId: string;
 }
 
-export default function HourlyActivityWidget({ instituteId }: HourlyActivityWidgetProps) {
-    const { primaryColor } = useTheme();
+interface HourRow {
+    hour: number;
+    activity_count: number;
+    unique_users: number;
+}
 
+interface HourPoint {
+    hour: number;
+    activity: number;
+    users: number;
+}
+
+/** The four parts of a day: the hour each one starts, and its name. */
+const PARTS = [
+    { label: 'period.morning', from: 6, to: 12 },
+    { label: 'period.afternoon', from: 12, to: 18 },
+    { label: 'period.evening', from: 18, to: 24 },
+    { label: 'period.night', from: 0, to: 6 },
+];
+
+/** When in the day people are busy: one bar an hour, and a total for each part of the day. */
+export default function HourlyActivityWidget({ instituteId }: HourlyActivityWidgetProps) {
+    const { t } = useTranslation('dashboardHourlyActivityWidget');
     const { data, isLoading, error } = useQuery({
         queryKey: ['analytics-hourly-activity', instituteId],
         queryFn: () => fetchAnalyticsEngagementTrends(instituteId),
@@ -20,225 +50,115 @@ export default function HourlyActivityWidget({ instituteId }: HourlyActivityWidg
         gcTime: 600000, // 10 minutes - keep in cache after becoming unused
     });
 
-    console.log('HourlyActivityWidget - data:', data);
+    const hours = ((data?.hourly_activity ?? []) as HourRow[]).map<HourPoint>((row) => ({
+        hour: row.hour,
+        activity: row.activity_count,
+        users: row.unique_users,
+    }));
 
-    // Process hourly activity data
-    const hourlyData =
-        data?.hourly_activity?.map((hour: any) => ({
-            hour: hour.hour,
-            activity: hour.activity_count,
-            users: hour.unique_users,
-            timeLabel: formatHour(hour.hour),
-            period:
-                hour.hour < 6
-                    ? 'night'
-                    : hour.hour < 12
-                      ? 'morning'
-                      : hour.hour < 18
-                        ? 'afternoon'
-                        : 'evening',
-        })) || [];
+    const hourLabel = (hour: number) =>
+        hour < 12
+            ? t('time.am', { hour: hour === 0 ? 12 : hour })
+            : t('time.pm', { hour: hour === 12 ? 12 : hour - 12 });
 
-    function formatHour(hour: number) {
-        if (hour === 0) return '12 AM';
-        if (hour < 12) return `${hour} AM`;
-        if (hour === 12) return '12 PM';
-        return `${hour - 12} PM`;
-    }
-
-    function getBarColor(period: string) {
-        switch (period) {
-            case 'night':
-                return '#6366F1'; // Indigo
-            case 'morning':
-                return '#F59E0B'; // Amber
-            case 'afternoon':
-                return '#EF4444'; // Red
-            case 'evening':
-                return '#8B5CF6'; // Purple
-            default:
-                return '#6B7280'; // Gray
-        }
-    }
-
-    const peakHour = hourlyData.reduce(
-        (peak: any, current: any) => (current.activity > (peak?.activity || 0) ? current : peak),
+    const peak = hours.reduce<HourPoint | null>(
+        (top, row) => (row.activity > (top?.activity ?? 0) ? row : top),
         null
     );
-
-    const CustomTooltip = ({ active, payload, label }: any) => {
-        if (active && payload && payload.length) {
-            const data = payload[0].payload;
-            return (
-                <div className="rounded-lg border bg-white p-3 shadow-lg">
-                    <p className="font-semibold text-gray-800">{data.timeLabel}</p>
-                    <p className="text-sm text-gray-600">
-                        Activity: {data.activity.toLocaleString()}
-                    </p>
-                    <p className="text-sm text-gray-600">Users: {data.users.toLocaleString()}</p>
-                    <p className="text-primary-600 text-sm font-medium capitalize">{data.period}</p>
-                </div>
-            );
-        }
-        return null;
-    };
+    const nothing = !isLoading && hours.length === 0;
 
     return (
-        <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6, ease: 'easeOut' }}
-            whileHover={{ y: -3 }}
+        <SectionCard
+            title={t('header.title')}
+            description={t('header.subtitle')}
+            actions={
+                peak && (
+                    <span className="text-caption text-neutral-600">
+                        {t('peakHour.label')}{' '}
+                        <span className="font-semibold text-neutral-900">
+                            {hourLabel(peak.hour)}
+                        </span>
+                    </span>
+                )
+            }
             className="h-full"
+            flush={!error && !nothing}
         >
-            <Card className="h-full border-0 bg-gradient-to-br from-white to-amber-50 shadow-lg transition-all duration-300 hover:shadow-xl">
-                <CardHeader className="pb-2">
-                    <div className="flex items-center gap-2">
-                        <motion.div
-                            animate={{ rotate: [0, 360] }}
-                            transition={{ duration: 8, repeat: Infinity, ease: 'linear' }}
-                            className="rounded-lg bg-gradient-to-r from-amber-500 to-orange-600 p-2 text-white"
-                        >
-                            <Clock size={20} />
-                        </motion.div>
-                        <div className="flex-1">
-                            <CardTitle className="text-lg font-bold text-gray-800">
-                                Hourly Activity
-                            </CardTitle>
-                            <CardDescription className="text-sm text-gray-600">
-                                Activity distribution throughout the day
-                            </CardDescription>
-                        </div>
-                        {peakHour && (
-                            <motion.div
-                                initial={{ opacity: 0, scale: 0.8 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                transition={{ delay: 1 }}
-                                className="text-right"
-                            >
-                                <div className="text-xs text-gray-500">Peak Hour</div>
-                                <div className="text-lg font-bold text-amber-700">
-                                    {peakHour.timeLabel}
-                                </div>
-                            </motion.div>
-                        )}
-                    </div>
-                </CardHeader>
-
-                <CardContent className="pt-0">
-                    {isLoading ? (
-                        <div className="flex h-48 items-center justify-center">
-                            <motion.div
-                                animate={{ rotate: 360 }}
-                                transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
-                                className="border-3 size-8 rounded-full border-amber-500 border-t-transparent"
+            {error || nothing ? (
+                <EmptyState
+                    compact
+                    tone={error ? 'danger' : 'neutral'}
+                    title={error ? t('error.message') : t('empty.message')}
+                />
+            ) : (
+                <>
+                    <StatStrip columns={4} compact>
+                        {PARTS.map((part) => (
+                            <Stat
+                                key={part.label}
+                                label={t(part.label)}
+                                value={hours
+                                    .filter((row) => row.hour >= part.from && row.hour < part.to)
+                                    .reduce((sum, row) => sum + row.activity, 0)}
+                                loading={isLoading}
                             />
-                        </div>
-                    ) : error ? (
-                        <div className="py-8 text-center text-red-500">
-                            <Clock size={32} className="mx-auto mb-2 opacity-50" />
-                            <p className="text-sm">Failed to load hourly data</p>
-                        </div>
-                    ) : hourlyData.length === 0 ? (
-                        <div className="py-8 text-center text-gray-500">
-                            <Clock size={32} className="mx-auto mb-2 opacity-50" />
-                            <p className="text-sm">No hourly data available</p>
-                        </div>
-                    ) : (
-                        <div className="space-y-4">
-                            {/* Bar Chart */}
-                            <div className="h-48">
+                        ))}
+                    </StatStrip>
+                    <div className="border-t border-neutral-200 p-4 md:px-5">
+                        {isLoading ? (
+                            <Skeleton className="h-40 w-full" />
+                        ) : (
+                            <div className="h-40">
                                 <ResponsiveContainer width="100%" height="100%">
-                                    <BarChart data={hourlyData}>
+                                    <BarChart data={hours} margin={chartMargin}>
+                                        <CartesianGrid {...chartGrid} />
                                         <XAxis
+                                            {...chartAxis}
                                             dataKey="hour"
-                                            tick={{ fontSize: 10 }}
-                                            axisLine={false}
-                                            tickFormatter={(hour) =>
-                                                hour % 4 === 0 ? formatHour(hour) : ''
-                                            }
+                                            interval={3}
+                                            tickFormatter={hourLabel}
                                         />
-                                        <YAxis tick={{ fontSize: 12 }} axisLine={false} />
-                                        <Tooltip content={<CustomTooltip />} />
+                                        <YAxis
+                                            {...chartAxis}
+                                            width={axisWidthFor(hours, ['activity'])}
+                                            allowDecimals={false}
+                                        />
+                                        <Tooltip
+                                            cursor={{ fill: CHART.hover }}
+                                            content={({ active, payload }) => {
+                                                const row = payload?.[0]?.payload as
+                                                    | HourPoint
+                                                    | undefined;
+                                                if (!active || !row) return null;
+                                                return (
+                                                    <ChartTooltipBox title={hourLabel(row.hour)}>
+                                                        <p className="text-neutral-600">
+                                                            {t('tooltip.activity', {
+                                                                value: formatNumber(row.activity),
+                                                            })}
+                                                        </p>
+                                                        <p className="text-neutral-600">
+                                                            {t('tooltip.users', {
+                                                                value: formatNumber(row.users),
+                                                            })}
+                                                        </p>
+                                                    </ChartTooltipBox>
+                                                );
+                                            }}
+                                        />
                                         <Bar
                                             dataKey="activity"
-                                            radius={[2, 2, 0, 0]}
-                                            animationDuration={1000}
-                                        >
-                                            {hourlyData.map((entry: any, index: number) => (
-                                                <Cell
-                                                    key={`cell-${index}`}
-                                                    fill={getBarColor(entry.period)}
-                                                />
-                                            ))}
-                                        </Bar>
+                                            fill={CHART.brand}
+                                            radius={[4, 4, 0, 0]}
+                                            maxBarSize={16}
+                                        />
                                     </BarChart>
                                 </ResponsiveContainer>
                             </div>
-
-                            {/* Period Breakdown */}
-                            <div className="grid grid-cols-4 gap-2 text-center">
-                                {[
-                                    {
-                                        period: 'morning',
-                                        icon: Sun,
-                                        color: 'text-amber-600',
-                                        bg: 'bg-amber-100',
-                                        border: 'border-amber-200',
-                                    },
-                                    {
-                                        period: 'afternoon',
-                                        icon: Sun,
-                                        color: 'text-red-600',
-                                        bg: 'bg-red-100',
-                                        border: 'border-red-200',
-                                    },
-                                    {
-                                        period: 'evening',
-                                        icon: Moon,
-                                        color: 'text-purple-600',
-                                        bg: 'bg-purple-100',
-                                        border: 'border-purple-200',
-                                    },
-                                    {
-                                        period: 'night',
-                                        icon: Moon,
-                                        color: 'text-indigo-600',
-                                        bg: 'bg-indigo-100',
-                                        border: 'border-indigo-200',
-                                    },
-                                ].map((p, index) => {
-                                    const periodData = hourlyData.filter(
-                                        (h: any) => h.period === p.period
-                                    );
-                                    const totalActivity = periodData.reduce(
-                                        (sum: number, h: any) => sum + h.activity,
-                                        0
-                                    );
-
-                                    return (
-                                        <motion.div
-                                            key={p.period}
-                                            initial={{ opacity: 0, y: 10 }}
-                                            animate={{ opacity: 1, y: 0 }}
-                                            transition={{ delay: 0.5 + index * 0.1 }}
-                                            className={`rounded-lg p-2 ${p.bg} border ${p.border}`}
-                                        >
-                                            <p.icon size={16} className={`mx-auto ${p.color}`} />
-                                            <div className={`text-sm font-bold ${p.color}`}>
-                                                {totalActivity}
-                                            </div>
-                                            <div className="text-xs capitalize text-gray-600">
-                                                {p.period}
-                                            </div>
-                                        </motion.div>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
-        </motion.div>
+                        )}
+                    </div>
+                </>
+            )}
+        </SectionCard>
     );
 }

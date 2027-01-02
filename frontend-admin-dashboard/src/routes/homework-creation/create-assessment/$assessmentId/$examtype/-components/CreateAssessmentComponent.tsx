@@ -1,7 +1,8 @@
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { useEffect, useState } from 'react';
 import { MainStepComponent } from './StepComponents/MainStepComponent';
-import { CheckCircle } from '@phosphor-icons/react';
+import { Steps, type StepItem } from '@/components/design-system/steps';
+import { PageHeader } from '@/components/design-system/page-header';
 import { Helmet } from 'react-helmet';
 import { useSidebar } from '@/components/ui/sidebar';
 import { Route } from '..';
@@ -10,6 +11,7 @@ import { useFilterDataForAssesment } from '@/routes/assessment/assessment-list/-
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useInstituteQuery } from '@/services/student-list-section/getInstituteDetails';
 import { NoCourseDialog } from '@/components/common/students/no-course-dialog';
+import { useTranslation } from 'react-i18next';
 // Define interfaces for props
 interface CreateAssessmentSidebarProps {
     steps: {
@@ -28,47 +30,24 @@ const CreateAssessmentSidebar: React.FC<CreateAssessmentSidebarProps> = ({
     onStepClick,
 }) => {
     const { open } = useSidebar();
-    return (
-        <>
-            {steps.map((step, index) => (
-                <div
-                    key={step.id}
-                    onClick={() => onStepClick(index)}
-                    id={step.id}
-                    className={`mx-6 flex items-center justify-between px-6 py-3 ${
-                        index <= currentStep || completedSteps[index - 1]
-                            ? 'cursor-pointer'
-                            : 'cursor-not-allowed'
-                    } ${
-                        currentStep === index
-                            ? 'rounded-lg border-2 bg-white !text-primary-500'
-                            : completedSteps[index]
-                              ? 'bg-transparent text-black'
-                              : `bg-transparent ${
-                                    index > 0 && completedSteps[index - 1]
-                                        ? 'text-black'
-                                        : 'text-gray-300'
-                                } `
-                    } focus:outline-none`}
-                >
-                    <div className="flex items-center gap-6">
-                        {!open && !completedSteps[index] && (
-                            <span className="text-lg font-semibold">{index + 1}</span>
-                        )}
-                        {open && <span className="text-lg font-semibold">{index + 1}</span>}
-                        {open && <span className="font-thin">{step.label}</span>}
-                    </div>
 
-                    {completedSteps[index] && (
-                        <CheckCircle size={24} weight="fill" className="!text-green-500" />
-                    )}
-                </div>
-            ))}
-        </>
-    );
+    const items: StepItem[] = steps.map((step, index) => {
+        const isReachable = index <= currentStep || completedSteps[index - 1];
+        return {
+            key: step.id,
+            // The id is what the first-run tour points at.
+            label: <span id={step.id}>{open ? step.label : index + 1}</span>,
+            state: currentStep === index ? 'current' : completedSteps[index] ? 'done' : 'todo',
+            onSelect: isReachable ? () => onStepClick(index) : undefined,
+        };
+    });
+
+    return <Steps vertical steps={items} className="px-2 py-3" />;
 };
 
 const CreateAssessmentComponent = () => {
+    const { t } = useTranslation('homeworkCreationCreateAssessmentComponent');
+    const { t: tStep } = useTranslation('homeworkCreationStep1BasicInfo');
     const navigate = useNavigate();
     const [isOpen, setIsOpen] = useState(false);
     const { assessmentId, examtype } = Route.useParams();
@@ -78,19 +57,19 @@ const CreateAssessmentComponent = () => {
 
     const steps = [
         {
-            label: 'Basic Info',
+            label: t('steps.basicInfo'),
             id: 'basic-info',
         },
         {
-            label: 'Add Question',
+            label: t('steps.addQuestion'),
             id: 'add-question',
         },
         {
-            label: 'Add Participants',
+            label: t('steps.addParticipants'),
             id: 'add-participants',
         },
         {
-            label: 'Access Control',
+            label: t('steps.accessControl'),
             id: 'access-control',
         },
     ];
@@ -141,18 +120,25 @@ const CreateAssessmentComponent = () => {
             }
         >
             <Helmet>
-                <title>Create Assessment</title>
-                <meta
-                    name="description"
-                    content="This page is for creating an assessment for students via admin."
-                />
+                <title>{t('page.title')}</title>
+                <meta name="description" content={t('page.metaDescription')} />
             </Helmet>
+            <PageHeader
+                className="mb-6"
+                title={tStep(
+                    assessmentId === 'defaultId' ? 'heading.createHomework' : 'heading.updateHomework'
+                )}
+            />
             <MainStepComponent
                 currentStep={currentStep}
                 handleCompleteCurrentStep={completeCurrentStep}
                 completedSteps={completedSteps}
             />
-            <NoCourseDialog isOpen={isOpen} setIsOpen={setIsOpen} type="Create Assessment" />
+            <NoCourseDialog
+                isOpen={isOpen}
+                setIsOpen={setIsOpen}
+                type={t('noCourseDialog.type')}
+            />
         </LayoutContainer>
     );
 };

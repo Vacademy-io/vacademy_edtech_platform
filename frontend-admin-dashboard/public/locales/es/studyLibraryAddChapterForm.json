@@ -1,0 +1,41 @@
+{
+    "validation": {
+        "chapterNameRequired": "El nombre del capítulo es obligatorio",
+        "descriptionMaxLength": "La descripción debe tener {{max}} caracteres o menos"
+    },
+    "toast": {
+        "invalidImageFile": "Selecciona un archivo de imagen válido",
+        "thumbnailUploadSuccess": "Miniatura subida correctamente",
+        "thumbnailUploadFailed": "No se pudo subir la miniatura",
+        "selectPackageRequired": "Selecciona al menos un paquete para la visibilidad",
+        "packageSessionNotFound": "No se encontró la sesión del paquete",
+        "chapterAddSuccess": "Capítulo agregado correctamente",
+        "noChapterToUpdate": "No hay ningún capítulo que actualizar",
+        "chapterUpdateSuccess": "Capítulo actualizado correctamente",
+        "chapterActionFailedCreate": "No se pudo crear el capítulo. Inténtalo de nuevo.",
+        "chapterActionFailedEdit": "No se pudo editar el capítulo. Inténtalo de nuevo."
+    },
+    "loadingVisibilityData": "Cargando todos los datos de visibilidad...",
+    "nameLabel": "Nombre de {{term}}",
+    "descriptionLabel": "Descripción (opcional)",
+    "descriptionPlaceholder": "Ingresa la descripción de {{term}}",
+    "descriptionCharCount": "Se muestra en la tarjeta de {{term}} — {{current}}/{{max}} caracteres",
+    "thumbnailLabel": "Miniatura de {{term}}",
+    "optional": "(Opcional)",
+    "thumbnailHelpText": "Sube una imagen en miniatura para este capítulo. Se recortará a una proporción de 16:9 por coherencia (se recomienda 16:9).",
+    "thumbnailPreviewAlt": "Vista previa de la miniatura",
+    "uploading": "Subiendo...",
+    "selectThumbnail": "Seleccionar miniatura",
+    "visibilityHeading": "Visibilidad de {{term}}",
+    "visibilityHelpText": "Selecciona los niveles a los que quieres dar acceso a este capítulo. Solo los niveles elegidos podrán ver el contenido. Puedes cambiar la visibilidad en cualquier momento.",
+    "academicSession": "Sesión académica:",
+    "defaultSuffix": " (Predeterminada)",
+    "selectAllAriaLabel": "Seleccionar todo",
+    "loadingCompleteData": "Espera mientras cargamos todos los datos...",
+    "adding": "Agregando...",
+    "updating": "Actualizando...",
+    "addButton": "Agregar {{term}}",
+    "editButton": "Editar {{term}}",
+    "cropDialogTitle": "Recortar miniatura del capítulo",
+    "saveThumbnail": "Guardar miniatura"
+}

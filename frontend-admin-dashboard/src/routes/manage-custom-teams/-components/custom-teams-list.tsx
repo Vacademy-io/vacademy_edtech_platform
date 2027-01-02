@@ -1,7 +1,6 @@
 import { MyButton } from '@/components/design-system/button';
-import { Plus, User, Building2, Trash2 } from 'lucide-react';
-import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AddMemberForm } from './add-member-form';
 import { SubOrgRemoveMemberDialog } from './sub-org-remove-member-dialog';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -26,16 +25,46 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { UserAccessModal } from './user-access-modal';
 import { MemberHistoryDrawer } from '@/routes/manage-custom-teams/sub-orgs/-components/member-history-drawer';
 import { isCallerSubOrgAdmin } from '@/lib/auth/facultyAccessUtils';
 import { mapRoleToCustomName } from '@/utils/roleUtils';
 import { toast } from 'sonner';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Badge } from '@/components/ui/badge';
+import { Plus, Trash } from '@phosphor-icons/react';
+import { MultiSelectFilter } from '@/components/shared/leads/multi-select-filter';
+import { MyPagination } from '@/components/design-system/pagination';
+import { FilterChip } from './filter-chip';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { Initials } from '@/components/design-system/initials';
+import { SearchField } from '@/components/design-system/search-field';
+import { Segmented } from '@/components/design-system/segmented';
+import { StatusPill, type StatusTone } from '@/components/design-system/status-chips';
+import { codeToWords, formatDate } from '@/lib/formatters';
+
+const MEMBER_TONE: Record<string, StatusTone> = {
+    ACTIVE: 'success',
+    INVITED: 'warning',
+    DISABLED: 'danger',
+};
+
+/** Default rows-per-page; the footer's selector can change it. */
+const MEMBER_PAGE_SIZE = 10;
 
 type SubOrgTab = 'active' | 'invited';
+
+/** The few member fields the toolbar reads. The rows themselves stay loosely typed. */
+interface MemberRoleRef {
+    institute_id?: string;
+    role_name?: string;
+}
+interface MemberRow {
+    full_name?: string;
+    name?: string;
+    email?: string;
+    mobile_number?: string;
+    mobileNumber?: string;
+    roles?: MemberRoleRef[];
+}
 
 export interface CustomTeamsListProps {
     /** 'institute' (default) — original institute-wide custom teams flow.
@@ -46,6 +75,7 @@ export interface CustomTeamsListProps {
 }
 
 export function CustomTeamsList({ mode = 'institute', subOrgId }: CustomTeamsListProps = {}) {
+    const { t } = useTranslation('manageCustomTeamsCustomTeamsList');
     // Institutes rename this concept via Settings → Naming (Channel Partner,
     // Branch, Franchise, VLE …); user-facing labels must follow that.
     const subOrgTerm = getTerminology(OtherTerms.SubOrg, SystemTerms.SubOrg);
@@ -82,8 +112,12 @@ export function CustomTeamsList({ mode = 'institute', subOrgId }: CustomTeamsLis
                 // Sub-org members should only have custom (non-system) roles.
                 // Strip system role names defensively even if the backend lists them.
                 const SYSTEM_ROLES = new Set([
-                    'ADMIN', 'TEACHER', 'STUDENT', 'EVALUATOR',
-                    'CONTENT CREATOR', 'ASSESSMENT CREATOR',
+                    'ADMIN',
+                    'TEACHER',
+                    'STUDENT',
+                    'EVALUATOR',
+                    'CONTENT CREATOR',
+                    'ASSESSMENT CREATOR',
                 ]);
                 const customRoleNames = activeRoles
                     .map((r: any) => r.name)
@@ -112,8 +146,8 @@ export function CustomTeamsList({ mode = 'institute', subOrgId }: CustomTeamsLis
                     roles: mappedRoles,
                     status: [
                         { id: '1', name: 'ACTIVE' },
-                        { id: '2', name: 'DISABLED' }
-                    ]
+                        { id: '2', name: 'DISABLED' },
+                    ],
                 },
                 0, // pageNumber
                 50 // pageSize
@@ -143,9 +177,9 @@ export function CustomTeamsList({ mode = 'institute', subOrgId }: CustomTeamsLis
     // top-level `status` field, so fall back to the first institute-scoped role's status.
     const instituteIdForFilter = getInstituteId();
     const memberStatus = (m: any): string =>
-        m.status
-        || (m.roles || []).find((r: any) => r.institute_id === instituteIdForFilter)?.status
-        || 'UNKNOWN';
+        m.status ||
+        (m.roles || []).find((r: any) => r.institute_id === instituteIdForFilter)?.status ||
+        'UNKNOWN';
 
     const activeMembers = allMembers.filter((m: any) => {
         const s = memberStatus(m);
@@ -154,9 +188,63 @@ export function CustomTeamsList({ mode = 'institute', subOrgId }: CustomTeamsLis
     const invitedMembers = allMembers.filter((m: any) => memberStatus(m) === 'INVITED');
 
     // In subOrg mode the table content depends on the tab; institute mode keeps original behaviour.
-    const members = mode === 'subOrg'
-        ? (selectedTab === 'active' ? activeMembers : invitedMembers)
-        : allMembers;
+    const members =
+        mode === 'subOrg'
+            ? selectedTab === 'active'
+                ? activeMembers
+                : invitedMembers
+            : allMembers;
+
+    // ---- Toolbar state. The list had no search, no filter and no pagination: every
+    // member of every sub-org rendered in one unbounded table, which is fine at five
+    // rows and unusable at eighty.
+    const [searchInput, setSearchInput] = useState('');
+    const [roleFilter, setRoleFilter] = useState<string[]>([]);
+    const [page, setPage] = useState(0);
+    const [pageSize, setPageSize] = useState(MEMBER_PAGE_SIZE);
+
+    /** Institute-scoped role names present on the loaded members → the filter's options. */
+    const roleOptions = useMemo(() => {
+        const names = new Set<string>();
+        (members as MemberRow[]).forEach((m) => {
+            (m.roles || [])
+                .filter((r) => r.institute_id === instituteIdForFilter)
+                .forEach((r) => {
+                    const label = r.role_name ? mapRoleToCustomName(r.role_name) : '';
+                    if (label) names.add(label);
+                });
+        });
+        return [...names].sort((a, b) => a.localeCompare(b)).map((v) => ({ value: v, label: v }));
+    }, [members, instituteIdForFilter]);
+
+    const q = searchInput.trim().toLowerCase();
+    const filteredMembers = useMemo(
+        () =>
+            (members as MemberRow[]).filter((m) => {
+                if (roleFilter.length) {
+                    const names = (m.roles || [])
+                        .filter((r) => r.institute_id === instituteIdForFilter)
+                        .map((r) => (r.role_name ? mapRoleToCustomName(r.role_name) : ''));
+                    if (!names.some((n) => roleFilter.includes(n))) return false;
+                }
+                if (!q) return true;
+                return [m.full_name, m.name, m.email, m.mobile_number, m.mobileNumber]
+                    .filter(Boolean)
+                    .join(' ')
+                    .toLowerCase()
+                    .includes(q);
+            }),
+        [members, q, roleFilter, instituteIdForFilter]
+    );
+    const hasActiveFilters = !!q || roleFilter.length > 0;
+
+    // Any filter change — or a tab switch — jumps back to the first page.
+    useEffect(() => {
+        setPage(0);
+    }, [q, roleFilter, selectedTab]);
+
+    const totalPages = Math.max(1, Math.ceil(filteredMembers.length / pageSize));
+    const pagedMembers = filteredMembers.slice(page * pageSize, page * pageSize + pageSize);
 
     // Which member the remove dialog is targeting (null = closed).
     const [removeTarget, setRemoveTarget] = useState<{ userId: string; name: string } | null>(null);
@@ -178,210 +266,245 @@ export function CustomTeamsList({ mode = 'institute', subOrgId }: CustomTeamsLis
                 access_till_date: vars.accessTillDate,
             });
         },
-        onSuccess: (_data, vars) => {
+        onSuccess: (data, vars) => {
             toast.success(
                 vars.removeMode === 'SOFT'
-                    ? 'Member scheduled for removal — access continues until the chosen date'
-                    : `Member removed from ${subOrgTerm.toLowerCase()}`
+                    ? t('toast.removeScheduled')
+                    : t('toast.removed', { org: subOrgTerm.toLowerCase() })
             );
+            if (data.kept_roles?.length) {
+                toast.warning(
+                    t('toast.rolesKept', {
+                        roles: data.kept_roles.join(', '),
+                        org: subOrgTerm.toLowerCase(),
+                    }),
+                    { duration: 12000 }
+                );
+            }
             setRemoveTarget(null);
             queryClient.invalidateQueries({ queryKey: ['custom-teams'] });
         },
         onError: (err: any) => {
-            toast.error(err?.response?.data?.message || err?.message || 'Failed to remove member');
+            toast.error(err?.response?.data?.message || err?.message || t('toast.removeFailed'));
         },
     });
 
     if (isLoadingRoles || isLoadingUsers) return <DashboardLoader />;
 
     return (
-        <div className="space-y-4">
-            <div className="flex items-center justify-between">
-                {mode === 'subOrg' ? (
-                    <Tabs value={selectedTab} onValueChange={(v) => setSelectedTab(v as SubOrgTab)}>
-                        <TabsList className="inline-flex h-auto justify-start gap-4 rounded-none border-b !bg-transparent p-0">
-                            <TabsTrigger
-                                value="active"
-                                className={`flex gap-1.5 rounded-none px-12 py-2 !shadow-none ${
-                                    selectedTab === 'active'
-                                        ? 'rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                        : 'border-none bg-transparent'
-                                }`}
-                            >
-                                <span className={selectedTab === 'active' ? 'text-primary-500' : ''}>
-                                    Active
-                                </span>
-                                <Badge
-                                    className="rounded-[10px] bg-primary-500 p-0 px-2 text-[9px] text-white"
-                                    variant="outline"
-                                >
-                                    {activeMembers.length}
-                                </Badge>
-                            </TabsTrigger>
-                            <TabsTrigger
-                                value="invited"
-                                className={`flex gap-1.5 rounded-none px-12 py-2 !shadow-none ${
-                                    selectedTab === 'invited'
-                                        ? 'rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                        : 'border-none bg-transparent'
-                                }`}
-                            >
-                                <span className={selectedTab === 'invited' ? 'text-primary-500' : ''}>
-                                    Invited
-                                </span>
-                                <Badge
-                                    className="rounded-[10px] bg-primary-500 p-0 px-2 text-[9px] text-white"
-                                    variant="outline"
-                                >
-                                    {invitedMembers.length}
-                                </Badge>
-                            </TabsTrigger>
-                        </TabsList>
-                    </Tabs>
-                ) : <div />}
+        <div className="flex flex-col gap-4">
+            {/* One row: search, filters, which people; the page's action at the end. */}
+            <div className="flex flex-wrap items-center gap-2">
+                <SearchField
+                    aria-label={t('search.ariaLabel')}
+                    value={searchInput}
+                    onChange={(e) => setSearchInput(e.target.value)}
+                    placeholder={t('search.placeholder')}
+                    onClear={() => setSearchInput('')}
+                    clearLabel={t('search.clearAriaLabel')}
+                />
+                {roleOptions.length > 0 && (
+                    <MultiSelectFilter
+                        label={t('filters.roleLabel')}
+                        options={roleOptions}
+                        selected={roleFilter}
+                        onChange={setRoleFilter}
+                        placeholder={t('filters.rolePlaceholder')}
+                    />
+                )}
+                {mode === 'subOrg' && (
+                    <Segmented
+                        asTabs
+                        options={[
+                            {
+                                value: 'active',
+                                label: t('tabs.active'),
+                                count: activeMembers.length,
+                            },
+                            {
+                                value: 'invited',
+                                label: t('tabs.invited'),
+                                count: invitedMembers.length,
+                            },
+                        ]}
+                        value={selectedTab}
+                        onChange={(value) => setSelectedTab(value as SubOrgTab)}
+                    />
+                )}
                 {canManageTeam && (
-                    <MyButton onClick={() => setIsAddMemberOpen(true)}>
-                        <Plus className="mr-2 h-4 w-4" />
-                        Add Member
+                    <MyButton
+                        type="button"
+                        scale="medium"
+                        className="ms-auto"
+                        onClick={() => setIsAddMemberOpen(true)}
+                    >
+                        <Plus size={16} />
+                        {t('addMember')}
                     </MyButton>
                 )}
             </div>
 
-            <div className="rounded-md border">
+            {hasActiveFilters && (
+                <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-caption text-neutral-600">
+                        {t('filters.summary', {
+                            filtered: filteredMembers.length,
+                            count: members.length,
+                        })}
+                    </span>
+                    {!!q && (
+                        <FilterChip
+                            label={t('filters.chipSearchLabel')}
+                            value={searchInput.trim()}
+                            onRemove={() => setSearchInput('')}
+                        />
+                    )}
+                    {roleFilter.map((value) => (
+                        <FilterChip
+                            key={`role-${value}`}
+                            label={t('filters.chipRoleLabel')}
+                            value={value}
+                            onRemove={() => setRoleFilter(roleFilter.filter((v) => v !== value))}
+                        />
+                    ))}
+                    <MyButton
+                        type="button"
+                        buttonType="text"
+                        scale="small"
+                        onClick={() => {
+                            setSearchInput('');
+                            setRoleFilter([]);
+                        }}
+                    >
+                        {t('filters.clearAll')}
+                    </MyButton>
+                </div>
+            )}
+
+            {pagedMembers.length === 0 ? (
+                <EmptyState
+                    title={hasActiveFilters ? t('empty.noMatch') : t('empty.none')}
+                />
+            ) : (
                 <Table>
                     <TableHeader>
-                        <TableRow>
-                            <TableHead>Member</TableHead>
-                            <TableHead>Email</TableHead>
-                            <TableHead>Phone</TableHead>
-                            <TableHead>Roles</TableHead>
-                            <TableHead>Status</TableHead>
-                            {mode === 'subOrg' && <TableHead>Pending Dues</TableHead>}
+                        <TableRow className="whitespace-nowrap">
+                            <TableHead>{t('table.member')}</TableHead>
+                            <TableHead>{t('table.phone')}</TableHead>
+                            <TableHead>{t('table.roles')}</TableHead>
+                            <TableHead>{t('table.status')}</TableHead>
+                            {mode === 'subOrg' && <TableHead>{t('table.pendingDues')}</TableHead>}
                             {mode === 'subOrg' && canManageTeam && (
-                                <TableHead className="text-right">Actions</TableHead>
+                                <TableHead>
+                                    <span className="sr-only">{t('table.actions')}</span>
+                                </TableHead>
                             )}
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {!members || members.length === 0 ? (
-                            <TableRow>
-                                <TableCell colSpan={mode === 'subOrg' ? 7 : 5} className="h-24 text-center">
-                                    <div className="flex flex-col items-center justify-center gap-2 text-gray-500">
-                                        <User className="h-8 w-8 opacity-50" />
-                                        <p>No members found.</p>
-                                    </div>
-                                </TableCell>
-                            </TableRow>
-                        ) : (
-                            members.map((member: any) => (
+                        {pagedMembers.map((member: any) => {
+                            const memberId = member.id || member.userId;
+                            const name = member.full_name || member.name;
+                            const instituteRoles = (member.roles || []).filter(
+                                (r: any) => r.institute_id === getInstituteId()
+                            );
+                            // The status sits on each role of this institute, not on the person.
+                            const status = member.status || instituteRoles[0]?.status || 'UNKNOWN';
+                            const dues = memberId ? duesByUserId[memberId] : undefined;
+                            return (
                                 <TableRow
-                                    key={member.id || member.userId}
-                                    className="cursor-pointer hover:bg-neutral-50 transition-colors"
+                                    key={memberId}
+                                    className="cursor-pointer"
                                     onClick={() => {
-                                        const uid = member.id || member.userId;
-                                        const uname = member.full_name || member.name;
                                         if (mode === 'subOrg') {
-                                            setHistoryDrawer({ userId: uid, name: uname });
+                                            setHistoryDrawer({ userId: memberId, name });
                                         } else {
-                                            setAccessModalUserId(uid);
-                                            setAccessModalUserName(uname);
+                                            setAccessModalUserId(memberId);
+                                            setAccessModalUserName(name);
                                         }
                                     }}
                                 >
-                                    <TableCell className="font-medium">
-                                        <div className="flex items-center gap-2">
-                                            <Avatar className="h-8 w-8">
-                                                <AvatarImage src={member.profile_pic_file_id || member.profilePic} />
-                                                <AvatarFallback>{(member.full_name || member.name)?.charAt(0) || 'U'}</AvatarFallback>
-                                            </Avatar>
-                                            {member.full_name || member.name}
+                                    <TableCell>
+                                        <div className="flex min-w-0 items-center gap-3">
+                                            <Initials name={name} />
+                                            <div className="min-w-0">
+                                                <p className="truncate font-medium text-neutral-900">
+                                                    {name}
+                                                </p>
+                                                <p className="truncate text-caption text-neutral-600">
+                                                    {member.email}
+                                                </p>
+                                            </div>
                                         </div>
                                     </TableCell>
-                                    <TableCell>{member.email}</TableCell>
-                                    <TableCell>{member.mobile_number || member.mobileNumber}</TableCell>
-                                    <TableCell>
-                                        <div className="flex flex-wrap gap-1">
-                                            {(member.roles || []).filter((r: any) => r.institute_id === getInstituteId()).map((role: any) => (
-                                                <span
-                                                    key={role.id}
-                                                    className="rounded-full bg-primary-100 px-2 py-0.5 text-xs text-primary-700"
-                                                >
-                                                    {mapRoleToCustomName(role.role_name)}
-                                                </span>
-                                            ))}
-                                        </div>
+                                    <TableCell className="whitespace-nowrap">
+                                        {member.mobile_number || member.mobileNumber || '—'}
                                     </TableCell>
                                     <TableCell>
-                                        {(() => {
-                                            // auth-service doesn't fill the top-level `status` on UserWithRolesDTO
-                                            // (it lives on each per-institute UserRole). Fall back to the first
-                                            // institute-scoped role's status so the column isn't blank.
-                                            const instituteRoles = (member.roles || []).filter(
-                                                (r: any) => r.institute_id === getInstituteId()
-                                            );
-                                            const status = member.status || instituteRoles[0]?.status || 'UNKNOWN';
-                                            const badgeClass =
-                                                status === 'ACTIVE' ? 'bg-green-100 text-green-800'
-                                                    : status === 'INVITED' ? 'bg-amber-100 text-amber-800'
-                                                        : status === 'DISABLED' ? 'bg-red-100 text-red-800'
-                                                            : 'bg-neutral-100 text-neutral-700';
-                                            return (
-                                                <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${badgeClass}`}>
-                                                    {status}
-                                                </span>
-                                            );
-                                        })()}
+                                        {instituteRoles
+                                            .map((role: any) => mapRoleToCustomName(role.role_name))
+                                            .join(', ') || '—'}
                                     </TableCell>
-                                    {mode === 'subOrg' && (() => {
-                                        // Most team members have no UserPlan → no SFP rows → empty cell.
-                                        // A row appears here only if the member happens to have a CPO plan.
-                                        const memberId = member.id || member.userId;
-                                        const dues = memberId ? duesByUserId[memberId] : undefined;
-                                        if (!dues || (dues.pending_installments_count ?? 0) === 0) {
-                                            return (
-                                                <TableCell className="text-xs text-muted-foreground">—</TableCell>
-                                            );
-                                        }
-                                        const amount = dues.outstanding_amount ?? 0;
-                                        const fmt = `₹${Number(amount).toLocaleString('en-IN', {
-                                            maximumFractionDigits: 2,
-                                        })}`;
-                                        return (
-                                            <TableCell>
-                                                <div className="flex flex-col">
-                                                    <span className="text-xs font-medium text-amber-700">
-                                                        {fmt}
-                                                    </span>
-                                                    <span className="text-[10px] text-muted-foreground">
-                                                        {dues.pending_installments_count} pending
-                                                        {dues.next_due_date
-                                                            ? ` · next ${new Date(
-                                                                  dues.next_due_date,
-                                                              ).toLocaleDateString('en-IN', {
-                                                                  day: '2-digit',
-                                                                  month: 'short',
-                                                              })}`
-                                                            : ''}
-                                                    </span>
-                                                </div>
-                                            </TableCell>
-                                        );
-                                    })()}
+                                    <TableCell>
+                                        <StatusPill tone={MEMBER_TONE[status] ?? 'neutral'}>
+                                            {codeToWords(status)}
+                                        </StatusPill>
+                                    </TableCell>
                                     {mode === 'subOrg' && (
-                                        <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
-                                            <Button
+                                        <TableCell>
+                                            {/* Most team members have no instalment plan. */}
+                                            {!dues ||
+                                            (dues.pending_installments_count ?? 0) === 0 ? (
+                                                '—'
+                                            ) : (
+                                                <>
+                                                    <p className="font-medium text-neutral-900">
+                                                        {`₹${Number(
+                                                            dues.outstanding_amount ?? 0
+                                                        ).toLocaleString('en-IN', {
+                                                            maximumFractionDigits: 2,
+                                                        })}`}
+                                                    </p>
+                                                    <p className="text-caption text-neutral-600">
+                                                        {[
+                                                            t('dues.pendingCount', {
+                                                                count: dues.pending_installments_count,
+                                                            }),
+                                                            dues.next_due_date &&
+                                                                t('dues.next', {
+                                                                    date: formatDate(
+                                                                        dues.next_due_date
+                                                                    ),
+                                                                }),
+                                                        ]
+                                                            .filter(Boolean)
+                                                            .join(' · ')}
+                                                    </p>
+                                                </>
+                                            )}
+                                        </TableCell>
+                                    )}
+                                    {mode === 'subOrg' && canManageTeam && (
+                                        <TableCell
+                                            className="text-end"
+                                            onClick={(e) => e.stopPropagation()}
+                                        >
+                                            <MyButton
                                                 type="button"
-                                                variant="ghost"
-                                                size="icon"
-                                                disabled={removeMutation.isPending}
-                                                className="h-8 w-8 text-neutral-500 hover:bg-danger-50 hover:text-danger-600"
-                                                aria-label={`Remove from ${subOrgTerm.toLowerCase()}`}
-                                                title={`Remove from ${subOrgTerm.toLowerCase()}`}
+                                                buttonType="text"
+                                                scale="small"
+                                                layoutVariant="icon"
+                                                disable={removeMutation.isPending}
+                                                aria-label={t('actions.removeFrom', {
+                                                    org: subOrgTerm.toLowerCase(),
+                                                })}
+                                                title={t('actions.removeFrom', {
+                                                    org: subOrgTerm.toLowerCase(),
+                                                })}
                                                 onClick={() => {
-                                                    const userId = member.id || member.userId;
-                                                    if (!userId) return;
+                                                    if (!memberId) return;
                                                     setRemoveTarget({
-                                                        userId,
+                                                        userId: memberId,
                                                         name:
                                                             member.full_name ||
                                                             member.fullName ||
@@ -389,16 +512,30 @@ export function CustomTeamsList({ mode = 'institute', subOrgId }: CustomTeamsLis
                                                     });
                                                 }}
                                             >
-                                                <Trash2 className="h-4 w-4" />
-                                            </Button>
+                                                <Trash size={16} />
+                                            </MyButton>
                                         </TableCell>
                                     )}
                                 </TableRow>
-                            ))
-                        )}
+                            );
+                        })}
                     </TableBody>
                 </Table>
-            </div>
+            )}
+
+            {filteredMembers.length > 0 && (
+                <MyPagination
+                    currentPage={page}
+                    totalPages={totalPages}
+                    onPageChange={setPage}
+                    totalElements={filteredMembers.length}
+                    pageSize={pageSize}
+                    onPageSizeChange={(size) => {
+                        setPageSize(size);
+                        setPage(0);
+                    }}
+                />
+            )}
 
             <AddMemberForm
                 open={isAddMemberOpen}

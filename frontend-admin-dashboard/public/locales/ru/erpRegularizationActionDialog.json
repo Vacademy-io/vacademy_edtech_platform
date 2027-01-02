@@ -1,0 +1,25 @@
+{
+    "rejectHeading": "Отклонить этот запрос",
+    "approveHeading": "Одобрить этот запрос",
+    "cancel": "Отмена",
+    "saving": "Сохранение…",
+    "rejectRequest": "Отклонить запрос",
+    "approveRequest": "Одобрить запрос",
+    "employee": "Сотрудник",
+    "unknownDate": "Неизвестная дата",
+    "noRecord": "Нет записи",
+    "times": "Время {{originalIn}}–{{originalOut}} → {{requestedIn}}–{{requestedOut}}",
+    "rejectNotice": "Запись о посещаемости останется без изменений. Сотрудник увидит ваши замечания.",
+    "approveNotice": "Одобрение перезаписывает запись о посещаемости за этот день — запрошенные статус и время заменяют сохранённые, и день учитывается так в расчёте зарплаты.",
+    "remarksLabel": "Замечания",
+    "remarksPlaceholderReject": "Почему это нельзя принять",
+    "remarksPlaceholderApprove": "Необязательная заметка для записи",
+    "toasts": {
+        "rejected": "Запрос отклонён",
+        "approved": "Запрос одобрен"
+    },
+    "errors": {
+        "remarksRequired": "Укажите причину отклонения",
+        "saveFailed": "Не удалось записать решение."
+    }
+}

@@ -1,0 +1,103 @@
+{
+    "title": "Absence follow-ups",
+    "subtitle": "Students who missed classes in a row without telling you. Call them before their next class.",
+    "refresh": "Refresh",
+    "export": {
+        "button": "Export CSV",
+        "none": "Nothing to export.",
+        "done_one": "Exported {{count}} follow-up.",
+        "done_other": "Exported {{count}} follow-ups."
+    },
+    "loadFailed": "Could not load the follow-ups.",
+    "retry": "Try again",
+    "off": {
+        "title": "Absence follow-up is off",
+        "text": "Switch it on in Settings → Absence follow-up to see students who miss classes without telling you.",
+        "open": "Open settings"
+    },
+    "countingFrom": "Counting missed classes from {{date}}.",
+    "tab": {
+        "OPEN": "To call · {{count}}",
+        "DONE": "Done · {{count}}",
+        "CLOSED": "Closed · {{count}}"
+    },
+    "status": {
+        "OPEN": "To call",
+        "DONE": "Done",
+        "CLOSED": "Closed"
+    },
+    "search": "Search name, mobile, batch or teacher",
+    "stageFilter": "Filter by stage",
+    "allStages": "All stages",
+    "stageLegend": "UL1, UL2… = classes missed in a row without telling you. F1, F2… = has not attended since the first class.",
+    "noMatch": "No follow-up matches your search.",
+    "empty": {
+        "OPEN": "No one to call right now.",
+        "DONE": "No follow-ups marked done yet.",
+        "CLOSED": "No closed follow-ups. A follow-up closes when the student attends again."
+    },
+    "col": {
+        "student": "Student",
+        "missed": "Missed",
+        "batch": "Batch and teacher",
+        "nextClass": "Next class",
+        "lastFeedback": "Last call"
+    },
+    "riskFlagged": "Still missing",
+    "missedCount_one": "{{count}} class in a row",
+    "missedCount_other": "{{count}} classes in a row",
+    "since_one": "since {{date}} · {{count}} day",
+    "since_other": "since {{date}} · {{count}} days",
+    "onLeave": "On leave that day",
+    "noNextClass": "No class scheduled",
+    "closedReason": {
+        "ATTENDED": "Attended again",
+        "NO_CLASS": "No more classes"
+    },
+    "history": "History",
+    "logCall": "Log call",
+    "stage": {
+        "ulTitle_one": "Missed {{count}} class without telling you",
+        "ulTitle_other": "Missed {{count}} classes in a row without telling you",
+        "firstTitle_one": "Has not attended since joining: {{count}} class missed",
+        "firstTitle_other": "Has not attended since joining: {{count}} classes missed"
+    },
+    "log": {
+        "title": "Call {{name}}",
+        "missed": "Missed: {{dates}}",
+        "label": "What did the student say?",
+        "placeholder": "e.g. Was unwell, will join on Thursday",
+        "done": "Mark done",
+        "doneHint": "Moves this to Done. If the student misses the next class too, it opens again at the next stage.",
+        "save": "Save",
+        "saving": "Saving…",
+        "cancel": "Cancel",
+        "close": "Close",
+        "saved": "Call saved.",
+        "savedDone": "Call saved and marked done.",
+        "failed": "Could not save the call.",
+        "closedNote": "This follow-up is closed, so no more calls can be logged.",
+        "history": "Earlier calls",
+        "noHistory": "No calls logged yet.",
+        "markedDone": "Marked done"
+    },
+    "csv": {
+        "student": "Student",
+        "mobile": "Mobile",
+        "email": "Email",
+        "stage": "Stage",
+        "missedCount": "Classes missed in a row",
+        "missedDates": "Missed dates",
+        "startedOn": "First missed",
+        "days": "Days",
+        "batch": "Batch",
+        "teachers": "Teachers",
+        "nextClass": "Next class",
+        "onLeave": "On leave",
+        "yes": "Yes",
+        "status": "Status",
+        "lastFeedback": "Last call notes",
+        "lastFeedbackBy": "Called by",
+        "lastFeedbackAt": "Called at"
+    }
+}

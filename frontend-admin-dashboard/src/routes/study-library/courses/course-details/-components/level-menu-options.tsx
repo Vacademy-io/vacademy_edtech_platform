@@ -3,8 +3,10 @@ import { MyDropdown } from '@/components/design-system/dropdown';
 import { DotsThree } from '@phosphor-icons/react';
 import { AddCourseDetailsForm, AddLevelData } from './add-course-details-form';
 import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { MyDialog } from '@/components/design-system/dialog';
 import { LevelWithDetailsType } from '@/stores/study-library/use-study-library-store';
+import { actionName } from '@/lib/action-names';
 
 interface LevelMenuOptionsProps {
     onDelete: (levelId: string) => void;
@@ -14,13 +16,16 @@ interface LevelMenuOptionsProps {
 }
 
 export const LevelMenuOptions = ({ onDelete, onEdit, levelId, level }: LevelMenuOptionsProps) => {
+    const { t } = useTranslation('studyLibraryCourseDetailsLevelMenuOptions');
     const [openEditDialog, setOpenEditDialog] = useState(false);
-    const DropdownList = ['Edit Level', 'Delete Level'];
+    const editLevelLabel = t('editLevel');
+    const deleteLevelLabel = t('deleteLevel');
+    const DropdownList = [editLevelLabel, deleteLevelLabel];
 
     const handleMenuOptionsChange = (value: string) => {
-        if (value === 'Delete Level') {
+        if (value === deleteLevelLabel) {
             onDelete(levelId);
-        } else if (value === 'Edit Level') {
+        } else if (value === editLevelLabel) {
             setOpenEditDialog(true);
         }
     };
@@ -40,15 +45,20 @@ export const LevelMenuOptions = ({ onDelete, onEdit, levelId, level }: LevelMenu
                 scale="large"
                 onClick={() => formSubmitRef.current()}
             >
-                Save Changes
+                {t('saveChanges')}
             </MyButton>
         </div>
     );
 
     return (
         <>
-            <MyDropdown dropdownList={DropdownList} onSelect={handleMenuOptionsChange}>
+            <MyDropdown
+                label={actionName('more')}
+                dropdownList={DropdownList}
+                onSelect={handleMenuOptionsChange}
+            >
                 <MyButton
+                    title={actionName('more')}
                     buttonType="secondary"
                     scale="small"
                     layoutVariant="icon"
@@ -58,7 +68,7 @@ export const LevelMenuOptions = ({ onDelete, onEdit, levelId, level }: LevelMenu
                 </MyButton>
             </MyDropdown>
             <MyDialog
-                heading="Edit Level"
+                heading={editLevelLabel}
                 dialogWidth="w-[430px]"
                 open={openEditDialog}
                 onOpenChange={handleOpenChange}

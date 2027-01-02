@@ -1,0 +1,11 @@
+{
+    "noOptions": "Нұсқа жоқ",
+    "allLabel": "Барлық {{label}}",
+    "selectedCount_one": "{{count}} таңдалды",
+    "selectedCount_other": "{{count}} таңдалды",
+    "searchPlaceholder": "{{label}} іздеу…",
+    "allSelected": "Барлығы таңдалды",
+    "clear": "Тазалау",
+    "selectAll": "Барлығын таңдау",
+    "selectAllMatching": "Сәйкес келгеннің бәрін таңдау"
+}

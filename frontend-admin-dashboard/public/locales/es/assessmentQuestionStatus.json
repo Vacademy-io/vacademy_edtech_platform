@@ -1,0 +1,10 @@
+{
+    "tabs": {
+        "internalParticipants": "Participantes internos",
+        "externalParticipants": "Participantes externos"
+    },
+    "toasts": {
+        "pdfExportSuccess": "La lista de estudiantes que respondieron se exportó a PDF correctamente",
+        "csvExportSuccess": "La lista de estudiantes que respondieron se exportó a CSV correctamente"
+    }
+}

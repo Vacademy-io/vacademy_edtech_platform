@@ -1,14 +1,18 @@
 import { useRef, useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Play, Pause, SpeakerHigh, SpeakerLow, SpeakerSlash } from '@phosphor-icons/react';
+import { actionName } from '@/lib/action-names';
 
 interface AudioPlayerProps {
     audioUrl: string;
     title?: string;
 }
 
-export function AudioPlayer({ audioUrl, title = 'Audio Recording' }: AudioPlayerProps) {
+export function AudioPlayer({ audioUrl, title }: AudioPlayerProps) {
+    const { t } = useTranslation('instructorCopilotAudioPlayer');
+    const displayTitle = title ?? t('defaultTitle');
     const audioRef = useRef<HTMLAudioElement>(null);
     const [isPlaying, setIsPlaying] = useState(false);
     const [currentTime, setCurrentTime] = useState(0);
@@ -106,13 +110,15 @@ export function AudioPlayer({ audioUrl, title = 'Audio Recording' }: AudioPlayer
     };
 
     return (
-        <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+        <div className="rounded-lg border border-gray-200 bg-white p-4 sm:p-6">
             <audio ref={audioRef} src={audioUrl} preload="metadata" />
 
             <div className="space-y-4">
                 <div>
-                    <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
-                    <p className="text-sm text-gray-500">Duration: {formatTime(duration)}</p>
+                    <h3 className="text-title text-neutral-900">{displayTitle}</h3>
+                    <p className="text-sm text-gray-500">
+                        {t('duration', { time: formatTime(duration) })}
+                    </p>
                 </div>
 
                 {/* Seek Bar */}
@@ -133,9 +139,10 @@ export function AudioPlayer({ audioUrl, title = 'Audio Recording' }: AudioPlayer
                 {/* Controls */}
                 <div className="flex items-center justify-between">
                     <Button
+                        title={actionName('playPause')}
                         onClick={togglePlay}
                         size="lg"
-                        className="bg-primary-500 hover:bg-primary-600"
+                        className="bg-primary-500 hover:bg-primary-solid-hover"
                     >
                         {isPlaying ? (
                             <Pause size={24} weight="fill" />

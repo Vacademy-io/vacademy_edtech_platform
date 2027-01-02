@@ -1,0 +1,14 @@
+{
+    "trigger": {
+        "entireAssessment": "Entire Assessment"
+    },
+    "dialog": {
+        "title": "Revaluate All {{term}}",
+        "attention": "Attention",
+        "confirmText": "Are you sure you want to revaluate for all {{term}}?",
+        "confirmButton": "Yes"
+    },
+    "toasts": {
+        "revaluateSuccess": "Marked again for all students. They will get an email."
+    }
+}

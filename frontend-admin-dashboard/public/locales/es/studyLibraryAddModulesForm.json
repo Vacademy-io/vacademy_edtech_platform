@@ -1,0 +1,20 @@
+{
+    "validation": {
+        "moduleNameRequired": "El nombre del módulo es obligatorio",
+        "descriptionMaxLength": "La descripción debe tener {{max}} caracteres o menos"
+    },
+    "moduleNameLabel": "Nombre de {{term}}",
+    "moduleNamePlaceholder": "Ingresa el nombre de {{term}}",
+    "descriptionLabel": "Descripción (opcional)",
+    "descriptionPlaceholder": "Ingresa la descripción del módulo",
+    "descriptionHint": "Se muestra en la tarjeta de {{term}} — {{count}}/{{max}} caracteres",
+    "thumbnailImage": "Imagen en miniatura",
+    "loadingThumbnail": "Cargando miniatura...",
+    "thumbnailPreviewAlt": "Vista previa de la miniatura del módulo",
+    "uploadThumbnail": "Subir miniatura",
+    "uploadThumbnailHint": "PNG, JPG · se recomienda 16:9",
+    "uploading": "Subiendo...",
+    "saveChanges": "Guardar cambios",
+    "add": "Agregar",
+    "cropModuleThumbnail": "Recortar miniatura del módulo"
+}

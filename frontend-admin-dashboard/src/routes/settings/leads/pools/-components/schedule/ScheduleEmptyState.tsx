@@ -10,10 +10,11 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { MyButton } from '@/components/design-system/button';
 import { useUpdatePool, type SchedulePattern } from '@/services/counselor-pool';
 import { extractError } from './shared';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface Props {
     poolId: string;
@@ -84,12 +85,12 @@ interface PatternCardProps {
 
 function PatternCard({ title, description, example, onChoose, isPending }: PatternCardProps) {
     return (
-        <Card className="flex h-full flex-col">
-            <CardHeader>
-                <CardTitle className="text-base">{title}</CardTitle>
-                <CardDescription>{description}</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-1 flex-col justify-between gap-4">
+        <SectionCard
+            title={title}
+            description={description}
+            className="h-full"
+            bodyClassName="flex flex-1 flex-col justify-between gap-4"
+        >
                 <p className="rounded bg-neutral-50 p-3 text-xs text-muted-foreground">
                     <span className="block font-medium text-neutral-700">Example</span>
                     {example}
@@ -102,7 +103,6 @@ function PatternCard({ title, description, example, onChoose, isPending }: Patte
                 >
                     {isPending ? 'Setting…' : `Use ${title}`}
                 </MyButton>
-            </CardContent>
-        </Card>
+            </SectionCard>
     );
 }

@@ -1,0 +1,10 @@
+{
+    "learnerFeedbackStats": "Білім алушылар пікірлерінің статистикасы",
+    "totalResponsesCollected_one": "Барлығы {{count}} жауап жиналды",
+    "totalResponsesCollected_other": "Барлығы {{count}} жауап жиналды",
+    "ratingsCount_one": "{{count}} баға",
+    "ratingsCount_other": "{{count}} баға",
+    "lowRatingsCount_one": "{{count}} төмен (< 3)",
+    "lowRatingsCount_other": "{{count}} төмен (< 3)",
+    "noWrittenResponsesYet": "Әзірге жазбаша жауаптар жоқ."
+}

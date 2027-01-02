@@ -1,0 +1,11 @@
+{
+    "selectedCount_one": "[{{count}}] seleccionado",
+    "selectedCount_many": "[{{count}}] seleccionados",
+    "selectedCount_other": "[{{count}}] seleccionados",
+    "reset": "Restablecer",
+    "bulkActions": "Acciones masivas",
+    "selectAll_one": "Seleccionar {{count}}",
+    "selectAll_many": "Seleccionar los {{count}}",
+    "selectAll_other": "Seleccionar los {{count}}",
+    "selectingAll": "Seleccionando todo…"
+}

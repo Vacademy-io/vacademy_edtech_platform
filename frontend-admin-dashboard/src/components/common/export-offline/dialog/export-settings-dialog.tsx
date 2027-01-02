@@ -15,9 +15,8 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { useExportSettings, type ExportSettings } from '../contexts/export-settings-context';
 import { useCallback, useState } from 'react';
-import { Plus } from 'lucide-react';
 import type { CustomField, CustomFieldType } from '../types/question';
-import { Minus } from '@phosphor-icons/react';
+import { Minus, Plus } from '@phosphor-icons/react';
 import { AnswerSpacingDialog } from './answer-spacing-dialog';
 import {
     Accordion,
@@ -28,14 +27,22 @@ import {
 import { Section } from '../types/question'; // Make sure to import your Section type
 import { HeaderSettingsDialog } from './header-settings-dialog';
 import { Switch } from '@/components/ui/switch';
+import { actionName } from '@/lib/action-names';
 
 interface ExportSettingsDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     sections: Section[]; // Add this prop
+    /** An OMR set is being printed: sets and randomizing are fixed by the saved set. */
+    lockedSetCode?: string;
 }
 
-export function ExportSettingsDialog({ open, onOpenChange, sections }: ExportSettingsDialogProps) {
+export function ExportSettingsDialog({
+    open,
+    onOpenChange,
+    sections,
+    lockedSetCode,
+}: ExportSettingsDialogProps) {
     const { settings, updateSettings } = useExportSettings();
 
     const handleSettingChange = useCallback(
@@ -70,7 +77,9 @@ export function ExportSettingsDialog({ open, onOpenChange, sections }: ExportSet
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-h-[90vh] w-3/5 max-w-2xl overflow-y-auto">
+            <DialogContent
+                className="max-h-[90vh] w-3/5 max-w-2xl overflow-y-auto" /* design-lint-ignore: viewport-relative height cap, no token for 90vh */
+            >
                 <DialogHeader>
                     <DialogTitle>Export Settings</DialogTitle>
                 </DialogHeader>
@@ -86,6 +95,7 @@ export function ExportSettingsDialog({ open, onOpenChange, sections }: ExportSet
                                     <div className="flex items-center justify-between">
                                         <Label>Custom Header</Label>
                                         <Switch
+                                            aria-label="Custom Header"
                                             checked={settings.headerSettings.enabled}
                                             onCheckedChange={(checked) =>
                                                 updateSettings({
@@ -113,6 +123,7 @@ export function ExportSettingsDialog({ open, onOpenChange, sections }: ExportSet
                             <AccordionContent>
                                 <div className="flex items-center gap-4">
                                     <Checkbox
+                                        aria-label="Show Page Number"
                                         checked={
                                             settings[
                                                 'showPageNumbers' as keyof ExportSettings
@@ -175,6 +186,7 @@ export function ExportSettingsDialog({ open, onOpenChange, sections }: ExportSet
                                             <Label>Columns per Page</Label>
                                             <div className="flex items-center space-x-2">
                                                 <Button
+                                                    title={actionName('decrease')}
                                                     type="button"
                                                     variant="outline"
                                                     size="icon"
@@ -189,6 +201,7 @@ export function ExportSettingsDialog({ open, onOpenChange, sections }: ExportSet
                                                     <Minus className="size-4" />
                                                 </Button>
                                                 <Input
+                                                    aria-label="Columns per Page"
                                                     type="number"
                                                     min={1}
                                                     max={3}
@@ -205,6 +218,7 @@ export function ExportSettingsDialog({ open, onOpenChange, sections }: ExportSet
                                                     }}
                                                 />
                                                 <Button
+                                                    title={actionName('increase')}
                                                     type="button"
                                                     variant="outline"
                                                     size="icon"
@@ -349,6 +363,7 @@ export function ExportSettingsDialog({ open, onOpenChange, sections }: ExportSet
                                         <Label>Image Size</Label>
                                         <div className="flex items-center space-x-2">
                                             <Checkbox
+                                                aria-label="Maintain image aspect ratio"
                                                 id={'maintainImageAspectRatio'}
                                                 checked={settings.maintainImageAspectRatio}
                                                 onCheckedChange={(checked) =>
@@ -419,11 +434,23 @@ export function ExportSettingsDialog({ open, onOpenChange, sections }: ExportSet
                         <AccordionItem value="paper">
                             <AccordionTrigger className="text-base">Paper Sets</AccordionTrigger>
                             <AccordionContent>
-                                <div className="flex flex-col gap-y-2">
+                                {lockedSetCode && (
+                                    <p className="mb-2 text-sm text-muted-foreground">
+                                        This is OMR Set {lockedSetCode}: its question and option
+                                        order is fixed by the saved set, so sets and randomizing
+                                        cannot be changed here.
+                                    </p>
+                                )}
+                                {/* A disabled fieldset disables every input and checkbox in it. */}
+                                <fieldset
+                                    disabled={!!lockedSetCode}
+                                    className="flex flex-col gap-y-2 disabled:opacity-60"
+                                >
                                     <div className="flex items-center gap-2">
                                         <Label>Create Question Papers Sets</Label>
                                         <div className="flex items-center space-x-2">
                                             <Button
+                                                title={actionName('decrease')}
                                                 type="button"
                                                 variant="outline"
                                                 size="icon"
@@ -438,6 +465,7 @@ export function ExportSettingsDialog({ open, onOpenChange, sections }: ExportSet
                                                 <Minus className="size-4" />
                                             </Button>
                                             <Input
+                                                aria-label="Create Question Papers Sets"
                                                 type="number"
                                                 min={1}
                                                 max={3}
@@ -452,6 +480,7 @@ export function ExportSettingsDialog({ open, onOpenChange, sections }: ExportSet
                                                 }}
                                             />
                                             <Button
+                                                title={actionName('increase')}
                                                 type="button"
                                                 variant="outline"
                                                 size="icon"
@@ -507,7 +536,7 @@ export function ExportSettingsDialog({ open, onOpenChange, sections }: ExportSet
                                         />
                                         <label htmlFor="randomizeOptions">Randomize Options</label>
                                     </div>
-                                </div>
+                                </fieldset>
                             </AccordionContent>
                         </AccordionItem>
                         <AccordionItem value="custom">
@@ -537,6 +566,7 @@ export function ExportSettingsDialog({ open, onOpenChange, sections }: ExportSet
                                                 >
                                                     <div className="col-span-1">
                                                         <Checkbox
+                                                            aria-label="Include Custom Input Fields"
                                                             checked={field.enabled}
                                                             onCheckedChange={(checked) =>
                                                                 handleCustomFieldChange(index, {
@@ -565,7 +595,7 @@ export function ExportSettingsDialog({ open, onOpenChange, sections }: ExportSet
                                                                 })
                                                             }
                                                         >
-                                                            <SelectTrigger>
+                                                            <SelectTrigger aria-label="Select field type">
                                                                 <SelectValue placeholder="Select field type" />
                                                             </SelectTrigger>
                                                             <SelectContent>
@@ -676,7 +706,7 @@ export function ExportSettingsDialog({ open, onOpenChange, sections }: ExportSet
                         Cancel
                     </Button>
                     <Button
-                        className="bg-primary-500 text-white hover:bg-primary-400"
+                        className="bg-primary-500 text-primary-foreground hover:bg-primary-solid-hover"
                         onClick={() => onOpenChange(false)}
                     >
                         Save

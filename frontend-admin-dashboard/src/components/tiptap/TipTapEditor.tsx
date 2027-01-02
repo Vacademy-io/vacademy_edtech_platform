@@ -1,5 +1,6 @@
 /* eslint-disable */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { isInEvalezyShell } from '@/lib/evalezy-mode';
+import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { EditorContent, useEditor, ReactNodeViewRenderer, NodeViewWrapper } from '@tiptap/react';
 import { createPortal } from 'react-dom';
 import { Node, mergeAttributes } from '@tiptap/core';
@@ -16,6 +17,23 @@ import {
   TextUnderline,
   ListNumbers,
   ListBullets,
+  HighlighterCircle,
+  Quotes,
+  CodeSimple,
+  Minus,
+  TextAlignLeft,
+  TextAlignCenter,
+  TextAlignRight,
+  MathOperations,
+  Plus,
+  ArrowCounterClockwise,
+  ArrowClockwise,
+  File as FileIcon,
+  Image as ImageIcon,
+  Link as LinkIcon,
+  Microphone,
+  PencilSimple,
+  TextT,
 } from '@phosphor-icons/react';
 import TextStyle from '@tiptap/extension-text-style';
 import Color from '@tiptap/extension-color';
@@ -35,6 +53,8 @@ import { sanitizeMermaidCode } from '@/routes/study-library/ai-copilot/shared/ut
 import { UploadFileInS3, getPublicUrl } from '@/services/upload_file';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 
 type TipTapEditorProps = {
   value: string;
@@ -50,6 +70,9 @@ type TipTapEditorProps = {
   addTableRow?: { nonce: number };
   // Optional: hide the toolbar entirely (compact / inline use). Editor still accepts input.
   hideToolbar?: boolean;
+  // Optional: show the toolbar only while this editor is in use, for screens that
+  // stack several editors (answer options). Ignored when hideToolbar.
+  toolbarOnFocus?: boolean;
   // Optional: render a slim, Slack-style toolbar (text formatting + lists + code
   // only) instead of the full media/table/math toolbar. Ignored when hideToolbar.
   minimalToolbar?: boolean;
@@ -60,6 +83,65 @@ type TipTapEditorProps = {
   // reads as the input (used by answer-option rows).
   borderless?: boolean;
 };
+
+/* The portal's toolbar: 32 px buttons, grey, darker when the cursor stands in that style. */
+const BAR_BUTTON =
+  'flex size-8 shrink-0 items-center justify-center rounded-md text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:text-neutral-300';
+const BAR_ON = 'bg-neutral-200 text-neutral-900';
+const BAR_DIVIDER = 'mx-1 h-5 w-px shrink-0 bg-neutral-200';
+const MENU_ITEM =
+  'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-body text-neutral-800 hover:bg-neutral-100';
+const TOOL_BUTTON =
+  'flex size-9 shrink-0 items-center justify-center rounded hover:bg-neutral-100 disabled:opacity-50 sm:size-8';
+const TOOL_GROUP = 'flex shrink-0 items-center gap-1';
+const TOOL_DIVIDER = 'mx-1 h-6 w-px shrink-0 bg-neutral-200';
+
+/**
+ * A tapped tool must not take focus from the text: it would lose the selection the tool
+ * acts on and drop a phone's keyboard. Inputs (the colour swatch, table size) still need it.
+ */
+const keepEditorFocus = (event: ReactMouseEvent) => {
+  if (!(event.target instanceof HTMLInputElement)) event.preventDefault();
+};
+
+/**
+ * DOM output for the math nodes.
+ *
+ * These used to return the KaTeX markup as a STRING child of the output spec —
+ * ProseMirror renders a string child as a text node, so `getHTML()` produced
+ * `<span class="math-inline" data-latex="x^2">&lt;span class="katex"&gt;…</span>`:
+ * the whole KaTeX tree escaped into visible text. Round-tripping through the
+ * editor was invisible (parseHTML reads `data-latex` and ignores the junk), but
+ * every consumer that renders the stored HTML directly — the question sidebar,
+ * the PDF export, the learner app — printed the markup instead of the formula.
+ *
+ * Returning a real element keeps `data-latex` as the source of truth AND emits
+ * usable KaTeX markup for those consumers.
+ */
+function renderMathSpec(
+  tag: 'span' | 'div',
+  className: string,
+  displayMode: boolean,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  HTMLAttributes: Record<string, any>
+) {
+  const latex = HTMLAttributes?.latex || HTMLAttributes['data-latex'] || '';
+  const dom = document.createElement(tag);
+  Object.entries({ ...HTMLAttributes, class: className, 'data-latex': latex }).forEach(
+    ([key, value]) => {
+      if (key === 'latex' || value == null) return;
+      dom.setAttribute(key, String(value));
+    }
+  );
+  if (latex) {
+    try {
+      dom.innerHTML = katex.renderToString(latex, { throwOnError: false, displayMode });
+    } catch {
+      dom.textContent = latex;
+    }
+  }
+  return dom;
+}
 
 export function TipTapEditor({
   value,
@@ -72,11 +154,15 @@ export function TipTapEditor({
   editable = true,
   addTableRow,
   hideToolbar = false,
+  toolbarOnFocus = false,
   minimalToolbar = false,
   stickyToolbar = false,
   borderless = false,
 }: TipTapEditorProps) {
   const [isRecording, setIsRecording] = useState(false);
+  const [isInUse, setIsInUse] = useState(false);
+  // Everything phone-first in this editor is for the Evalezy shell; the portal behaves as before.
+  const inShell = isInEvalezyShell();
   const [showLinkModal, setShowLinkModal] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
   const [linkText, setLinkText] = useState('');
@@ -87,17 +173,29 @@ export function TipTapEditor({
   const [mediaMenuPos, setMediaMenuPos] = useState<{ top: number; left: number } | null>(null);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
 
+  // A closed modal takes the focus with it and no blur follows, so a tap elsewhere has to end it too.
+  useEffect(() => {
+    if (!toolbarOnFocus || !isInUse) return;
+    const onDown = (event: PointerEvent) => {
+      if (!wrapperRef.current?.contains(event.target as globalThis.Node | null)) setIsInUse(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [toolbarOnFocus, isInUse]);
+
   useEffect(() => {
     if (!showMediaMenu) return;
     const onDown = (e: MouseEvent) => {
       const target = e.target as unknown as HTMLElement | null;
+      // The + button toggles the menu itself: closing here too would reopen it on the click.
+      if (inShell && mediaButtonRef.current && target && mediaButtonRef.current.contains(target)) return;
       if (mediaMenuRef.current && target && !mediaMenuRef.current.contains(target)) {
         setShowMediaMenu(false);
       }
     };
     document.addEventListener('mousedown', onDown);
     return () => document.removeEventListener('mousedown', onDown);
-  }, [showMediaMenu]);
+  }, [showMediaMenu, inShell]);
 
   // Adjust menu position to keep it within viewport (flip up / clamp horizontally)
   useEffect(() => {
@@ -146,7 +244,7 @@ export function TipTapEditor({
   const getAuthContext = useCallback(() => {
     const accessToken = getTokenFromCookie(TokenKey.accessToken);
     const data = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = data && data.authorities ? Object.keys(data.authorities)[0] : undefined;
+    const INSTITUTE_ID = getCurrentInstituteId();
     const USER_ID = (data && ((data as unknown as { userId?: string; sub?: string }).userId || data?.sub)) || 'your-user-id';
     return { INSTITUTE_ID, USER_ID };
   }, []);
@@ -228,9 +326,13 @@ export function TipTapEditor({
         };
       },
       parseHTML() {
+        // Rule priority above the default 50: ProseMirror tries mark rules first
+        // at equal priority, so Link's `a[href]` otherwise claims every saved
+        // `<a data-attachment>` and an attachment reopened for editing came back
+        // as a plain link without its chip.
         return [
-          { tag: 'a[data-attachment]' },
-          { tag: 'div[data-attachment]' },
+          { tag: 'a[data-attachment]', priority: 60 },
+          { tag: 'div[data-attachment]', priority: 60 },
         ];
       },
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -278,20 +380,7 @@ export function TipTapEditor({
           }];
         },
         renderHTML({ HTMLAttributes }) {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const latex = (HTMLAttributes as any)?.latex || (HTMLAttributes as any)['data-latex'] || '';
-          let html = '';
-          try {
-            html = katex.renderToString(latex, { throwOnError: false, displayMode: false });
-          } catch { }
-          return [
-            'span',
-            mergeAttributes(
-              { class: 'math-inline', 'data-latex': latex },
-              HTMLAttributes
-            ),
-            html,
-          ];
+          return renderMathSpec('span', 'math-inline', false, HTMLAttributes);
         },
         addNodeView() {
           return ({ node }) => {
@@ -334,20 +423,7 @@ export function TipTapEditor({
           }];
         },
         renderHTML({ HTMLAttributes }) {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const latex = (HTMLAttributes as any)?.latex || (HTMLAttributes as any)['data-latex'] || '';
-          let html = '';
-          try {
-            html = katex.renderToString(latex, { throwOnError: false, displayMode: true });
-          } catch { }
-          return [
-            'div',
-            mergeAttributes(
-              { class: 'math-block', 'data-latex': latex },
-              HTMLAttributes
-            ),
-            html,
-          ];
+          return renderMathSpec('div', 'math-block', true, HTMLAttributes);
         },
         addNodeView() {
           return ({ node }) => {
@@ -552,7 +628,7 @@ export function TipTapEditor({
                         height={height}
                       />
                     ) : (
-                      <div className="rounded border border-dashed p-2 text-sm text-neutral-500">No drawing</div>
+                      <div className="rounded-lg border border-dashed p-2 text-sm text-neutral-500">No drawing</div>
                     )}
                     <div>
                       <button
@@ -628,7 +704,7 @@ export function TipTapEditor({
             useEffect(() => {
               if (containerRef.current && svg) {
                 try {
-                  containerRef.current.innerHTML = svg;
+                  containerRef.current.innerHTML = sanitizeContentHtml(svg);
                 } catch (err) {
                   console.error('❌ [TipTap Mermaid] Error setting innerHTML:', err);
                   setError('Failed to render SVG');
@@ -764,7 +840,7 @@ export function TipTapEditor({
         HTMLAttributes: {
           rel: 'noopener noreferrer',
           target: '_blank',
-          class: 'text-blue-600 underline font-medium hover:text-blue-700',
+          class: 'text-primary-600 underline font-medium hover:text-primary-700',
           style: 'color:#2563eb;text-decoration:underline;font-weight:500;',
         },
         protocols: ['http', 'https', 'mailto', 'tel'],
@@ -866,10 +942,12 @@ export function TipTapEditor({
     }
   }, [value, editor]);
 
-  // Sync editable prop changes
+  // Sync editable prop changes. emitUpdate=false: the default fires onUpdate on
+  // mount, which flags isInternalChange and makes the sync above drop content
+  // loaded right after mount (a saved blog post reopened empty).
   useEffect(() => {
     if (editor) {
-      editor.setEditable(editable);
+      editor.setEditable(editable, false);
     }
   }, [editor, editable]);
 
@@ -1013,47 +1091,60 @@ export function TipTapEditor({
   const canUndo = !!editor?.can().undo();
   const canRedo = !!editor?.can().redo();
   const isInTable = !!editor?.isActive('table');
+  // In the shell these modals sit inside the question form and must not submit it.
+  const modalButtonType = inShell ? ('button' as const) : undefined;
+  const toolbarShown =
+    !toolbarOnFocus || isInUse || showMediaMenu || showMathModal || showLinkModal;
 
   return (
     <div
       ref={wrapperRef}
-      className={`${borderless ? '' : 'rounded-md border bg-white shadow-sm'} ${className || ''}`.trim()}
+      className={`${borderless ? '' : inShell ? 'rounded-md border bg-white' : 'rounded-md border border-input bg-white transition-colors focus-within:border-primary-500'} ${className || ''}`.trim()}
       style={{ width: '100%', maxHeight: 'inherit', minHeight: 'inherit' }}
+      onFocusCapture={() => { if (toolbarOnFocus) setIsInUse(true); }}
+      onBlurCapture={(event) => {
+        if (toolbarOnFocus && !event.currentTarget.contains(event.relatedTarget as globalThis.Node | null)) setIsInUse(false);
+      }}
     >
       {editable && !hideToolbar && minimalToolbar && (
         <div className="flex flex-wrap items-center gap-0.5 border-b p-1.5 text-neutral-600">
-          <button type="button" title="Bold" aria-label="Bold" onClick={() => editor?.chain().focus().toggleBold().run()} className={`rounded p-1.5 hover:bg-neutral-100 ${editor?.isActive('bold') ? 'bg-neutral-200 text-neutral-900' : ''}`}><TextB className="size-4" weight="bold" /></button>
-          <button type="button" title="Italic" aria-label="Italic" onClick={() => editor?.chain().focus().toggleItalic().run()} className={`rounded p-1.5 hover:bg-neutral-100 ${editor?.isActive('italic') ? 'bg-neutral-200 text-neutral-900' : ''}`}><TextItalic className="size-4" weight="bold" /></button>
-          <button type="button" title="Underline" aria-label="Underline" onClick={() => editor?.chain().focus().toggleUnderline().run()} className={`rounded p-1.5 hover:bg-neutral-100 ${editor?.isActive('underline') ? 'bg-neutral-200 text-neutral-900' : ''}`}><TextUnderline className="size-4" weight="bold" /></button>
+          <button type="button" title="Bold" aria-label="Bold" onClick={() => editor?.chain().focus().toggleBold().run()} className={`rounded p-1.5 hover:bg-neutral-100 ${editor?.isActive('bold') ? 'bg-neutral-200 text-neutral-900' : ''}`}><TextB className="size-4" /></button>
+          <button type="button" title="Italic" aria-label="Italic" onClick={() => editor?.chain().focus().toggleItalic().run()} className={`rounded p-1.5 hover:bg-neutral-100 ${editor?.isActive('italic') ? 'bg-neutral-200 text-neutral-900' : ''}`}><TextItalic className="size-4" /></button>
+          <button type="button" title="Underline" aria-label="Underline" onClick={() => editor?.chain().focus().toggleUnderline().run()} className={`rounded p-1.5 hover:bg-neutral-100 ${editor?.isActive('underline') ? 'bg-neutral-200 text-neutral-900' : ''}`}><TextUnderline className="size-4" /></button>
           <div className="mx-1 h-5 w-px bg-neutral-200" />
           <button type="button" title="Ordered List" aria-label="Ordered List" onClick={() => editor?.chain().focus().toggleOrderedList().run()} className={`rounded p-1.5 hover:bg-neutral-100 ${editor?.isActive('orderedList') ? 'bg-neutral-200 text-neutral-900' : ''}`}><ListNumbers className="size-4" /></button>
           <button type="button" title="Bullet List" aria-label="Bullet List" onClick={() => editor?.chain().focus().toggleBulletList().run()} className={`rounded p-1.5 hover:bg-neutral-100 ${editor?.isActive('bulletList') ? 'bg-neutral-200 text-neutral-900' : ''}`}><ListBullets className="size-4" /></button>
         </div>
       )}
-      {editable && !hideToolbar && !minimalToolbar && (
-        <div className={`flex flex-wrap items-center gap-1 overflow-x-auto border-b p-2 text-sm ${stickyToolbar ? 'sticky top-0 z-10 rounded-t-md bg-white' : ''}`}>
-          <div className="flex items-center gap-1">
-            <button type="button" title="Bold" onClick={() => editor?.chain().focus().toggleBold().run()} className={`rounded px-2 py-1 hover:bg-neutral-100 ${editor?.isActive('bold') ? 'bg-neutral-200' : ''}`}>B</button>
-            <button type="button" title="Italic" onClick={() => editor?.chain().focus().toggleItalic().run()} className={`rounded px-2 py-1 hover:bg-neutral-100 ${editor?.isActive('italic') ? 'bg-neutral-200' : ''}`}>I</button>
-            <button type="button" title="Underline" onClick={() => editor?.chain().focus().toggleUnderline().run()} className={`rounded px-2 py-1 hover:bg-neutral-100 ${editor?.isActive('underline') ? 'bg-neutral-200' : ''}`}>U</button>
-            <button type="button" title="Highlight" onClick={() => editor?.chain().focus().toggleHighlight().run()} className={`rounded px-2 py-1 hover:bg-neutral-100 ${editor?.isActive('highlight') ? 'bg-neutral-200' : ''}`}>HL</button>
+      {/* The Evalezy shell's phone toolbar; the portal keeps its own below. */}
+      {editable && !hideToolbar && !minimalToolbar && inShell && toolbarShown && (
+        <div
+          onMouseDown={keepEditorFocus}
+          className={`flex flex-nowrap items-center gap-1 overflow-x-auto border-b p-1 text-sm text-neutral-700 sm:flex-wrap sm:p-2 ${stickyToolbar ? 'sticky top-0 z-10 rounded-t-md bg-white' : ''}`}
+        >
+          <div className={TOOL_GROUP}>
+            <button type="button" title="Bold" onClick={() => editor?.chain().focus().toggleBold().run()} className={`${TOOL_BUTTON} ${editor?.isActive('bold') ? 'bg-neutral-200' : ''}`}><TextB size={16} /></button>
+            <button type="button" title="Italic" onClick={() => editor?.chain().focus().toggleItalic().run()} className={`${TOOL_BUTTON} ${editor?.isActive('italic') ? 'bg-neutral-200' : ''}`}><TextItalic size={16} /></button>
+            <button type="button" title="Underline" onClick={() => editor?.chain().focus().toggleUnderline().run()} className={`${TOOL_BUTTON} ${editor?.isActive('underline') ? 'bg-neutral-200' : ''}`}><TextUnderline size={16} /></button>
+            <button type="button" title="Math" onClick={() => { setMathLatex(''); setMathMode('inline'); setShowMathModal(true); }} className={TOOL_BUTTON}><MathOperations size={16} /></button>
+            <button type="button" title="Highlight" onClick={() => editor?.chain().focus().toggleHighlight().run()} className={`${TOOL_BUTTON} ${editor?.isActive('highlight') ? 'bg-neutral-200' : ''}`}><HighlighterCircle size={16} /></button>
           </div>
-          <div className="mx-1 h-6 w-px bg-neutral-200" />
-          <div className="flex items-center gap-1">
-            <button type="button" title="Bullet List" onClick={() => editor?.chain().focus().toggleBulletList().run()} className={`rounded px-2 py-1 hover:bg-neutral-100 ${editor?.isActive('bulletList') ? 'bg-neutral-200' : ''}`}>•</button>
-            <button type="button" title="Ordered List" onClick={() => editor?.chain().focus().toggleOrderedList().run()} className={`rounded px-2 py-1 hover:bg-neutral-100 ${editor?.isActive('orderedList') ? 'bg-neutral-200' : ''}`}>1.</button>
-            <button type="button" title="Blockquote" onClick={() => editor?.chain().focus().toggleBlockquote().run()} className={`rounded px-2 py-1 hover:bg-neutral-100 ${editor?.isActive('blockquote') ? 'bg-neutral-200' : ''}`}>&ldquo; &rdquo;</button>
-            <button type="button" title="Code Block" onClick={() => editor?.chain().focus().toggleCodeBlock().run()} className={`rounded px-2 py-1 hover:bg-neutral-100 ${editor?.isActive('codeBlock') ? 'bg-neutral-200' : ''}`}>{"</>"}</button>
-            <button type="button" title="Horizontal Rule" onClick={() => editor?.chain().focus().setHorizontalRule().run()} className="rounded px-2 py-1 hover:bg-neutral-100">HR</button>
+          <div className={TOOL_DIVIDER} />
+          <div className={TOOL_GROUP}>
+            <button type="button" title="Bullet List" onClick={() => editor?.chain().focus().toggleBulletList().run()} className={`${TOOL_BUTTON} ${editor?.isActive('bulletList') ? 'bg-neutral-200' : ''}`}><ListBullets size={16} /></button>
+            <button type="button" title="Ordered List" onClick={() => editor?.chain().focus().toggleOrderedList().run()} className={`${TOOL_BUTTON} ${editor?.isActive('orderedList') ? 'bg-neutral-200' : ''}`}><ListNumbers size={16} /></button>
+            <button type="button" title="Blockquote" onClick={() => editor?.chain().focus().toggleBlockquote().run()} className={`${TOOL_BUTTON} ${editor?.isActive('blockquote') ? 'bg-neutral-200' : ''}`}><Quotes size={16} /></button>
+            <button type="button" title="Code Block" onClick={() => editor?.chain().focus().toggleCodeBlock().run()} className={`${TOOL_BUTTON} ${editor?.isActive('codeBlock') ? 'bg-neutral-200' : ''}`}><CodeSimple size={16} /></button>
+            <button type="button" title="Horizontal Rule" onClick={() => editor?.chain().focus().setHorizontalRule().run()} className={TOOL_BUTTON}><Minus size={16} /></button>
           </div>
-          <div className="mx-1 h-6 w-px bg-neutral-200" />
-          <div className="flex items-center gap-1">
-            <button type="button" title="Align Left" onClick={() => editor?.chain().focus().setTextAlign('left').run()} className="rounded px-2 py-1 hover:bg-neutral-100">L</button>
-            <button type="button" title="Align Center" onClick={() => editor?.chain().focus().setTextAlign('center').run()} className="rounded px-2 py-1 hover:bg-neutral-100">C</button>
-            <button type="button" title="Align Right" onClick={() => editor?.chain().focus().setTextAlign('right').run()} className="rounded px-2 py-1 hover:bg-neutral-100">R</button>
+          <div className={TOOL_DIVIDER} />
+          <div className={TOOL_GROUP}>
+            <button type="button" title="Align Left" onClick={() => editor?.chain().focus().setTextAlign('left').run()} className={TOOL_BUTTON}><TextAlignLeft size={16} /></button>
+            <button type="button" title="Align Center" onClick={() => editor?.chain().focus().setTextAlign('center').run()} className={TOOL_BUTTON}><TextAlignCenter size={16} /></button>
+            <button type="button" title="Align Right" onClick={() => editor?.chain().focus().setTextAlign('right').run()} className={TOOL_BUTTON}><TextAlignRight size={16} /></button>
           </div>
-          <div className="mx-1 h-6 w-px bg-neutral-200" />
-          <div className="flex items-center gap-1">
+          <div className={TOOL_DIVIDER} />
+          <div className={TOOL_GROUP}>
             <div className="ml-0">
               <button
                 type="button"
@@ -1067,15 +1158,15 @@ export function TipTapEditor({
                   }
                   setShowMediaMenu((p) => !p);
                 }}
-                className="rounded px-2 py-1 hover:bg-neutral-100"
-              >+
+                className={TOOL_BUTTON}
+              ><Plus size={16} />
               </button>
               {showMediaMenu && mediaMenuPos && createPortal(
                 <div
                   ref={mediaMenuRef}
                   className="w-56 rounded border bg-white p-2 shadow"
                   style={{ position: 'fixed', top: mediaMenuPos.top, left: mediaMenuPos.left, zIndex: 2147483647, pointerEvents: 'auto' }}
-                  onMouseDown={(e) => { e.stopPropagation(); }}
+                  onMouseDown={(e) => { e.stopPropagation(); if (inShell) keepEditorFocus(e); }}
                 >
                   <div className="mb-1 text-xs font-medium text-neutral-600">Insert</div>
                   <button type="button" className="w-full rounded px-3 py-2 text-left text-sm hover:bg-neutral-100" onClick={() => { setShowMediaMenu(false); insertLink(); }}>Link…</button>
@@ -1118,15 +1209,101 @@ export function TipTapEditor({
                 </button>
               </div>
             )}
-            <div className="ml-2 flex items-center gap-1">
-              <span className="text-xs text-neutral-500">Color</span>
-              <input type="color" onChange={(e) => editor?.chain().focus().setColor(e.target.value).run()} className="h-6 w-6 cursor-pointer rounded border p-0" />
+            <div className="ml-1 flex shrink-0 items-center gap-1">
+              <span className="hidden text-xs text-neutral-500 sm:inline">Color</span>
+              <input type="color" title="Color" aria-label="Color" onChange={(e) => editor?.chain().focus().setColor(e.target.value).run()} className="size-6 cursor-pointer rounded border p-0" />
             </div>
 
           </div>
-          <span className="ml-auto flex gap-1">
-            <button type="button" disabled={!canUndo} onClick={() => editor?.chain().focus().undo().run()} className="rounded px-2 py-1 hover:bg-neutral-100 disabled:opacity-50">Undo</button>
-            <button type="button" disabled={!canRedo} onClick={() => editor?.chain().focus().redo().run()} className="rounded px-2 py-1 hover:bg-neutral-100 disabled:opacity-50">Redo</button>
+          <span className="ml-auto flex shrink-0 gap-1">
+            <button type="button" title="Undo" disabled={!canUndo} onClick={() => editor?.chain().focus().undo().run()} className={TOOL_BUTTON}><ArrowCounterClockwise size={16} /></button>
+            <button type="button" title="Redo" disabled={!canRedo} onClick={() => editor?.chain().focus().redo().run()} className={TOOL_BUTTON}><ArrowClockwise size={16} /></button>
+          </span>
+        </div>
+      )}
+      {editable && !hideToolbar && !minimalToolbar && !inShell && (
+        <div className={`flex flex-wrap items-center gap-0.5 overflow-x-auto border-b border-neutral-200 px-1.5 py-1 ${stickyToolbar ? 'sticky top-0 z-10 rounded-t-md bg-white' : ''}`}>
+          <button type="button" title="Bold" onClick={() => editor?.chain().focus().toggleBold().run()} className={`${BAR_BUTTON} ${editor?.isActive('bold') ? BAR_ON : ''}`}><TextB size={16} /></button>
+          <button type="button" title="Italic" onClick={() => editor?.chain().focus().toggleItalic().run()} className={`${BAR_BUTTON} ${editor?.isActive('italic') ? BAR_ON : ''}`}><TextItalic size={16} /></button>
+          <button type="button" title="Underline" onClick={() => editor?.chain().focus().toggleUnderline().run()} className={`${BAR_BUTTON} ${editor?.isActive('underline') ? BAR_ON : ''}`}><TextUnderline size={16} /></button>
+          <button type="button" title="Highlight" onClick={() => editor?.chain().focus().toggleHighlight().run()} className={`${BAR_BUTTON} ${editor?.isActive('highlight') ? BAR_ON : ''}`}><HighlighterCircle size={16} /></button>
+          <label title="Text colour" className={`${BAR_BUTTON} relative cursor-pointer flex-col gap-0.5`}>
+            <TextT size={14} aria-hidden />
+            <span className="h-0.5 w-4 rounded-full" style={{ backgroundColor: editor?.getAttributes('textStyle').color || 'currentColor' }} />
+            <input type="color" aria-label="Text colour" onChange={(e) => editor?.chain().focus().setColor(e.target.value).run()} className="absolute inset-0 cursor-pointer opacity-0" />
+          </label>
+          <div className={BAR_DIVIDER} />
+          <button type="button" title="Bullet List" onClick={() => editor?.chain().focus().toggleBulletList().run()} className={`${BAR_BUTTON} ${editor?.isActive('bulletList') ? BAR_ON : ''}`}><ListBullets size={16} /></button>
+          <button type="button" title="Ordered List" onClick={() => editor?.chain().focus().toggleOrderedList().run()} className={`${BAR_BUTTON} ${editor?.isActive('orderedList') ? BAR_ON : ''}`}><ListNumbers size={16} /></button>
+          <button type="button" title="Blockquote" onClick={() => editor?.chain().focus().toggleBlockquote().run()} className={`${BAR_BUTTON} ${editor?.isActive('blockquote') ? BAR_ON : ''}`}><Quotes size={16} /></button>
+          <button type="button" title="Code Block" onClick={() => editor?.chain().focus().toggleCodeBlock().run()} className={`${BAR_BUTTON} ${editor?.isActive('codeBlock') ? BAR_ON : ''}`}><CodeSimple size={16} /></button>
+          <button type="button" title="Horizontal Rule" onClick={() => editor?.chain().focus().setHorizontalRule().run()} className={BAR_BUTTON}><Minus size={16} /></button>
+          <div className={BAR_DIVIDER} />
+          <button type="button" title="Align Left" onClick={() => editor?.chain().focus().setTextAlign('left').run()} className={`${BAR_BUTTON} ${editor?.isActive({ textAlign: 'left' }) ? BAR_ON : ''}`}><TextAlignLeft size={16} /></button>
+          <button type="button" title="Align Center" onClick={() => editor?.chain().focus().setTextAlign('center').run()} className={`${BAR_BUTTON} ${editor?.isActive({ textAlign: 'center' }) ? BAR_ON : ''}`}><TextAlignCenter size={16} /></button>
+          <button type="button" title="Align Right" onClick={() => editor?.chain().focus().setTextAlign('right').run()} className={`${BAR_BUTTON} ${editor?.isActive({ textAlign: 'right' }) ? BAR_ON : ''}`}><TextAlignRight size={16} /></button>
+          <div className={BAR_DIVIDER} />
+          <button
+            type="button"
+            title="Insert"
+            aria-haspopup="menu"
+            aria-expanded={showMediaMenu}
+            ref={mediaButtonRef}
+            onClick={() => {
+              const btn = mediaButtonRef.current;
+              if (btn) {
+                const rect = btn.getBoundingClientRect();
+                setMediaMenuPos({ top: rect.bottom + 6, left: rect.left });
+              }
+              setShowMediaMenu((p) => !p);
+            }}
+            className={`${BAR_BUTTON} ${showMediaMenu ? BAR_ON : ''}`}
+          ><Plus size={16} />
+          </button>
+          {showMediaMenu && mediaMenuPos && createPortal(
+            <div
+              ref={mediaMenuRef}
+              className="w-56 rounded-lg border border-neutral-200 bg-white p-1 shadow-lg"
+              style={{ position: 'fixed', top: mediaMenuPos.top, left: mediaMenuPos.left, zIndex: 2147483647, pointerEvents: 'auto' }}
+              onMouseDown={(e) => { e.stopPropagation(); }}
+            >
+              <button type="button" className={MENU_ITEM} onClick={() => { setShowMediaMenu(false); insertLink(); }}><LinkIcon size={16} className="text-neutral-500" /> Link</button>
+              <button type="button" className={MENU_ITEM} onClick={() => { setShowMediaMenu(false); onInsertImage(); }}><ImageIcon size={16} className="text-neutral-500" /> Image</button>
+              <button type="button" className={MENU_ITEM} onClick={() => { setShowMediaMenu(false); editor?.chain().focus().insertContent({ type: 'drawing', attrs: { width: 600, height: 300 } }).run(); }}><PencilSimple size={16} className="text-neutral-500" /> Drawing</button>
+              <button type="button" className={MENU_ITEM} onClick={() => { setShowMediaMenu(false); onAttachFile(); }}><FileIcon size={16} className="text-neutral-500" /> File</button>
+              <button type="button" className={MENU_ITEM} onClick={() => { setShowMediaMenu(false); onRecordAudio(); }}><Microphone size={16} className="text-neutral-500" /> {isRecording ? 'Stop recording' : 'Audio (Record)'}</button>
+              <button type="button" className={MENU_ITEM} onClick={() => { setShowMediaMenu(false); setMathLatex(''); setMathMode('inline'); setShowMathModal(true); }}><MathOperations size={16} className="text-neutral-500" /> Math</button>
+              <div className="mt-1 border-t border-neutral-100 px-2 pb-1 pt-2">
+                <div className="mb-1.5 text-caption font-medium text-neutral-600">Table: rows and columns</div>
+                <div className="flex items-center gap-2">
+                  <input type="number" min={1} defaultValue={3} id="menuRowsInput" aria-label="Rows" className="h-8 w-14 rounded-md border border-input px-2 text-body" />
+                  <input type="number" min={1} defaultValue={3} id="menuColsInput" aria-label="Columns" className="h-8 w-14 rounded-md border border-input px-2 text-body" />
+                  <button type="button" className="h-8 rounded-md border border-neutral-300 px-3 text-body font-medium text-neutral-800 hover:bg-neutral-50" onClick={() => {
+                    const rows = Number((document.getElementById('menuRowsInput') as HTMLInputElement)?.value || 3);
+                    const cols = Number((document.getElementById('menuColsInput') as HTMLInputElement)?.value || 3);
+                    editor?.chain().focus().insertTable({ rows, cols, withHeaderRow: true }).run();
+                    setShowMediaMenu(false);
+                  }}>Add</button>
+                </div>
+              </div>
+            </div>,
+            document.body
+          )}
+          {isRecording && (
+            <div className="ms-2 flex items-center gap-2">
+              <span className="flex items-center gap-1.5 text-caption text-danger-600"><span className="size-2 rounded-full bg-danger-500" /> Recording</span>
+              <button
+                type="button"
+                title="Stop recording"
+                onClick={onRecordAudio}
+                className="h-7 rounded-md bg-danger-600 px-2.5 text-caption font-medium text-white hover:bg-danger-700"
+              >Stop
+              </button>
+            </div>
+          )}
+          <span className="ms-auto flex gap-0.5">
+            <button type="button" title="Undo" disabled={!canUndo} onClick={() => editor?.chain().focus().undo().run()} className={BAR_BUTTON}><ArrowCounterClockwise size={16} /></button>
+            <button type="button" title="Redo" disabled={!canRedo} onClick={() => editor?.chain().focus().redo().run()} className={BAR_BUTTON}><ArrowClockwise size={16} /></button>
           </span>
         </div>
       )}
@@ -1145,11 +1322,11 @@ export function TipTapEditor({
             <div className="mb-3 flex items-center justify-between">
               <div className="text-sm font-medium">Insert Math</div>
               <div className="flex items-center gap-2 text-xs">
-                <button className={`rounded px-2 py-1 ${mathMode === 'inline' ? 'bg-neutral-200' : 'hover:bg-neutral-100'}`} onClick={() => setMathMode('inline')}>Inline</button>
-                <button className={`rounded px-2 py-1 ${mathMode === 'block' ? 'bg-neutral-200' : 'hover:bg-neutral-100'}`} onClick={() => setMathMode('block')}>Block</button>
+                <button type={modalButtonType} className={`rounded px-2 py-1 ${mathMode === 'inline' ? 'bg-neutral-200' : 'hover:bg-neutral-100'}`} onClick={() => setMathMode('inline')}>Inline</button>
+                <button type={modalButtonType} className={`rounded px-2 py-1 ${mathMode === 'block' ? 'bg-neutral-200' : 'hover:bg-neutral-100'}`} onClick={() => setMathMode('block')}>Block</button>
               </div>
             </div>
-            <div className="mb-3 grid max-h-48 grid-cols-8 gap-1 overflow-auto text-sm">
+            <div className={inShell ? 'mb-3 grid max-h-48 grid-cols-6 gap-1 overflow-auto text-sm sm:grid-cols-8' : 'mb-3 grid max-h-48 grid-cols-8 gap-1 overflow-auto text-sm'}>
               {[
                 // Greek letters
                 { t: 'α', v: '\\alpha' },
@@ -1230,7 +1407,7 @@ export function TipTapEditor({
               ))}
             </div>
             <div className="mb-2">
-              <label className="mb-1 block text-xs text-neutral-600">LaTeX</label>
+              <label className="mb-1 block text-caption font-medium text-neutral-600">LaTeX</label>
               <textarea
                 className="h-20 w-full rounded border px-3 py-2 text-sm"
                 placeholder="e.g. \\frac{a}{b} + \\sqrt{x}"
@@ -1246,8 +1423,9 @@ export function TipTapEditor({
               />
             </div>
             <div className="flex justify-end gap-2">
-              <button className="rounded px-3 py-1 text-sm hover:bg-neutral-100" onClick={() => setShowMathModal(false)}>Cancel</button>
+              <button type={modalButtonType} className="rounded px-3 py-1 text-sm hover:bg-neutral-100" onClick={() => { setShowMathModal(false); if (inShell) editor?.commands.focus(); }}>Cancel</button>
               <button
+                type={modalButtonType}
                 className="rounded bg-neutral-100 px-3 py-1 text-sm hover:bg-neutral-200"
                 onClick={() => {
                   if (!editor || !mathLatex.trim()) { setShowMathModal(false); return; }
@@ -1269,29 +1447,33 @@ export function TipTapEditor({
           <div className="w-full max-w-md rounded-md border bg-white p-4 shadow-lg">
             <div className="mb-3 text-sm font-medium">Insert Link</div>
             <div className="mb-2">
-              <label className="mb-1 block text-xs text-neutral-600">URL</label>
+              <label className="mb-1 block text-caption font-medium text-neutral-600">URL</label>
               <input
                 className="w-full rounded border px-3 py-2 text-sm"
                 placeholder="https://..."
                 value={linkUrl}
                 onChange={(e) => setLinkUrl(e.target.value)}
+                onKeyDown={(e) => { if (inShell && e.key === 'Enter') e.preventDefault(); }}
               />
             </div>
             <div className="mb-3">
-              <label className="mb-1 block text-xs text-neutral-600">Text</label>
+              <label className="mb-1 block text-caption font-medium text-neutral-600">Text</label>
               <input
                 className="w-full rounded border px-3 py-2 text-sm"
                 placeholder="Link text"
                 value={linkText}
                 onChange={(e) => setLinkText(e.target.value)}
+                onKeyDown={(e) => { if (inShell && e.key === 'Enter') e.preventDefault(); }}
               />
             </div>
             <div className="flex justify-end gap-2">
               <button
+                type={modalButtonType}
                 className="rounded px-3 py-1 text-sm hover:bg-neutral-100"
-                onClick={() => setShowLinkModal(false)}
+                onClick={() => { setShowLinkModal(false); if (inShell) editor?.commands.focus(); }}
               >Cancel</button>
               <button
+                type={modalButtonType}
                 className="rounded bg-neutral-100 px-3 py-1 text-sm hover:bg-neutral-200"
                 onClick={() => {
                   if (!editor || !linkUrl) { setShowLinkModal(false); return; }
@@ -1313,6 +1495,7 @@ export function TipTapEditor({
                 }}
               >Apply</button>
               <button
+                type={modalButtonType}
                 className="rounded bg-red-100 px-3 py-1 text-sm text-red-700 hover:bg-red-200"
                 onClick={() => {
                   editor?.chain().focus().unsetLink().run();

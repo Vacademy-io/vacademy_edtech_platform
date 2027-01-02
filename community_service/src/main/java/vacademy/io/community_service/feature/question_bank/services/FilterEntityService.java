@@ -7,7 +7,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import vacademy.io.community_service.feature.filter.repository.EntityTagsRepository;
 import vacademy.io.community_service.feature.filter.repository.QuestionPaperRepository;
-import vacademy.io.community_service.feature.presentation.repository.QuestionRepository;
 import vacademy.io.community_service.feature.question_bank.dto.FilteredEntityResponseDto;
 import vacademy.io.community_service.feature.question_bank.dto.RequestDto;
 import vacademy.io.community_service.feature.question_bank.dto.TagFilterRequestDto;
@@ -19,22 +18,24 @@ import java.util.stream.Collectors;
 public class FilterEntityService {
 
     private final EntityTagsRepository repository;
-    private final QuestionRepository questionRepository;
     private final QuestionPaperRepository questionPaperRepository;
 
-    public FilterEntityService(EntityTagsRepository repository, QuestionRepository questionRepository, QuestionPaperRepository questionPaperRepository) {
+    public FilterEntityService(EntityTagsRepository repository, QuestionPaperRepository questionPaperRepository) {
         this.repository = repository;
-        this.questionRepository = questionRepository;
         this.questionPaperRepository = questionPaperRepository;
     }
 
     /**
-     * Get paginated filtered entity response.
+     * Get paginated filtered entity response. Single questions are not served here: the type QUESTION
+     * has the answer of a type that no entity is stored with.
      */
     public FilteredEntityResponseDto getFilteredEntityTags(RequestDto filterRequest, int pageNo, int pageSize) {
         String entityName = filterRequest.getType();
         String search = filterRequest.getName();
         Pageable pageable = PageRequest.of(pageNo, pageSize);
+        if ("QUESTION".equals(entityName)) {
+            return createFilteredEntityResponse(Page.empty(pageable));
+        }
 
         Set<String> tagIds = Optional.ofNullable(filterRequest.getTags())
                 .orElse(Collections.emptyList())
@@ -89,8 +90,6 @@ public class FilterEntityService {
         if (entityType == null) return null;
 
         switch (entityType) {
-            case "QUESTION":
-                return questionRepository.findById(entityId).orElse(null);
             case "QUESTION_PAPER":
                 return questionPaperRepository.findById(entityId).orElse(null);
             default:

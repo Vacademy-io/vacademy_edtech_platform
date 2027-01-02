@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Slide } from '../-hooks/use-slides';
 import { useContentStore } from '../-stores/chapter-sidebar-store';
 import {
@@ -13,6 +14,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { FormControl, FormField, FormItem } from '@/components/ui/form';
 import { MyInput } from '@/components/design-system/input';
 import { RichTextEditor } from '@/components/editor/RichTextEditor';
+import { AssignmentAttachmentGuard } from './assignment-attachment-guard';
 import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
 import useDialogStore from '@/routes/assessment/question-papers/-global-states/question-paper-dialogue-close';
@@ -35,19 +37,23 @@ import { Badge } from '@/components/ui/badge';
 import { RichContentRenderer } from '@/routes/assessment/assessment-list/offline-entry/$assessmentId/-components/RichContentRenderer';
 import { useQuery } from '@tanstack/react-query';
 import { getSlideActivityStats } from '@/services/study-library/slide-operations/slide-activity-stats';
+import type { TFunction } from 'i18next';
+import { AssignmentAiCriteriaPanel } from '@/components/common/student-slide-tracking/assignment-ai-criteria-panel';
+import { actionName } from '@/lib/action-names';
 
-const QUESTION_TYPE_LABELS: Record<string, string> = {
-    MCQS: 'Single Choice',
-    MCQM: 'Multiple Choice',
-    TRUE_FALSE: 'True / False',
-    ONE_WORD: 'One Word',
-    LONG_ANSWER: 'Long Answer',
-    NUMERIC: 'Numeric',
-    CMCQS: 'Comprehension (Single)',
-    CMCQM: 'Comprehension (Multiple)',
-};
+const buildQuestionTypeLabels = (t: TFunction): Record<string, string> => ({
+    MCQS: t('questionTypes.mcqs'),
+    MCQM: t('questionTypes.mcqm'),
+    TRUE_FALSE: t('questionTypes.trueFalse'),
+    ONE_WORD: t('questionTypes.oneWord'),
+    LONG_ANSWER: t('questionTypes.longAnswer'),
+    NUMERIC: t('questionTypes.numeric'),
+    CMCQS: t('questionTypes.cmcqs'),
+    CMCQM: t('questionTypes.cmcqm'),
+});
 
 const ShareAssignmentLink = ({ slideId }: { slideId: string }) => {
+    const { t } = useTranslation('studyLibraryAssignmentPreview');
     const { instituteDetails } = useInstituteDetailsStore();
     const [copied, setCopied] = useState(false);
     const learnerBaseUrl = instituteDetails?.learner_portal_base_url || BASE_URL_LEARNER_DASHBOARD;
@@ -60,15 +66,15 @@ const ShareAssignmentLink = ({ slideId }: { slideId: string }) => {
             .writeText(assignmentLink)
             .then(() => {
                 setCopied(true);
-                toast.success('Link copied to clipboard');
+                toast.success(t('toasts.linkCopied'));
                 setTimeout(() => setCopied(false), 2000);
             })
-            .catch(() => toast.error('Failed to copy link'));
+            .catch(() => toast.error(t('toasts.copyFailed')));
     };
 
     return (
         <div className="flex flex-col gap-2">
-            <h1 className="font-semibold">Share Assignment</h1>
+            <h2 className="font-semibold">{t('shareAssignment.heading')}</h2>
             <div className="flex items-center gap-3">
                 <span className="max-w-sm truncate rounded-md border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-sm text-neutral-600">
                     {assignmentLink}
@@ -79,7 +85,7 @@ const ShareAssignmentLink = ({ slideId }: { slideId: string }) => {
                     buttonType="secondary"
                     layoutVariant="icon"
                     onClick={handleCopy}
-                    title="Copy link"
+                    title={t('shareAssignment.copyLinkTitle')}
                 >
                     {copied ? <Check size={16} className="text-green-500" /> : <Copy size={16} />}
                 </MyButton>
@@ -89,6 +95,8 @@ const ShareAssignmentLink = ({ slideId }: { slideId: string }) => {
 };
 
 const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) => {
+    const { t } = useTranslation('studyLibraryAssignmentPreview');
+    const questionTypeLabels = buildQuestionTypeLabels(t);
     const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
     const { setItems, setActiveItem, items } = useContentStore();
     const {
@@ -139,18 +147,20 @@ const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) =>
             <FormProvider {...form}>
                 {/* Task Description */}
                 <div className="flex flex-col gap-6">
-                    <h1 className="-mb-5">Task Description</h1>
+                    <p className="-mb-5">{t('taskDescription.heading')}</p>
                     <FormField
                         control={form.control}
                         name="taskDescription"
                         render={({ field }) => (
                             <FormItem>
                                 <FormControl>
-                                    <RichTextEditor
-                                        onChange={field.onChange}
-                                        onBlur={field.onBlur}
-                                        value={field.value}
-                                    />
+                                    <AssignmentAttachmentGuard>
+                                        <RichTextEditor
+                                            onChange={field.onChange}
+                                            onBlur={field.onBlur}
+                                            value={field.value}
+                                        />
+                                    </AssignmentAttachmentGuard>
                                 </FormControl>
                             </FormItem>
                         )}
@@ -160,7 +170,7 @@ const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) =>
                 {/* Live Date Range */}
                 <div>
                     <div className="mb-3 flex items-center gap-3">
-                        <h1 className="font-semibold">Live Date Range</h1>
+                        <h2 className="font-semibold">{t('liveDateRange.heading')}</h2>
                         <FormField
                             control={form.control}
                             name="hasDateRange"
@@ -185,9 +195,9 @@ const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) =>
                     {form.watch('hasDateRange') && (
                         <>
                             <p className="text-caption text-neutral-500">
-                                Times are interpreted in your local timezone. Submissions before the start time are blocked; submissions after the end time are accepted but flagged as late.
+                                {t('liveDateRange.description')}
                             </p>
-                            <div className="flex items-center gap-6">
+                            <div className="flex flex-wrap items-start gap-4">
                             <FormField
                                 control={form.control}
                                 name="startDate"
@@ -200,10 +210,8 @@ const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) =>
                                                 onChangeFunction={field.onChange}
                                                 required
                                                 size="large"
-                                                label="Start Date & Time"
-                                                labelStyle="font-normal"
+                                                label={t('liveDateRange.startDateLabel')}
                                                 {...field}
-                                                className="w-full"
                                             />
                                         </FormControl>
                                     </FormItem>
@@ -221,10 +229,8 @@ const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) =>
                                                 onChangeFunction={field.onChange}
                                                 required
                                                 size="large"
-                                                label="End Date & Time"
-                                                labelStyle="font-normal"
+                                                label={t('liveDateRange.endDateLabel')}
                                                 {...field}
-                                                className="w-full"
                                             />
                                         </FormControl>
                                     </FormItem>
@@ -244,8 +250,8 @@ const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) =>
                             <FormControl>
                                 <MyInput
                                     inputType="number"
-                                    label="Reattempt Count"
-                                    inputPlaceholder="Reattempt Count"
+                                    label={t('reattemptCount.label')}
+                                    inputPlaceholder={t('reattemptCount.label')}
                                     input={value}
                                     onChangeFunction={onChange}
                                     required={false}
@@ -286,11 +292,9 @@ const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) =>
                             <FormItem>
                                 <div className="flex flex-col gap-3">
                                     <div>
-                                        <h1 className="font-semibold">Allowed Submission File Types</h1>
+                                        <h2 className="font-semibold">{t('allowedFileTypes.heading')}</h2>
                                         <p className="text-sm text-neutral-500">
-                                            Choose which file types learners can upload, or select
-                                            All Files to accept any file (including formats like .sb3
-                                            PictoBlox/Scratch projects).
+                                            {t('allowedFileTypes.description')}
                                         </p>
                                     </div>
                                     <FormControl>
@@ -326,8 +330,8 @@ const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) =>
 
                 {/* Marks Configuration */}
                 <div>
-                    <h1 className="mb-3 font-semibold">Marks</h1>
-                    <div className="flex items-center gap-6">
+                    <h2 className="mb-3 font-semibold">{t('marks.heading')}</h2>
+                    <div className="flex flex-wrap items-start gap-4">
                         <FormField
                             control={form.control}
                             name="totalMarks"
@@ -336,8 +340,8 @@ const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) =>
                                     <FormControl>
                                         <MyInput
                                             inputType="number"
-                                            label="Total Marks"
-                                            inputPlaceholder="e.g. 100"
+                                            label={t('marks.totalMarksLabel')}
+                                            inputPlaceholder={t('marks.totalMarksPlaceholder')}
                                             input={value?.toString() ?? ''}
                                             onChangeFunction={(e) => onChange(e.target.value ? Number(e.target.value) : undefined)}
                                             required={false}
@@ -364,8 +368,8 @@ const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) =>
                                     <FormControl>
                                         <MyInput
                                             inputType="number"
-                                            label="Passing Marks (optional)"
-                                            inputPlaceholder="e.g. 40"
+                                            label={t('marks.passingMarksLabel')}
+                                            inputPlaceholder={t('marks.passingMarksPlaceholder')}
                                             input={value?.toString() ?? ''}
                                             onChangeFunction={(e) => onChange(e.target.value ? Number(e.target.value) : undefined)}
                                             required={false}
@@ -387,12 +391,18 @@ const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) =>
                     </div>
                 </div>
 
+                {/* The teacher's criteria for the AI check of submitted copies */}
+                <AssignmentAiCriteriaPanel
+                    slideId={activeItem.id}
+                    totalMarks={form.watch('totalMarks') ?? null}
+                />
+
                 {/* Share Assignment Link */}
                 <ShareAssignmentLink slideId={activeItem.id} />
 
                 {/* Upload Question Paper */}
                 <div className="flex flex-wrap items-center justify-start gap-5">
-                    <h3>Upload Question Paper</h3>
+                    <h3>{t('uploadQuestionPaper.heading')}</h3>
                     <AlertDialog
                         open={isUploadFromDeviceDialogOpen}
                         onOpenChange={setIsUploadFromDeviceDialogOpen}
@@ -402,18 +412,18 @@ const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) =>
                                 type="button"
                                 scale="large"
                                 buttonType="secondary"
-                                className="font-thin"
+
                             >
-                                Upload from Device
+                                {t('uploadQuestionPaper.uploadFromDevice')}
                             </MyButton>
                         </AlertDialogTrigger>
                         <AlertDialogContent className="p-0">
-                            <div className="flex items-center justify-between rounded-md bg-primary-50">
-                                <h1 className="rounded-sm p-4 font-bold text-primary-500">
-                                    Upload Question Paper From Device
-                                </h1>
+                            <div className="flex items-center justify-between border-b border-neutral-200">
+                                <h2 className="text-title p-4 text-neutral-900">
+                                    {t('uploadQuestionPaper.uploadFromDeviceDialogTitle')}
+                                </h2>
                                 <AlertDialogCancel
-                                    className="border-none bg-primary-50 shadow-none hover:bg-primary-50"
+                                    className="border-none bg-transparent shadow-none hover:bg-neutral-100"
                                     onClick={() => setIsUploadFromDeviceDialogOpen(false)}
                                 >
                                     <X className="text-neutral-600" />
@@ -437,18 +447,18 @@ const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) =>
                                 type="button"
                                 scale="large"
                                 buttonType="secondary"
-                                className="font-thin"
+
                             >
-                                Create Manually
+                                {t('uploadQuestionPaper.createManually')}
                             </MyButton>
                         </AlertDialogTrigger>
                         <AlertDialogContent className="p-0">
-                            <div className="flex items-center justify-between rounded-md bg-primary-50">
-                                <h1 className="rounded-sm p-4 font-bold text-primary-500">
-                                    Create Question Paper Manually
-                                </h1>
+                            <div className="flex items-center justify-between border-b border-neutral-200">
+                                <h2 className="text-title p-4 text-neutral-900">
+                                    {t('uploadQuestionPaper.createManuallyDialogTitle')}
+                                </h2>
                                 <AlertDialogCancel
-                                    className="border-none bg-primary-50 shadow-none hover:bg-primary-50"
+                                    className="border-none bg-transparent shadow-none hover:bg-neutral-100"
                                     onClick={() => setIsManualQuestionPaperDialogOpen(false)}
                                 >
                                     <X className="text-neutral-600" />
@@ -472,18 +482,18 @@ const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) =>
                                 type="button"
                                 scale="large"
                                 buttonType="secondary"
-                                className="font-thin"
+
                             >
-                                Choose Saved Paper
+                                {t('uploadQuestionPaper.chooseSavedPaper')}
                             </MyButton>
                         </DialogTrigger>
                         <DialogContent className="no-scrollbar !m-0 flex h-[90vh] !w-full !max-w-[90vw] flex-col items-start !gap-0 overflow-y-auto !p-0 [&>button]:hidden">{/* design-lint-ignore: vh/vw-based dialog height matches MyDialog primitive */}
-                            <div className="flex h-14 w-full items-center justify-between rounded-md bg-primary-50">
-                                <h1 className="rounded-sm p-4 font-bold text-primary-500">
-                                    Choose Saved Question Paper From List
-                                </h1>
-                                <DialogClose
-                                    className="mr-4 !border-none bg-primary-50 shadow-none hover:bg-primary-50"
+                            <div className="flex h-14 w-full items-center justify-between border-b border-neutral-200">
+                                <h2 className="text-title p-4 text-neutral-900">
+                                    {t('uploadQuestionPaper.chooseSavedPaperDialogTitle')}
+                                </h2>
+                                <DialogClose title={actionName('close')}
+                                    className="me-4 !border-none bg-transparent shadow-none hover:bg-neutral-100"
                                     onClick={() => setIsSavedQuestionPaperDialogOpen(false)}
                                 >
                                     <X className="text-neutral-600" />
@@ -506,9 +516,11 @@ const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) =>
                 {Boolean(adaptive_marking_for_each_question?.length) && (
                     <div className="flex flex-col gap-4">
                         <div className="flex items-center justify-between">
-                            <h1 className="font-semibold text-primary-500">
-                                Questions ({adaptive_marking_for_each_question.length})
-                            </h1>
+                            <h2 className="font-semibold text-neutral-900">
+                                {t('questionsList.heading', {
+                                    count: adaptive_marking_for_each_question.length,
+                                })}
+                            </h2>
                         </div>
                         <div className="flex flex-col gap-4">
                             {adaptive_marking_for_each_question.map((question, idx) => (
@@ -519,9 +531,7 @@ const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) =>
                                     {/* Question header */}
                                     <div className="flex items-start justify-between gap-3 border-b border-neutral-100 px-4 py-3">
                                         <div className="flex gap-3">
-                                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-100 text-sm font-semibold text-primary-600">
-                                                {idx + 1}
-                                            </span>
+                                            <span className="w-5 shrink-0 text-body font-medium text-neutral-500 tabular-nums">{idx + 1}</span>
                                             <RichContentRenderer
                                                 html={question.questionName || ''}
                                                 className="whitespace-pre-line pt-0.5 text-sm leading-relaxed text-neutral-800"
@@ -532,7 +542,7 @@ const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) =>
                                                 variant="outline"
                                                 className="shrink-0 border-primary-200 bg-primary-50 text-xs text-primary-600"
                                             >
-                                                {QUESTION_TYPE_LABELS[question.questionType] ||
+                                                {questionTypeLabels[question.questionType] ||
                                                     question.questionType}
                                             </Badge>
                                         )}
@@ -567,9 +577,9 @@ const StudyLibraryAssignmentPreview = ({ activeItem }: { activeItem: Slide }) =>
 
                 {/* Responses */}
                 <div className="flex flex-col gap-4">
-                    <h1 className="font-semibold">Responses</h1>
+                    <h2 className="font-semibold">{t('responses.heading')}</h2>
                     <div className="flex flex-col gap-2 text-sm">
-                        <span>Total Participants: {totalParticipants}</span>
+                        <span>{t('responses.totalParticipants', { count: totalParticipants })}</span>
                     </div>
                 </div>
             </FormProvider>

@@ -1,0 +1,23 @@
+{
+    "block": {
+        "title": "Бос орындарды толтыру",
+        "preview": "Алдын ала қарау",
+        "edit": "Өңдеу"
+    },
+    "editor": {
+        "usageHintPrefix": "Бос орын жасау үшін",
+        "usageHintSuffix": "қолданыңыз.",
+        "exampleLabel": "Мысал:",
+        "exampleSentence": "Франция астанасы — {blank:Paris}",
+        "textareaPlaceholder": "{blank:Күн} — біздің {blank:Күн жүйесінің} орталығы.",
+        "blanksDetected_one": "{{count}} бос орын анықталды:",
+        "blanksDetected_other": "{{count}} бос орын анықталды:"
+    },
+    "preview": {
+        "blankPlaceholder": "{{index}}-бос орын",
+        "checkAnswers": "Жауаптарды тексеру",
+        "reset": "Қалпына келтіру",
+        "correct": "дұрыс",
+        "emptyState": "Бос орны бар сөйлем қосу үшін «Өңдеу» түймесін басыңыз"
+    }
+}

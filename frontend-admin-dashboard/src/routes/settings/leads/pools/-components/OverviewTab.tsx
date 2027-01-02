@@ -12,7 +12,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -33,6 +32,7 @@ import {
     useCreatePool,
     useUpdatePool,
 } from '@/services/counselor-pool';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface OverviewTabProps {
     pool: CounselorPoolDTO | null;
@@ -169,26 +169,21 @@ export default function OverviewTab({ pool }: OverviewTabProps) {
         const modeOpt = MODE_OPTIONS.find((m) => m.value === pool.assignment_mode);
         return (
             <div className="space-y-6">
-                <Card>
-                    <CardHeader className="flex flex-row items-start justify-between space-y-0">
-                        <div>
-                            <CardTitle>Pool Details</CardTitle>
-                            <CardDescription>
-                                Name, description, and assignment mode for this pool.
-                            </CardDescription>
-                        </div>
-                        <MyButton buttonType="secondary" scale="small" onClick={startEdit}>
+                <SectionCard
+                    title="Pool Details"
+                    description="Name, description, and assignment mode for this pool."
+                    actions={<MyButton buttonType="secondary" scale="small" onClick={startEdit}>
                             Edit
-                        </MyButton>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
+                        </MyButton>}
+                    bodyClassName="space-y-4"
+                >
                         <ReadField label="Name" value={pool.name} />
                         <ReadField
                             label="Description"
                             value={pool.description?.trim() || '—'}
                         />
                         <div className="space-y-1">
-                            <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                            <p className="text-caption text-muted-foreground">
                                 Assignment Mode
                             </p>
                             <div className="flex items-center gap-2">
@@ -202,7 +197,7 @@ export default function OverviewTab({ pool }: OverviewTabProps) {
                         </div>
                         {pool.assignment_mode === 'ROUND_ROBIN' && (
                             <div className="space-y-1">
-                                <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                                <p className="text-caption text-muted-foreground">
                                     On-shift only
                                 </p>
                                 <p className="text-sm">
@@ -212,8 +207,7 @@ export default function OverviewTab({ pool }: OverviewTabProps) {
                                 </p>
                             </div>
                         )}
-                    </CardContent>
-                </Card>
+                    </SectionCard>
             </div>
         );
     }
@@ -221,14 +215,11 @@ export default function OverviewTab({ pool }: OverviewTabProps) {
     // ── Editing view (create flow OR admin clicked Edit) ──────────────────────
     return (
         <div className="space-y-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Pool Details</CardTitle>
-                    <CardDescription>
-                        Give the pool a clear name so admins know which team it represents.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
+            <SectionCard
+                title="Pool Details"
+                description="Give the pool a clear name so admins know which team it represents."
+                bodyClassName="space-y-4"
+            >
                     <div className="space-y-2">
                         <Label htmlFor="pool-name">Name *</Label>
                         <Input
@@ -248,17 +239,13 @@ export default function OverviewTab({ pool }: OverviewTabProps) {
                             rows={3}
                         />
                     </div>
-                </CardContent>
-            </Card>
+                </SectionCard>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>Assignment Mode</CardTitle>
-                    <CardDescription>
-                        How leads from this pool's campaigns get auto-routed to a counselor.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
+            <SectionCard
+                title="Assignment Mode"
+                description="How leads from this pool's campaigns get auto-routed to a counselor."
+                bodyClassName="space-y-4"
+            >
                     <Select value={mode} onValueChange={(v) => setMode(v as AssignmentMode)}>
                         <SelectTrigger className="w-full md:w-80">
                             <SelectValue />
@@ -275,7 +262,7 @@ export default function OverviewTab({ pool }: OverviewTabProps) {
                         {MODE_OPTIONS.find((o) => o.value === mode)?.description}
                     </p>
                     {mode === 'ROUND_ROBIN' && (
-                        <div className="flex items-start justify-between gap-4 rounded border border-neutral-200 p-3">
+                        <div className="flex items-start justify-between gap-4 border-t border-neutral-100 pt-4 first:border-t-0 first:pt-0">
                             <div className="space-y-0.5">
                                 <p className="text-sm font-medium">
                                     Only assign to counsellors on shift
@@ -286,7 +273,7 @@ export default function OverviewTab({ pool }: OverviewTabProps) {
                                     unassigned. Define the shifts in the Schedule tab.
                                 </p>
                             </div>
-                            <Switch checked={shiftAware} onCheckedChange={setShiftAware} />
+                            <Switch aria-label="Only assign to counsellors on shift" checked={shiftAware} onCheckedChange={setShiftAware} />
                         </div>
                     )}
                     {isCreating && (
@@ -296,8 +283,7 @@ export default function OverviewTab({ pool }: OverviewTabProps) {
                             weekly schedule from the other tabs.
                         </p>
                     )}
-                </CardContent>
-            </Card>
+                </SectionCard>
 
             <div className="flex justify-end gap-2">
                 {!isCreating && (
@@ -316,7 +302,7 @@ export default function OverviewTab({ pool }: OverviewTabProps) {
                     onClick={handleSave}
                     disable={saving || !dirty}
                 >
-                    {saving ? 'Saving…' : isCreating ? 'Create Pool' : 'Save Changes'}
+                    {saving ? 'Saving…' : isCreating ? 'Create pool' : 'Save changes'}
                 </MyButton>
             </div>
         </div>
@@ -326,7 +312,7 @@ export default function OverviewTab({ pool }: OverviewTabProps) {
 function ReadField({ label, value }: { label: string; value: string }) {
     return (
         <div className="space-y-1">
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
+            <p className="text-caption text-muted-foreground">{label}</p>
             <p className="text-sm">{value}</p>
         </div>
     );

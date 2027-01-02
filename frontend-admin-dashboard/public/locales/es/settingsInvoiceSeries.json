@@ -1,0 +1,36 @@
+{
+    "title": "Series de recibos por campo",
+    "description": "Numere los recibos con un contador independiente para cada valor de un campo del estudiante, por ejemplo una serie por sede. Los estudiantes que no coincidan con ninguna serie usan la numeración predeterminada anterior.",
+    "enable": {
+        "label": "Numerar recibos por un campo del estudiante",
+        "hint": "Desactivado por defecto. Al activarlo, el primer pago de cada inscripción solicita el campo y todos los recibos posteriores de ese curso permanecen en la misma serie."
+    },
+    "field": {
+        "label": "Campo que determina la serie",
+        "placeholder": "Elija un campo",
+        "loading": "Cargando campos…",
+        "hint": "Solo se pueden usar campos con una lista de opciones."
+    },
+    "series": {
+        "heading": "Serie {{n}}",
+        "remove": "Eliminar serie",
+        "values": "Estudiantes cuyo {{field}} es",
+        "format": "Formato del número de recibo",
+        "formatPlaceholder": "p. ej. {{example}}",
+        "startFrom": "Próximo número",
+        "example": "Próximo recibo: {{example}}",
+        "add": "Añadir serie"
+    },
+    "defaultSeries": "Todos los demás: la numeración predeterminada ({{format}}).",
+    "policy": {
+        "ask": "Solicitarlo al registrar el primer pago de una inscripción",
+        "required": "Obligatorio: ningún recibo sin él",
+        "hint": "Se solicita una vez por curso. Las cuotas posteriores, quien las registre, y los pagos en línea usan la misma serie."
+    },
+    "errors": {
+        "field": "Elija el campo que determina la serie.",
+        "values": "Serie {{n}}: marque al menos un valor.",
+        "format": "Serie {{n}}: el formato necesita {{token}}.",
+        "duplicateValue": "\"{{value}}\" está en dos series."
+    }
+}

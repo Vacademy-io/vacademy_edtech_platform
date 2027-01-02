@@ -1,0 +1,10 @@
+{
+    "validation": {
+        "campaignNameRequired": "Укажите название запроса",
+        "campaignNameMinLength": "Название должно содержать не менее 3 символов",
+        "campaignTypeRequired": "Укажите тип запроса",
+        "sessionRequired": "Необходимо выбрать сессию",
+        "startDateRequired": "Укажите дату начала",
+        "endDateRequired": "Укажите дату окончания"
+    }
+}

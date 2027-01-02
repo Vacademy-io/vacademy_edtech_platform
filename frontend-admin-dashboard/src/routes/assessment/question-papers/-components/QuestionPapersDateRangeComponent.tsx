@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslation } from 'react-i18next';
 import { dateRangeFormSchema } from '../-utils/date-range-form-schema';
 import {
     Form,
@@ -15,8 +16,10 @@ import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { CalendarBlank, X } from '@phosphor-icons/react';
 import { PopoverClose } from '@radix-ui/react-popover';
+import { actionName } from '@/lib/action-names';
 
 export const QuestionPapersDateRangeComponent = () => {
+    const { t } = useTranslation('assessmentQuestionPapersDateRange');
     const form = useForm<z.infer<typeof dateRangeFormSchema>>({
         resolver: zodResolver(dateRangeFormSchema),
         defaultValues: {
@@ -45,15 +48,15 @@ export const QuestionPapersDateRangeComponent = () => {
 
     return (
         <Popover>
-            <PopoverTrigger>
-                <Button variant="outline" className="-mt-1 p-0 px-2">
+            <PopoverTrigger title={actionName('pickDate')}>
+                <Button title={actionName('pickDate')} variant="outline" className="-mt-1 p-0 px-2">
                     <CalendarBlank size={32} />
                 </Button>
             </PopoverTrigger>
             <PopoverContent className="rounded-md !p-0">
-                <div className="flex items-center justify-between bg-primary-50">
-                    <h1 className="rounded-sm p-4 text-primary-500">Select Date Range</h1>
-                    <PopoverClose className="border-none bg-primary-50 pr-4 shadow-none hover:bg-primary-50">
+                <div className="flex items-center justify-between border-b border-neutral-200">
+                    <h2 className="p-4 text-title text-neutral-900">{t('heading')}</h2>
+                    <PopoverClose className="border-none bg-transparent pe-4 shadow-none hover:bg-neutral-100">
                         <X size={18} className="text-neutral-600" />
                     </PopoverClose>
                 </div>
@@ -67,9 +70,7 @@ export const QuestionPapersDateRangeComponent = () => {
                             name="startDate"
                             render={({ field }) => (
                                 <FormItem className="flex flex-col items-start justify-start gap-1">
-                                    <FormLabel className="text-neutral-600">
-                                        Enter Start Date
-                                    </FormLabel>
+                                    <FormLabel>{t('startDateLabel')}</FormLabel>
                                     <FormControl>
                                         <Input
                                             value={field.value}
@@ -88,9 +89,7 @@ export const QuestionPapersDateRangeComponent = () => {
                             name="endDate"
                             render={({ field }) => (
                                 <FormItem className="flex flex-col items-start justify-start gap-1">
-                                    <FormLabel className="text-neutral-600">
-                                        Enter End Date
-                                    </FormLabel>
+                                    <FormLabel>{t('endDateLabel')}</FormLabel>
                                     <FormControl>
                                         <Input
                                             value={field.value}
@@ -106,10 +105,10 @@ export const QuestionPapersDateRangeComponent = () => {
                         />
                         <Button
                             type="submit"
-                            className="bg-primary-500 text-white"
+                            className="bg-primary-500 text-primary-foreground"
                             disabled={!isFormValid}
                         >
-                            Done
+                            {t('doneButton')}
                         </Button>
                     </form>
                 </Form>

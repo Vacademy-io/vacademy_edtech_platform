@@ -1,0 +1,30 @@
+{
+    "columns": {
+        "details": "Подробности",
+        "name": "Имя",
+        "attemptDate": "Дата попытки",
+        "startTime": "Время начала",
+        "endTime": "Время окончания",
+        "duration": "Длительность",
+        "score": "Балл",
+        "evaluationStatus": "Статус проверки",
+        "resultStatus": "Статус результата",
+        "enrollmentNumber": "Номер зачисления",
+        "gender": "Пол",
+        "responseTime": "Время ответа",
+        "phoneNumber": "Номер телефона",
+        "emailId": "Эл. почта",
+        "city": "Город",
+        "state": "Регион",
+        "submission": "Работа"
+    },
+    "status": {
+        "released": "Опубликован",
+        "pending": "Ожидает",
+        "notAvailable": "Н/Д",
+        "notReleased": "Не опубликован"
+    },
+    "tooltip": {
+        "instantSubmit": "Мгновенная отправка — времени не затрачено. Возможно, попытки не было или сработала автоотправка."
+    }
+}

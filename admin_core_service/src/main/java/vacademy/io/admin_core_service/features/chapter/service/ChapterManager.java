@@ -2,8 +2,10 @@ package vacademy.io.admin_core_service.features.chapter.service;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import vacademy.io.admin_core_service.features.chapter.entity.Chapter;
 import vacademy.io.admin_core_service.features.chapter.entity.ChapterPackageSessionMapping;
+import vacademy.io.admin_core_service.features.chapter.enums.ChapterStatus;
 import vacademy.io.admin_core_service.features.chapter.repository.ChapterPackageSessionMappingRepository;
 import vacademy.io.admin_core_service.features.chapter.repository.ChapterRepository;
 import vacademy.io.admin_core_service.features.module.entity.ModuleChapterMapping;
@@ -46,6 +48,7 @@ public class ChapterManager {
                 newChapterPackageSessionMapping.setChapter(newChapter);
                 newChapterPackageSessionMapping.setPackageSession(newPackageSession);
                 newChapterPackageSessionMapping.setChapterOrder(chapterPackageSessionMapping.getChapterOrder());
+                newChapterPackageSessionMapping.setStatus(ChapterStatus.ACTIVE.name());
                 newChapterPackageSessionMappings.add(newChapterPackageSessionMapping);
                 newChapters.add(newChapter);
                 ModuleChapterMapping moduleChapterMapping = new ModuleChapterMapping(newChapter, newModule);
@@ -67,5 +70,30 @@ public class ChapterManager {
             assessmentSlideBatchRegistrationService
                     .registerChapterAssessmentsToBatches(newChapter.getId(), List.of(newPackageSession.getId()));
         }
+    }
+
+    /**
+     * An independent copy of one chapter into a module of another batch: a new chapter row
+     * and new slide rows (each with its own source row), so a change in either course never
+     * shows up in the other. The plain "copy" links the same chapter instead.
+     */
+    @Transactional
+    public Chapter copyChapterIndependently(Chapter source, Module module, PackageSession packageSession,
+            Integer chapterOrder, String copiedByUserId) {
+        Chapter newChapter = new Chapter();
+        newChapter.setChapterName(source.getChapterName());
+        newChapter.setDescription(source.getDescription());
+        newChapter.setFileId(source.getFileId());
+        newChapter.setStatus(source.getStatus());
+        newChapter.setDripConditionJson(source.getDripConditionJson());
+        newChapter.setCreatedByUserId(copiedByUserId);
+        chapterRepository.save(newChapter);
+        moduleChapterMappingRepository.save(new ModuleChapterMapping(newChapter, module));
+        chapterPackageSessionMappingRepository
+                .save(new ChapterPackageSessionMapping(newChapter, packageSession, chapterOrder));
+        slideService.copySlidesOfChapter(source, newChapter);
+        assessmentSlideBatchRegistrationService
+                .registerChapterAssessmentsToBatches(newChapter.getId(), List.of(packageSession.getId()));
+        return newChapter;
     }
 }

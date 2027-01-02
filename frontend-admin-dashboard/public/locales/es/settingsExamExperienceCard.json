@@ -1,0 +1,35 @@
+{
+    "header": {
+        "title": "Experiencia de prueba en vivo",
+        "description": "Controla lo que ven los estudiantes mientras realizan una evaluación, tanto en web como en móvil."
+    },
+    "calculator": {
+        "label": "Calculadora",
+        "description": "Muestra una calculadora en pantalla dentro de la prueba.",
+        "typeLabel": "Tipo de calculadora",
+        "typePlaceholder": "Selecciona el tipo de calculadora",
+        "basic": "Básica (cuatro operaciones)",
+        "scientific": "Científica (estilo JEE / NEET)",
+        "hint": "La científica añade trigonometría y sus inversas, logaritmos, potencias y raíces, factorial, π y e, y un selector DEG/RAD."
+    },
+    "scratchpad": {
+        "label": "Borrador",
+        "description": "Un bloc para hacer cálculos. Su contenido nunca se envía con el examen."
+    },
+    "questionPalette": {
+        "label": "Paleta de preguntas",
+        "description": "Permite a los estudiantes saltar entre preguntas y ver el estado de respondida / marcada.",
+        "viewLabel": "Vista predeterminada",
+        "viewPlaceholder": "Selecciona la vista predeterminada",
+        "grid": "Cuadrícula de números de pregunta",
+        "list": "Lista con vista previa de la pregunta"
+    },
+    "markingScheme": {
+        "label": "Mostrar el esquema de puntuación en cada pregunta",
+        "description": "Muestra los puntos otorgados y descontados junto a cada pregunta."
+    },
+    "mobileNav": {
+        "label": "Ocultar la navegación de la app en móvil",
+        "description": "Durante una prueba en vivo en el teléfono, oculta el lanzador del chatbot y demás elementos de la app para que solo se vea la evaluación."
+    }
+}

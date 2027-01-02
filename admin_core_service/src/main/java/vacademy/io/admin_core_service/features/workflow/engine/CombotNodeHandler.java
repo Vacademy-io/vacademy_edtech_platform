@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.workflow.engine;
 
+import vacademy.io.admin_core_service.core.external.ExternalCallLog;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -13,7 +14,10 @@ import org.springframework.web.client.RestTemplate;
 import vacademy.io.admin_core_service.features.workflow.dto.CombotNodeDTO;
 import vacademy.io.admin_core_service.features.workflow.dto.ForEachConfigDTO;
 import vacademy.io.admin_core_service.features.workflow.entity.NodeTemplate;
+import vacademy.io.admin_core_service.features.workflow.enums.NodeType;
 import vacademy.io.admin_core_service.features.workflow.spel.SpelEvaluator;
+import vacademy.io.admin_core_service.features.workflow.util.LoggedValues;
+import vacademy.io.common.core.internal_api_wrapper.HmacUtils;
 
 import java.util.*;
 
@@ -24,7 +28,9 @@ public class CombotNodeHandler implements NodeHandler {
 
     private final ObjectMapper objectMapper;
     private final SpelEvaluator spelEvaluator;
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final HmacUtils hmacUtils;
+    private final StepInstituteGuard instituteGuard;
+    private final RestTemplate restTemplate = ExternalCallLog.attach(new RestTemplate());
 
     @Value("${notification.server.baseurl:http://localhost:8076}")
     private String notificationServiceUrl;
@@ -75,7 +81,16 @@ public class CombotNodeHandler implements NodeHandler {
                 return changes;
             }
 
-            String instituteId = (String) context.get("instituteId");
+            // The messages go out over the channel this institute has set up.
+            StepInstituteGuard.Step step = instituteGuard.step(NodeType.COMBOT);
+            String instituteId = step.institute("instituteId", (String) context.get("instituteId"));
+            String refusal = step.check();
+            if (refusal != null) {
+                instituteGuard.logRefusal(context, NodeType.COMBOT, refusal);
+                changes.put("status", "error");
+                changes.put("error", refusal);
+                return changes;
+            }
             if (!StringUtils.hasText(instituteId)) {
                 log.warn("Missing 'instituteId' in context");
                 changes.put("status", "error");
@@ -103,7 +118,7 @@ public class CombotNodeHandler implements NodeHandler {
                             processedCount++;
                         }
                     } catch (Exception e) {
-                        log.error("Failed to build Combot message for item: {}", item, e);
+                        log.error("Failed to build Combot message for item: {}", LoggedValues.about(item), e);
                     }
                 }
             }
@@ -150,7 +165,7 @@ public class CombotNodeHandler implements NodeHandler {
         List<String> params = (List<String>) data.get("params"); // Body parameters
 
         if (!StringUtils.hasText(userId) || !StringUtils.hasText(toNumber) || !StringUtils.hasText(templateName)) {
-            log.warn("Skipping message: Missing required fields. Data: {}", data);
+            log.warn("Skipping message: Missing required fields. Data: {}", LoggedValues.about(data));
             return null;
         }
 
@@ -241,6 +256,9 @@ public class CombotNodeHandler implements NodeHandler {
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
+        // The route answers only to our own services.
+        headers.set("clientName", "admin_core_service");
+        headers.set("Signature", hmacUtils.retrieveSecretKeyFromDatabase("admin_core_service"));
         HttpEntity<Map<String, Object>> request = new HttpEntity<>(payload, headers);
 
         try {

@@ -1,0 +1,19 @@
+{
+    "title": "Appréciations de performance",
+    "description": "Attribuez à chaque élève une appréciation selon son pourcentage de points, par exemple 80–100 % Excellent. L'appréciation s'affiche dans l'encadré Performance du rapport de l'élève et dans une colonne Appréciation lors de l'export CSV des résultats. Sans plage, les rapports gardent l'étiquette habituelle basée sur le centile et le CSV n'a pas de colonne Appréciation.",
+    "fromLabel": "De %",
+    "toLabel": "À %",
+    "remarkLabel": "Appréciation",
+    "remarkPlaceholder": "ex. Excellent",
+    "addRange": "Ajouter une plage",
+    "removeRange": "Supprimer la plage",
+    "empty": "Aucune plage pour l'instant. Les rapports utilisent l'étiquette habituelle basée sur le centile.",
+    "gapsNote": "Les pourcentages dans ces écarts n'ont pas d'appréciation : {{ranges}}. Ajoutez une plage pour les couvrir, ou laissez-les volontairement.",
+    "matchingHint": "Les deux bornes d'une plage sont incluses. Lorsque deux plages partagent un nombre (50–80 et 80–100), la plage la plus haute l'emporte. Des plages en nombres entiers (60–79 et 80–100) couvrent les décimales entre elles : 79,5 % prend 60–79. Les changements s'appliquent aux nouveaux rapports et exports sous 5 minutes ; les rapports déjà envoyés gardent leur appréciation jusqu'à leur régénération.",
+    "problems": {
+        "missingNumber": "Saisissez les deux pourcentages. Cette plage est ignorée d'ici là.",
+        "outOfRange": "Les pourcentages doivent être compris entre 0 et 100. Cette plage est ignorée d'ici là.",
+        "fromAboveTo": "« De » ne peut pas dépasser « À ». Cette plage est ignorée d'ici là.",
+        "missingRemark": "Saisissez une appréciation. Cette plage est ignorée d'ici là."
+    }
+}

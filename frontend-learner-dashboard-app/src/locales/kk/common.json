@@ -1,0 +1,65 @@
+{
+    "login": {
+        "heading": "Қайта оралғаныңызға қуаныштымыз!",
+        "subheading": "Жүйеге кіріп, оқуыңызды жалғастырыңыз!",
+        "emailPlaceholder": "you@email.com",
+        "passwordPlaceholder": "Құпиясөз",
+        "forgotPasswordLink": "Құпиясөзді ұмыттыңыз ба?",
+        "loginButton": "Кіру",
+        "forgotPasswordHeading": "Құпиясөзді ұмыттым",
+        "forgotPasswordSubheading": "Электрондық поштаңызды енгізіңіз, біз құпиясөзді поштаңызға жібереміз",
+        "forgotPasswordEmailPlaceholder": "you@email.com",
+        "forgotPasswordButton": "Қалпына келтіру сілтемесін жіберу",
+        "forgotPasswordBottomText": "Құпиясөзіңізді еске түсірдіңіз бе?",
+        "setPasswordHeading": "Жаңа құпиясөз орнату",
+        "setPasswordSubheading": "Аккаунтыңызды жаңа құпиясөзбен қорғаңыз",
+        "setPasswordNewPlaceholder": "Жаңа құпиясөз",
+        "setPasswordConfirmPlaceholder": "Жаңа құпиясөзді растаңыз",
+        "setPasswordButton": "Құпиясөзді қалпына келтіру",
+        "setPasswordBottomText": "Кіру бетіне оралу?"
+    },
+    "profile": {
+        "language": "Тіл",
+        "languageHint": "Мәзірлер мен түймелердің тілін таңдаңыз."
+    },
+    "actions": {
+        "save": "Сақтау",
+        "cancel": "Бас тарту",
+        "delete": "Жою"
+    },
+    "table": {
+        "noResults": "Нәтиже табылмады"
+    },
+    "loadError": {
+        "title": "Мұны жүктеу мүмкін болмады",
+        "description": "Бұл әдетте уақытша. Қайталап көріңіз.",
+        "offlineTitle": "Желіден тыссыз",
+        "offlineDescription": "Байланысты тексеріңіз. Желіге қосылысымен қайта көреміз.",
+        "retry": "Қайталау"
+    },
+    "common": {
+        "loading": "Жүктелуде..."
+    },
+    "aiUsageLimit": {
+        "title": "AI пайдалану шегіне жеттіңіз",
+        "featureFallback": "AI",
+        "reachedDay": "Бүгінгі {{feature}} шегін пайдаланып болдыңыз.",
+        "reachedWeek": "Осы аптадағы {{feature}} шегін пайдаланып болдыңыз.",
+        "reachedMonth": "Осы айдағы {{feature}} шегін пайдаланып болдыңыз.",
+        "reachedPlanPeriod": "Осы тариф кезеңіндегі {{feature}} шегін пайдаланып болдыңыз.",
+        "reached": "{{feature}} пайдалану шегіне жеттіңіз.",
+        "numbersCredits": "{{used}} / {{limit}} кредит пайдаланылды.",
+        "numbersRequests": "{{used}} / {{limit}} сұрау пайдаланылды.",
+        "numbersUsd": "{{used}} / {{limit}} пайдаланылды.",
+        "resetsAt": "{{when}} кейін қайта пайдалана аласыз немесе мұғалімнен сұраңыз.",
+        "tryLater": "Кейінірек қайталап көріңіз немесе мұғалімнен сұраңыз.",
+        "warning": "AI пайдалану шегіңізге жақындап қалдыңыз."
+    },
+    "fileSave": {
+        "savedToDownloads": "Жүктемелерге сақталды: {{name}}",
+        "savedToDocuments": "Құжаттарға сақталды: {{name}}",
+        "noAppToOpen": "Бұл телефондағы ешбір қолданба бұл файлды аша алмайды.",
+        "updateApp": "Файлдарды жүктеу үшін қолданбаны жаңартыңыз.",
+        "saveFailed": "Файлды сақтау мүмкін болмады. Қайталап көріңіз."
+    }
+}

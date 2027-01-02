@@ -1,0 +1,7 @@
+{
+    "toggle": {
+        "switchToInstructorView": "Passer à la vue formateur",
+        "switchToLearnerView": "Passer à la vue apprenant"
+    },
+    "slideOrderSaveFailed": "Impossible d'enregistrer le nouvel ordre. Veuillez réessayer."
+}

@@ -1,4 +1,11 @@
 import { CustomField, RegistrationFormValues } from "../-types/type";
+import { isBlankPhone } from "@/lib/phone-validation";
+import {
+  getFieldRenderType,
+  FieldRenderType,
+} from "@/components/common/enroll-by-invite/-utils/custom-field-helpers";
+import { composeFromEntries } from "@/lib/name-split";
+
 export interface GuestRegistrationRequestDTO {
   session_id: string;
   email: string;
@@ -41,6 +48,33 @@ export interface CollectPublicUserDataDTO {
   }[];
 }
 
+/**
+ * A value that is nothing but a country dial code — "+91", "91", "+1" — which is what
+ * react-phone-input-2 leaves in the box when a learner opens an optional phone field and enters
+ * nothing. Deliberately narrower than {@link isBlankPhone}: this only ever matches a bare
+ * (optionally +-prefixed) run of at most 3 digits, so no answer a person actually typed can be
+ * mistaken for it and blanked.
+ */
+const isDialCodeOnly = (value: string): boolean => /^\+?\d{0,3}$/.test(value.trim());
+
+/**
+ * The value to send for one answered field.
+ *
+ * A registration form is free to make its phone field optional, and the phone widget keeps the
+ * selected country's dial code in the box — so a phone field the learner skipped reads back as
+ * "+91" rather than "". Stored as-is it is a junk phone number on the CRM lead, and sent as the
+ * identity it is shared by everyone who skipped the field. Blank is blank.
+ */
+const answerValue = (field: CustomField, raw: unknown): string => {
+  const value = String(raw);
+  if (
+    getFieldRenderType(field.fieldKey, field.fieldType) === FieldRenderType.PHONE &&
+    isDialCodeOnly(value)
+  ) {
+    return "";
+  }
+  return value;
+};
 export const transformToGuestRegistrationDTO = (
   formValues: RegistrationFormValues,
   sessionId: string,
@@ -64,7 +98,7 @@ export const transformToGuestRegistrationDTO = (
     }
   }
 
-  const mobileNumber =
+  const rawMobileNumber =
     extractFieldValue(
       formValues,
       customFields,
@@ -74,6 +108,9 @@ export const transformToGuestRegistrationDTO = (
       "mobile",
       "contact_number"
     ) || "";
+  // A dial-code-only value means the learner skipped an optional phone field, not that they
+  // can be identified or reached by that country code.
+  const mobileNumber = isBlankPhone(rawMobileNumber) ? "" : rawMobileNumber;
 
   const dto: GuestRegistrationRequestDTO = {
     session_id: sessionId,
@@ -89,7 +126,7 @@ export const transformToGuestRegistrationDTO = (
     if (value !== undefined && value !== null) {
       dto.custom_fields.push({
         customFieldId: field.id,
-        value: String(value),
+        value: answerValue(field, value),
       });
     }
   }
@@ -109,8 +146,7 @@ export const transformToPaidRegistrationDTO = (
   customFields: CustomField[]
 ): PaidRegistrationRequestDTO => {
   const base = transformToGuestRegistrationDTO(formValues, sessionId, customFields);
-  const fullName =
-    extractFieldValue(formValues, customFields, "full_name", "name") || "";
+  const fullName = extractLearnerName(formValues, customFields);
   return { ...base, full_name: fullName };
 };
 
@@ -151,6 +187,24 @@ const extractFieldValue = (
   return undefined;
 };
 
+// The registrant's name: "First Last" when the form has a Last Name field
+// (separate first and last name; the First Name field keeps its full_name key),
+// otherwise the single name field as before.
+const extractLearnerName = (
+  formValues: RegistrationFormValues,
+  customFields: CustomField[]
+): string =>
+  composeFromEntries(
+    customFields.map((f) => ({
+      id: f.id,
+      key: f.fieldKey,
+      label: f.fieldName,
+      value: formValues[f.fieldKey],
+    }))
+  ) ??
+  extractFieldValue(formValues, customFields, "full_name", "name") ??
+  "";
+
 export const transformToCollectPublicUserDataDTO = (
   formValues: RegistrationFormValues,
   sessionId: string,
@@ -158,8 +212,7 @@ export const transformToCollectPublicUserDataDTO = (
 ): CollectPublicUserDataDTO => {
   const email =
     extractFieldValue(formValues, customFields, "email", "email_address") || "";
-  const fullName =
-    extractFieldValue(formValues, customFields, "full_name", "name") || "";
+  const fullName = extractLearnerName(formValues, customFields);
 
   const dto: CollectPublicUserDataDTO = {
     user_dto: {
@@ -190,7 +243,7 @@ export const transformToCollectPublicUserDataDTO = (
         type_id: sessionId,
         source_type: null,
         source_id: null,
-        value: String(value),
+        value: answerValue(field, value),
       });
     }
   }

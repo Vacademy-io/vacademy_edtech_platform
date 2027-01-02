@@ -1,0 +1,64 @@
+{
+    "card": {
+        "title": "Quién y cuándo",
+        "edit": "Cambiar",
+        "notActive": "Nadie entra en este flujo hasta que lo actives."
+    },
+    "who": {
+        "title": "Para quién es",
+        "help": "Deja un campo vacío para incluir a todos. Si rellenas varios, la persona debe cumplirlos todos.",
+        "everyone": "Todos",
+        "newOnly": "Solo nuevos",
+        "returningOnly": "Solo quienes regresan",
+        "leadList": "Lista de prospectos",
+        "any": "Cualquiera",
+        "search": "Buscar…",
+        "selectedCount_one": "{{count}} seleccionado",
+        "selectedCount_many": "{{count}} seleccionados",
+        "selectedCount_other": "{{count}} seleccionados",
+        "learnerType": {
+            "ANY": "Nuevos y quienes regresan",
+            "NEW": "Solo nuevos",
+            "RETURNING": "Solo quienes regresan"
+        }
+    },
+    "when": {
+        "title": "Cuándo empieza",
+        "help": "El personal siempre puede iniciar un flujo desde el perfil de una persona. Elige un evento para que también empiece solo.",
+        "manual": "El personal lo inicia a mano",
+        "events": {
+            "ENROLLED": "Cuando alguien se une a un grupo ({{batch}})",
+            "PAYMENT_RECEIVED": "Cuando se recibe un pago",
+            "LEAD_RECEIVED": "Cuando llega un nuevo prospecto",
+            "LEAD_STATUS_CHANGED": "Cuando cambia el estado de un prospecto"
+        },
+        "leadStatusIs": "Cuando un prospecto pasa a {{status}}",
+        "statusLabel": "Estado del prospecto",
+        "pickStatus": "Elige un estado",
+        "autoNote": "Se aplica a las personas desde ahora, incluidas las añadidas en bloque. Si varios flujos encajan con la misma persona, solo empieza el más específico."
+    },
+    "dialog": {
+        "heading": "Para quién es este flujo y cuándo empieza",
+        "cancel": "Cancelar",
+        "saving": "Guardando…",
+        "save": "Guardar"
+    },
+    "toasts": {
+        "saved": "Guardado",
+        "saveError": "No se pudo guardar. Inténtalo de nuevo."
+    },
+    "people": {
+        "column": "Personas",
+        "summary": "{{inProgress}} en curso, {{completed}} completados",
+        "stuck_one": "{{count}} detenido más de 7 días",
+        "stuck_many": "{{count}} detenidos más de 7 días",
+        "stuck_other": "{{count}} detenidos más de 7 días",
+        "stuckTitle": "Detenidos más de 7 días",
+        "stuckDetail": "Esperando en el mismo paso"
+    },
+    "start": {
+        "suggested": "Pensados para esta persona",
+        "other": "Otros flujos",
+        "alreadyOn": "Esta persona ya está en este flujo."
+    }
+}

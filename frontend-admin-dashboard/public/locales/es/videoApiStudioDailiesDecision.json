@@ -1,0 +1,28 @@
+{
+    "header": {
+        "title": "Tomas del día: mira tus escenas filmadas",
+        "count": "· {{count}}"
+    },
+    "empty": "No hay clips que revisar: aprueba para continuar.",
+    "qc": {
+        "passed": "Control de calidad superado",
+        "flagged": "Control de calidad con observaciones",
+        "flaggedWithIssue": "Control de calidad con observaciones: {{issue}}"
+    },
+    "clip": {
+        "keepIt": "Conservar",
+        "redo": "Rehacer",
+        "notePlaceholder": "¿Qué debe corregir la nueva toma? p. ej., que suene más enojada, utilería equivocada sobre el escritorio…",
+        "durationSeconds": "{{value}} s"
+    },
+    "footer": {
+        "reTakeNote": "Las nuevas tomas se cobran igual que el clip original.",
+        "reFilmSummary_one": "Se volverá a filmar {{count}} escena; la nueva toma se cobra igual que el clip original.",
+        "reFilmSummary_many": "Se volverán a filmar {{count}} escenas; la nueva toma se cobra igual que el clip original.",
+        "reFilmSummary_other": "Se volverán a filmar {{count}} escenas; la nueva toma se cobra igual que el clip original.",
+        "approveAll": "Aprobar todo y continuar",
+        "reFilmSubmit_one": "Volver a filmar {{count}} escena y continuar",
+        "reFilmSubmit_many": "Volver a filmar {{count}} escenas y continuar",
+        "reFilmSubmit_other": "Volver a filmar {{count}} escenas y continuar"
+    }
+}

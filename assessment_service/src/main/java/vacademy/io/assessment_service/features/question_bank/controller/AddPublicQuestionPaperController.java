@@ -1,6 +1,7 @@
 package vacademy.io.assessment_service.features.question_bank.controller;
 
 
+import vacademy.io.assessment_service.core.security.InstituteStaffRoute;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -24,6 +25,7 @@ public class AddPublicQuestionPaperController {
     EditQuestionPaperManager editQuestionPaperManager;
 
     @PostMapping("/add")
+    @InstituteStaffRoute(institutes = "#questionRequestBody?.instituteId")
     public ResponseEntity<AddedQuestionPaperResponseDto> addQuestionPaper(@RequestAttribute("user") CustomUserDetails user, @RequestBody AddQuestionPaperDTO questionRequestBody) {
         try {
             return ResponseEntity.ok(addQuestionPaperFromImportManager.addQuestionPaper(user, questionRequestBody, true));
@@ -34,6 +36,7 @@ public class AddPublicQuestionPaperController {
 
 
     @PostMapping("/update")
+    @InstituteStaffRoute(institutes = "#questionRequestBody?.instituteId", papersChanged = "#questionRequestBody?.id")
     public ResponseEntity<Boolean> updateQuestionPaper(@RequestAttribute("user") CustomUserDetails user, @RequestBody AddQuestionPaperDTO questionRequestBody) {
         try {
             return ResponseEntity.ok(addQuestionPaperFromImportManager.updateQuestionPaper(user, questionRequestBody, true));
@@ -43,15 +46,26 @@ public class AddPublicQuestionPaperController {
     }
 
     @PostMapping("/add-only-question")
-    public ResponseEntity<AddQuestionDTO> addPrivateQuestion(@RequestAttribute("user") CustomUserDetails user, @RequestBody AddQuestionDTO questionRequestBody) {
+    @InstituteStaffRoute
+    public ResponseEntity<AddQuestionDTO> addPrivateQuestion(@RequestAttribute("user") CustomUserDetails user,
+                                                             @RequestHeader(value = "clientId", required = false) String clientId,
+                                                             @RequestBody AddQuestionDTO questionRequestBody) {
         try {
-            return ResponseEntity.ok(addQuestionPaperFromImportManager.addPrivateQuestions(user, questionRequestBody, false));
+            // Stamp the caller's institute on the new questions, or the question bank and
+            // the question library (both filter on question.institute_id) never show them.
+            // The JWT filter scopes authorities to the clientId institute, so a non-empty
+            // authority set means the caller belongs to it.
+            String instituteId = (clientId != null && !clientId.isBlank()
+                    && user != null && user.getAuthorities() != null && !user.getAuthorities().isEmpty())
+                    ? clientId : null;
+            return ResponseEntity.ok(addQuestionPaperFromImportManager.addPrivateQuestions(user, questionRequestBody, false, instituteId));
         } catch (JsonProcessingException e) {
             throw new VacademyException(e.getMessage());
         }
     }
 
     @PostMapping("delete")
+    @InstituteStaffRoute(papersChanged = "#questionPaperId")
     public ResponseEntity<Boolean> deletePublicQuestionPaper(@RequestAttribute("user") CustomUserDetails user,
                                                              @RequestParam String questionPaperId) {
         try {
@@ -65,9 +79,10 @@ public class AddPublicQuestionPaperController {
 
 
     @PostMapping("public/add-only-question")
+    @InstituteStaffRoute
     public ResponseEntity<AddQuestionDTO> addPublicQuestion(@RequestAttribute("user") CustomUserDetails user, @RequestBody AddQuestionDTO questionRequestBody) {
         try {
-            return ResponseEntity.ok(addQuestionPaperFromImportManager.addPrivateQuestions(user, questionRequestBody, true));
+            return ResponseEntity.ok(addQuestionPaperFromImportManager.addPrivateQuestions(user, questionRequestBody, true, null));
         } catch (JsonProcessingException e) {
             throw new VacademyException(e.getMessage());
         }

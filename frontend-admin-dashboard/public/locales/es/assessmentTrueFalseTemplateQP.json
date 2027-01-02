@@ -1,0 +1,23 @@
+{
+    "settingsPopover": {
+        "title": "Configuración de preguntas",
+        "questionTypeLabel": "Tipo de pregunta"
+    },
+    "questionHeader": {
+        "questionLabel": "Pregunta"
+    },
+    "trueFalseOption": {
+        "markerFallback": "({{label}}.)",
+        "trueLabel": "Verdadero",
+        "falseLabel": "Falso"
+    },
+    "trueFalseOptions": {
+        "answerDefaultLabel": "Respuesta:"
+    },
+    "explanationSection": {
+        "defaultLabel": "Explicación:"
+    },
+    "emptyState": {
+        "message": "Agregue una pregunta para mostrar sus detalles"
+    }
+}

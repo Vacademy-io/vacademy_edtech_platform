@@ -1,0 +1,19 @@
+{
+    "loading": "Cargando...",
+    "header": {
+        "title": "Salida del administrador de {{term}}",
+        "description": "Elige qué ocurre con los miembros de un {{term}} cuando se termina el acceso de su administrador."
+    },
+    "enabled": {
+        "label": "Quitar a los miembros cuando el administrador se va",
+        "description": "Cuando una persona termina el acceso del último administrador activo de un {{term}}, el resto de sus miembros en ese curso también pierden el acceso: de inmediato en una terminación definitiva, o en la última fecha de acceso en una cancelación suave. Las membresías caducadas no se ven afectadas."
+    },
+    "saveButton": {
+        "saving": "Guardando...",
+        "save": "Guardar cambios"
+    },
+    "toasts": {
+        "saveSuccess": "Ajuste guardado",
+        "saveError": "No se pudo guardar el ajuste"
+    }
+}

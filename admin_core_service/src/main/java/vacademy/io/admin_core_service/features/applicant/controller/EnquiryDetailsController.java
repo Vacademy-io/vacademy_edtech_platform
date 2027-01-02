@@ -7,6 +7,7 @@ import vacademy.io.admin_core_service.features.applicant.dto.EnquiryDetailsRespo
 import java.util.List;
 
 import vacademy.io.admin_core_service.features.applicant.service.ApplicantService;
+import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
 
 /**
@@ -26,13 +27,15 @@ public class EnquiryDetailsController {
      * @param enquiryId         Enquiry UUID (optional)
      * @param enquiryTrackingId Enquiry Tracking ID (optional)
      * @param phone             Parent phone number (optional)
+     * @param user              The signed-in caller; who each lookup answers is decided in the service
      * @return EnquiryDetailsResponseDTO with parent and child info
      */
     @GetMapping("/details")
     public ResponseEntity<EnquiryDetailsResponseDTO> getEnquiryDetails(
             @RequestParam(required = false) String enquiryId,
             @RequestParam(required = false) String enquiryTrackingId,
-            @RequestParam(required = false) String phone) {
+            @RequestParam(required = false) String phone,
+            @RequestAttribute(name = "user", required = false) CustomUserDetails user) {
 
         if (enquiryId == null && enquiryTrackingId == null && phone == null) {
             throw new VacademyException("Please provide either enquiryId, enquiryTrackingId, or phone");
@@ -41,11 +44,11 @@ public class EnquiryDetailsController {
         EnquiryDetailsResponseDTO response;
 
         if (enquiryId != null) {
-            response = applicantService.getEnquiryDetailsByEnquiryId(enquiryId);
+            response = applicantService.getEnquiryDetailsByEnquiryId(enquiryId, user);
         } else if (enquiryTrackingId != null) {
-            response = applicantService.getEnquiryDetailsByTrackingId(enquiryTrackingId);
+            response = applicantService.getEnquiryDetailsByTrackingId(enquiryTrackingId, user);
         } else {
-            response = applicantService.getEnquiryDetailsByPhone(phone);
+            response = applicantService.getEnquiryDetailsByPhone(phone, user);
         }
 
         return ResponseEntity.ok(response);

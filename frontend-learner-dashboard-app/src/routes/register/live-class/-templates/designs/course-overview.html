@@ -1,0 +1,40 @@
+<!-- Template 13 — Course Overview: the cover on top, title and overview below, a sticky details + sign-up card on the right -->
+<style>
+.t13{--p:var(--vx-primary,#4f46e5);background:#fff;color:#18181b;min-height:100vh;padding:40px 24px 80px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.t13 *{box-sizing:border-box}
+.t13-wrap{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:48px;align-items:start}
+.t13-cover{width:100%;display:block;border-radius:6px}
+.t13-nocover{width:100%;aspect-ratio:16/9;border-radius:6px;background:linear-gradient(135deg,var(--p),#7c3aed)}
+.t13-brand{display:flex;align-items:center;gap:10px;margin-bottom:22px;font-weight:600;color:#3f3f46}
+.t13-brand img{height:34px}
+.t13 h1{font-size:clamp(28px,4vw,44px);line-height:1.12;margin:26px 0 0;letter-spacing:-.02em}
+.t13-sub{margin-top:10px;color:#71717a;font-size:16px}
+.t13 h2.t13-h{font-size:26px;margin:54px 0 18px;letter-spacing:-.01em}
+.t13-desc{background:#f6f6f7;border-radius:22px;padding:28px 32px;font-size:16.5px;line-height:1.75;color:#27272a}
+.t13-card{position:sticky;top:24px;border:1px solid #e4e4e7;border-radius:24px;padding:28px;background:#fff}
+.t13-card h3{margin:0 0 18px;font-size:20px;line-height:1.3;letter-spacing:-.01em}
+.t13-row{display:flex;align-items:flex-start;gap:12px;color:#52525b;font-size:15.5px;margin-bottom:10px}
+.t13-row svg{flex:none;width:18px;height:18px;margin-top:2px;stroke:#71717a;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.t13-price{font-size:38px;font-weight:600;letter-spacing:-.02em;margin:26px 0 18px}
+.t13-count{margin:18px 0 6px}
+@media(max-width:960px){.t13-wrap{grid-template-columns:1fr;gap:32px}.t13-card{position:static;order:-1}.t13-desc{padding:20px}}
+</style>
+<div class="t13"><div class="t13-wrap">
+  <div>
+    <div class="t13-brand">{{#institute.logo}}<img src="{{institute.logo}}" alt="">{{/institute.logo}}<span>{{institute.name}}</span></div>
+    {{#session.cover}}<img class="t13-cover" src="{{session.cover}}" alt="">{{/session.cover}}
+    {{^session.cover}}{{#session.thumbnail}}<img class="t13-cover" src="{{session.thumbnail}}" alt="">{{/session.thumbnail}}{{/session.cover}}
+    <h1>{{session.title}}</h1>
+    {{#session.subject}}<div class="t13-sub">{{session.subject}}</div>{{/session.subject}}
+    <h2 class="t13-h">{{label.about}}</h2>
+    <div class="t13-desc">{{session.description_html}}</div>
+  </div>
+  <aside class="t13-card">
+    <h3>{{session.title}}</h3>
+    <div class="t13-row"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>{{session.date}}, {{session.time}} {{session.timezone}}</span></div>
+    {{#session.location}}<div class="t13-row"><svg viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg><span>{{session.location}}</span></div>{{/session.location}}
+    <div class="t13-count"><div data-vacademy="countdown"></div></div>
+    <div class="t13-price">{{session.entry}}</div>
+    <div data-vacademy="registration-form"></div>
+  </aside>
+</div></div>

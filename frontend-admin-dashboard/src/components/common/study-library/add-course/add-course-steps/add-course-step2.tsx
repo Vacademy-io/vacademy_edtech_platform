@@ -3,7 +3,10 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Form } from '@/components/ui/form';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Trash2, Plus, Calendar, ChevronDown } from 'lucide-react';
+import { UploadSimple, Trash, Plus, Calendar, CaretDown } from '@phosphor-icons/react';
+import { toast } from 'sonner';
+import { getPublicUrl } from '@/services/upload_file';
+import { UploadFileInS3Public } from '@/routes/signup/-services/signup-services';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -15,6 +18,17 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import AddCourseStep2StructureTypes from './add-course-step2-structure-types';
 import { MyButton } from '@/components/design-system/button';
 import SessionLevelMappingDialog from './SessionLevelMappingDialog';
+import { ExistingNewTabs, ExistingPicker } from './existing-picker';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import MultiSelectDropdown from '@/components/common/multi-select-dropdown';
 import { fetchInstituteDashboardUsers } from '@/routes/dashboard/-services/dashboard-services';
 import { getInstituteId } from '@/constants/helper';
@@ -38,7 +52,10 @@ import {
     type RenameRowType,
 } from './rename-rules';
 import { InlineNameEditor } from './inline-name-editor';
-
+import { AuthorRoleField, authorRoleOptions } from './author-role-field';
+import { RichTextEditor } from '@/components/editor/RichTextEditor';
+import { actionName } from '@/lib/action-names';
+import { formatDate } from '@/lib/formatters';
 
 interface Subgroup {
     id?: string;
@@ -70,6 +87,11 @@ interface Instructor {
     name: string;
     profilePicId: string;
     roles?: string[];
+    /** Optional author-profile metadata shown wherever this user is an instructor. */
+    authorSubtitle?: string;
+    authorDescription?: string;
+    /** Display role in this course (Author / Instructor / Acharya ...). '' = institute default. */
+    roleLabel?: string;
 }
 
 // Update the schema
@@ -110,6 +132,9 @@ export const step2Schema = z
                                         name: z.string(),
                                         profilePicId: z.string(),
                                         roles: z.array(z.string()).optional(),
+                                        authorSubtitle: z.string().optional(),
+                                        authorDescription: z.string().optional(),
+                                        roleLabel: z.string().optional(),
                                     })
                                 )
                                 .default([]),
@@ -139,6 +164,9 @@ export const step2Schema = z
                     email: z.string(),
                     profilePicId: z.string(),
                     roles: z.array(z.string()).optional(),
+                    authorSubtitle: z.string().optional(),
+                    authorDescription: z.string().optional(),
+                    roleLabel: z.string().optional(),
                 })
             )
             .default([]),
@@ -150,6 +178,9 @@ export const step2Schema = z
                     email: z.string(),
                     profilePicId: z.string(),
                     roles: z.array(z.string()).optional(),
+                    authorSubtitle: z.string().optional(),
+                    authorDescription: z.string().optional(),
+                    roleLabel: z.string().optional(),
                 })
             )
             .optional(),
@@ -321,6 +352,7 @@ export const AddCourseStep2 = ({
     settingsLoading = false,
     courseCreationDisplay,
     courseId,
+    isFinalStep = true,
 }: {
     onBack: () => void;
     onSubmit: (data: Step2Data) => void;
@@ -333,6 +365,11 @@ export const AddCourseStep2 = ({
     courseCreationDisplay?: CourseCreationSettings;
     /** Used to exclude this course when reporting which courses share a session/level row. */
     courseId?: string;
+    /**
+     * False when a later step follows (the Payment & Enrolment step), so the footer reads
+     * "Next" instead of "Create" and the course is not created from here.
+     */
+    isFinalStep?: boolean;
 }) => {
     const { instituteDetails } = useInstituteDetailsStore();
     const existingBatches = instituteDetails?.batches_for_sessions || [];
@@ -376,6 +413,11 @@ export const AddCourseStep2 = ({
     const [newLevelName, setNewLevelName] = useState('');
     const [showInviteDialog, setShowInviteDialog] = useState(false);
     const [showMappingDialog, setShowMappingDialog] = useState(false);
+    const [pendingRemoval, setPendingRemoval] = useState<{
+        term: string;
+        name: string;
+        confirm: () => void;
+    } | null>(null);
     const [selectedInstructorId, setSelectedInstructorId] = useState('');
     const [selectedInstructorEmail, setSelectedInstructorEmail] = useState('');
     const [selectedInstructors, setSelectedInstructors] = useState<Instructor[]>([]);
@@ -417,7 +459,10 @@ export const AddCourseStep2 = ({
 
     // Add state to track used existing batches
     const [usedExistingBatchIds, setUsedExistingBatchIds] = useState<Set<string>>(new Set());
-    const [showAdvanced, setShowAdvanced] = useState(false);
+    // Collapsed on create, where the basics matter first. Open when editing:
+    // Add Authors lives in here, and an admin who comes back to assign an
+    // author or fill a subtitle/description otherwise finds nothing on screen.
+    const [showAdvanced, setShowAdvanced] = useState(Boolean(isEdit));
 
     const allowAdvancedSettings = courseCreationDisplay?.showAdvancedSettings !== false;
     const limitLevelsToOne = courseCreationDisplay?.limitToSingleLevel === true;
@@ -439,8 +484,13 @@ export const AddCourseStep2 = ({
         }
     }, [allowAdvancedSettings]);
 
+    const addedSessionLevelKeys = new Set(
+        sessions.flatMap((s) => s.levels.map((l) => `${s.id}-${l.id}`))
+    );
+    const seenSessionLevelKeys = new Set<string>();
+
     // Filter available existing batches based on hasSessions and hasLevels values
-    const availableExistingBatches = existingBatches.filter((batch: ExistingBatch) => {
+    const eligibleExistingBatches = existingBatches.filter((batch: ExistingBatch) => {
         // Always exclude used batches
         if (usedExistingBatchIds.has(batch.id)) {
             return false;
@@ -466,6 +516,16 @@ export const AddCourseStep2 = ({
 
         // Case 4: hasSessions = 'no' and hasLevels = 'no'
         // Don't filter anything, return true for all batches
+        return true;
+    });
+    const availableExistingBatches = eligibleExistingBatches.filter((batch: ExistingBatch) => {
+        // Every course has its own batch for a shared session+level, so list each pair once,
+        // and hide pairs this course already has (adding them again is a no-op)
+        const key = `${batch.session.id}-${batch.level.id}`;
+        if (addedSessionLevelKeys.has(key) || seenSessionLevelKeys.has(key)) {
+            return false;
+        }
+        seenSessionLevelKeys.add(key);
         return true;
     });
 
@@ -507,6 +567,152 @@ export const AddCourseStep2 = ({
             });
         }
         return batches;
+    };
+
+    // Sessions + levels: the "Existing" tab lists each session once (not every session + level
+    // pair), and the level step then lists each level once. Both read the institute's real
+    // batches directly, so they do not depend on which pairs were ticked earlier.
+    const realExistingBatches = existingBatches.filter(
+        (batch: ExistingBatch) =>
+            batch.session.session_name.toLowerCase() !== 'default' &&
+            batch.level.level_name.toLowerCase() !== 'default'
+    );
+    const addedSessionIds = new Set(sessions.map((s) => s.id));
+    const existingSessionOptions = (() => {
+        const bySession = new Map<
+            string,
+            { id: string; name: string; startDate: string; levelIds: Set<string> }
+        >();
+        realExistingBatches.forEach((batch: ExistingBatch) => {
+            if (addedSessionIds.has(batch.session.id)) return;
+            const entry = bySession.get(batch.session.id) ?? {
+                id: batch.session.id,
+                name: batch.session.session_name,
+                startDate: batch.session.start_date,
+                levelIds: new Set<string>(),
+            };
+            entry.levelIds.add(batch.level.id);
+            bySession.set(batch.session.id, entry);
+        });
+        return Array.from(bySession.values()).sort((a, b) =>
+            a.name.localeCompare(b.name, undefined, { numeric: true })
+        );
+    })();
+    const [selectedExistingSessionIds, setSelectedExistingSessionIds] = useState<string[]>([]);
+    const addSelectedExistingSessions = () => {
+        const picked = existingSessionOptions.filter((s) =>
+            selectedExistingSessionIds.includes(s.id)
+        );
+        if (picked.length === 0) return;
+        const added: Session[] = picked.map((s) => ({
+            id: s.id,
+            name: s.name,
+            startDate: s.startDate,
+            levels: [],
+            batchId: `session-${s.id}`,
+            newSession: false,
+        }));
+        const updatedSessions = [...sessions, ...added];
+        setSessions(updatedSessions);
+        form.setValue('sessions', ensureNewSessionAndLevelFlags(updatedSessions));
+        setSelectedExistingSessionIds([]);
+        setShowAddSession(false);
+    };
+
+    // Add selected levels to one session. Existing levels keep their real id and are not "new".
+    const addExistingLevelsToSession = (
+        sessionId: string,
+        picked: Array<{ id: string; name: string }>
+    ) => {
+        const updatedSessions = sessions.map((session) => {
+            if (session.id !== sessionId) return session;
+            const fresh = picked
+                .filter((level) => !session.levels.some((l) => l.id === level.id))
+                .map((level) => ({
+                    id: level.id,
+                    name: level.name,
+                    userIds: [],
+                    batchId: `${sessionId}:${level.id}`,
+                    newLevel: false,
+                    containsSubgroup: false,
+                    subgroups: [],
+                }));
+            return { ...session, levels: [...session.levels, ...fresh] };
+        });
+        setSessions(updatedSessions);
+        form.setValue('sessions', ensureNewSessionAndLevelFlags(updatedSessions));
+    };
+
+    // Sessions + levels: one level list for the whole course, applied to every session added.
+    const panelSessions = sessions.filter(
+        (s) => s.id !== 'DEFAULT' && s.name.toLowerCase() !== 'default'
+    );
+    const panelLevelOptions = (() => {
+        const byLevel = new Map<string, { id: string; name: string }>();
+        realExistingBatches.forEach((batch: ExistingBatch) => {
+            if (byLevel.has(batch.level.id)) return;
+            // Hide a level once every session already has it
+            if (
+                panelSessions.length > 0 &&
+                panelSessions.every((s) => s.levels.some((l) => l.id === batch.level.id))
+            ) {
+                return;
+            }
+            byLevel.set(batch.level.id, { id: batch.level.id, name: batch.level.level_name });
+        });
+        return Array.from(byLevel.values()).sort((a, b) =>
+            a.name.localeCompare(b.name, undefined, { numeric: true })
+        );
+    })();
+    const [levelPanelModeRaw, setLevelPanelMode] = useState<'existing' | 'new'>('existing');
+    const panelLevelMode = panelLevelOptions.length === 0 ? 'new' : levelPanelModeRaw;
+    const [selectedPanelLevelIds, setSelectedPanelLevelIds] = useState<string[]>([]);
+    const [newPanelLevelName, setNewPanelLevelName] = useState('');
+    const addPanelLevels = () => {
+        let picked: Array<{ id: string; name: string; isNew: boolean }> = [];
+        if (panelLevelMode === 'existing') {
+            picked = panelLevelOptions
+                .filter((level) => selectedPanelLevelIds.includes(level.id))
+                .map((level) => ({ ...level, isNew: false }));
+        } else if (newPanelLevelName.trim()) {
+            const name = newPanelLevelName.trim();
+            const sameName = realExistingBatches.find(
+                (b: ExistingBatch) => b.level.level_name.trim().toLowerCase() === name.toLowerCase()
+            );
+            // Typing a name the institute already has reuses that level instead of duplicating it
+            picked = [
+                sameName
+                    ? { id: sameName.level.id, name: sameName.level.level_name, isNew: false }
+                    : { id: Date.now().toString(), name, isNew: true },
+            ];
+        }
+        if (picked.length === 0 || panelSessions.length === 0) return;
+        const updatedSessions = sessions.map((session) => {
+            if (!panelSessions.some((s) => s.id === session.id)) return session;
+            const fresh = picked
+                .filter(
+                    (level) =>
+                        !session.levels.some((l) =>
+                            level.isNew
+                                ? l.name.trim().toLowerCase() === level.name.toLowerCase()
+                                : l.id === level.id
+                        )
+                )
+                .map((level) => ({
+                    id: level.id,
+                    name: level.name,
+                    userIds: [],
+                    batchId: `${session.id}:${level.id}`,
+                    newLevel: level.isNew,
+                    containsSubgroup: false,
+                    subgroups: [],
+                }));
+            return { ...session, levels: [...session.levels, ...fresh] };
+        });
+        setSessions(updatedSessions);
+        form.setValue('sessions', ensureNewSessionAndLevelFlags(updatedSessions));
+        setSelectedPanelLevelIds([]);
+        setNewPanelLevelName('');
     };
 
     // Add this before the return statement in AddCourseStep2
@@ -673,6 +879,41 @@ export const AddCourseStep2 = ({
         });
     };
 
+    // In edit mode, removing an already-saved session/level deletes its batch on
+    // save, so ask first. Unsaved (new) rows are removed straight away.
+    const requestRemoveSession = (batchId: string) => {
+        const session = sessions.find((s) => (s.batchId || s.id) === batchId);
+        if (!isEdit || !session || session.newSession === true) {
+            removeSession(batchId);
+            return;
+        }
+        setPendingRemoval({
+            term: getTerminology(ContentTerms.Session, SystemTerms.Session),
+            name: session.name,
+            confirm: () => removeSession(batchId),
+        });
+    };
+
+    const requestRemoveLevel = (sessionId: string, batchId: string) => {
+        const level = sessions
+            .find((s) => s.id === sessionId)
+            ?.levels.find((l) => l.batchId === batchId);
+        if (!isEdit || !level || level.newLevel === true) {
+            removeLevel(sessionId, batchId);
+            return;
+        }
+        setPendingRemoval({
+            term: getTerminology(ContentTerms.Level, SystemTerms.Level),
+            name: level.name,
+            confirm: () => removeLevel(sessionId, batchId),
+        });
+    };
+
+    const confirmPendingRemoval = () => {
+        pendingRemoval?.confirm();
+        setPendingRemoval(null);
+    };
+
     const getRenameShareWarning = (rowType: RenameRowType, rowId?: string): string | null =>
         buildRenameShareWarning(
             existingBatches as ExistingBatch[],
@@ -738,6 +979,11 @@ export const AddCourseStep2 = ({
             hasSessions: data.hasSessions,
             sessions: data.sessions,
             instructors: data.instructors,
+            // The authors on screen. The auto-added creator is only in state, never
+            // written to the form, so the form value alone can miss them.
+            selectedInstructors: Array.isArray(selectedInstructors)
+                ? selectedInstructors
+                : data.selectedInstructors,
             publishToCatalogue: data.publishToCatalogue,
         };
         onSubmit(completeData);
@@ -753,7 +999,10 @@ export const AddCourseStep2 = ({
                     levels: session.levels.map((level) => {
                         if ((level as Level).batchId !== levelBatchId) return level;
                         const currentLevel = level as Level;
-                        const newSubgroups = [...(currentLevel.subgroups ?? []), { subgroupName: '' }];
+                        const newSubgroups = [
+                            ...(currentLevel.subgroups ?? []),
+                            { subgroupName: '' },
+                        ];
                         return {
                             ...currentLevel,
                             containsSubgroup: true,
@@ -997,9 +1246,96 @@ export const AddCourseStep2 = ({
         }
     };
 
-    const getInitials = (email: string) => {
-        const name = email.split('@')[0];
+    // A platform account is listed by name only, without its email.
+    const getInitials = (emailOrName: string) => {
+        const name = emailOrName.split('@')[0];
         return name?.slice(0, 2).toUpperCase();
+    };
+
+    // Author-profile metadata (subtitle / description / photo) shown on course pages.
+    // Updates the selected instructor, the form value, and every level userIds
+    // entry so the metadata is carried through to the create/update payload.
+    const handleAuthorMetaChange = (
+        instructorId: string,
+        field: 'authorSubtitle' | 'authorDescription' | 'profilePicId' | 'roleLabel',
+        value: string
+    ) => {
+        setSelectedInstructors((prev) => {
+            const safePrev = Array.isArray(prev) ? prev : [];
+            const updated = safePrev.map((i) =>
+                i.id === instructorId ? { ...i, [field]: value } : i
+            );
+            form.setValue('selectedInstructors', updated);
+            return updated;
+        });
+
+        setSessions((prevSessions) => {
+            const updatedSessions = prevSessions.map((session) => ({
+                ...session,
+                levels: session.levels.map((level) => ({
+                    ...level,
+                    userIds: level.userIds.map((user) =>
+                        user.id === instructorId ? { ...user, [field]: value } : user
+                    ),
+                })),
+            }));
+            form.setValue('sessions', ensureNewSessionAndLevelFlags(updatedSessions));
+            return updatedSessions;
+        });
+    };
+
+    // Per-course role choices: presets plus any custom word already used here.
+    const authorRoleChoices = useMemo(
+        () =>
+            authorRoleOptions(
+                (Array.isArray(selectedInstructors) ? selectedInstructors : []).map(
+                    (i) => i.roleLabel
+                )
+            ),
+        [selectedInstructors]
+    );
+
+    // Author photo: uploaded like the Teams member photo, saved onto the user
+    // (profile_pic_file_id) when the course is saved.
+    const [authorPhotoUrls, setAuthorPhotoUrls] = useState<Record<string, string>>({});
+    const [uploadingAuthorPhotoFor, setUploadingAuthorPhotoFor] = useState<string | null>(null);
+    const requestedAuthorPhotoIds = useRef(new Set<string>());
+
+    useEffect(() => {
+        (Array.isArray(selectedInstructors) ? selectedInstructors : []).forEach(
+            ({ profilePicId }) => {
+                if (!profilePicId || requestedAuthorPhotoIds.current.has(profilePicId)) return;
+                requestedAuthorPhotoIds.current.add(profilePicId);
+                getPublicUrl(profilePicId)
+                    .then((url) => {
+                        if (url) setAuthorPhotoUrls((prev) => ({ ...prev, [profilePicId]: url }));
+                    })
+                    .catch(() => undefined);
+            }
+        );
+    }, [selectedInstructors]);
+
+    const handleAuthorPhotoUpload = async (instructorId: string, file?: File) => {
+        if (!file) return;
+        if (!file.type.startsWith('image/')) {
+            toast.error('Please choose an image file.');
+            return;
+        }
+        setUploadingAuthorPhotoFor(instructorId);
+        try {
+            const fileId = await UploadFileInS3Public(
+                file,
+                () => undefined,
+                instituteId,
+                'STUDENTS'
+            );
+            if (!fileId) throw new Error('no file id');
+            handleAuthorMetaChange(instructorId, 'profilePicId', fileId);
+        } catch {
+            toast.error('Photo upload failed. Please try again.');
+        } finally {
+            setUploadingAuthorPhotoFor(null);
+        }
     };
 
     const handlePublishChange = (checked: boolean | 'indeterminate') => {
@@ -1392,7 +1728,10 @@ export const AddCourseStep2 = ({
     // Effect to handle course settings changes (only for new courses, not edits)
     useEffect(() => {
         if (!isEdit) {
-            if (courseSettings?.courseStructure?.enableSessions === false && hasSessions === 'yes') {
+            if (
+                courseSettings?.courseStructure?.enableSessions === false &&
+                hasSessions === 'yes'
+            ) {
                 setHasSessions('no');
             }
             if (courseSettings?.courseStructure?.enableLevels === false && hasLevels === 'yes') {
@@ -1414,19 +1753,28 @@ export const AddCourseStep2 = ({
     }, [courseSettings, hasSessions, hasLevels, form, initialData]);
 
     useEffect(() => {
-        fetchInstituteDashboardUsers(instituteId, {
-            roles: RoleTypeExceptStudent,
-            status: [{ id: '1', name: 'ACTIVE' }],
-        })
+        // Every active staff member, not the endpoint's default first 10: the author
+        // picker searches this list client-side.
+        fetchInstituteDashboardUsers(
+            instituteId,
+            {
+                roles: RoleTypeExceptStudent,
+                status: [{ id: '1', name: 'ACTIVE' }],
+            },
+            0,
+            1000
+        )
             .then((res) => {
                 // API may return a plain array or paginated { content: [...] }
-                const usersList = Array.isArray(res) ? res : (res?.content || []);
+                const usersList = Array.isArray(res) ? res : res?.content || [];
                 const allInstructors = usersList.map((instructor: UserRolesDataEntry) => ({
                     id: instructor.id,
-                    email: instructor.email,
+                    email: instructor.email ?? '',
                     name: instructor.full_name,
-                    profilePicId: instructor.profile_pic_file_id,
+                    profilePicId: instructor.profile_pic_file_id ?? '',
                     roles: instructor.roles?.map((role) => role.role_name) || [],
+                    authorSubtitle: instructor.author_subtitle,
+                    authorDescription: instructor.author_description,
                 }));
 
                 setInstructors(allInstructors);
@@ -1513,14 +1861,14 @@ export const AddCourseStep2 = ({
         ) {
             const hasExistingOptions =
                 hasLevels === 'yes'
-                    ? availableExistingBatches.length > 0
+                    ? existingSessionOptions.length > 0
                     : getDeduplicatedSessions(availableExistingBatches).length > 0;
             setShowAddSession(true);
             setAddSessionMode(hasExistingOptions ? 'existing' : 'new');
         }
         prevHasSessionsRef.current = hasSessions;
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [hasSessions, hasLevels, availableExistingBatches.length]);
+    }, [hasSessions, hasLevels, availableExistingBatches.length, existingSessionOptions.length]);
 
     useEffect(() => {
         // When levels-only mode is turned on by the user, or already enabled on mount, open Add Level panel and choose tab
@@ -1543,8 +1891,17 @@ export const AddCourseStep2 = ({
     return (
         <>
             <Form {...form}>
-                <form onSubmit={form.handleSubmit(handleSubmit)} className="flex h-full flex-col">
-                    <div className="flex-1 overflow-y-auto pb-24">
+                {/* The form is a flex child of the dialog column, so it must be
+                    flex-1/min-h-0 (not h-full, which ignored the dialog header and
+                    overflowed) and the footer a normal shrink-0 child. It used to be
+                    position:fixed, which inside the translated DialogContent is
+                    resolved against that box and floated over the scrolling body --
+                    a long author description rendered straight through it. */}
+                <form
+                    onSubmit={form.handleSubmit(handleSubmit)}
+                    className="flex min-h-0 flex-1 flex-col"
+                >
+                    <div className="min-h-0 flex-1 overflow-y-auto pb-6">
                         <Card className="w-full rounded-none border-none bg-white shadow-sm">
                             <div className="flex items-center justify-between border-b border-gray-100 p-5">
                                 <div>
@@ -1565,9 +1922,13 @@ export const AddCourseStep2 = ({
                                 {/* Structure Selection */}
                                 {!isEdit && !courseSettings?.courseStructure?.fixCourseDepth && (
                                     <div>
-                                        <h3 className="mb-3 text-base font-medium text-gray-900">
-                                            Select course structure that is suitable for your
-                                            institute
+                                        <h3 className="mb-3 text-title text-neutral-900">
+                                            Select{' '}
+                                            {getTerminology(
+                                                ContentTerms.Course,
+                                                SystemTerms.Course
+                                            ).toLocaleLowerCase()}{' '}
+                                            structure that is suitable for your institute
                                         </h3>
                                         <AddCourseStep2StructureTypes
                                             form={form}
@@ -1650,193 +2011,6 @@ export const AddCourseStep2 = ({
                                         </>
                                     )}
 
-                                {!isEdit &&
-                                    courseSettings?.courseStructure?.enableLevels !== false && (
-                                        <Separator className="bg-gray-200" />
-                                    )}
-
-                                {/* Contains Levels Radio */}
-                                {!isEdit &&
-                                    courseSettings?.courseStructure?.enableLevels !== false && (
-                                        <div className="space-y-2">
-                                            <Label className="block text-base font-medium text-gray-900">
-                                                Contains{' '}
-                                                {getTerminology(
-                                                    ContentTerms.Level,
-                                                    SystemTerms.Level
-                                                )}
-                                                s?
-                                            </Label>
-                                            <p className="text-sm text-gray-600">
-                                                {getTerminology(
-                                                    ContentTerms.Level,
-                                                    SystemTerms.Level
-                                                )}{' '}
-                                                organize a{' '}
-                                                {getTerminology(
-                                                    ContentTerms.Course,
-                                                    SystemTerms.Course
-                                                ).toLocaleLowerCase()}{' '}
-                                                into structured learning stages. These stages may
-                                                represent increasing difficulty, different modules,
-                                                or key milestones within the{' '}
-                                                {getTerminology(
-                                                    ContentTerms.Course,
-                                                    SystemTerms.Course
-                                                ).toLocaleLowerCase()}{' '}
-                                                . For eg: Basic, Advanced
-                                            </p>
-                                            <RadioGroup
-                                                value={hasLevels}
-                                                onValueChange={(value) => {
-                                                    setHasLevels(value);
-                                                    // Clear levels when switching to 'no'
-                                                    if (value === 'no') {
-                                                        setSessions(
-                                                            sessions.map((session) => ({
-                                                                ...session,
-                                                                levels: [],
-                                                            }))
-                                                        );
-                                                    }
-                                                }}
-                                                className="flex gap-6"
-                                            >
-                                                <div className="flex items-center space-x-2">
-                                                    <RadioGroupItem value="yes" id="levels-yes" />
-                                                    <Label
-                                                        htmlFor="levels-yes"
-                                                        className="text-sm font-normal"
-                                                    >
-                                                        Yes
-                                                    </Label>
-                                                </div>
-                                                <div className="flex items-center space-x-2">
-                                                    <RadioGroupItem value="no" id="levels-no" />
-                                                    <Label
-                                                        htmlFor="levels-no"
-                                                        className="text-sm font-normal"
-                                                    >
-                                                        No
-                                                    </Label>
-                                                </div>
-                                            </RadioGroup>
-                                        </div>
-                                    )}
-
-                                {/* Contains Subgroup Radio
-                                 * Only show when sessions are enabled for the course
-                                 * AND the global course settings default filter is
-                                 * restricted to parents/children (not ALL).
-                                 */}
-                                {hasSessions === 'yes' && enableSubgroupControls && (
-                                    <>
-                                        <Separator className="bg-gray-200" />
-                                        <div className="space-y-2">
-                                            <Label className="block text-base font-medium text-gray-900">
-                                                Contains subgroup?
-                                            </Label>
-                                            <p className="text-sm text-gray-600">
-                                                Subgroups let you split a single batch into smaller
-                                                groups (for example, Morning Batch A, Morning Batch B).
-                                                All subgroups will be created under the same{' '}
-                                                {getTerminology(
-                                                    ContentTerms.Session,
-                                                    SystemTerms.Session
-                                                ).toLocaleLowerCase()}{' '}
-                                                and{' '}
-                                                {getTerminology(
-                                                    ContentTerms.Level,
-                                                    SystemTerms.Level
-                                                ).toLocaleLowerCase()}{' '}
-                                                configured for this{' '}
-                                                {getTerminology(
-                                                    ContentTerms.Course,
-                                                    SystemTerms.Course
-                                                ).toLocaleLowerCase()}
-                                                .
-                                            </p>
-                                            <RadioGroup
-                                                value={containsSubgroup ? 'yes' : 'no'}
-                                                onValueChange={(value) =>
-                                                    handleToggleContainsSubgroup(
-                                                        value as 'yes' | 'no'
-                                                    )
-                                                }
-                                                className="flex gap-6"
-                                            >
-                                                <div className="flex items-center space-x-2">
-                                                    <RadioGroupItem
-                                                        value="yes"
-                                                        id="subgroup-yes"
-                                                    />
-                                                    <Label
-                                                        htmlFor="subgroup-yes"
-                                                        className="text-sm font-normal"
-                                                    >
-                                                        Yes
-                                                    </Label>
-                                                </div>
-                                                <div className="flex items-center space-x-2">
-                                                    <RadioGroupItem
-                                                        value="no"
-                                                        id="subgroup-no"
-                                                    />
-                                                    <Label
-                                                        htmlFor="subgroup-no"
-                                                        className="text-sm font-normal"
-                                                    >
-                                                        No
-                                                    </Label>
-                                                </div>
-                                            </RadioGroup>
-                                        </div>
-                                    </>
-                                )}
-
-                                {/* Subgroups configuration */}
-                                {hasSessions === 'yes' &&
-                                    enableSubgroupControls &&
-                                    containsSubgroup && (
-                                        <div className="space-y-2 rounded-lg border border-gray-200 bg-gray-50 p-3">
-                                            <Label className="text-base font-medium text-gray-900">
-                                                Subgroups
-                                            </Label>
-                                            <p className="text-sm text-gray-600">
-                                                Subgroups are now configured separately for each level
-                                                inside the session cards below. Enable this option to
-                                                reveal per-level subgroup inputs.
-                                            </p>
-                                        </div>
-                                    )}
-
-                                {/* Info message when both are No */}
-                                {hasSessions !== 'yes' && hasLevels !== 'yes' && (
-                                    <div className="rounded-lg border border-blue-200 bg-blue-50 p-3">
-                                        <p className="text-sm text-blue-700">
-                                            This{' '}
-                                            {getTerminology(
-                                                ContentTerms.Course,
-                                                SystemTerms.Course
-                                            ).toLocaleLowerCase()}{' '}
-                                            will not have any{' '}
-                                            {getTerminology(
-                                                ContentTerms.Session,
-                                                SystemTerms.Session
-                                            )}{' '}
-                                            or{' '}
-                                            {getTerminology(ContentTerms.Level, SystemTerms.Level)}.
-                                            {getTerminology(RoleTerms.Learner, SystemTerms.Learner)}
-                                            s will directly access the{' '}
-                                            {getTerminology(
-                                                ContentTerms.Course,
-                                                SystemTerms.Course
-                                            ).toLocaleLowerCase()}{' '}
-                                            content.
-                                        </p>
-                                    </div>
-                                )}
-
                                 {/* Sessions Management */}
                                 {hasSessions === 'yes' && (
                                     <div className="space-y-3">
@@ -1874,9 +2048,9 @@ export const AddCourseStep2 = ({
                                                 scale="medium"
                                                 layoutVariant="default"
                                                 onClick={() => setShowAddSession(true)}
-                                                className="font-light"
+
                                             >
-                                                <Plus />
+                                                <Plus size={24} />
                                                 Add{' '}
                                                 {getTerminology(
                                                     ContentTerms.Session,
@@ -1889,75 +2063,33 @@ export const AddCourseStep2 = ({
                                             <Card className="border-gray-200">
                                                 <CardContent className="p-3">
                                                     <div className="mb-3">
-                                                        <RadioGroup
-                                                            value={addSessionMode}
-                                                            onValueChange={(val) =>
-                                                                setAddSessionMode(
-                                                                    val as 'new' | 'existing'
-                                                                )
+                                                        <ExistingNewTabs
+                                                            mode={addSessionMode}
+                                                            onModeChange={setAddSessionMode}
+                                                            existingCount={
+                                                                hasSessions === 'yes' &&
+                                                                hasLevels === 'yes'
+                                                                    ? existingSessionOptions.length
+                                                                    : 0
                                                             }
-                                                            className="flex gap-6"
-                                                        >
-                                                            <div className="flex items-center space-x-2">
-                                                                <RadioGroupItem
-                                                                    value="existing"
-                                                                    id="add-session-existing"
-                                                                />
-                                                                <Label
-                                                                    htmlFor="add-session-existing"
-                                                                    className="text-sm font-normal"
-                                                                >
-                                                                    {hasSessions === 'yes' &&
-                                                                    hasLevels === 'yes'
-                                                                        ? `Existing ${getTerminology(
-                                                                              ContentTerms.Session,
-                                                                              SystemTerms.Session
-                                                                          )}s`
-                                                                        : hasSessions === 'yes'
-                                                                          ? `Existing ${getTerminology(
-                                                                                ContentTerms.Session,
-                                                                                SystemTerms.Session
-                                                                            )}s`
-                                                                          : `Existing ${getTerminology(
-                                                                                ContentTerms.Level,
-                                                                                SystemTerms.Level
-                                                                            )}s`}
-                                                                </Label>
-                                                            </div>
-                                                            <div className="flex items-center space-x-2">
-                                                                <RadioGroupItem
-                                                                    value="new"
-                                                                    id="add-session-new"
-                                                                />
-                                                                <Label
-                                                                    htmlFor="add-session-new"
-                                                                    className="text-sm font-normal"
-                                                                >
-                                                                    New{' '}
-                                                                    {hasSessions === 'yes' &&
-                                                                    hasLevels === 'yes'
-                                                                        ? `${getTerminology(
-                                                                              ContentTerms.Session,
-                                                                              SystemTerms.Session
-                                                                          )}`
-                                                                        : hasSessions === 'yes'
-                                                                          ? `${getTerminology(
-                                                                                ContentTerms.Session,
-                                                                                SystemTerms.Session
-                                                                            )}`
-                                                                          : `${getTerminology(
-                                                                                ContentTerms.Level,
-                                                                                SystemTerms.Level
-                                                                            )}`}
-                                                                </Label>
-                                                            </div>
-                                                        </RadioGroup>
+                                                            noun={
+                                                                hasSessions === 'yes'
+                                                                    ? getTerminology(
+                                                                          ContentTerms.Session,
+                                                                          SystemTerms.Session
+                                                                      )
+                                                                    : getTerminology(
+                                                                          ContentTerms.Level,
+                                                                          SystemTerms.Level
+                                                                      )
+                                                            }
+                                                        />
                                                     </div>
                                                     {addSessionMode === 'new' && (
                                                         <div className="grid grid-cols-2 gap-2">
                                                             {hasSessions === 'yes' && (
                                                                 <div>
-                                                                    <Label className="mb-1 block text-sm font-medium text-gray-700">
+                                                                    <Label className="mb-1 block">
                                                                         {getTerminology(
                                                                             ContentTerms.Session,
                                                                             SystemTerms.Session
@@ -1978,10 +2110,10 @@ export const AddCourseStep2 = ({
                                                             )}
                                                             {hasSessions === 'yes' && (
                                                                 <div>
-                                                                    <Label className="mb-1 block text-sm font-medium text-gray-700">
+                                                                    <Label className="mb-1 block">
                                                                         Start Date
                                                                     </Label>
-                                                                    <Input
+                                                                    <Input aria-label="Start Date"
                                                                         type="date"
                                                                         value={newSessionStartDate}
                                                                         onChange={(e) =>
@@ -1996,7 +2128,7 @@ export const AddCourseStep2 = ({
                                                             {hasSessions !== 'yes' &&
                                                                 hasLevels === 'yes' && (
                                                                     <div className="col-span-2">
-                                                                        <Label className="mb-1 block text-sm font-medium text-gray-700">
+                                                                        <Label className="mb-1 block">
                                                                             {getTerminology(
                                                                                 ContentTerms.Level,
                                                                                 SystemTerms.Level
@@ -2022,120 +2154,60 @@ export const AddCourseStep2 = ({
                                                             {/* Existing batch/session/level selection UI */}
                                                             {hasSessions === 'yes' &&
                                                                 hasLevels === 'yes' && (
-                                                                    <>
-                                                                        <Label className="mb-2 block text-sm font-medium text-gray-700">
-                                                                            Select Batches
-                                                                        </Label>
-                                                                        {availableExistingBatches.length ===
-                                                                        0 ? (
-                                                                            <div className="text-sm text-gray-500">
-                                                                                No existing sessions
-                                                                                found.
-                                                                            </div>
-                                                                        ) : (
-                                                                            <>
-                                                                                <div className="mb-2 flex items-center">
-                                                                                    <Checkbox
-                                                                                        checked={
-                                                                                            availableExistingBatches.length >
-                                                                                                0 &&
-                                                                                            selectedExistingBatchIds.length ===
-                                                                                                availableExistingBatches.length
-                                                                                        }
-                                                                                        onCheckedChange={() => {
-                                                                                            if (
-                                                                                                selectedExistingBatchIds.length ===
-                                                                                                availableExistingBatches.length
-                                                                                            ) {
-                                                                                                setSelectedExistingBatchIds(
-                                                                                                    []
-                                                                                                );
-                                                                                            } else {
-                                                                                                setSelectedExistingBatchIds(
-                                                                                                    availableExistingBatches.map(
-                                                                                                        (
-                                                                                                            b: ExistingBatch
-                                                                                                        ) =>
-                                                                                                            b.id
-                                                                                                    )
-                                                                                                );
-                                                                                            }
-                                                                                        }}
-                                                                                        className="mr-2 size-4"
-                                                                                        style={{
-                                                                                            display:
-                                                                                                availableExistingBatches.length ===
-                                                                                                0
-                                                                                                    ? 'none'
-                                                                                                    : undefined,
-                                                                                        }}
-                                                                                    />
-                                                                                    {availableExistingBatches.length >
-                                                                                        0 && (
-                                                                                        <span className="text-sm font-medium text-gray-700">
-                                                                                            Select
-                                                                                            All
-                                                                                        </span>
-                                                                                    )}
-                                                                                </div>
-                                                                                <div className="max-h-48 space-y-1 overflow-y-auto">
-                                                                                    {availableExistingBatches.map(
-                                                                                        (
-                                                                                            batch: ExistingBatch
-                                                                                        ) => (
-                                                                                            <div
-                                                                                                key={
-                                                                                                    batch.id
-                                                                                                }
-                                                                                                className="flex items-center gap-2 rounded border border-gray-100 bg-gray-50 px-2 py-1"
-                                                                                            >
-                                                                                                <Checkbox
-                                                                                                    checked={selectedExistingBatchIds.includes(
-                                                                                                        batch.id
-                                                                                                    )}
-                                                                                                    onCheckedChange={() => {
-                                                                                                        if (
-                                                                                                            selectedExistingBatchIds.includes(
-                                                                                                                batch.id
-                                                                                                            )
-                                                                                                        ) {
-                                                                                                            setSelectedExistingBatchIds(
-                                                                                                                selectedExistingBatchIds.filter(
-                                                                                                                    (
-                                                                                                                        id
-                                                                                                                    ) =>
-                                                                                                                        id !==
-                                                                                                                        batch.id
-                                                                                                                )
-                                                                                                            );
-                                                                                                        } else {
-                                                                                                            setSelectedExistingBatchIds(
-                                                                                                                [
-                                                                                                                    ...selectedExistingBatchIds,
-                                                                                                                    batch.id,
-                                                                                                                ]
-                                                                                                            );
-                                                                                                        }
-                                                                                                    }}
-                                                                                                    className="size-4"
-                                                                                                />
-                                                                                                <span className="text-sm text-gray-700">
-                                                                                                    {hasSessions ===
-                                                                                                        'yes' &&
-                                                                                                    hasLevels ===
-                                                                                                        'yes'
-                                                                                                        ? `${batch.session.session_name} - ${batch.level.level_name}`
-                                                                                                        : batch
-                                                                                                              .session
-                                                                                                              .session_name}
-                                                                                                </span>
-                                                                                            </div>
-                                                                                        )
-                                                                                    )}
-                                                                                </div>
-                                                                            </>
-                                                                        )}
-                                                                    </>
+                                                                    <div className="space-y-2">
+                                                                        <p className="text-body text-muted-foreground">
+                                                                            Tick the{' '}
+                                                                            {getTerminology(
+                                                                                ContentTerms.Session,
+                                                                                SystemTerms.Session
+                                                                            ).toLowerCase()}
+                                                                            s this{' '}
+                                                                            {getTerminology(
+                                                                                ContentTerms.Course,
+                                                                                SystemTerms.Course
+                                                                            ).toLowerCase()}{' '}
+                                                                            runs in. You will pick
+                                                                            the{' '}
+                                                                            {getTerminology(
+                                                                                ContentTerms.Level,
+                                                                                SystemTerms.Level
+                                                                            ).toLowerCase()}
+                                                                            s next.
+                                                                        </p>
+                                                                        <ExistingPicker
+                                                                            idPrefix="existing-session"
+                                                                            items={existingSessionOptions.map(
+                                                                                (s) => ({
+                                                                                    id: s.id,
+                                                                                    label: s.name,
+                                                                                    meta: s.startDate
+                                                                                        ? formatDate(s.startDate)
+                                                                                        : undefined,
+                                                                                    hint: `${s.levelIds.size} ${getTerminology(
+                                                                                        ContentTerms.Level,
+                                                                                        SystemTerms.Level
+                                                                                    ).toLowerCase()}${s.levelIds.size === 1 ? '' : 's'}`,
+                                                                                })
+                                                                            )}
+                                                                            selectedIds={
+                                                                                selectedExistingSessionIds
+                                                                            }
+                                                                            onSelectedIdsChange={
+                                                                                setSelectedExistingSessionIds
+                                                                            }
+                                                                            emptyText={`No existing ${getTerminology(
+                                                                                ContentTerms.Session,
+                                                                                SystemTerms.Session
+                                                                            ).toLowerCase()}s left to add. Use "New ${getTerminology(
+                                                                                ContentTerms.Session,
+                                                                                SystemTerms.Session
+                                                                            )}" instead.`}
+                                                                            searchPlaceholder={`Search ${getTerminology(
+                                                                                ContentTerms.Session,
+                                                                                SystemTerms.Session
+                                                                            ).toLowerCase()}s`}
+                                                                        />
+                                                                    </div>
                                                                 )}
                                                             {hasSessions === 'yes' &&
                                                                 hasLevels !== 'yes' && (
@@ -2158,7 +2230,7 @@ export const AddCourseStep2 = ({
                                                                         ) : (
                                                                             <>
                                                                                 <div className="mb-2 flex items-center">
-                                                                                    <Checkbox
+                                                                                    <Checkbox aria-label="Select All"
                                                                                         checked={
                                                                                             getDeduplicatedSessions(
                                                                                                 availableExistingBatches
@@ -2195,7 +2267,7 @@ export const AddCourseStep2 = ({
                                                                                                 );
                                                                                             }
                                                                                         }}
-                                                                                        className="mr-2 size-4"
+                                                                                        className="me-2"
                                                                                         style={{
                                                                                             display:
                                                                                                 getDeduplicatedSessions(
@@ -2230,7 +2302,7 @@ export const AddCourseStep2 = ({
                                                                                                 }
                                                                                                 className="flex items-center gap-2 rounded border border-gray-100 bg-gray-50 px-2 py-1"
                                                                                             >
-                                                                                                <Checkbox
+                                                                                                <Checkbox aria-label={actionName('selectRow')}
                                                                                                     checked={selectedExistingBatchIds.includes(
                                                                                                         batch.id
                                                                                                     )}
@@ -2258,7 +2330,6 @@ export const AddCourseStep2 = ({
                                                                                                             );
                                                                                                         }
                                                                                                     }}
-                                                                                                    className="size-4"
                                                                                                 />
                                                                                                 <span className="text-sm text-gray-700">
                                                                                                     {hasSessions ===
@@ -2298,7 +2369,7 @@ export const AddCourseStep2 = ({
                                                                         ) : (
                                                                             <>
                                                                                 <div className="mb-2 flex items-center">
-                                                                                    <Checkbox
+                                                                                    <Checkbox aria-label="Select All"
                                                                                         checked={
                                                                                             availableExistingBatches.length >
                                                                                                 0 &&
@@ -2324,7 +2395,7 @@ export const AddCourseStep2 = ({
                                                                                                 );
                                                                                             }
                                                                                         }}
-                                                                                        className="mr-2 size-4"
+                                                                                        className="me-2"
                                                                                         style={{
                                                                                             display:
                                                                                                 availableExistingBatches.length ===
@@ -2352,7 +2423,7 @@ export const AddCourseStep2 = ({
                                                                                                 }
                                                                                                 className="flex items-center gap-2 rounded border border-gray-100 bg-gray-50 px-2 py-1"
                                                                                             >
-                                                                                                <Checkbox
+                                                                                                <Checkbox aria-label={actionName('selectRow')}
                                                                                                     checked={selectedExistingBatchIds.includes(
                                                                                                         batch.id
                                                                                                     )}
@@ -2380,7 +2451,6 @@ export const AddCourseStep2 = ({
                                                                                                             );
                                                                                                         }
                                                                                                     }}
-                                                                                                    className="size-4"
                                                                                                 />
                                                                                                 <span className="text-sm text-gray-700">
                                                                                                     {
@@ -2442,131 +2512,8 @@ export const AddCourseStep2 = ({
                                                                         hasSessions === 'yes' &&
                                                                         hasLevels === 'yes'
                                                                     ) {
-                                                                        // Add selected batches as sessions with levels
-                                                                        const selectedBatches =
-                                                                            availableExistingBatches.filter(
-                                                                                (
-                                                                                    b: ExistingBatch
-                                                                                ) =>
-                                                                                    selectedExistingBatchIds.includes(
-                                                                                        b.id
-                                                                                    )
-                                                                            );
-                                                                        const newSessions: Session[] =
-                                                                            [];
-                                                                        selectedBatches.forEach(
-                                                                            (
-                                                                                batch: ExistingBatch
-                                                                            ) => {
-                                                                                let session =
-                                                                                    newSessions.find(
-                                                                                        (s) =>
-                                                                                            s.id ===
-                                                                                            batch
-                                                                                                .session
-                                                                                                .id
-                                                                                    );
-                                                                                if (!session) {
-                                                                                    session = {
-                                                                                        id: batch
-                                                                                            .session
-                                                                                            .id,
-                                                                                        name: batch
-                                                                                            .session
-                                                                                            .session_name,
-                                                                                        startDate:
-                                                                                            batch
-                                                                                                .session
-                                                                                                .start_date,
-                                                                                        levels: [],
-                                                                                        batchId:
-                                                                                            batch.id, // <-- set batchId here
-                                                                                        newSession:
-                                                                                            false,
-                                                                                    };
-                                                                                    newSessions.push(
-                                                                                        session
-                                                                                    );
-                                                                                }
-                                                                                if (
-                                                                                    !session.levels.some(
-                                                                                        (l) =>
-                                                                                            l.id ===
-                                                                                            batch
-                                                                                                .level
-                                                                                                .id
-                                                                                    )
-                                                                                ) {
-                                                                                    session.levels.push(
-                                                                                        {
-                                                                                            id: batch
-                                                                                                .level
-                                                                                                .id,
-                                                                                            name: batch
-                                                                                                .level
-                                                                                                .level_name,
-                                                                                            userIds:
-                                                                                                [],
-                                                                                            batchId:
-                                                                                                batch.id, // <-- set batchId here
-                                                                                            newLevel:
-                                                                                                false,
-                                                                                                containsSubgroup:
-                                                                                                    false,
-                                                                                                subgroups:
-                                                                                                    [],
-                                                                                        }
-                                                                                    );
-                                                                                }
-                                                                            }
-                                                                        );
-                                                                        // Avoid duplicates in sessions list by batch id
-                                                                        const sessionLevelIds =
-                                                                            new Set(
-                                                                                sessions.flatMap(
-                                                                                    (s) =>
-                                                                                        s.levels.map(
-                                                                                            (l) =>
-                                                                                                `${s.id}-${l.id}`
-                                                                                        )
-                                                                                )
-                                                                            );
-                                                                        newSessions.forEach((s) => {
-                                                                            s.levels =
-                                                                                s.levels.filter(
-                                                                                    (l) =>
-                                                                                        !sessionLevelIds.has(
-                                                                                            `${s.id}-${l.id}`
-                                                                                        )
-                                                                                );
-                                                                        });
-                                                                        setSessions(
-                                                                            ensureBatchIdInLevels([
-                                                                                ...sessions,
-                                                                                ...newSessions.filter(
-                                                                                    (s) =>
-                                                                                        s.levels
-                                                                                            .length >
-                                                                                        0
-                                                                                ),
-                                                                            ])
-                                                                        );
-
-                                                                        // Mark selected batches as used
-                                                                        setUsedExistingBatchIds(
-                                                                            (prev) => {
-                                                                                const newSet =
-                                                                                    new Set(prev);
-                                                                                selectedBatches.forEach(
-                                                                                    (batch) => {
-                                                                                        newSet.add(
-                                                                                            batch.id
-                                                                                        );
-                                                                                    }
-                                                                                );
-                                                                                return newSet;
-                                                                            }
-                                                                        );
+                                                                        addSelectedExistingSessions();
+                                                                        return;
                                                                     } else if (
                                                                         hasSessions === 'yes' &&
                                                                         hasLevels !== 'yes'
@@ -2689,7 +2636,8 @@ export const AddCourseStep2 = ({
                                                                                             false,
                                                                                         containsSubgroup:
                                                                                             false,
-                                                                                        subgroups: [],
+                                                                                        subgroups:
+                                                                                            [],
                                                                                     });
                                                                                 }
                                                                             }
@@ -2746,11 +2694,20 @@ export const AddCourseStep2 = ({
                                                                     setSelectedExistingBatchIds([]);
                                                                 }}
                                                                 disable={
-                                                                    selectedExistingBatchIds.length ===
+                                                                    (hasSessions === 'yes' &&
+                                                                    hasLevels === 'yes'
+                                                                        ? selectedExistingSessionIds.length
+                                                                        : selectedExistingBatchIds.length) ===
                                                                     0
                                                                 }
                                                             >
                                                                 Add Selected
+                                                                {hasSessions === 'yes' &&
+                                                                hasLevels === 'yes' &&
+                                                                selectedExistingSessionIds.length >
+                                                                    0
+                                                                    ? ` (${selectedExistingSessionIds.length})`
+                                                                    : ''}
                                                             </MyButton>
                                                         )}
                                                         <MyButton
@@ -2765,6 +2722,7 @@ export const AddCourseStep2 = ({
                                                                 setNewLevelName('');
                                                                 setAddSessionMode('new');
                                                                 setSelectedExistingBatchIds([]);
+                                                                setSelectedExistingSessionIds([]);
                                                             }}
                                                         >
                                                             Cancel
@@ -2773,7 +2731,196 @@ export const AddCourseStep2 = ({
                                                 </CardContent>
                                             </Card>
                                         )}
+                                    </div>
+                                )}
 
+                                {!isEdit &&
+                                    courseSettings?.courseStructure?.enableLevels !== false && (
+                                        <Separator className="bg-gray-200" />
+                                    )}
+
+                                {/* Contains Levels Radio */}
+                                {!isEdit &&
+                                    courseSettings?.courseStructure?.enableLevels !== false && (
+                                        <div className="space-y-2">
+                                            <Label className="block text-base font-medium text-gray-900">
+                                                Contains{' '}
+                                                {getTerminology(
+                                                    ContentTerms.Level,
+                                                    SystemTerms.Level
+                                                )}
+                                                s?
+                                            </Label>
+                                            <p className="text-sm text-gray-600">
+                                                {getTerminology(
+                                                    ContentTerms.Level,
+                                                    SystemTerms.Level
+                                                )}{' '}
+                                                organize a{' '}
+                                                {getTerminology(
+                                                    ContentTerms.Course,
+                                                    SystemTerms.Course
+                                                ).toLocaleLowerCase()}{' '}
+                                                into structured learning stages. These stages may
+                                                represent increasing difficulty, different modules,
+                                                or key milestones within the{' '}
+                                                {getTerminology(
+                                                    ContentTerms.Course,
+                                                    SystemTerms.Course
+                                                ).toLocaleLowerCase()}{' '}
+                                                . For eg: Basic, Advanced
+                                            </p>
+                                            <RadioGroup
+                                                value={hasLevels}
+                                                onValueChange={(value) => {
+                                                    setHasLevels(value);
+                                                    // Clear levels when switching to 'no'
+                                                    if (value === 'no') {
+                                                        setSessions(
+                                                            sessions.map((session) => ({
+                                                                ...session,
+                                                                levels: [],
+                                                            }))
+                                                        );
+                                                    }
+                                                }}
+                                                className="flex gap-6"
+                                            >
+                                                <div className="flex items-center space-x-2">
+                                                    <RadioGroupItem value="yes" id="levels-yes" />
+                                                    <Label
+                                                        htmlFor="levels-yes"
+                                                        className="text-sm font-normal"
+                                                    >
+                                                        Yes
+                                                    </Label>
+                                                </div>
+                                                <div className="flex items-center space-x-2">
+                                                    <RadioGroupItem value="no" id="levels-no" />
+                                                    <Label
+                                                        htmlFor="levels-no"
+                                                        className="text-sm font-normal"
+                                                    >
+                                                        No
+                                                    </Label>
+                                                </div>
+                                            </RadioGroup>
+                                        </div>
+                                    )}
+
+                                {/* Levels (sessions + levels): one list for the whole course,
+                                    applied to every session added above */}
+                                {!isEdit &&
+                                    hasSessions === 'yes' &&
+                                    hasLevels === 'yes' &&
+                                    !limitLevelsToOne && (
+                                        <Card className="border-gray-200">
+                                            <CardContent className="space-y-3 p-3">
+                                                <div>
+                                                    <Label className="text-base font-medium text-gray-900">
+                                                        {getTerminology(
+                                                            ContentTerms.Level,
+                                                            SystemTerms.Level
+                                                        )}
+                                                        s
+                                                    </Label>
+                                                    <p className="text-sm text-gray-600">
+                                                        Tick the{' '}
+                                                        {getTerminology(
+                                                            ContentTerms.Level,
+                                                            SystemTerms.Level
+                                                        ).toLowerCase()}
+                                                        s this{' '}
+                                                        {getTerminology(
+                                                            ContentTerms.Course,
+                                                            SystemTerms.Course
+                                                        ).toLowerCase()}{' '}
+                                                        has, or create a new one. They are added to
+                                                        every{' '}
+                                                        {getTerminology(
+                                                            ContentTerms.Session,
+                                                            SystemTerms.Session
+                                                        ).toLowerCase()}{' '}
+                                                        above.
+                                                    </p>
+                                                </div>
+                                                <ExistingNewTabs
+                                                    mode={panelLevelMode}
+                                                    onModeChange={setLevelPanelMode}
+                                                    existingCount={panelLevelOptions.length}
+                                                    noun={getTerminology(
+                                                        ContentTerms.Level,
+                                                        SystemTerms.Level
+                                                    )}
+                                                />
+                                                {panelLevelMode === 'existing' ? (
+                                                    <ExistingPicker
+                                                        idPrefix="panel-level"
+                                                        items={panelLevelOptions.map((level) => ({
+                                                            id: level.id,
+                                                            label: level.name,
+                                                        }))}
+                                                        selectedIds={selectedPanelLevelIds}
+                                                        onSelectedIdsChange={
+                                                            setSelectedPanelLevelIds
+                                                        }
+                                                        emptyText="No existing levels left to add. Use the New tab to create one."
+                                                        searchPlaceholder="Search levels"
+                                                    />
+                                                ) : (
+                                                    <div>
+                                                        <Label className="mb-1 block">
+                                                            {getTerminology(
+                                                                ContentTerms.Level,
+                                                                SystemTerms.Level
+                                                            )}{' '}
+                                                            Name
+                                                        </Label>
+                                                        <Input
+                                                            placeholder="Enter level name (e.g., Class 6)"
+                                                            value={newPanelLevelName}
+                                                            onChange={(e) =>
+                                                                setNewPanelLevelName(e.target.value)
+                                                            }
+                                                            className="h-8 border-gray-300"
+                                                        />
+                                                    </div>
+                                                )}
+                                                {panelSessions.length === 0 && (
+                                                    <p className="text-sm text-muted-foreground">
+                                                        Add a{' '}
+                                                        {getTerminology(
+                                                            ContentTerms.Session,
+                                                            SystemTerms.Session
+                                                        ).toLowerCase()}{' '}
+                                                        above first.
+                                                    </p>
+                                                )}
+                                                <MyButton
+                                                    type="button"
+                                                    buttonType="primary"
+                                                    scale="medium"
+                                                    layoutVariant="default"
+                                                    onClick={addPanelLevels}
+                                                    disable={
+                                                        panelSessions.length === 0 ||
+                                                        (panelLevelMode === 'existing'
+                                                            ? selectedPanelLevelIds.length === 0
+                                                            : !newPanelLevelName.trim())
+                                                    }
+                                                >
+                                                    {panelLevelMode === 'existing' &&
+                                                    selectedPanelLevelIds.length > 0
+                                                        ? `Add Selected (${selectedPanelLevelIds.length})`
+                                                        : 'Add'}
+                                                </MyButton>
+                                            </CardContent>
+                                        </Card>
+                                    )}
+
+                                {/* Sessions with their levels */}
+                                {hasSessions === 'yes' && panelSessions.length > 0 && (
+                                    <div className="space-y-3">
                                         {/* Session Cards */}
                                         {sessions
                                             .filter(
@@ -2786,7 +2933,7 @@ export const AddCourseStep2 = ({
                                                     session={session}
                                                     hasLevels={hasLevels === 'yes'}
                                                     onRemoveSession={() =>
-                                                        removeSession(
+                                                        requestRemoveSession(
                                                             (
                                                                 session.batchId || session.id
                                                             ).toString()
@@ -2794,7 +2941,7 @@ export const AddCourseStep2 = ({
                                                     }
                                                     onAddLevel={addLevel}
                                                     onRemoveLevel={(sessionId, batchId) =>
-                                                        removeLevel(
+                                                        requestRemoveLevel(
                                                             sessionId,
                                                             (batchId || '').toString()
                                                         )
@@ -2806,7 +2953,9 @@ export const AddCourseStep2 = ({
                                                     onGetRenameShareWarning={getRenameShareWarning}
                                                     hasSessionsFlag={hasSessions === 'yes'}
                                                     containsSubgroupFlag={containsSubgroup}
-                                                    enableSubgroupControlsFlag={enableSubgroupControls}
+                                                    enableSubgroupControlsFlag={
+                                                        enableSubgroupControls
+                                                    }
                                                     onAddLevelSubgroup={handleAddLevelSubgroup}
                                                     onLevelSubgroupNameChange={
                                                         handleLevelSubgroupNameChange
@@ -2814,20 +2963,122 @@ export const AddCourseStep2 = ({
                                                     onRemoveLevelSubgroupRow={
                                                         handleRemoveLevelSubgroupRow
                                                     }
-                                                    existingBatches={availableExistingBatches}
-                                                    onMarkBatchesAsUsed={(batchIds) => {
-                                                        setUsedExistingBatchIds((prev) => {
-                                                            const newSet = new Set(prev);
-                                                            batchIds.forEach((id) => {
-                                                                newSet.add(id);
-                                                            });
-                                                            return newSet;
-                                                        });
-                                                    }}
+                                                    existingBatches={realExistingBatches}
+                                                    onAddExistingLevels={addExistingLevelsToSession}
                                                     limitLevelsToOne={limitLevelsToOne}
                                                     canAddMoreLevels={canAddMoreLevels}
+                                                    autoOpenLevelPicker={
+                                                        Boolean(isEdit) || limitLevelsToOne
+                                                    }
                                                 />
                                             ))}
+                                    </div>
+                                )}
+
+                                {/* Contains Subgroup Radio
+                                 * Only show when sessions are enabled for the course
+                                 * AND the global course settings default filter is
+                                 * restricted to parents/children (not ALL).
+                                 */}
+                                {hasSessions === 'yes' && enableSubgroupControls && (
+                                    <>
+                                        <Separator className="bg-gray-200" />
+                                        <div className="space-y-2">
+                                            <Label className="block text-base font-medium text-gray-900">
+                                                Contains subgroup?
+                                            </Label>
+                                            <p className="text-sm text-gray-600">
+                                                Subgroups let you split a single batch into smaller
+                                                groups (for example, Morning Batch A, Morning Batch
+                                                B). All subgroups will be created under the same{' '}
+                                                {getTerminology(
+                                                    ContentTerms.Session,
+                                                    SystemTerms.Session
+                                                ).toLocaleLowerCase()}{' '}
+                                                and{' '}
+                                                {getTerminology(
+                                                    ContentTerms.Level,
+                                                    SystemTerms.Level
+                                                ).toLocaleLowerCase()}{' '}
+                                                configured for this{' '}
+                                                {getTerminology(
+                                                    ContentTerms.Course,
+                                                    SystemTerms.Course
+                                                ).toLocaleLowerCase()}
+                                                .
+                                            </p>
+                                            <RadioGroup
+                                                value={containsSubgroup ? 'yes' : 'no'}
+                                                onValueChange={(value) =>
+                                                    handleToggleContainsSubgroup(
+                                                        value as 'yes' | 'no'
+                                                    )
+                                                }
+                                                className="flex gap-6"
+                                            >
+                                                <div className="flex items-center space-x-2">
+                                                    <RadioGroupItem value="yes" id="subgroup-yes" />
+                                                    <Label
+                                                        htmlFor="subgroup-yes"
+                                                        className="text-sm font-normal"
+                                                    >
+                                                        Yes
+                                                    </Label>
+                                                </div>
+                                                <div className="flex items-center space-x-2">
+                                                    <RadioGroupItem value="no" id="subgroup-no" />
+                                                    <Label
+                                                        htmlFor="subgroup-no"
+                                                        className="text-sm font-normal"
+                                                    >
+                                                        No
+                                                    </Label>
+                                                </div>
+                                            </RadioGroup>
+                                        </div>
+                                    </>
+                                )}
+
+                                {/* Subgroups configuration */}
+                                {hasSessions === 'yes' &&
+                                    enableSubgroupControls &&
+                                    containsSubgroup && (
+                                        <div className="space-y-2 rounded-lg border border-gray-200 bg-gray-50 p-3">
+                                            <Label className="text-base font-medium text-gray-900">
+                                                Subgroups
+                                            </Label>
+                                            <p className="text-sm text-gray-600">
+                                                Subgroups are now configured separately for each
+                                                level inside the session cards below. Enable this
+                                                option to reveal per-level subgroup inputs.
+                                            </p>
+                                        </div>
+                                    )}
+
+                                {/* Info message when both are No */}
+                                {hasSessions !== 'yes' && hasLevels !== 'yes' && (
+                                    <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3">
+                                        <p className="text-sm text-neutral-700">
+                                            This{' '}
+                                            {getTerminology(
+                                                ContentTerms.Course,
+                                                SystemTerms.Course
+                                            ).toLocaleLowerCase()}{' '}
+                                            will not have any{' '}
+                                            {getTerminology(
+                                                ContentTerms.Session,
+                                                SystemTerms.Session
+                                            )}{' '}
+                                            or{' '}
+                                            {getTerminology(ContentTerms.Level, SystemTerms.Level)}.
+                                            {getTerminology(RoleTerms.Learner, SystemTerms.Learner)}
+                                            s will directly access the{' '}
+                                            {getTerminology(
+                                                ContentTerms.Course,
+                                                SystemTerms.Course
+                                            ).toLocaleLowerCase()}{' '}
+                                            content.
+                                        </p>
                                     </div>
                                 )}
 
@@ -2864,10 +3115,10 @@ export const AddCourseStep2 = ({
                                                 onClick={() =>
                                                     canAddMoreLevels && setShowAddLevel(true)
                                                 }
-                                                className="font-light"
+
                                                 disable={!canAddMoreLevels}
                                             >
-                                                <Plus />
+                                                <Plus size={24} />
                                                 Add{' '}
                                                 {getTerminology(
                                                     ContentTerms.Level,
@@ -2932,7 +3183,7 @@ export const AddCourseStep2 = ({
                                                     </div>
                                                     {addLevelMode === 'new' && (
                                                         <div>
-                                                            <Label className="mb-1 block text-sm font-medium text-gray-700">
+                                                            <Label className="mb-1 block">
                                                                 {getTerminology(
                                                                     ContentTerms.Level,
                                                                     SystemTerms.Level
@@ -3189,7 +3440,7 @@ export const AddCourseStep2 = ({
                                                         )}`}
                                                         textClassName="text-sm font-medium text-gray-900"
                                                     />
-                                                    <MyButton
+                                                    <MyButton title={actionName('remove')}
                                                         type="button"
                                                         buttonType="text"
                                                         scale="medium"
@@ -3199,7 +3450,7 @@ export const AddCourseStep2 = ({
                                                         }
                                                         className="text-red-600 hover:text-red-700"
                                                     >
-                                                        <Trash2 className="size-3" />
+                                                        <Trash className="size-3" />
                                                     </MyButton>
                                                 </div>
                                             ))}
@@ -3219,7 +3470,7 @@ export const AddCourseStep2 = ({
                                                     <span className="text-base font-medium text-gray-900">
                                                         Advanced Settings
                                                     </span>
-                                                    <ChevronDown
+                                                    <CaretDown
                                                         className={`size-4 text-gray-500 transition-transform ${showAdvanced ? 'rotate-180' : ''}`}
                                                     />
                                                 </button>
@@ -3243,7 +3494,7 @@ export const AddCourseStep2 = ({
                                                             onClick={() =>
                                                                 setShowInviteDialog(true)
                                                             }
-                                                            className="font-light"
+
                                                         >
                                                             <Plus className="size-4" />
                                                             Invite
@@ -3275,6 +3526,25 @@ export const AddCourseStep2 = ({
                                                         />
                                                     )}
 
+                                                    {/* No assignment yet: say so, because the public
+                                                        catalogue meanwhile shows the course creator as a
+                                                        fallback and the two can look contradictory. */}
+                                                    {isEdit &&
+                                                        (!selectedInstructors ||
+                                                            selectedInstructors.length === 0) && (
+                                                            <p className="text-sm text-gray-600">
+                                                                No authors assigned yet. Select one
+                                                                below to add a subtitle and
+                                                                description; until then the
+                                                                catalogue shows the{' '}
+                                                                {getTerminology(
+                                                                    ContentTerms.Course,
+                                                                    SystemTerms.Course
+                                                                ).toLocaleLowerCase()}{' '}
+                                                                creator.
+                                                            </p>
+                                                        )}
+
                                                     <div className="flex flex-col gap-4">
                                                         <MultiSelectDropdown
                                                             options={instructors?.map(
@@ -3282,8 +3552,12 @@ export const AddCourseStep2 = ({
                                                                     id: instructor.id,
                                                                     name: instructor.name,
                                                                     email: instructor.email,
+                                                                    // shown under the name and searchable
+                                                                    subtitle: instructor.email,
                                                                 })
                                                             )}
+                                                            searchPlaceholder="Search by name or email…"
+                                                            searchSubtitle
                                                             selected={selectedInstructors?.map(
                                                                 (instructor) => ({
                                                                     id: instructor.id,
@@ -3294,157 +3568,147 @@ export const AddCourseStep2 = ({
                                                             onChange={(selected) => {
                                                                 // Build the new list from selected IDs, looking up full data
                                                                 // from current selectedInstructors first, then instructors list
-                                                                const selectedIds = new Set(selected?.map((s) => String(s.id)) || []);
-                                                                const previousIds = new Set((selectedInstructors || []).map((i) => i.id));
+                                                                const selectedIds = new Set(
+                                                                    selected?.map((s) =>
+                                                                        String(s.id)
+                                                                    ) || []
+                                                                );
+                                                                const previousIds = new Set(
+                                                                    (selectedInstructors || []).map(
+                                                                        (i) => i.id
+                                                                    )
+                                                                );
 
                                                                 // Keep existing selected instructors that are still selected
-                                                                const kept = (selectedInstructors || []).filter(
-                                                                    (i) => selectedIds.has(i.id)
+                                                                const kept = (
+                                                                    selectedInstructors || []
+                                                                ).filter((i) =>
+                                                                    selectedIds.has(i.id)
                                                                 );
                                                                 // Find newly added ones (in selected but not in previous)
-                                                                const newIds = [...selectedIds].filter((id) => !previousIds.has(id));
-                                                                const newlyAdded: Instructor[] = newIds
-                                                                    .map((id) => {
-                                                                        const instructor = instructors?.find((i) => i.id === id);
-                                                                        return instructor
-                                                                            ? { ...instructor }
-                                                                            : null;
-                                                                    })
-                                                                    .filter((i): i is Instructor => i !== null);
+                                                                const newIds = [
+                                                                    ...selectedIds,
+                                                                ].filter(
+                                                                    (id) => !previousIds.has(id)
+                                                                );
+                                                                const newlyAdded: Instructor[] =
+                                                                    newIds
+                                                                        .map((id) => {
+                                                                            const instructor =
+                                                                                instructors?.find(
+                                                                                    (i) =>
+                                                                                        i.id === id
+                                                                                );
+                                                                            return instructor
+                                                                                ? { ...instructor }
+                                                                                : null;
+                                                                        })
+                                                                        .filter(
+                                                                            (i): i is Instructor =>
+                                                                                i !== null
+                                                                        );
 
-                                                                const selectedInstructorsList = [...kept, ...newlyAdded];
+                                                                const selectedInstructorsList = [
+                                                                    ...kept,
+                                                                    ...newlyAdded,
+                                                                ];
 
                                                                 // Find removed instructors
                                                                 const removedIds = new Set(
-                                                                    [...previousIds].filter((id) => !selectedIds.has(id))
+                                                                    [...previousIds].filter(
+                                                                        (id) => !selectedIds.has(id)
+                                                                    )
                                                                 );
 
-                                                                setSelectedInstructors(selectedInstructorsList);
-                                                                form.setValue('selectedInstructors', selectedInstructorsList);
+                                                                setSelectedInstructors(
+                                                                    selectedInstructorsList
+                                                                );
+                                                                form.setValue(
+                                                                    'selectedInstructors',
+                                                                    selectedInstructorsList
+                                                                );
 
                                                                 // Clean up removed instructors from mappings and sessions
                                                                 if (removedIds.size > 0) {
                                                                     setInstructorMappings((prev) =>
-                                                                        prev.filter((m) => !removedIds.has(m.id))
+                                                                        prev.filter(
+                                                                            (m) =>
+                                                                                !removedIds.has(
+                                                                                    m.id
+                                                                                )
+                                                                        )
                                                                     );
                                                                     const updatedSessions = form
                                                                         .getValues('sessions')
                                                                         .map((session) => ({
                                                                             ...session,
-                                                                            levels: session.levels.map((level) => ({
-                                                                                ...level,
-                                                                                userIds: level.userIds.filter(
-                                                                                    (user: Instructor) => !removedIds.has(user.id)
-                                                                                ),
-                                                                            })),
+                                                                            levels: session.levels.map(
+                                                                                (level) => ({
+                                                                                    ...level,
+                                                                                    userIds:
+                                                                                        level.userIds.filter(
+                                                                                            (
+                                                                                                user: Instructor
+                                                                                            ) =>
+                                                                                                !removedIds.has(
+                                                                                                    user.id
+                                                                                                )
+                                                                                        ),
+                                                                                })
+                                                                            ),
                                                                         }));
-                                                                    form.setValue('sessions', updatedSessions, {
-                                                                        shouldDirty: true,
-                                                                    });
+                                                                    form.setValue(
+                                                                        'sessions',
+                                                                        updatedSessions,
+                                                                        {
+                                                                            shouldDirty: true,
+                                                                        }
+                                                                    );
                                                                 }
 
-                                                                newlyAdded.forEach(
-                                                                    (instructor) => {
-                                                                        const allSessionLevels =
-                                                                            getAllSessionLevelsForInstructor(
-                                                                                sessions,
-                                                                                hasSessions,
-                                                                                hasLevels
-                                                                            );
-                                                                        setInstructorMappings(
-                                                                            (prev) => [
-                                                                                ...prev.filter(
-                                                                                    (m) =>
-                                                                                        m.id !==
-                                                                                        instructor.id
-                                                                                ),
-                                                                                {
-                                                                                    id: instructor.id,
-                                                                                    email: instructor.email,
-                                                                                    sessionLevels:
-                                                                                        allSessionLevels,
-                                                                                },
-                                                                            ]
+                                                                newlyAdded.forEach((instructor) => {
+                                                                    const allSessionLevels =
+                                                                        getAllSessionLevelsForInstructor(
+                                                                            sessions,
+                                                                            hasSessions,
+                                                                            hasLevels
                                                                         );
-                                                                        setSessions(
-                                                                            (prevSessions) => {
-                                                                                const updatedSessions =
-                                                                                    JSON.parse(
-                                                                                        JSON.stringify(
-                                                                                            prevSessions
-                                                                                        )
-                                                                                    );
-                                                                                if (
-                                                                                    hasSessions ===
-                                                                                        'yes' &&
-                                                                                    hasLevels ===
-                                                                                        'yes'
-                                                                                ) {
-                                                                                    updatedSessions.forEach(
+                                                                    setInstructorMappings(
+                                                                        (prev) => [
+                                                                            ...prev.filter(
+                                                                                (m) =>
+                                                                                    m.id !==
+                                                                                    instructor.id
+                                                                            ),
+                                                                            {
+                                                                                id: instructor.id,
+                                                                                email: instructor.email,
+                                                                                sessionLevels:
+                                                                                    allSessionLevels,
+                                                                            },
+                                                                        ]
+                                                                    );
+                                                                    setSessions((prevSessions) => {
+                                                                        const updatedSessions =
+                                                                            JSON.parse(
+                                                                                JSON.stringify(
+                                                                                    prevSessions
+                                                                                )
+                                                                            );
+                                                                        if (
+                                                                            hasSessions === 'yes' &&
+                                                                            hasLevels === 'yes'
+                                                                        ) {
+                                                                            updatedSessions.forEach(
+                                                                                (
+                                                                                    session: Session
+                                                                                ) => {
+                                                                                    session.levels.forEach(
                                                                                         (
-                                                                                            session: Session
-                                                                                        ) => {
-                                                                                            session.levels.forEach(
-                                                                                                (
-                                                                                                    level: Level
-                                                                                                ) => {
-                                                                                                    if (
-                                                                                                        !level.userIds.some(
-                                                                                                            (
-                                                                                                                i: Instructor
-                                                                                                            ) =>
-                                                                                                                i.id ===
-                                                                                                                instructor.id
-                                                                                                        )
-                                                                                                    ) {
-                                                                                                        level.userIds.push(
-                                                                                                            instructor
-                                                                                                        );
-                                                                                                    }
-                                                                                                }
-                                                                                            );
-                                                                                        }
-                                                                                    );
-                                                                                } else if (
-                                                                                    hasSessions ===
-                                                                                        'yes' &&
-                                                                                    hasLevels !==
-                                                                                        'yes'
-                                                                                ) {
-                                                                                    updatedSessions.forEach(
-                                                                                        (
-                                                                                            session: Session
+                                                                                            level: Level
                                                                                         ) => {
                                                                                             if (
-                                                                                                session
-                                                                                                    .levels
-                                                                                                    .length ===
-                                                                                                0
-                                                                                            ) {
-                                                                                                session.levels =
-                                                                                                    [
-                                                                                                        {
-                                                                                                            id: 'DEFAULT',
-                                                                                                            name: '',
-                                                                                                            userIds:
-                                                                                                                [
-                                                                                                                    instructor,
-                                                                                                                ],
-                                                                                                            batchId:
-                                                                                                                'DEFAULT',
-                                                                                                            newLevel:
-                                                                                                                true,
-                                                                                                            containsSubgroup:
-                                                                                                                 false,
-                                                                                                             subgroups:
-                                                                                                                 [],
-                                                                                                        },
-                                                                                                    ];
-                                                                                            } else if (
-                                                                                                session
-                                                                                                    .levels[0]
-                                                                                                    ?.userIds &&
-                                                                                                !session.levels[0].userIds.some(
+                                                                                                !level.userIds.some(
                                                                                                     (
                                                                                                         i: Instructor
                                                                                                     ) =>
@@ -3452,30 +3716,150 @@ export const AddCourseStep2 = ({
                                                                                                         instructor.id
                                                                                                 )
                                                                                             ) {
-                                                                                                session.levels[0].userIds.push(
+                                                                                                level.userIds.push(
                                                                                                     instructor
                                                                                                 );
                                                                                             }
                                                                                         }
                                                                                     );
-                                                                                } else if (
-                                                                                    hasSessions !==
-                                                                                        'yes' &&
-                                                                                    hasLevels ===
-                                                                                        'yes'
-                                                                                ) {
-                                                                                    const standaloneSession =
-                                                                                        updatedSessions.find(
-                                                                                            (
-                                                                                                s: Session
-                                                                                            ) =>
-                                                                                                s.id ===
-                                                                                                'DEFAULT'
-                                                                                        );
+                                                                                }
+                                                                            );
+                                                                        } else if (
+                                                                            hasSessions === 'yes' &&
+                                                                            hasLevels !== 'yes'
+                                                                        ) {
+                                                                            updatedSessions.forEach(
+                                                                                (
+                                                                                    session: Session
+                                                                                ) => {
                                                                                     if (
-                                                                                        standaloneSession
+                                                                                        session
+                                                                                            .levels
+                                                                                            .length ===
+                                                                                        0
                                                                                     ) {
-                                                                                        standaloneSession.levels?.forEach(
+                                                                                        session.levels =
+                                                                                            [
+                                                                                                {
+                                                                                                    id: 'DEFAULT',
+                                                                                                    name: '',
+                                                                                                    userIds:
+                                                                                                        [
+                                                                                                            instructor,
+                                                                                                        ],
+                                                                                                    batchId:
+                                                                                                        'DEFAULT',
+                                                                                                    newLevel:
+                                                                                                        true,
+                                                                                                    containsSubgroup:
+                                                                                                        false,
+                                                                                                    subgroups:
+                                                                                                        [],
+                                                                                                },
+                                                                                            ];
+                                                                                    } else if (
+                                                                                        session
+                                                                                            .levels[0]
+                                                                                            ?.userIds &&
+                                                                                        !session.levels[0].userIds.some(
+                                                                                            (
+                                                                                                i: Instructor
+                                                                                            ) =>
+                                                                                                i.id ===
+                                                                                                instructor.id
+                                                                                        )
+                                                                                    ) {
+                                                                                        session.levels[0].userIds.push(
+                                                                                            instructor
+                                                                                        );
+                                                                                    }
+                                                                                }
+                                                                            );
+                                                                        } else if (
+                                                                            hasSessions !== 'yes' &&
+                                                                            hasLevels === 'yes'
+                                                                        ) {
+                                                                            const standaloneSession =
+                                                                                updatedSessions.find(
+                                                                                    (s: Session) =>
+                                                                                        s.id ===
+                                                                                        'DEFAULT'
+                                                                                );
+                                                                            if (standaloneSession) {
+                                                                                standaloneSession.levels?.forEach(
+                                                                                    (
+                                                                                        level: Level
+                                                                                    ) => {
+                                                                                        if (
+                                                                                            !level.userIds.some(
+                                                                                                (
+                                                                                                    i: Instructor
+                                                                                                ) =>
+                                                                                                    i.id ===
+                                                                                                    instructor.id
+                                                                                            )
+                                                                                        ) {
+                                                                                            level.userIds.push(
+                                                                                                instructor
+                                                                                            );
+                                                                                        }
+                                                                                    }
+                                                                                );
+                                                                            }
+                                                                        } else {
+                                                                            // Neither sessions nor levels: the course has
+                                                                            // exactly one DEFAULT session/level and every
+                                                                            // author belongs to it. This branch was missing,
+                                                                            // so on a simple course a newly picked author
+                                                                            // never reached level.userIds and the update
+                                                                            // payload went out with add_faculty_to_course: [].
+                                                                            // (Create reads formData.instructors instead
+                                                                            // and was unaffected.)
+                                                                            const defaultLevel = {
+                                                                                id: 'DEFAULT',
+                                                                                name: '',
+                                                                                userIds: [
+                                                                                    instructor,
+                                                                                ],
+                                                                                batchId: 'DEFAULT',
+                                                                                newLevel: true,
+                                                                                containsSubgroup:
+                                                                                    false,
+                                                                                subgroups: [],
+                                                                            };
+                                                                            if (
+                                                                                updatedSessions.length ===
+                                                                                0
+                                                                            ) {
+                                                                                updatedSessions.push(
+                                                                                    {
+                                                                                        id: 'DEFAULT',
+                                                                                        name: '',
+                                                                                        startDate:
+                                                                                            '',
+                                                                                        levels: [
+                                                                                            defaultLevel,
+                                                                                        ],
+                                                                                    }
+                                                                                );
+                                                                            } else {
+                                                                                updatedSessions.forEach(
+                                                                                    (
+                                                                                        session: Session
+                                                                                    ) => {
+                                                                                        if (
+                                                                                            session
+                                                                                                .levels
+                                                                                                .length ===
+                                                                                            0
+                                                                                        ) {
+                                                                                            session.levels =
+                                                                                                [
+                                                                                                    defaultLevel,
+                                                                                                ];
+                                                                                            return;
+                                                                                        }
+                                                                                        session.levels.forEach(
                                                                                             (
                                                                                                 level: Level
                                                                                             ) => {
@@ -3495,18 +3879,18 @@ export const AddCourseStep2 = ({
                                                                                             }
                                                                                         );
                                                                                     }
-                                                                                }
-                                                                                form.setValue(
-                                                                                    'sessions',
-                                                                                    ensureNewSessionAndLevelFlags(
-                                                                                        updatedSessions
-                                                                                    )
                                                                                 );
-                                                                                return updatedSessions;
                                                                             }
+                                                                        }
+                                                                        form.setValue(
+                                                                            'sessions',
+                                                                            ensureNewSessionAndLevelFlags(
+                                                                                updatedSessions
+                                                                            )
                                                                         );
-                                                                    }
-                                                                );
+                                                                        return updatedSessions;
+                                                                    });
+                                                                });
 
                                                                 const previousInstructorIds =
                                                                     selectedInstructors?.map(
@@ -3571,14 +3955,21 @@ export const AddCourseStep2 = ({
                                                                                             <div className="flex items-center gap-3">
                                                                                                 <Avatar className="size-8">
                                                                                                     <AvatarImage
-                                                                                                        src=""
+                                                                                                        src={
+                                                                                                            authorPhotoUrls[
+                                                                                                                instructor
+                                                                                                                    .profilePicId
+                                                                                                            ] ??
+                                                                                                            ''
+                                                                                                        }
+                                                                                                        className="object-cover"
                                                                                                         alt={
                                                                                                             instructor.email
                                                                                                         }
                                                                                                     />
                                                                                                     <AvatarFallback className="bg-[#3B82F6] text-xs font-medium text-white">
                                                                                                         {getInitials(
-                                                                                                            instructor.email
+                                                                                                            instructor.email || instructor.name
                                                                                                         )}
                                                                                                     </AvatarFallback>
                                                                                                 </Avatar>
@@ -3675,7 +4066,7 @@ export const AddCourseStep2 = ({
                                                                                                 )}
                                                                                                 {instructor.id !==
                                                                                                     tokenData?.user && (
-                                                                                                    <MyButton
+                                                                                                    <MyButton title={actionName('delete')}
                                                                                                         type="button"
                                                                                                         buttonType="text"
                                                                                                         scale="medium"
@@ -3751,9 +4142,159 @@ export const AddCourseStep2 = ({
                                                                                                         }}
                                                                                                         className="!size-6 text-red-600 hover:text-red-700"
                                                                                                     >
-                                                                                                        <Trash2 className="size-3" />
+                                                                                                        <Trash className="size-3" />
                                                                                                     </MyButton>
                                                                                                 )}
+                                                                                            </div>
+                                                                                        </div>
+
+                                                                                        {/* Per-author role, photo, subtitle & description */}
+                                                                                        <div className="mt-2 space-y-2">
+                                                                                            <AuthorRoleField
+                                                                                                value={
+                                                                                                    instructor.roleLabel
+                                                                                                }
+                                                                                                options={
+                                                                                                    authorRoleChoices
+                                                                                                }
+                                                                                                defaultTerm={getTerminology(
+                                                                                                    RoleTerms.Teacher,
+                                                                                                    SystemTerms.Teacher
+                                                                                                )}
+                                                                                                onChange={(
+                                                                                                    role
+                                                                                                ) =>
+                                                                                                    handleAuthorMetaChange(
+                                                                                                        instructor.id,
+                                                                                                        'roleLabel',
+                                                                                                        role
+                                                                                                    )
+                                                                                                }
+                                                                                            />
+                                                                                            <div>
+                                                                                                <Label className="mb-1 block text-xs font-medium text-gray-700">
+                                                                                                    Author
+                                                                                                    Photo
+                                                                                                </Label>
+                                                                                                <div className="flex items-center gap-3">
+                                                                                                    <Avatar className="size-12">
+                                                                                                        <AvatarImage
+                                                                                                            src={
+                                                                                                                authorPhotoUrls[
+                                                                                                                    instructor
+                                                                                                                        .profilePicId
+                                                                                                                ] ??
+                                                                                                                ''
+                                                                                                            }
+                                                                                                            className="object-cover"
+                                                                                                            alt={
+                                                                                                                instructor.name
+                                                                                                            }
+                                                                                                        />
+                                                                                                        <AvatarFallback className="bg-gray-100 text-xs font-medium text-gray-500">
+                                                                                                            {getInitials(
+                                                                                                                instructor.email || instructor.name
+                                                                                                            )}
+                                                                                                        </AvatarFallback>
+                                                                                                    </Avatar>
+                                                                                                    <label
+                                                                                                        className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-gray-300 px-3 text-xs font-medium text-gray-700 hover:bg-gray-50 ${uploadingAuthorPhotoFor === instructor.id ? 'pointer-events-none opacity-60' : ''}`}
+                                                                                                    >
+                                                                                                        <UploadSimple
+                                                                                                            size={
+                                                                                                                14
+                                                                                                            }
+                                                                                                        />
+                                                                                                        {uploadingAuthorPhotoFor ===
+                                                                                                        instructor.id
+                                                                                                            ? 'Uploading...'
+                                                                                                            : instructor.profilePicId
+                                                                                                              ? 'Change photo'
+                                                                                                              : 'Upload photo'}
+                                                                                                        <input
+                                                                                                            type="file"
+                                                                                                            accept="image/*"
+                                                                                                            className="hidden"
+                                                                                                            disabled={
+                                                                                                                uploadingAuthorPhotoFor ===
+                                                                                                                instructor.id
+                                                                                                            }
+                                                                                                            onChange={(
+                                                                                                                e
+                                                                                                            ) => {
+                                                                                                                void handleAuthorPhotoUpload(
+                                                                                                                    instructor.id,
+                                                                                                                    e
+                                                                                                                        .target
+                                                                                                                        .files?.[0]
+                                                                                                                );
+                                                                                                                e.target.value =
+                                                                                                                    '';
+                                                                                                            }}
+                                                                                                        />
+                                                                                                    </label>
+                                                                                                </div>
+                                                                                                <p className="mt-1 text-xs text-gray-500">
+                                                                                                    Shown
+                                                                                                    with
+                                                                                                    this
+                                                                                                    author
+                                                                                                    on
+                                                                                                    every
+                                                                                                    course
+                                                                                                    they
+                                                                                                    teach.
+                                                                                                </p>
+                                                                                            </div>
+                                                                                            <div>
+                                                                                                <Label className="mb-1 block text-caption text-neutral-600">
+                                                                                                    Author
+                                                                                                    Subtitle
+                                                                                                </Label>
+                                                                                                <Input
+                                                                                                    placeholder="e.g., Ph.D. in Physics, Educator & Author"
+                                                                                                    value={
+                                                                                                        instructor.authorSubtitle ??
+                                                                                                        ''
+                                                                                                    }
+                                                                                                    onChange={(
+                                                                                                        e
+                                                                                                    ) =>
+                                                                                                        handleAuthorMetaChange(
+                                                                                                            instructor.id,
+                                                                                                            'authorSubtitle',
+                                                                                                            e
+                                                                                                                .target
+                                                                                                                .value
+                                                                                                        )
+                                                                                                    }
+                                                                                                    className="h-8 border-gray-300 text-xs"
+                                                                                                />
+                                                                                            </div>
+                                                                                            <div>
+                                                                                                <Label className="mb-1 block text-caption text-neutral-600">
+                                                                                                    Author
+                                                                                                    Description
+                                                                                                </Label>
+                                                                                                <RichTextEditor
+                                                                                                    placeholder="Short bio / description of the author"
+                                                                                                    value={
+                                                                                                        instructor.authorDescription ??
+                                                                                                        ''
+                                                                                                    }
+                                                                                                    onChange={(
+                                                                                                        html
+                                                                                                    ) =>
+                                                                                                        handleAuthorMetaChange(
+                                                                                                            instructor.id,
+                                                                                                            'authorDescription',
+                                                                                                            html
+                                                                                                        )
+                                                                                                    }
+                                                                                                    minHeight={
+                                                                                                        80
+                                                                                                    }
+                                                                                                />
                                                                                             </div>
                                                                                         </div>
 
@@ -3795,7 +4336,7 @@ export const AddCourseStep2 = ({
                                                                                                                         }
                                                                                                                     >
                                                                                                                         <div className="mb-2 flex items-center">
-                                                                                                                            <Checkbox
+                                                                                                                            <Checkbox aria-label={session.name}
                                                                                                                                 checked={
                                                                                                                                     allLevelsSelected
                                                                                                                                 }
@@ -3858,9 +4399,9 @@ export const AddCourseStep2 = ({
                                                                                                                                         );
                                                                                                                                     }
                                                                                                                                 }}
-                                                                                                                                className="mr-2 size-4"
+                                                                                                                                className="me-2"
                                                                                                                             />
-                                                                                                                            <h4 className="text-sm font-medium text-gray-700">
+                                                                                                                            <h4 className="text-body font-semibold text-neutral-900">
                                                                                                                                 {
                                                                                                                                     session.name
                                                                                                                                 }
@@ -3886,7 +4427,7 @@ export const AddCourseStep2 = ({
                                                                                                                                             key={`${session.id}-${level.id}`}
                                                                                                                                             className="flex items-center gap-2 rounded border border-gray-100 bg-gray-50 px-2 py-1"
                                                                                                                                         >
-                                                                                                                                            <Checkbox
+                                                                                                                                            <Checkbox aria-label={actionName('selectRow')}
                                                                                                                                                 checked={
                                                                                                                                                     isChecked
                                                                                                                                                 }
@@ -3898,7 +4439,6 @@ export const AddCourseStep2 = ({
                                                                                                                                                         level.name
                                                                                                                                                     )
                                                                                                                                                 }
-                                                                                                                                                className="size-4"
                                                                                                                                             />
                                                                                                                                             <span className="text-sm text-gray-700">{`${session.name} - ${level.name}`}</span>
                                                                                                                                         </div>
@@ -3933,7 +4473,7 @@ export const AddCourseStep2 = ({
                                                                                                             return (
                                                                                                                 <div className="space-y-1">
                                                                                                                     <div className="mb-2 flex items-center">
-                                                                                                                        <Checkbox
+                                                                                                                        <Checkbox aria-label="Select All"
                                                                                                                             checked={
                                                                                                                                 allSessionsSelected
                                                                                                                             }
@@ -3999,7 +4539,7 @@ export const AddCourseStep2 = ({
                                                                                                                                     );
                                                                                                                                 }
                                                                                                                             }}
-                                                                                                                            className="mr-2 size-4"
+                                                                                                                            className="me-2"
                                                                                                                         />
                                                                                                                         <span className="text-sm font-medium text-gray-700">
                                                                                                                             Select
@@ -4025,7 +4565,7 @@ export const AddCourseStep2 = ({
                                                                                                                                     }
                                                                                                                                     className="flex items-center gap-2 rounded border border-gray-100 bg-gray-50 px-2 py-1"
                                                                                                                                 >
-                                                                                                                                    <Checkbox
+                                                                                                                                    <Checkbox aria-label={session.name}
                                                                                                                                         checked={
                                                                                                                                             isChecked
                                                                                                                                         }
@@ -4037,7 +4577,6 @@ export const AddCourseStep2 = ({
                                                                                                                                                 ''
                                                                                                                                             )
                                                                                                                                         }
-                                                                                                                                        className="size-4"
                                                                                                                                     />
                                                                                                                                     <span className="text-sm text-gray-700">
                                                                                                                                         {
@@ -4085,7 +4624,7 @@ export const AddCourseStep2 = ({
                                                                                                             return (
                                                                                                                 <div className="space-y-1">
                                                                                                                     <div className="mb-2 flex items-center">
-                                                                                                                        <Checkbox
+                                                                                                                        <Checkbox aria-label="Select All"
                                                                                                                             checked={
                                                                                                                                 allLevelsSelected
                                                                                                                             }
@@ -4151,7 +4690,7 @@ export const AddCourseStep2 = ({
                                                                                                                                     );
                                                                                                                                 }
                                                                                                                             }}
-                                                                                                                            className="mr-2 size-4"
+                                                                                                                            className="me-2"
                                                                                                                         />
                                                                                                                         <span className="text-sm font-medium text-gray-700">
                                                                                                                             Select
@@ -4177,7 +4716,7 @@ export const AddCourseStep2 = ({
                                                                                                                                     }
                                                                                                                                     className="flex items-center gap-2 rounded border border-gray-100 bg-gray-50 px-2 py-1"
                                                                                                                                 >
-                                                                                                                                    <Checkbox
+                                                                                                                                    <Checkbox aria-label={level.name}
                                                                                                                                         checked={
                                                                                                                                             isChecked
                                                                                                                                         }
@@ -4189,7 +4728,6 @@ export const AddCourseStep2 = ({
                                                                                                                                                 level.name
                                                                                                                                             )
                                                                                                                                         }
-                                                                                                                                        className="size-4"
                                                                                                                                     />
                                                                                                                                     <span className="text-sm text-gray-700">
                                                                                                                                         {
@@ -4271,7 +4809,6 @@ export const AddCourseStep2 = ({
                                                     id="publish-catalogue"
                                                     checked={publishToCatalogue}
                                                     onCheckedChange={handlePublishChange}
-                                                    className="data-[state=checked]:border-[#3B82F6] data-[state=checked]:bg-[#3B82F6]"
                                                 />
                                                 <Label
                                                     htmlFor="publish-catalogue"
@@ -4315,15 +4852,26 @@ export const AddCourseStep2 = ({
                                             <span className="font-semibold text-neutral-700">
                                                 Advanced Settings (JSON, optional)
                                             </span>
-                                            <span className="text-xs text-primary-500">Show / hide</span>
+                                            <span className="text-xs text-primary-500">
+                                                Show / hide
+                                            </span>
                                         </CollapsibleTrigger>
                                         <CollapsibleContent className="mt-3 space-y-2">
                                             <p className="text-xs text-muted-foreground">
-                                                Advanced per-course settings used by workflows (LMS config,
-                                                retention, etc.). Must be a JSON object wrapped in a{' '}
-                                                <code>{'{ "setting": { ... } }'}</code> envelope. You can also
-                                                edit this later from the course&apos;s Settings tab. Leave empty
-                                                to skip.
+                                                Advanced per-
+                                                {getTerminology(
+                                                    ContentTerms.Course,
+                                                    SystemTerms.Course
+                                                ).toLocaleLowerCase()}{' '}
+                                                settings used by workflows (LMS config, retention,
+                                                etc.). Must be a JSON object wrapped in a{' '}
+                                                <code>{'{ "setting": { ... } }'}</code> envelope.
+                                                You can also edit this later from the{' '}
+                                                {getTerminology(
+                                                    ContentTerms.Course,
+                                                    SystemTerms.Course
+                                                ).toLocaleLowerCase()}
+                                                &apos;s Settings tab. Leave empty to skip.
                                             </p>
                                             <Textarea
                                                 spellCheck={false}
@@ -4331,7 +4879,10 @@ export const AddCourseStep2 = ({
                                                 className="min-h-[180px] font-mono text-xs"
                                                 value={form.watch('courseSettingJson') ?? ''}
                                                 onChange={(e) =>
-                                                    form.setValue('courseSettingJson', e.target.value)
+                                                    form.setValue(
+                                                        'courseSettingJson',
+                                                        e.target.value
+                                                    )
                                                 }
                                             />
                                         </CollapsibleContent>
@@ -4341,8 +4892,8 @@ export const AddCourseStep2 = ({
                         )}
                     </div>
 
-                    {/* Fixed Footer */}
-                    <div className="fixed inset-x-0 bottom-0 border-t bg-white px-8 py-4">
+                    {/* Footer */}
+                    <div className="shrink-0 border-t border-neutral-200 bg-card px-4 py-3 sm:px-6">
                         <div className="flex justify-between">
                             <MyButton
                                 type="button"
@@ -4381,10 +4932,11 @@ export const AddCourseStep2 = ({
                                         <span className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
                                         {isEdit ? 'Updating...' : 'Creating...'}
                                     </span>
+                                ) : !isFinalStep ? (
+                                    'Next'
                                 ) : (
                                     <>
-                                        {!isEdit && <Plus />}
-                                        {isEdit ? 'Edit' : 'Create'}
+                                                                                {isEdit ? 'Edit' : 'Create'}
                                     </>
                                 )}
                             </MyButton>
@@ -4400,6 +4952,32 @@ export const AddCourseStep2 = ({
                 sessions={sessions}
                 onSave={handleSessionLevelMappingSave}
             />
+            <AlertDialog
+                open={pendingRemoval !== null}
+                onOpenChange={(next) => !next && setPendingRemoval(null)}
+            >
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>
+                            Remove {pendingRemoval?.term} &quot;{pendingRemoval?.name}&quot;?
+                        </AlertDialogTitle>
+                        <AlertDialogDescription>
+                            This {pendingRemoval?.term.toLowerCase()} is already saved. When you
+                            save the course, its batch is deleted and the course stops showing it to
+                            admins and learners. To keep it, choose Cancel.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                            className="bg-danger-600 text-white hover:bg-danger-500"
+                            onClick={confirmPendingRemoval}
+                        >
+                            Remove
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </>
     );
 };
@@ -4428,15 +5006,13 @@ const SessionCard: React.FC<{
         index: number,
         name: string
     ) => void;
-    onRemoveLevelSubgroupRow: (
-        sessionId: string,
-        levelBatchId: string,
-        index: number
-    ) => void;
+    onRemoveLevelSubgroupRow: (sessionId: string, levelBatchId: string, index: number) => void;
     existingBatches?: ExistingBatch[];
-    onMarkBatchesAsUsed?: (batchIds: string[]) => void;
+    onAddExistingLevels: (sessionId: string, levels: Array<{ id: string; name: string }>) => void;
     limitLevelsToOne: boolean;
     canAddMoreLevels: boolean;
+    /** Open this card's own level picker on mount (edit mode / single-level courses). */
+    autoOpenLevelPicker: boolean;
 }> = ({
     session,
     hasLevels,
@@ -4455,23 +5031,47 @@ const SessionCard: React.FC<{
     onLevelSubgroupNameChange,
     onRemoveLevelSubgroupRow,
     existingBatches = [],
-    onMarkBatchesAsUsed,
+    onAddExistingLevels,
     limitLevelsToOne,
     canAddMoreLevels,
+    autoOpenLevelPicker,
 }) => {
     const [showAddLevel, setShowAddLevel] = useState(false);
     const [newLevelName, setNewLevelName] = useState('');
-    const [addLevelMode, setAddLevelMode] = useState<'new' | 'existing'>('existing');
+    // Level ids ticked in the Existing tab (one row per level, not per session + level pair).
     const [selectedExistingLevelBatchIds, setSelectedExistingLevelBatchIds] = useState<string[]>(
         []
     );
 
+    // Every level the institute already has, once each, minus the ones this session already has.
+    const existingLevelOptions = useMemo(() => {
+        const usedHere = new Set(
+            existingBatches.filter((b) => b.session.id === session.id).map((b) => b.level.id)
+        );
+        const byLevel = new Map<string, { id: string; name: string; usedInThisSession: boolean }>();
+        existingBatches.forEach((batch) => {
+            if (session.levels.some((l) => l.id === batch.level.id)) return;
+            if (byLevel.has(batch.level.id)) return;
+            byLevel.set(batch.level.id, {
+                id: batch.level.id,
+                name: batch.level.level_name,
+                usedInThisSession: usedHere.has(batch.level.id),
+            });
+        });
+        return Array.from(byLevel.values()).sort((a, b) =>
+            a.name.localeCompare(b.name, undefined, { numeric: true })
+        );
+    }, [existingBatches, session.id, session.levels]);
+    const [addLevelMode, setAddLevelMode] = useState<'new' | 'existing'>(
+        existingLevelOptions.length > 0 ? 'existing' : 'new'
+    );
+
     // Auto-open Add Level dialog on mount if hasLevels is true
     useEffect(() => {
-        if (hasLevels && canAddMoreLevels) {
+        if (hasLevels && canAddMoreLevels && autoOpenLevelPicker) {
             setShowAddLevel(true);
         }
-    }, [hasLevels, canAddMoreLevels]);
+    }, [hasLevels, canAddMoreLevels, autoOpenLevelPicker]);
 
     const handleAddLevel = () => {
         if (!canAddMoreLevels) {
@@ -4483,20 +5083,6 @@ const SessionCard: React.FC<{
             setShowAddLevel(false);
         }
     };
-
-    // Get existing levels for this specific session that are not already added
-    const getExistingLevelsForSession = (sessionId: string) => {
-        const allBatchesForSession = existingBatches.filter(
-            (batch) =>
-                batch.session.id === sessionId && batch.level.level_name.toLowerCase() !== 'default'
-        );
-        // Filter out levels that are already added to this session
-        return allBatchesForSession.filter(
-            (batch) => !session.levels.some((level) => level.id === batch.level.id)
-        );
-    };
-
-    const existingLevelsForSession = getExistingLevelsForSession(session.id);
 
     return (
         <Card className="border-gray-200">
@@ -4519,7 +5105,7 @@ const SessionCard: React.FC<{
                                 textClassName="text-sm font-medium text-gray-900"
                             />
                             <span className="text-xs text-gray-500">
-                                {new Date(session.startDate).toLocaleDateString()}
+                                {formatDate(session.startDate)}
                             </span>
                         </div>
                     </div>
@@ -4531,14 +5117,14 @@ const SessionCard: React.FC<{
                                 scale="medium"
                                 layoutVariant="default"
                                 onClick={() => canAddMoreLevels && setShowAddLevel(true)}
-                                className="font-light"
+
                                 disable={!canAddMoreLevels}
                             >
-                                <Plus />
+                                <Plus size={24} />
                                 Add {getTerminology(ContentTerms.Level, SystemTerms.Level)}
                             </MyButton>
                         )}
-                        <MyButton
+                        <MyButton title={actionName('remove')}
                             type="button"
                             buttonType="text"
                             scale="medium"
@@ -4548,7 +5134,7 @@ const SessionCard: React.FC<{
                             }
                             className="text-red-600 hover:text-red-700"
                         >
-                            <Trash2 className="size-3" />
+                            <Trash className="size-3" />
                         </MyButton>
                     </div>
                 </div>
@@ -4564,43 +5150,17 @@ const SessionCard: React.FC<{
                         {showAddLevel && (
                             <div className="mb-3 rounded-lg border bg-gray-50 p-3">
                                 <div className="mb-3">
-                                    <RadioGroup
-                                        value={addLevelMode}
-                                        onValueChange={(val) =>
-                                            setAddLevelMode(val as 'new' | 'existing')
-                                        }
-                                        className="flex gap-6"
-                                    >
-                                        <div className="flex items-center space-x-2">
-                                            <RadioGroupItem
-                                                value="existing"
-                                                id={`add-level-existing-${session.id}`}
-                                            />
-                                            <Label
-                                                htmlFor={`add-level-existing-${session.id}`}
-                                                className="text-sm font-normal"
-                                            >
-                                                Existing Levels
-                                            </Label>
-                                        </div>
-                                        <div className="flex items-center space-x-2">
-                                            <RadioGroupItem
-                                                value="new"
-                                                id={`add-level-new-${session.id}`}
-                                            />
-                                            <Label
-                                                htmlFor={`add-level-new-${session.id}`}
-                                                className="text-sm font-normal"
-                                            >
-                                                New Level
-                                            </Label>
-                                        </div>
-                                    </RadioGroup>
+                                    <ExistingNewTabs
+                                        mode={addLevelMode}
+                                        onModeChange={setAddLevelMode}
+                                        existingCount={existingLevelOptions.length}
+                                        noun={getTerminology(ContentTerms.Level, SystemTerms.Level)}
+                                    />
                                 </div>
 
                                 {addLevelMode === 'new' && (
                                     <div>
-                                        <Label className="mb-1 block text-sm font-medium text-gray-700">
+                                        <Label className="mb-1 block">
                                             Level Name
                                         </Label>
                                         <Input
@@ -4613,117 +5173,30 @@ const SessionCard: React.FC<{
                                 )}
 
                                 {addLevelMode === 'existing' && (
-                                    <div className="mt-2">
-                                        <Label className="mb-2 block text-sm font-medium text-gray-700">
-                                            Select Levels
-                                        </Label>
-                                        {existingLevelsForSession.length === 0 ? (
-                                            <div className="text-sm text-gray-500">
-                                                No existing levels found for this session.
-                                            </div>
-                                        ) : limitLevelsToOne ? (
-                                            <RadioGroup
-                                                value={selectedExistingLevelBatchIds[0] || ''}
-                                                onValueChange={(val) =>
-                                                    setSelectedExistingLevelBatchIds(
-                                                        val ? [val] : []
-                                                    )
-                                                }
-                                                className="space-y-1"
-                                            >
-                                                {existingLevelsForSession.map(
-                                                    (batch: ExistingBatch) => (
-                                                        <label
-                                                            key={batch.id}
-                                                            className="flex items-center gap-2 rounded border border-gray-100 bg-gray-50 px-2 py-1"
-                                                        >
-                                                            <RadioGroupItem
-                                                                value={batch.id}
-                                                                className="size-4"
-                                                            />
-                                                            <span className="text-sm text-gray-700">
-                                                                {batch.level.level_name}
-                                                            </span>
-                                                        </label>
-                                                    )
-                                                )}
-                                            </RadioGroup>
-                                        ) : (
-                                            <>
-                                                <div className="mb-2 flex items-center">
-                                                    <Checkbox
-                                                        checked={
-                                                            existingLevelsForSession.length > 0 &&
-                                                            selectedExistingLevelBatchIds.length ===
-                                                                existingLevelsForSession.length
-                                                        }
-                                                        onCheckedChange={() => {
-                                                            if (
-                                                                selectedExistingLevelBatchIds.length ===
-                                                                existingLevelsForSession.length
-                                                            ) {
-                                                                setSelectedExistingLevelBatchIds(
-                                                                    []
-                                                                );
-                                                            } else {
-                                                                setSelectedExistingLevelBatchIds(
-                                                                    existingLevelsForSession.map(
-                                                                        (batch: ExistingBatch) =>
-                                                                            batch.id
-                                                                    )
-                                                                );
-                                                            }
-                                                        }}
-                                                        className="mr-2 size-4"
-                                                    />
-                                                    <span className="text-sm font-medium text-gray-700">
-                                                        Select All
-                                                    </span>
-                                                </div>
-                                                <div className="max-h-48 space-y-1 overflow-y-auto">
-                                                    {existingLevelsForSession.map(
-                                                        (batch: ExistingBatch) => (
-                                                            <div
-                                                                key={batch.id}
-                                                                className="flex items-center gap-2 rounded border border-gray-100 bg-gray-50 px-2 py-1"
-                                                            >
-                                                                <Checkbox
-                                                                    checked={selectedExistingLevelBatchIds.includes(
-                                                                        batch.id
-                                                                    )}
-                                                                    onCheckedChange={() => {
-                                                                        if (
-                                                                            selectedExistingLevelBatchIds.includes(
-                                                                                batch.id
-                                                                            )
-                                                                        ) {
-                                                                            setSelectedExistingLevelBatchIds(
-                                                                                selectedExistingLevelBatchIds.filter(
-                                                                                    (id) =>
-                                                                                        id !==
-                                                                                        batch.id
-                                                                                )
-                                                                            );
-                                                                        } else {
-                                                                            setSelectedExistingLevelBatchIds(
-                                                                                [
-                                                                                    ...selectedExistingLevelBatchIds,
-                                                                                    batch.id,
-                                                                                ]
-                                                                            );
-                                                                        }
-                                                                    }}
-                                                                    className="size-4"
-                                                                />
-                                                                <span className="text-sm text-gray-700">
-                                                                    {batch.level.level_name}
-                                                                </span>
-                                                            </div>
-                                                        )
-                                                    )}
-                                                </div>
-                                            </>
-                                        )}
+                                    <div className="space-y-2">
+                                        <p className="text-body text-muted-foreground">
+                                            Tick the{' '}
+                                            {getTerminology(
+                                                ContentTerms.Level,
+                                                SystemTerms.Level
+                                            ).toLowerCase()}
+                                            s for {session.name}.
+                                        </p>
+                                        <ExistingPicker
+                                            idPrefix={`existing-level-${session.id}`}
+                                            single={limitLevelsToOne}
+                                            items={existingLevelOptions.map((level) => ({
+                                                id: level.id,
+                                                label: level.name,
+                                                hint: level.usedInThisSession
+                                                    ? 'Used in this session'
+                                                    : undefined,
+                                            }))}
+                                            selectedIds={selectedExistingLevelBatchIds}
+                                            onSelectedIdsChange={setSelectedExistingLevelBatchIds}
+                                            emptyText={`No existing ${getTerminology(ContentTerms.Level, SystemTerms.Level).toLowerCase()}s left to add. Use "New ${getTerminology(ContentTerms.Level, SystemTerms.Level)}" instead.`}
+                                            searchPlaceholder={`Search ${getTerminology(ContentTerms.Level, SystemTerms.Level).toLowerCase()}s`}
+                                        />
                                     </div>
                                 )}
 
@@ -4750,40 +5223,21 @@ const SessionCard: React.FC<{
                                                 if (!canAddMoreLevels) {
                                                     return;
                                                 }
-                                                // Add selected existing levels to this session
-                                                const selectedBatches =
-                                                    existingLevelsForSession.filter(
-                                                        (batch: ExistingBatch) =>
+                                                onAddExistingLevels(
+                                                    session.id,
+                                                    existingLevelOptions
+                                                        .filter((level) =>
                                                             selectedExistingLevelBatchIds.includes(
-                                                                batch.id
+                                                                level.id
                                                             )
-                                                    );
-
-                                                selectedBatches.forEach((batch: ExistingBatch) => {
-                                                    // Check if this level already exists in the session
-                                                    const levelExists = session.levels.some(
-                                                        (level) => level.id === batch.level.id
-                                                    );
-
-                                                    if (!levelExists) {
-                                                        onAddLevel(
-                                                            session.id,
-                                                            batch.level.level_name,
-                                                            batch.level.id
-                                                        );
-                                                    }
-                                                });
-
-                                                // Mark selected batches as used
-                                                if (onMarkBatchesAsUsed) {
-                                                    onMarkBatchesAsUsed(
-                                                        selectedBatches.map((batch) => batch.id)
-                                                    );
-                                                }
-
+                                                        )
+                                                        .map((level) => ({
+                                                            id: level.id,
+                                                            name: level.name,
+                                                        }))
+                                                );
                                                 setShowAddLevel(false);
                                                 setSelectedExistingLevelBatchIds([]);
-                                                setAddLevelMode('new');
                                             }}
                                             disable={
                                                 selectedExistingLevelBatchIds.length === 0 ||
@@ -4791,6 +5245,9 @@ const SessionCard: React.FC<{
                                             }
                                         >
                                             Add Selected
+                                            {selectedExistingLevelBatchIds.length > 0
+                                                ? ` (${selectedExistingLevelBatchIds.length})`
+                                                : ''}
                                         </MyButton>
                                     )}
                                     <MyButton
@@ -4813,7 +5270,7 @@ const SessionCard: React.FC<{
 
                         {session.levels.length > 0 && (
                             <div className="space-y-3">
-                                                    {session.levels.map((level) => {
+                                {session.levels.map((level) => {
                                     const levelSubgroups = (level as Level).subgroups ?? [];
                                     return (
                                         <div
@@ -4847,7 +5304,7 @@ const SessionCard: React.FC<{
                                                     )}`}
                                                     textClassName="text-sm font-medium text-gray-900"
                                                 />
-                                                <MyButton
+                                                <MyButton title={actionName('remove')}
                                                     type="button"
                                                     buttonType="text"
                                                     scale="medium"
@@ -4857,7 +5314,7 @@ const SessionCard: React.FC<{
                                                     }
                                                     className="text-red-600 hover:text-red-700"
                                                 >
-                                                    <Trash2 className="size-3" />
+                                                    <Trash className="size-3" />
                                                 </MyButton>
                                             </div>
 
@@ -4870,15 +5327,15 @@ const SessionCard: React.FC<{
                                                 hasLevels &&
                                                 enableSubgroupControlsFlag &&
                                                 containsSubgroupFlag && (
-                                                    <div className="mt-1 space-y-2 rounded-md border border-dashed border-gray-200 bg-white p-2">
+                                                    <div className="mt-1 space-y-2 rounded-lg border border-dashed border-neutral-300 bg-white p-2">
                                                         <div className="flex items-center justify-between gap-2">
                                                             <div>
                                                                 <Label className="text-xs font-medium text-gray-800">
                                                                     Subgroups
                                                                 </Label>
                                                                 <p className="text-xs text-gray-500">
-                                                                    Add subgroup names for this level
-                                                                    in this session.
+                                                                    Add subgroup names for this
+                                                                    level in this session.
                                                                 </p>
                                                             </div>
                                                             <MyButton
@@ -4893,56 +5350,52 @@ const SessionCard: React.FC<{
                                                                     )
                                                                 }
                                                             >
-                                                                <Plus className="mr-1 h-3 w-3" />
+                                                                <Plus className="h-3 w-3" />
                                                                 Add subgroup
                                                             </MyButton>
                                                         </div>
                                                         {levelSubgroups.length === 0 && (
-                                                            <p className="text-xs text-gray-400">
+                                                            <p className="text-xs text-neutral-500">
                                                                 No subgroups added yet.
                                                             </p>
                                                         )}
                                                         <div className="space-y-1">
-                                                            {levelSubgroups.map(
-                                                                (sg, sgIndex) => (
-                                                                    <div
-                                                                        key={sgIndex}
-                                                                        className="flex items-center gap-2"
+                                                            {levelSubgroups.map((sg, sgIndex) => (
+                                                                <div
+                                                                    key={sgIndex}
+                                                                    className="flex items-center gap-2"
+                                                                >
+                                                                    <Input
+                                                                        placeholder="e.g., Morning Batch A"
+                                                                        value={sg.subgroupName}
+                                                                        onChange={(e) =>
+                                                                            onLevelSubgroupNameChange(
+                                                                                session.id,
+                                                                                level.batchId as string,
+                                                                                sgIndex,
+                                                                                e.target.value
+                                                                            )
+                                                                        }
+                                                                        className="h-8 flex-1 border-gray-300 text-xs"
+                                                                    />
+                                                                    <MyButton title={actionName('remove')}
+                                                                        type="button"
+                                                                        buttonType="text"
+                                                                        scale="small"
+                                                                        layoutVariant="default"
+                                                                        onClick={() =>
+                                                                            onRemoveLevelSubgroupRow(
+                                                                                session.id,
+                                                                                level.batchId as string,
+                                                                                sgIndex
+                                                                            )
+                                                                        }
+                                                                        className="px-1 text-red-600 hover:text-red-700"
                                                                     >
-                                                                        <Input
-                                                                            placeholder="e.g., Morning Batch A"
-                                                                            value={
-                                                                                sg.subgroupName
-                                                                            }
-                                                                                onChange={(e) =>
-                                                                                    onLevelSubgroupNameChange(
-                                                                                        session.id,
-                                                                                        level.batchId as string,
-                                                                                        sgIndex,
-                                                                                        e.target.value
-                                                                                    )
-                                                                                }
-                                                                            className="h-8 flex-1 border-gray-300 text-xs"
-                                                                        />
-                                                                        <MyButton
-                                                                            type="button"
-                                                                            buttonType="text"
-                                                                            scale="small"
-                                                                            layoutVariant="default"
-                                                                            onClick={() =>
-                                                                                onRemoveLevelSubgroupRow(
-                                                                                    session.id,
-                                                                                    level.batchId as string,
-                                                                                    sgIndex
-                                                                                )
-                                                                            }
-                                                                            className="px-1 text-red-600 hover:text-red-700"
-                                                                        >
-                                                                            <Trash2 className="h-3 w-3" />
-                                                                        </MyButton>
-                                                                    </div>
-                                                                )
-                                                            )}
+                                                                        <Trash className="h-3 w-3" />
+                                                                    </MyButton>
+                                                                </div>
+                                                            ))}
                                                         </div>
                                                     </div>
                                                 )}

@@ -1,0 +1,314 @@
+{
+    "pageTitle": "Nuevo motor de interacción",
+    "heading": "Nuevo motor",
+    "steps": {
+        "basics": "Datos básicos",
+        "dataPoints": "Datos",
+        "channels": "Canales",
+        "audience": "Audiencia",
+        "cadence": "Momento",
+        "review": "Revisión",
+        "assets": "Recursos"
+    },
+    "basics": {
+        "name": "Nombre del motor",
+        "namePlaceholder": "Reactivar a {{learners}} inactivos",
+        "objective": "Objetivo (breve)",
+        "objectivePlaceholder": "Recuperar a {{learners}} que dejaron de participar",
+        "brief": "El brief",
+        "briefHint": "Describe el objetivo, el tono, qué decir y qué evitar, y los enlaces. Esto se convierte en las instrucciones de la IA, así que cuanto más específico, mejor.",
+        "briefPlaceholder": "Estás reactivando a {{learners}} que dejaron de asistir. Sé cercano y breve…",
+        "language": "Idioma",
+        "agent": {
+            "heading": "Del Lead Agent «{{name}}»:",
+            "filled": "Completado desde el Lead Agent {{names}}. Edítalo libremente.",
+            "use": "Usar la descripción del Lead Agent como brief"
+        },
+        "ai": {
+            "title": "Escríbelo con IA",
+            "hint": "La IA redacta el brief a partir de los datos de tu producto. No puede abrir el sitio web; la dirección se usa como enlace para compartir. Los vacíos aparecen como líneas TODO.",
+            "website": "Sitio web",
+            "websitePlaceholder": "https://example.com",
+            "product": "Sobre el producto u oferta",
+            "productPlaceholder": "Qué es, para quién es, en qué ayuda…",
+            "generate": "Generar con IA",
+            "improve": "Mejorar con IA",
+            "generating": "Redactando el brief…",
+            "needInput": "Primero añade el objetivo, el producto o el sitio web.",
+            "failed": "No se pudo redactar el brief"
+        }
+    },
+    "dataPoints": {
+        "intro": "Elige qué puede consultar la IA de cada persona, como la asistencia o los pagos pendientes. Más información significa mensajes mejor programados.",
+        "sensitive": "sensible",
+        "alwaysOn": "siempre activo",
+        "consent": "Confirmo que este instituto tiene consentimiento para usar los datos sensibles indicados arriba en los mensajes.",
+        "sensitivity": {
+            "LOW": "baja",
+            "MEDIUM": "media",
+            "HIGH": "sensible · alta"
+        }
+    },
+    "channels": {
+        "intro": "Elige los canales que usar. Al principio apruebas cada mensaje. WhatsApp requiere plantillas aprobadas por Meta (se configuran después de crear el motor).",
+        "enableAria": "Activar {{channel}}",
+        "auto": "Envío automático proactivo (cuando este canal se gradúe; hasta entonces revisas y envías cada mensaje)",
+        "autoAria": "Envío automático proactivo en {{channel}}",
+        "autoReply": "Respuesta automática a respuestas (la IA responde en 24 h; dinero, enfado, peticiones de parar e incertidumbre siempre te llegan a ti)",
+        "autoReplyAria": "Respuesta automática a respuestas en {{channel}}",
+        "autoTitle": "Envío automático tras una prueba",
+        "autoHint": "Envía sin preguntar una vez que hayas aprobado los primeros.",
+        "autoReplyTitle": "Respuesta automática",
+        "autoReplyHint": "La IA responde en 24 h. Dinero, enfado, peticiones de parar o dudas te llegan a ti.",
+        "callNote": "Llama a los leads con un agente de IA del grupo que elijas.",
+        "firstTouchCallTitle": "Empezar siempre con una llamada de IA",
+        "firstTouchCallHint": "Activado: el primer contacto con todos es una llamada de IA. Desactivado: tu brief decide a quién se contacta primero con una llamada, un correo o un WhatsApp.",
+        "whatsappNote": "Requiere plantillas aprobadas por Meta, propuestas por la IA después de crear el motor."
+    },
+    "audience": {
+        "intro": "Elige a quién debe llegar este motor. Marca tantos {{batches}} y {{audiences}} como quieras.",
+        "audiencesHint": "Leads de las listas marcadas.",
+        "batchesHint": "Todos los inscritos en los marcados.",
+        "summary": "{{batches}}: {{batchCount}} · {{audiences}}: {{listCount}}",
+        "summaryNone": "Aún no hay nada seleccionado",
+        "dedupNote": "Quien esté en más de uno se contacta una sola vez.",
+        "picker": {
+            "searchBatches": "Buscar {{batches}}",
+            "searchLists": "Buscar {{audiences}}",
+            "noBatches": "Aún no hay {{batches}}.",
+            "noLists": "Aún no hay {{audiences}}.",
+            "noMatch": "Nada coincide con «{{query}}».",
+            "loading": "Cargando…",
+            "selectAll": "Seleccionar todo ({{count}})",
+            "selectShown": "Seleccionar estos {{count}}",
+            "unselectShown": "Deseleccionar todo",
+            "clear": "Borrar todo",
+            "remove": "Quitar {{name}}",
+            "unknown": "No encontrado (¿eliminado?)",
+            "moreLists": "Mostrando {{shown}} de {{total}}. Escribe un nombre para encontrar el resto."
+        }
+    },
+    "cadence": {
+        "recheck": "Con qué frecuencia contactar a cada persona",
+        "recheckHint": "Como máximo con esta frecuencia por persona. La IA puede omitir un contacto que no ayudaría.",
+        "rhythmTitle": "Cuándo contacta el motor",
+        "rhythmHint": "Elige una hora y días, para saber siempre cuándo salen los mensajes.",
+        "sendTime": "Hora de envío",
+        "sendTimeHint": "Los mensajes planificados salen dentro de la hora siguiente a esta hora, en la zona horaria que elijas.",
+        "anyTime": "Cualquier hora (la IA decide)",
+        "days": "Días",
+        "daysHint": "No hay mensajes planificados los demás días. Las respuestas se siguen atendiendo.",
+        "dayAria": "Enviar el {{day}}",
+        "firstTouch": "Cuando se une alguien nuevo",
+        "firstTouchNow": "Contactarlo de inmediato",
+        "firstTouchNowHint": "Un lead nuevo, en 15 minutos; una lista completa que añadas, en una hora. Siempre dentro de las horas y días permitidos.",
+        "firstTouchWait": "Esperar a la hora de envío",
+        "firstTouchWaitHint": "Su primer mensaje sale en la siguiente ventana de envío.",
+        "goalTitle": "Objetivo",
+        "stopOnMeeting": "Parar cuando se reserve una reunión",
+        "stopOnMeetingHint": "Finaliza el contacto con ese lead y cancela los mensajes pendientes.",
+        "legendSend": "Ventana de envío",
+        "bookingPage": "Reservar reuniones en",
+        "bookingPageNone": "No reservar (el equipo reserva)",
+        "bookingPageHint": "Reserva una demo a la hora que pida el lead u ofrece horarios libres. También reprograma.",
+        "bookingPageEmpty": "Aún no hay páginas de reserva. Crea una en Reuniones para que el motor pueda reservar demos.",
+        "quietHours": "Horas de silencio",
+        "quietHint": "Sin mensajes entre estas horas, en la zona horaria de abajo. El mínimo de horas de silencio del propio instituto se sigue aplicando además de esto.",
+        "from": "Desde",
+        "to": "Hasta",
+        "timezone": "Zona horaria",
+        "legendQuiet": "Silencio (sin mensajes)",
+        "legendOpen": "Se puede enviar"
+    },
+    "autonomy": {
+        "title": "Ajustes avanzados",
+        "hint": "Opcional. Cuándo empiezan los canales a enviar por sí solos, y un grupo de prueba.",
+        "firstN": "Aprobaciones antes de que empiece el envío automático",
+        "firstNPlaceholder": "5 (predeterminado)",
+        "firstNHint": "Para los canales configurados para enviar por sí solos: apruebas esta cantidad de sus mensajes primero y luego el canal envía solo. Déjalo en blanco para 5.",
+        "holdout": "Grupo de prueba (%)",
+        "holdoutHint": "Este porcentaje de personas se añade pero nunca recibe mensajes, para que puedas comparar y ver si el motor ayuda. Deja 0 si no estás seguro."
+    },
+    "review": {
+        "name": "Nombre",
+        "objective": "Objetivo",
+        "language": "Idioma",
+        "dataPoints": "Datos",
+        "dataPointsNone": "Solo los siempre activos",
+        "channels": "Canales",
+        "audienceSources": "A quién llega",
+        "cadence": "Calendario",
+        "goal": "Objetivo",
+        "goalMeeting": "Hasta que se reserve una reunión",
+        "goalNone": "Hasta convertir, no interesado o petición de parar",
+        "cadenceValue": "cada {{hours}} h",
+        "quietHours": "Horas de silencio",
+        "autoSendChannels": "Canales de envío automático",
+        "autoSendNone": "Ninguno: revisas cada mensaje",
+        "holdout": "Grupo de prueba",
+        "draftNote": "El motor empieza como Borrador. Tras crearlo, añade a las personas y (para WhatsApp) aprueba las plantillas; luego actívalo.",
+        "consentGiven": "consentimiento otorgado",
+        "whatNext": "Qué ocurre después",
+        "next": {
+            "draft": {
+                "title": "Empieza como Borrador",
+                "text": "Todavía no se envía nada."
+            },
+            "enroll": {
+                "title": "Añade a las personas",
+                "text": "Pulsa «Añadir personas ahora» en la página del motor para incorporar a las personas que elegiste."
+            },
+            "templates": {
+                "title": "Aprueba las plantillas de WhatsApp",
+                "text": "La IA las propone; tú las apruebas y las envías; Meta las revisa."
+            },
+            "activate": {
+                "title": "Prueba simulada y luego activar",
+                "text": "Una prueba simulada muestra borradores de ejemplo en la bandeja de tareas sin enviar nada."
+            }
+        },
+        "moreSources": "+{{count}} más",
+        "holdoutValue": "{{pct}}% (nunca recibe mensajes)",
+        "assets": "Recursos",
+        "assetsItems": "{{count}} elementos",
+        "assetsNone": "Ninguno añadido",
+        "teamContacts": "Las alertas van a",
+        "teamContactsCount_one": "{{count}} miembro del equipo (y el asesor del lead)",
+        "teamContactsCount_many": "{{count}} de miembros del equipo (y el asesor del lead)",
+        "teamContactsCount_other": "{{count}} miembros del equipo (y el asesor del lead)",
+        "teamContactsNone": "El asesor del lead",
+        "crmActions": "Acciones del CRM",
+        "crmActionsNone": "Ninguna (solo mensajes)"
+    },
+    "actions": {
+        "back": "Atrás",
+        "continue": "Continuar",
+        "create": "Crear motor",
+        "creating": "Creando…",
+        "cancel": "Cancelar"
+    },
+    "errors": {
+        "nameAndBrief": "Un motor necesita un nombre y un brief."
+    },
+    "subtitle": "Seis pasos breves. Puedes revisarlo todo antes de crearlo: no se envía nada hasta que lo actives.",
+    "stepHints": {
+        "basics": "Nombre, brief, idioma",
+        "dataPoints": "Lo que la IA puede leer",
+        "channels": "Dónde puede enviar mensajes",
+        "audience": "A quién involucra",
+        "cadence": "Cuándo, con qué frecuencia, objetivo",
+        "review": "Comprobar y crear",
+        "assets": "Opcional: folletos, vídeos, enlaces"
+    },
+    "footer": {
+        "step": "Paso {{n}} de {{total}} · {{label}}"
+    },
+    "blocked": {
+        "name": "Ponle un nombre al motor para continuar.",
+        "brief": "Escribe el brief para continuar.",
+        "consent": "Marca la casilla de consentimiento para continuar.",
+        "channel": "Activa al menos un canal para continuar.",
+        "audience": "Marca al menos uno de tus {{batches}} o {{audiences}} para continuar.",
+        "cadence": "Elige con qué frecuencia contactar.",
+        "channelNotReady": "{{channel}} no está configurado para tu instituto. Configúralo o desactiva el canal para continuar.",
+        "days": "Elige al menos un día para continuar.",
+        "sendTimeQuiet": "La hora de envío está dentro de las horas de silencio. Elige una hora fuera de ellas.",
+        "aiCallPool": "Elige al menos un agente de IA para la llamada de IA o desactívala para continuar."
+    },
+    "leaveDialog": {
+        "title": "¿Salir sin guardar?",
+        "description": "Lo que has completado hasta ahora se perderá.",
+        "editDescription": "Tus cambios en este motor no se guardarán.",
+        "stay": "Seguir editando",
+        "leave": "Salir"
+    },
+    "assetsStep": {
+        "lead": "Opcional. Material que el agente puede enviar por WhatsApp cuando un lead lo pide. Añade más después desde la página del motor.",
+        "editLead": "Material que el agente puede enviar por WhatsApp cuando un lead lo pide. Los cambios se guardan al instante."
+    },
+    "team": {
+        "title": "A quién alertar y con quién reservar reuniones",
+        "hint": "Se alerta (en la app y por correo) cuando el agente no puede gestionar una respuesta o le falta el material solicitado. Las reuniones usan la cuenta de Google de la primera persona desde Mi agenda; si no, la del instituto por defecto. El asesor del lead siempre recibe también el aviso.",
+        "searchPlaceholder": "Buscar miembros del equipo",
+        "empty": "No se encontraron miembros del equipo",
+        "note": "Elige una o más personas. A todas se les envían alertas. Las reuniones usan a la primera persona que elijas.",
+        "loadFailed": "No se pudo cargar tu equipo. Inténtalo de nuevo en un momento."
+    },
+    "aiCall": {
+        "poolTitle": "Agentes con los que llamar",
+        "search": "Buscar agentes",
+        "empty": "Aún no hay agentes de IA salientes.",
+        "create": "Crear un agente de IA",
+        "note": "Las llamadas rotan entre los agentes que elijas, uno por llamada.",
+        "loadFailed": "No se pudieron cargar tus agentes de IA. Inténtalo de nuevo en un momento."
+    },
+    "crmActions": {
+        "title": "Acciones del CRM",
+        "hint": "Qué más puede hacer la IA con un lead. Cada una empieza como una tarea en la bandeja que tú apruebas."
+    },
+    "startingPoint": {
+        "title": "¿Para qué sirve este motor?",
+        "hint": "Tu elección completa los pasos siguientes. Puedes cambiar cualquier cosa que complete.",
+        "admissions": {
+            "title": "Consultas de admisión",
+            "text": "Una universidad o colegio que da seguimiento a las personas que consultaron. Completa los ajustes y te da un redactor de brief para programas, tarifas y fechas."
+        },
+        "general": {
+            "title": "Empezar en blanco",
+            "text": "Cualquier audiencia u objetivo. Tú eliges cada ajuste."
+        },
+        "applied": "Completado para admisiones: datos de leads marcados, mensajes en la app desactivados, notas, seguimientos y escalamientos permitidos, un contacto cada 2 días como máximo. WhatsApp y correo están activados si están configurados."
+    },
+    "admissions": {
+        "preset": {
+            "name": "Consultas de admisión",
+            "objective": "Ayudar a cada persona interesada a hablar con un asesor y empezar su solicitud"
+        },
+        "namePlaceholder": "Consultas B.Tech 2027",
+        "objectivePlaceholder": "Lograr que cada interesado llegue a una llamada de asesoramiento",
+        "briefPlaceholder": "Quiénes somos, cada programa con su tarifa y requisitos, la fecha límite para presentar la solicitud, qué decir y cuándo pasar a un asesor…",
+        "title": "Redacta el brief de admisiones con IA",
+        "hint": "Completa lo que sepas, escribiendo o hablando. La IA copia las tarifas y fechas exactamente como las des y no añade ninguna propia. Lo que falte aparece como una línea TODO.",
+        "fields": {
+            "programmes": {
+                "label": "Programas ofrecidos",
+                "placeholder": "Uno por línea. B.Tech Ciencias de la Computación, 4 años"
+            },
+            "fees": {
+                "label": "Tarifas",
+                "placeholder": "B.Tech: ₹1,45,000 al año. Residencia: ₹90,000 al año"
+            },
+            "eligibility": {
+                "label": "Requisitos de admisión",
+                "placeholder": "B.Tech: 10+2 con Física y Matemáticas, 60% o más"
+            },
+            "scholarships": {
+                "label": "Becas y ayuda con las tarifas",
+                "placeholder": "Beca de mérito del 50% para quienes obtengan 90% o más en el grado 12"
+            },
+            "keyDates": {
+                "label": "Fecha límite de solicitud, otras fechas",
+                "placeholder": "Las solicitudes cierran el 30 de junio de 2027. Las clases empiezan el 1 de agosto de 2027"
+            },
+            "counsellingContact": {
+                "label": "Contacto de asesoramiento",
+                "placeholder": "Oficina de admisiones, 0755 123 4567, de 10:00 a 18:00"
+            },
+            "highlights": {
+                "label": "Campus, colocación laboral, cualquier otra cosa",
+                "placeholder": "O cuéntalo todo aquí con tus propias palabras. La IA lo ordena en el brief."
+            },
+            "applicationLink": {
+                "label": "Enlace de solicitud",
+                "placeholder": "https://youruniversity.edu/apply"
+            }
+        },
+        "nextStep": "Qué debe hacer a continuación cada interesado",
+        "nextStepOptions": {
+            "COUNSELLING_CALL": "Hablar con un asesor",
+            "APPLICATION": "Iniciar la solicitud",
+            "CAMPUS_VISIT": "Visitar el campus"
+        },
+        "needInput": "Primero añade los programas, las tarifas o la fecha límite."
+    }
+}

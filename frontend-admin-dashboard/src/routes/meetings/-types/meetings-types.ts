@@ -37,6 +37,8 @@ export interface ReminderConfig {
     whatsapp_language_code?: string;
     /** template variable name -> booking field key or 'static:<value>'. */
     whatsapp_variable_mapping?: Record<string, string>;
+    /** Channel id of the WhatsApp number confirmations go from; absent = the default number. */
+    whatsapp_sender?: string;
 }
 
 export interface BookingPageDTO {

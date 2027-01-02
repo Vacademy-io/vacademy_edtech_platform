@@ -1,0 +1,15 @@
+{
+    "empty": "No hay asesores en este subárbol de equipos.",
+    "toast": {
+        "reactivated": "Asesor reactivado",
+        "markedInactive": "Asesor marcado como inactivo",
+        "updateFailed": "Error al actualizar el estado"
+    },
+    "assignedCount_one": "{{count}} asignado",
+    "assignedCount_many": "{{count}} asignados",
+    "assignedCount_other": "{{count}} asignados",
+    "markInactive": "Marcar como inactivo",
+    "markActive": "Marcar como activo",
+    "active": "Activo",
+    "inactive": "Inactivo"
+}

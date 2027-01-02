@@ -1,0 +1,99 @@
+{
+    "header": {
+        "createNewProgram": "Nuevo programa"
+    },
+    "emptyState": {
+        "title": "Todavía no hay ningún programa de referidos",
+        "description": "Define qué recibe un estudiante por traer a un amigo y qué recibe el amigo al inscribirse."
+    },
+    "programCard": {
+        "defaultBadge": "Predeterminado",
+        "refereeBenefit": {
+            "title": "El estudiante nuevo recibe",
+            "empty": "Nada",
+            "percentOff": "{{value}}% de descuento",
+            "freeDays": "{{value}} días gratis",
+            "points": "{{value}} puntos",
+            "bonusContentFallback": "Contenido extra",
+            "moneyOff": "{{amount}} de descuento"
+        },
+        "referrerTiers": {
+            "title": "El estudiante que refiere recibe",
+            "empty": "Nada",
+            "referralCount_one": "{{count}} referido",
+            "referralCount_many": "{{count}} referidos",
+            "referralCount_other": "{{count}} referidos",
+            "moreTiers_one": "y {{count}} más",
+            "moreTiers_many": "+{{count}} niveles más",
+            "moreTiers_other": "y {{count}} más"
+        },
+        "settings": {
+            "vestingPeriod": "La recompensa se entrega tras",
+            "days_one": "{{count}} día",
+            "days_many": "{{count}} días",
+            "days_other": "{{count}} días",
+            "combineOffers": "Combinable con otras ofertas",
+            "yes": "Sí",
+            "no": "No"
+        },
+        "actions": {
+            "view": "Ver detalles",
+            "edit": "Editar",
+            "duplicate": "Hacer una copia",
+            "delete": "Eliminar"
+        }
+    },
+    "modal": {
+        "editProgram": "Editar",
+        "close": "Cerrar",
+        "refereeBenefits": {
+            "title": "El estudiante nuevo recibe",
+            "empty": "Nada. Solo se recompensa al estudiante que refiere.",
+            "deliveryLabel": "Se envía por",
+            "contentDetails": {
+                "contentType": "Tipo de archivo",
+                "template": "Plantilla",
+                "templateValue": "Plantilla {{number}}",
+                "file": "Archivo",
+                "uploadedBadge": "Subido"
+            }
+        },
+        "referrerRewards": {
+            "referralCount_one": "{{count}} referido",
+            "referralCount_many": "{{count}} referidos",
+            "referralCount_other": "{{count}} referidos",
+            "pointsSystemDetails": {
+                "rewardAt": "Recompensa a los",
+                "pointsValue": "{{value}} puntos",
+                "referralsNeeded": "Referidos necesarios",
+                "reward": "Recompensa por los puntos",
+                "percentOff": "{{value}}% de descuento",
+                "daysOff": "{{value}} días"
+            }
+        },
+        "settings": {
+            "title": "Reglas",
+            "vestingPeriod": "La recompensa se entrega tras",
+            "days_one": "{{count}} día",
+            "days_many": "{{count}} días",
+            "days_other": "{{count}} días",
+            "combineWithOtherOffers": "Combinable con otras ofertas",
+            "yes": "Sí",
+            "no": "No",
+            "programStatus": "Estado del programa",
+            "default": "Predeterminado",
+            "available": "Disponible"
+        },
+        "reward": "Recompensa",
+        "channels": {
+            "email": "Correo",
+            "whatsapp": "WhatsApp"
+        }
+    },
+    "deleteDialog": {
+        "title": "¿Eliminar {{name}}?",
+        "description": "Esta acción no se puede deshacer.",
+        "cancel": "Conservar",
+        "confirm": "Eliminar"
+    }
+}

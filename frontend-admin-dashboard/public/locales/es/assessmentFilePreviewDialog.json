@@ -1,0 +1,8 @@
+{
+    "download": "Descargar",
+    "downloading": "Descargando...",
+    "previewError": {
+        "title": "No se pudo mostrar la vista previa de este archivo aquí.",
+        "description": "Use Descargar a continuación para guardarlo con la extensión correcta y abrirlo en su dispositivo."
+    }
+}

@@ -1,0 +1,10 @@
+{
+    "aiModelLabel": "AI моделі",
+    "unableToLoadModels": "Модельдерді жүктеу мүмкін емес",
+    "tooltipDescription": "Өңдеу үшін AI моделін таңдаңыз. Көп жағдайда әдепкі модель ұсынылады.",
+    "selectModel": "Модельді таңдау",
+    "defaultRecommended": "Әдепкі (ұсынылады)",
+    "defaultModelSummary": "{{name}} - {{description}}",
+    "availableModels": "Қолжетімді модельдер",
+    "footerNote": "Әртүрлі модельдердің мүмкіндіктері әртүрлі. Көп тапсырма үшін әдепкі модель жақсы жұмыс істейді."
+}

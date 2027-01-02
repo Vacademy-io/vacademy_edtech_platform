@@ -1,0 +1,20 @@
+{
+    "errors": {
+        "loadTags": "No se pudieron cargar las etiquetas.",
+        "loadCustomFields": "No se pudieron cargar los campos personalizados.",
+        "loadSenders": "No se pudieron cargar las direcciones de remitente.",
+        "loadEmailTemplates": "No se pudieron cargar las plantillas de correo.",
+        "loadWhatsappTemplates": "No se pudieron cargar las plantillas de WhatsApp.",
+        "syncFailed": "Error de sincronización. Revise la conexión de WhatsApp en Configuración.",
+        "loadTemplate": "No se pudo cargar esa plantilla.",
+        "loadCampaigns": "No se pudieron cargar las campañas."
+    },
+    "toast": {
+        "templateApplied": "Se aplicó \"{{name}}\"",
+        "templateCachedCopy": "Se cargó una copia en caché de esta plantilla; vuelva a abrirla para obtener la más reciente.",
+        "templatesSynced_one": "Se sincronizó {{count}} plantilla desde Meta.",
+        "templatesSynced_many": "Se sincronizaron {{count}} de plantillas desde Meta.",
+        "templatesSynced_other": "Se sincronizaron {{count}} plantillas desde Meta.",
+        "templatesUpToDate": "Las plantillas están actualizadas."
+    }
+}

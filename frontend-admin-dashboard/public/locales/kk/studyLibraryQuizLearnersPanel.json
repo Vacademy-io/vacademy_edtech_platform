@@ -1,0 +1,70 @@
+{
+    "filters": {
+        "everyone": "Барлығы",
+        "attempted": "Тапсырғандар",
+        "notAttempted": "Тапсырмағандар",
+        "passed": "Өткендер",
+        "failed": "Өтпегендер"
+    },
+    "sorts": {
+        "highestScore": "Ең жоғары балл",
+        "lowestScore": "Ең төмен балл",
+        "nameAz": "Аты (A–Z)",
+        "mostRecentAttempt": "Соңғы талпыныс",
+        "mostAttempts": "Талпыныс ең көп"
+    },
+    "csv": {
+        "name": "Аты",
+        "email": "Электрондық пошта",
+        "mobile": "Ұялы телефон",
+        "status": "Күйі",
+        "attempts": "Талпыныстар",
+        "marksObtained": "Алынған балл",
+        "totalMarks": "Жалпы балл",
+        "scorePercent": "Нәтиже %",
+        "correct": "Дұрыс",
+        "wrong": "Қате",
+        "skipped": "Өткізілген",
+        "unanswered": "Жауапсыз",
+        "timeSpentSeconds": "Жұмсалған уақыт (с)",
+        "lastAttempt": "Соңғы талпыныс"
+    },
+    "table": {
+        "learner": "Білім алушы",
+        "status": "Күйі",
+        "score": "Балл",
+        "responses": "Жауаптар",
+        "attempts": "Талпыныстар",
+        "timeSpent": "Жұмсалған уақыт",
+        "lastAttempt": "Соңғы талпыныс"
+    },
+    "breakdown": {
+        "correct_one": "{{count}} дұрыс",
+        "correct_other": "{{count}} дұрыс",
+        "wrong_one": "{{count}} қате",
+        "wrong_other": "{{count}} қате",
+        "skipped_one": "{{count}} өткізілген",
+        "skipped_other": "{{count}} өткізілген",
+        "unanswered_one": "{{count}} жауапсыз",
+        "unanswered_other": "{{count}} жауапсыз"
+    },
+    "searchPlaceholder": "Білім алушыларды іздеу",
+    "filterLearnersAriaLabel": "Білім алушыларды сүзу",
+    "actions": {
+        "exportCsv": "CSV экспорттау",
+        "clearFilters": "Сүзгілерді тазалау"
+    },
+    "truncatedNotice": "Бұл топта есеп бір реттен қайтаратыннан көп білім алушы бар — төмендегі тізім шектелген, сондықтан жиынтықтар толық болмауы мүмкін.",
+    "empty": {
+        "noMatchTitle": "Бұл сүзгілерге сай білім алушылар жоқ",
+        "noMatchSubtitle": "Басқа іздеу сөзін қолданып көріңіз немесе «Барлығы» режиміне оралыңыз."
+    },
+    "toast": {
+        "nothingToExport": "Бұл сүзгілермен экспорттайтын ештеңе жоқ.",
+        "exported_one": "{{count}} жол экспортталды",
+        "exported_other": "{{count}} жол экспортталды"
+    },
+    "footer": {
+        "summary": "{{total}} тіркелген білім алушының {{visible}} көрсетілуде · топтың {{percent}} бөлігі бұл тестті тапсырды."
+    }
+}

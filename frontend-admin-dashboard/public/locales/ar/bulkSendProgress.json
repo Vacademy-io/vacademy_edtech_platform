@@ -1,0 +1,35 @@
+{
+    "status": {
+        "QUEUED": "في قائمة الانتظار",
+        "SENDING": "جارٍ الإرسال",
+        "PAUSED": "متوقف مؤقتًا",
+        "COMPLETED": "تم الإرسال",
+        "PARTIAL": "تم الإرسال مع بعض الإخفاقات",
+        "STOPPED": "تم الإيقاف",
+        "FAILED": "فشل"
+    },
+    "recipients_one": "{{formatted}} مستلم",
+    "recipients_other": "{{formatted}} مستلمين",
+    "counts": "تم إرسال {{sent}} من {{total}}",
+    "failed_one": "{{formatted}} فشل",
+    "failed_other": "{{formatted}} فشلت",
+    "queuing": "جارٍ تجهيز بريدك للإرسال…",
+    "startsNow": "يبدأ الآن",
+    "startsIn": "إرسالك السابق أولًا. يبدأ خلال {{time}} تقريبًا",
+    "timeLeft": "متبقٍ {{time}} تقريبًا",
+    "paused": "تم بلوغ حد الإرسال اليومي. سيستأنف تلقائيًا خلال {{time}} تقريبًا",
+    "stopped": "تم إيقاف الإرسال.",
+    "speed": "يتم إرسال نحو {{rate}} رسالة في الدقيقة",
+    "speedShared_one": "يتم إرسال نحو {{rate}} رسالة في الدقيقة — مؤسسة أخرى ({{count}}) ترسل أيضًا",
+    "speedShared_other": "يتم إرسال نحو {{rate}} رسالة في الدقيقة — {{count}} مؤسسات أخرى ترسل أيضًا",
+    "closeSafely": "يمكنك إغلاق هذه الصفحة؛ سيستمر الإرسال.",
+    "dismiss": "إغلاق",
+    "time": {
+        "underAMinute": "أقل من دقيقة",
+        "minutes_one": "{{count}} دقيقة",
+        "minutes_other": "{{count}} دقائق",
+        "hours_one": "{{count}} ساعة",
+        "hours_other": "{{count}} ساعات",
+        "hoursMinutes": "{{hours}} س {{minutes}} د"
+    }
+}

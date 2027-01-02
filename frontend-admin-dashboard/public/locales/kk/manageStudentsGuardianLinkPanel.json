@@ -1,0 +1,26 @@
+{
+    "validation": {
+        "nameRequired": "Аты-жөні міндетті",
+        "invalidEmail": "Жарамды электрондық пошта енгізіңіз"
+    },
+    "tabs": {
+        "addPerson": "{{person}} қосу",
+        "linkExistingPerson": "Бар {{person}} байланыстыру"
+    },
+    "form": {
+        "fullNameLabel": "Толық аты-жөні",
+        "fullNamePlaceholder": "{{person}} толық аты-жөні",
+        "emailLabel": "Электрондық пошта",
+        "emailPlaceholder": "name@example.com",
+        "mobileLabel": "Ұялы телефон (міндетті емес)",
+        "mobilePlaceholder": "9876543210"
+    },
+    "existing": {
+        "changeTitle": "Өзгерту",
+        "searchPlaceholder": "{{person}} аты, электрондық поштасы бойынша іздеу…",
+        "searching": "Ізделуде…",
+        "select": "+ Таңдау",
+        "noResults": "«{{query}}» сұрауына сәйкес {{person}} табылмады",
+        "minChars": "Іздеу үшін кемінде 2 таңба теріңіз"
+    }
+}

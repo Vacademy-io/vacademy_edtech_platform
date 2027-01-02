@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CaretDown, CaretUp, CaretRight } from '@phosphor-icons/react';
+import { CaretDown, CaretRight } from '@phosphor-icons/react';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -14,6 +14,10 @@ import { myDropDownProps } from './utils/types/dropdown-types';
 import { DropdownItem } from './utils/types/dropdown-types';
 import { cn } from '@/lib/utils';
 
+// Same row look as ui/dropdown-menu. `data-highlighted` covers the keyboard as well as the mouse.
+const itemClass =
+    'flex cursor-pointer select-none items-center rounded-md px-2 py-1.5 text-body text-neutral-800 outline-none data-[disabled]:pointer-events-none data-[highlighted]:bg-neutral-100 data-[state=open]:bg-neutral-100 data-[disabled]:opacity-50';
+
 const isDropdownItem = (item: string | DropdownItem): item is DropdownItem => {
     return typeof item !== 'string' && 'label' in item;
 };
@@ -23,6 +27,7 @@ export const MyDropdown = ({
     handleChange,
     dropdownList,
     children,
+    label,
     onSelect,
     placeholder = 'Select an option',
     error,
@@ -47,16 +52,18 @@ export const MyDropdown = ({
             if (item.subItems) {
                 return (
                     <DropdownMenuSub key={item.value}>
-                        <DropdownMenuSubTrigger className="flex w-full cursor-pointer items-center justify-between rounded px-3 py-2 text-subtitle text-neutral-600 hover:bg-primary-50 focus:outline-none">
+                        <DropdownMenuSubTrigger
+                            className={cn(itemClass, 'w-full justify-between gap-2')}
+                        >
                             <div className="flex items-center gap-2">
                                 {item.icon}
                                 <span>{item.label}</span>
                             </div>
-                            <CaretRight className="size-4" />
+                            <CaretRight className="size-4 text-neutral-500 rtl:rotate-180" />
                         </DropdownMenuSubTrigger>
                         <DropdownMenuPortal>
                             <DropdownMenuSubContent
-                                className="z-[9999] min-w-32 overflow-y-auto rounded-lg bg-white py-2 shadow-lg"
+                                className="z-[9999] min-w-32 overflow-y-auto rounded-lg border bg-popover p-1 shadow-lg"
                                 collisionPadding={8}
                                 // Same reasoning as the parent menu — a long submenu near an edge
                                 // must scroll rather than overflow off-screen.
@@ -74,9 +81,11 @@ export const MyDropdown = ({
             return (
                 <DropdownMenuItem
                     key={item.value}
-                    className={`cursor-pointer truncate px-3 py-2 text-subtitle text-neutral-600 hover:bg-primary-50 ${
-                        currentValue === item.value ? 'bg-primary-50' : 'bg-none'
-                    } hover:outline-none`}
+                    className={cn(
+                        itemClass,
+                        'truncate',
+                        currentValue === item.value && 'font-semibold text-primary-600'
+                    )}
                     onClick={() => handleValueChange(item.value)}
                     disabled={disable}
                 >
@@ -91,9 +100,11 @@ export const MyDropdown = ({
         return (
             <DropdownMenuItem
                 key={item}
-                className={`cursor-pointer truncate px-3 py-2 text-subtitle text-neutral-600 hover:bg-primary-50 ${
-                    currentValue === item ? 'bg-primary-50' : 'bg-none'
-                } hover:outline-none`}
+                className={cn(
+                    itemClass,
+                    'truncate',
+                    currentValue === item && 'font-semibold text-primary-600'
+                )}
                 onClick={() => handleValueChange(item)}
                 disabled={disable}
             >
@@ -106,35 +117,33 @@ export const MyDropdown = ({
         <div className="flex flex-col gap-1">
             <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
                 {children ? (
-                    <DropdownMenuTrigger className="w-full focus:outline-none" disabled={disable}>
+                    <DropdownMenuTrigger
+                        aria-label={label}
+                        className="w-full rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        disabled={disable}
+                    >
                         {children}
                     </DropdownMenuTrigger>
                 ) : (
                     <DropdownMenuTrigger
                         className={cn(
-                            'inline-flex h-9  items-center justify-between rounded-lg border px-3 py-2 text-subtitle text-neutral-600 focus:outline-none',
-                            error
-                                ? 'border-danger-600'
-                                : isOpen
-                                  ? 'border-primary-500'
-                                  : 'border-neutral-300 hover:border-primary-200 focus:border-primary-500',
+                            'inline-flex h-9 items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-2 text-body text-neutral-900 transition-colors hover:border-neutral-400 focus:outline-none focus-visible:border-primary-500 focus-visible:ring-2 focus-visible:ring-ring/20 disabled:cursor-not-allowed disabled:bg-neutral-50 disabled:opacity-70',
+                            isOpen && 'border-primary-500',
+                            error && 'border-danger-500',
                             className
                         )}
                         disabled={disable}
                     >
-                        <div className={`truncate ${!currentValue ? 'text-neutral-400' : ''}`}>
+                        <div className={cn('truncate', !currentValue && 'text-neutral-500')}>
                             {currentValue || placeholder}
                         </div>
-                        <div className="ml-2 shrink-0">
-                            <CaretDown className={`${isOpen ? 'hidden' : 'visible'} size-[18px]`} />
-                            <CaretUp className={`${isOpen ? 'visible' : 'hidden'} size-[18px]`} />
-                        </div>
+                        <CaretDown className="size-3.5 shrink-0 text-neutral-500" weight="bold" />
                     </DropdownMenuTrigger>
                 )}
                 <DropdownMenuPortal container={document.getElementById('portal-root')}>
                     <DropdownMenuContent
                         className={cn(
-                            'z-[9999] mt-2 min-w-60 overflow-y-auto rounded-lg bg-white py-2 shadow focus:outline-none',
+                            'z-[9999] mt-1 min-w-60 overflow-y-auto rounded-lg border bg-popover p-1 shadow-lg focus:outline-none',
                             contentClassName
                         )}
                         sideOffset={5}
@@ -153,7 +162,7 @@ export const MyDropdown = ({
                     </DropdownMenuContent>
                 </DropdownMenuPortal>
             </DropdownMenu>
-            {error && <p className="text-caption text-danger-500">This field is required</p>}
+            {error && <p className="text-caption text-danger-600">This field is required</p>}
         </div>
     );
 };

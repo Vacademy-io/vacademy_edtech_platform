@@ -12,6 +12,8 @@ export interface myDropDownProps {
     handleChange?: (value: string) => void;
     dropdownList: string[] | DropdownItem[];
     children?: React.ReactNode;
+    /** What the menu is for, when the thing that opens it is an icon with no words. */
+    label?: string;
     onSelect?: (value: string) => void;
     placeholder?: string;
     error?: string;

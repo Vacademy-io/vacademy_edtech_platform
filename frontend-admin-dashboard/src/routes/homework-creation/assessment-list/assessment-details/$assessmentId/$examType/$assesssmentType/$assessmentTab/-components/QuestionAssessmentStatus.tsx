@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 // @ts-nocheck
 
+import { toast } from 'sonner';
 import { MyButton } from '@/components/design-system/button';
 import { MyPagination } from '@/components/design-system/pagination';
 import { MyTable } from '@/components/design-system/table';
@@ -10,6 +11,7 @@ import { StudentSidebarContext } from '@/routes/manage-students/students-list/-c
 import { StudentTable } from '@/types/student-table-types';
 import { ArrowCounterClockwise } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import {
@@ -38,6 +40,7 @@ import {
 } from '@/types/assessments/student-questionwise-status';
 import ExportDialogPDFCSV from '@/components/common/export-dialog-pdf-csv';
 import Papa from 'papaparse';
+import { actionName } from '@/lib/action-names';
 
 const QuestionAssessmentStatus = ({
     assessmentId,
@@ -46,6 +49,8 @@ const QuestionAssessmentStatus = ({
     assesssmentType,
     questionStatus,
 }: QuestionAssessmentStatusProps) => {
+    const { t: tHelper } = useTranslation('homeworkCreationAssessmentDetailsHelper');
+    const { t: tStudentColumns } = useTranslation('homeworkCreationStudentColumns');
     const [isLoading, setIsLoading] = useState(false);
     const { data: initData } = useSuspenseQuery(useInstituteQuery());
     const { BatchesFilterData } = useFilterDataForAssesment(initData);
@@ -281,7 +286,7 @@ const QuestionAssessmentStatus = ({
             link.click();
             link.remove();
             window.URL.revokeObjectURL(url);
-            toast.success('Student respondent list data for PDF exported successfully');
+            toast.success('PDF downloaded');
         },
         onError: (error: unknown) => {
             throw error;
@@ -334,7 +339,7 @@ const QuestionAssessmentStatus = ({
 
             // Clean up the created URL object
             URL.revokeObjectURL(url);
-            toast.success('Student respondent list data for CSV exported successfully');
+            toast.success('CSV downloaded');
         },
         onError: (error: unknown) => {
             throw error;
@@ -435,6 +440,7 @@ const QuestionAssessmentStatus = ({
                                 }
                             />
                             <MyButton
+                                title={actionName('refresh')}
                                 type="button"
                                 scale="large"
                                 buttonType="secondary"
@@ -446,15 +452,8 @@ const QuestionAssessmentStatus = ({
                         </div>
                     </div>
                     {assesssmentType === 'PUBLIC' && (
-                        <TabsList className="flex h-auto flex-wrap justify-start border border-gray-500 !bg-transparent p-0">
-                            <TabsTrigger
-                                value="internal"
-                                className={`flex gap-1.5 rounded-l-lg rounded-r-none p-2 px-4 ${
-                                    selectedParticipantsTab === 'internal'
-                                        ? '!bg-primary-100'
-                                        : 'bg-transparent'
-                                }`}
-                            >
+                        <TabsList className="flex h-auto flex-wrap justify-start">
+                            <TabsTrigger value="internal">
                                 <span
                                     className={`${
                                         selectedParticipantsTab === 'internal'
@@ -466,14 +465,7 @@ const QuestionAssessmentStatus = ({
                                 </span>
                             </TabsTrigger>
                             <Separator orientation="vertical" className="h-full bg-gray-500" />
-                            <TabsTrigger
-                                value="external"
-                                className={`flex gap-1.5 rounded-l-none rounded-r-lg p-2 px-4 ${
-                                    selectedParticipantsTab === 'external'
-                                        ? '!bg-primary-100'
-                                        : 'bg-transparent'
-                                }`}
-                            >
+                            <TabsTrigger value="external">
                                 <span
                                     className={`${
                                         selectedParticipantsTab === 'external'
@@ -487,7 +479,7 @@ const QuestionAssessmentStatus = ({
                         </TabsList>
                     )}
                 </div>
-                <div className="flex max-h-[72vh] flex-col gap-6 overflow-y-auto px-4">
+                <div className="flex max-h-dialog-tall flex-col gap-6 overflow-y-auto px-4">
                     <TabsContent value={selectedParticipantsTab}>
                         <MyTable
                             data={{
@@ -495,7 +487,8 @@ const QuestionAssessmentStatus = ({
                                     participantsData.content,
                                     assesssmentType,
                                     selectedParticipantsTab,
-                                    initData?.batches_for_sessions
+                                    initData?.batches_for_sessions,
+                                    tHelper
                                 ),
                                 total_pages: participantsData.total_pages,
                                 page_no: pageNo,
@@ -508,11 +501,13 @@ const QuestionAssessmentStatus = ({
                                 selectedParticipantsTab === 'internal'
                                     ? getAllColumnsForTableQuestionWise(
                                           assesssmentType,
-                                          selectedParticipantsTab
+                                          selectedParticipantsTab,
+                                          tStudentColumns
                                       ).studentInternalOrCloseQuestionWise
                                     : getAllColumnsForTableQuestionWise(
                                           assesssmentType,
-                                          selectedParticipantsTab
+                                          selectedParticipantsTab,
+                                          tStudentColumns
                                       ).studentExternalQuestionWise || []
                             }
                             columnWidths={

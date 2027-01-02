@@ -1,4 +1,11 @@
+import { cn } from '@/lib/utils';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { codeToWords } from '@/lib/formatters';
+import { SectionCard } from '@/components/design-system/section-card';
+import { EmptyState } from '@/components/design-system/empty-state';
 import { createFileRoute } from '@tanstack/react-router';
+import { TagsEnhancedHeader } from './-components/TagsEnhancedHeader';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { useEffect, useState, useCallback } from 'react';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
@@ -29,6 +36,11 @@ import {
 } from '@/services/tag-management';
 import { AssignCoursesToTagsDialog } from '@/routes/user-tags/-components/assign-courses-to-tags-dialog';
 import { toast } from 'sonner';
+import { getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
+import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { PageHeader } from '@/components/design-system/page-header';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { SearchField } from '@/components/design-system/search-field';
 
 export const Route = createFileRoute('/user-tags/institute/')({
     component: () => (
@@ -194,43 +206,32 @@ function RouteComponent() {
         return (
             <div
                 key={tag.id}
-                className={`group relative flex items-center gap-3 rounded-xl border p-4 transition-all ${
-                    isSelected
-                        ? 'border-indigo-300 bg-indigo-50/50 shadow-sm'
-                        : 'border-neutral-200 bg-white hover:border-neutral-300 hover:shadow-sm'
-                }`}
+                className={cn(
+                    'flex items-center gap-3 px-4 py-3 transition-colors',
+                    isSelected ? 'bg-primary-50' : 'hover:bg-neutral-50'
+                )}
             >
                 {/* Checkbox */}
-                <input
-                    type="checkbox"
+                <Checkbox
                     checked={isSelected}
-                    onChange={() => toggleTagSelection(tag.id)}
-                    className="h-4 w-4 shrink-0 rounded border-neutral-300 text-indigo-500 focus:ring-indigo-300"
+                    onCheckedChange={() => toggleTagSelection(tag.id)}
+                    aria-label={tag.tagName}
                 />
 
                 {/* Tag info */}
                 <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                        <h4 className="truncate text-sm font-semibold text-neutral-800">
+                        <h4 className="truncate text-body font-medium text-neutral-900">
                             {tag.tagName}
                         </h4>
-                        {isDefault && (
-                            <span className="shrink-0 rounded bg-blue-100 px-1.5 py-0.5 text-[9px] font-bold text-blue-700">
-                                SYSTEM
+                        {tag.status !== 'ACTIVE' && (
+                            <span className="shrink-0 text-caption text-neutral-600">
+                                {codeToWords(tag.status)}
                             </span>
                         )}
-                        <span
-                            className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-medium ${
-                                tag.status === 'ACTIVE'
-                                    ? 'bg-green-100 text-green-700'
-                                    : 'bg-neutral-100 text-neutral-500'
-                            }`}
-                        >
-                            {tag.status}
-                        </span>
                     </div>
                     {tag.description && (
-                        <p className="mt-0.5 truncate text-xs text-neutral-500">
+                        <p className="truncate text-caption text-neutral-600">
                             {tag.description}
                         </p>
                     )}
@@ -238,17 +239,16 @@ function RouteComponent() {
 
                 {/* User count + action */}
                 <div className="flex shrink-0 items-center gap-2">
-                    <div className="rounded-lg bg-neutral-100 px-2.5 py-1 text-center">
-                        <p className="text-sm font-bold text-neutral-700">{count}</p>
-                        <p className="text-[9px] text-neutral-500">users</p>
-                    </div>
-                    <button
-                        type="button"
+                    <span className="text-body tabular-nums text-neutral-700">
+                        {count} {count === 1 ? 'user' : 'users'}
+                    </span>
+                    <MyButton
+                        buttonType="secondary"
+                        scale="small"
                         onClick={() => openUsersDialog(tag)}
-                        className="rounded-lg border border-neutral-200 px-2.5 py-1.5 text-[11px] font-medium text-neutral-600 transition-colors hover:border-neutral-300 hover:bg-neutral-50"
                     >
-                        View Users
-                    </button>
+                        View users
+                    </MyButton>
                     {!isDefault && (
                         <button
                             type="button"
@@ -256,11 +256,11 @@ function RouteComponent() {
                                 e.stopPropagation();
                                 setTagToDelete(tag);
                             }}
-                            className="rounded-lg border border-neutral-200 p-1.5 text-neutral-500 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                            className="rounded-md p-1.5 text-neutral-600 transition-colors hover:bg-red-50 hover:text-red-600"
                             title="Delete tag"
                             aria-label={`Delete tag ${tag.tagName}`}
                         >
-                            <Trash className="size-4" weight="bold" />
+                            <Trash className="size-4" />
                         </button>
                     )}
                 </div>
@@ -269,86 +269,87 @@ function RouteComponent() {
     };
 
     return (
-        <div className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6">
+        <div className="max-w-4xl space-y-6">
             {/* Header with actions */}
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <h1 className="text-xl font-bold text-neutral-900">User Tags</h1>
-                    <p className="mt-1 text-sm text-neutral-500">
-                        Manage tags and assign courses to tagged users
-                    </p>
-                </div>
-                {selectedTagIds.size > 0 && (
+            <PageHeader title="User Tags" description={<>Manage tags and assign{' '}
+                        {getTerminologyPlural(
+                            ContentTerms.Course,
+                            SystemTerms.Course
+                        ).toLocaleLowerCase()}{' '}
+                        to tagged users</>} actions={selectedTagIds.size > 0 && (
                     <MyButton
                         buttonType="primary"
                         scale="small"
                         onClick={() => setAssignDialogOpen(true)}
                     >
-                        📚 Assign Courses to {selectedTagIds.size} Tag
+                        Assign courses to {selectedTagIds.size} Tag
                         {selectedTagIds.size > 1 ? 's' : ''}
                     </MyButton>
-                )}
-            </div>
+                )} />
+
+            {/* Summary header. */}
+            {!loading && (
+                <TagsEnhancedHeader
+                    instituteTags={instituteTags}
+                    defaultTags={defaultTags}
+                    counts={counts}
+                />
+            )}
 
             {/* Create tag card */}
-            <div className="rounded-xl border border-neutral-200 bg-white p-5">
-                <h3 className="mb-3 text-sm font-semibold text-neutral-800">Create New Tag</h3>
+            <SectionCard title="New tag">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
                     <div className="flex-1">
-                        <label className="mb-1 block text-xs font-medium text-neutral-600">
-                            Tag Name *
+                        <label className="mb-1 block text-body text-neutral-700">
+                            Name
                         </label>
-                        <input
+                        <Input
                             type="text"
                             value={newTagName}
                             onChange={(e) => setNewTagName(e.target.value)}
                             placeholder="e.g. VIP Student"
-                            className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm outline-none focus:border-primary-400 focus:ring-1 focus:ring-primary-200"
                             onKeyDown={(e) => e.key === 'Enter' && onCreate()}
                         />
                     </div>
                     <div className="flex-1">
-                        <label className="mb-1 block text-xs font-medium text-neutral-600">
+                        <label className="mb-1 block text-body text-neutral-700">
                             Description
                         </label>
-                        <input
+                        <Input
                             type="text"
                             value={newTagDesc}
                             onChange={(e) => setNewTagDesc(e.target.value)}
                             placeholder="Optional description"
-                            className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm outline-none focus:border-primary-400 focus:ring-1 focus:ring-primary-200"
                             onKeyDown={(e) => e.key === 'Enter' && onCreate()}
                         />
                     </div>
                     <MyButton
                         buttonType="primary"
-                        scale="small"
+                        scale="medium"
                         disable={creating || !newTagName.trim()}
                         onClick={onCreate}
                     >
-                        {creating ? 'Creating...' : '+ Create'}
+                        {creating ? 'Creating…' : 'Create tag'}
                     </MyButton>
                 </div>
-            </div>
+            </SectionCard>
 
             {/* Search */}
-            <input
-                type="text"
-                placeholder="Search tags..."
+            <SearchField
+                placeholder="Search tags"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm outline-none focus:border-primary-400 focus:ring-1 focus:ring-primary-200"
+                onClear={() => setSearchQuery('')}
             />
 
             {/* Tags list */}
             {loading ? (
                 <DashboardLoader />
             ) : filteredTags.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-neutral-300 py-12 text-center">
-                    <p className="text-sm text-neutral-500">
-                        {searchQuery ? 'No tags match your search' : 'No tags yet — create one above'}
-                    </p>
-                </div>
+                <EmptyState
+                    title={searchQuery ? 'No tags match your search' : 'No tags yet'}
+                    description={searchQuery ? undefined : 'Create the first one above.'}
+                />
             ) : (
                 <div className="space-y-6">
                     {/* Institute tags */}
@@ -356,13 +357,8 @@ function RouteComponent() {
                         t.tagName.toLowerCase().includes(searchQuery.toLowerCase())
                     ).length > 0 && (
                         <div>
-                            <div className="mb-2 flex items-center gap-2">
-                                <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
-                                    Institute Tags
-                                </h2>
-                                <div className="h-px flex-1 bg-neutral-200" />
-                            </div>
-                            <div className="flex flex-col gap-2">
+                            <h2 className="mb-2 text-title text-neutral-900">Institute tags</h2>
+                            <div className="divide-y divide-neutral-200 rounded-xl border border-neutral-200">
                                 {instituteTags
                                     .filter((t) =>
                                         t.tagName
@@ -379,13 +375,8 @@ function RouteComponent() {
                         t.tagName.toLowerCase().includes(searchQuery.toLowerCase())
                     ).length > 0 && (
                         <div>
-                            <div className="mb-2 flex items-center gap-2">
-                                <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
-                                    System Tags
-                                </h2>
-                                <div className="h-px flex-1 bg-neutral-200" />
-                            </div>
-                            <div className="flex flex-col gap-2">
+                            <h2 className="mb-2 text-title text-neutral-900">System tags</h2>
+                            <div className="divide-y divide-neutral-200 rounded-xl border border-neutral-200">
                                 {defaultTags
                                     .filter((t) =>
                                         t.tagName
@@ -408,7 +399,7 @@ function RouteComponent() {
                 footer={
                     <div className="flex w-full items-center justify-between">
                         <MyButton buttonType="secondary" scale="small" onClick={exportUsersCsv}>
-                            📥 Export CSV
+                            Export CSV
                         </MyButton>
                         <MyButton
                             buttonType="primary"
@@ -423,7 +414,7 @@ function RouteComponent() {
                 {usersLoading ? (
                     <DashboardLoader />
                 ) : userDetails.length === 0 ? (
-                    <div className="py-8 text-center text-sm text-neutral-400">
+                    <div className="py-8 text-center text-sm text-neutral-500">
                         No users found with this tag
                     </div>
                 ) : (
@@ -431,43 +422,43 @@ function RouteComponent() {
                         <p className="text-xs text-neutral-500">
                             {userDetails.length} user(s) found
                         </p>
-                        <div className="max-h-[400px] overflow-auto rounded-lg border border-neutral-200">
-                            <table className="w-full text-left text-xs">
-                                <thead className="sticky top-0 bg-neutral-50">
-                                    <tr>
-                                        <th className="px-3 py-2.5 font-medium text-neutral-600">
+                        <div className="max-h-[400px] overflow-auto rounded-xl border border-neutral-200">
+                            <Table bare compact>
+                                <TableHeader className="bg-neutral-50 shadow-baseline sticky top-0">
+                                    <TableRow>
+                                        <TableHead>
                                             Name
-                                        </th>
-                                        <th className="px-3 py-2.5 font-medium text-neutral-600">
+                                        </TableHead>
+                                        <TableHead>
                                             Username
-                                        </th>
-                                        <th className="px-3 py-2.5 font-medium text-neutral-600">
+                                        </TableHead>
+                                        <TableHead>
                                             Email
-                                        </th>
-                                        <th className="px-3 py-2.5 font-medium text-neutral-600">
+                                        </TableHead>
+                                        <TableHead>
                                             Phone
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-neutral-100">
+                                        </TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
                                     {userDetails.map((u) => (
-                                        <tr key={u.userId} className="hover:bg-neutral-50/50">
-                                            <td className="px-3 py-2 font-medium text-neutral-800">
+                                        <TableRow key={u.userId}>
+                                            <TableCell className="font-medium">
                                                 {u.fullName || '—'}
-                                            </td>
-                                            <td className="px-3 py-2 text-neutral-600">
+                                            </TableCell>
+                                            <TableCell className="text-neutral-600">
                                                 {u.username || '—'}
-                                            </td>
-                                            <td className="px-3 py-2 text-neutral-600">
+                                            </TableCell>
+                                            <TableCell className="text-neutral-600">
                                                 {u.email || '—'}
-                                            </td>
-                                            <td className="px-3 py-2 text-neutral-600">
+                                            </TableCell>
+                                            <TableCell className="text-neutral-600">
                                                 {u.phoneNumber || '—'}
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                        </TableRow>
                                     ))}
-                                </tbody>
-                            </table>
+                                </TableBody>
+                            </Table>
                         </div>
                     </div>
                 )}
@@ -528,7 +519,7 @@ function RouteComponent() {
                                 onConfirmDelete();
                             }}
                             disabled={isDeleting}
-                            className="bg-red-600 hover:bg-red-700 focus-visible:ring-red-300"
+                            className="bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-300"
                         >
                             {isDeleting ? 'Deleting…' : 'Delete'}
                         </AlertDialogAction>

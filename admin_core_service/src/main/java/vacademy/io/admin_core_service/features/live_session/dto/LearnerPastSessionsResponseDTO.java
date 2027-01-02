@@ -54,6 +54,9 @@ public class LearnerPastSessionsResponseDTO {
         private boolean showAttendance;
         private boolean showActivityStats;
         private boolean showClassMaterials;
+        private boolean showUnassignedPublicSessions;
+        /** Recordings are listed only on classes the learner attended (PRESENT). */
+        private boolean recordingsAttendedOnly;
 
         public static DisplayFlagsDTO from(LearnerDisplaySettingsFlags flags) {
             return DisplayFlagsDTO.builder()
@@ -62,6 +65,8 @@ public class LearnerPastSessionsResponseDTO {
                     .showAttendance(flags.showAttendance())
                     .showActivityStats(flags.showActivityStats())
                     .showClassMaterials(flags.showClassMaterials())
+                    .showUnassignedPublicSessions(flags.showUnassignedPublicSessions())
+                    .recordingsAttendedOnly(flags.showRecordings() && flags.recordingsAttendedOnly())
                     .build();
         }
     }

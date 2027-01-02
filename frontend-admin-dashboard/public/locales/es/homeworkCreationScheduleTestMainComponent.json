@@ -1,0 +1,21 @@
+{
+    "meta": {
+        "title": "Programar pruebas",
+        "description": "Esta página muestra la lista de todas las pruebas programadas y también permite programar una evaluación."
+    },
+    "navHeading": "Lista de creación de tareas",
+    "tabs": {
+        "liveEmpty": "No hay tareas en vivo ahora",
+        "upcomingEmpty": "No hay tareas próximas",
+        "previousEmpty": "Todavía no hay tareas terminadas",
+        "draftEmpty": "No hay borradores"
+    },
+    "filters": {
+        "mode": "Modo",
+        "type": "Tipo",
+        "evaluation": "Evaluación"
+    },
+    "noCourseDialog": {
+        "type": "Creación de evaluación"
+    }
+}

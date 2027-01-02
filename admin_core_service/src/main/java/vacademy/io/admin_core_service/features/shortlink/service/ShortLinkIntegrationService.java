@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import vacademy.io.admin_core_service.features.login_link.LoginLinkCodes;
 import vacademy.io.common.core.internal_api_wrapper.InternalClientUtils;
 import vacademy.io.common.exceptions.VacademyException;
 import lombok.Data;
@@ -27,6 +28,9 @@ public class ShortLinkIntegrationService {
 
     @Autowired
     private InternalClientUtils internalClientUtils;
+
+    @Autowired(required = false)
+    private LoginLinkCodes loginLinkCodes;
 
     public String createShortLink(String shortCode, String destinationUrl, String source, String sourceId, String instituteId) {
         String route = "/media-service/internal/v1/short-link/create";
@@ -88,7 +92,7 @@ public class ShortLinkIntegrationService {
      * at the hint.</p>
      *
      * @param shortCodeHint desired code, e.g. a mobile number so the link reads
-     *                      {@code u.suchbliss.com/s/919829227181}. Anything readable
+     *                      {@code u.suchbliss.com/s/919000010182}. Anything readable
      *                      here is also guessable — do not pass a hint that would let
      *                      someone enumerate learners where the destination is not
      *                      itself behind a login.
@@ -97,6 +101,16 @@ public class ShortLinkIntegrationService {
             String instituteId, String shortCodeHint) {
         if (destinationUrl == null || destinationUrl.isBlank()) {
             return null;
+        }
+        // A passwordless learner link needs the learner's login code, and then whoever has the short
+        // link can sign in as them. So it gets a short link of its own for each code (the old one
+        // keeps pointing to the address without a code), its name is random whatever the hint says,
+        // and its source id cannot be worked out without knowing the code.
+        String loginCode = loginLinkCodes == null ? null : loginLinkCodes.codeForLink(destinationUrl, instituteId);
+        if (loginCode != null) {
+            destinationUrl = LoginLinkCodes.withCode(destinationUrl.trim(), loginCode);
+            sourceId = sourceId + ":" + sha256Prefix(loginCode);
+            shortCodeHint = generateRandomCode(LOGIN_LINK_NAME_LENGTH);
         }
         CreateShortLinkRequest request = CreateShortLinkRequest.builder()
                 .source(source)
@@ -133,6 +147,19 @@ public class ShortLinkIntegrationService {
         }
     }
 
+    /** media_service lower-cases the name, so this is 36^16. */
+    static final int LOGIN_LINK_NAME_LENGTH = 16;
+
+    private static String sha256Prefix(String value) {
+        try {
+            byte[] hash = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(value.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return java.util.HexFormat.of().formatHex(hash).substring(0, 32);
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private static final org.slf4j.Logger shortUrlLogger = org.slf4j.LoggerFactory.getLogger(ShortLinkIntegrationService.class);
 
     private final java.util.Map<String, String> baseUrlCache = new java.util.concurrent.ConcurrentHashMap<>();
@@ -151,16 +178,21 @@ public class ShortLinkIntegrationService {
 
         String cacheKey = instituteId != null && !instituteId.isBlank() ? instituteId : "DEFAULT";
 
-        // Only serve from cache if the key is present (don't cache failures)
+        // Cache every answer media-service actually gave, including the default
+        // host for institutes without a custom domain — those used to miss the
+        // cache and cost one media-service call per short URL, i.e. per invite
+        // row in every invite list. Failures are still not cached.
         String cachedHost = baseUrlCache.get(cacheKey);
         String host;
         if (cachedHost != null) {
             host = cachedHost;
         } else {
-            host = fetchBaseUrlFromMediaService(instituteId);
-            if (!host.equals(shortLinkBaseUrl)) {
-                // Only cache custom domain hits — not fallbacks caused by failure
-                baseUrlCache.put(cacheKey, host);
+            String fetched = fetchBaseUrlFromMediaService(instituteId);
+            if (fetched != null) {
+                baseUrlCache.put(cacheKey, fetched);
+                host = fetched;
+            } else {
+                host = shortLinkBaseUrl;
             }
         }
 
@@ -172,6 +204,7 @@ public class ShortLinkIntegrationService {
         return host + "/s/" + shortCode;
     }
 
+    /** The host media-service reports for this institute, or null if the call failed. */
     private String fetchBaseUrlFromMediaService(String instituteId) {
         String route = "/media-service/internal/v1/short-link/base-url"
                 + (instituteId != null && !instituteId.isBlank() ? "?instituteId=" + instituteId : "");
@@ -199,7 +232,7 @@ public class ShortLinkIntegrationService {
             shortUrlLogger.error("Failed to fetch base URL from media service for institute {}: {}",
                     instituteId, e.getMessage(), e);
         }
-        return shortLinkBaseUrl;
+        return null;
     }
 
     public String generateRandomCode() {
@@ -218,18 +251,14 @@ public class ShortLinkIntegrationService {
     }
 
     public void updateShortLink(String source, String sourceId, String newDestinationUrl) {
-        String encodedUrl;
-        try {
-            encodedUrl = java.net.URLEncoder.encode(newDestinationUrl, java.nio.charset.StandardCharsets.UTF_8);
-        } catch (Exception e) {
-            encodedUrl = newDestinationUrl;
-        }
-        String route = "/media-service/internal/v1/short-link/update?source=" + source
-                + "&sourceId=" + sourceId
-                + "&newDestinationUrl=" + encodedUrl;
+        String route = "/media-service/internal/v1/short-link/update?source=" + encodeQueryValue(source)
+                + "&sourceId=" + encodeQueryValue(sourceId)
+                + "&newDestinationUrl=" + encodeQueryValue(newDestinationUrl);
 
         try {
-            internalClientUtils.makeHmacRequest(
+            // The route is already encoded. The plain makeHmacRequest encodes it again,
+            // which stores a destination with no scheme and breaks the short link.
+            internalClientUtils.makeHmacRequestWithEncodedRoute(
                     clientName,
                     HttpMethod.PUT.name(),
                     mediaServiceBaseUrl,
@@ -239,6 +268,10 @@ public class ShortLinkIntegrationService {
             throw new VacademyException(
                     "Error communicating with media service for short link update: " + e.getMessage());
         }
+    }
+
+    private static String encodeQueryValue(String value) {
+        return java.net.URLEncoder.encode(value, java.nio.charset.StandardCharsets.UTF_8);
     }
 
     public void deleteShortLink(String source, String sourceId) {

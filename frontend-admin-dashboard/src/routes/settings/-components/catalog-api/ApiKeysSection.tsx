@@ -1,0 +1,418 @@
+import { useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { CircleNotch, Plus, Warning } from '@phosphor-icons/react';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { MyButton } from '@/components/design-system/button';
+import { MyInput } from '@/components/design-system/input';
+import { MyDialog } from '@/components/design-system/dialog';
+import { StatusChip, type StatusType } from '@/components/design-system/status-chips';
+import { formatDate, formatRelative } from '@/lib/formatters';
+import {
+    MAX_API_KEY_NAME_LENGTH,
+    apiKeyDisplayStatus,
+    apiKeyErrorMessage,
+    revokeEvaluationApiKey,
+    type ApiKeyDisplayStatus,
+    type EvaluationApiKey,
+    type IssuedEvaluationApiKey,
+} from '../../-services/evaluation-api-keys';
+import { CopyField } from './CopyField';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+
+const FORM_ERROR_KEYS: Record<string, string> = {
+    name_required: 'catalogApi.keys.form.errors.nameRequired',
+    name_too_long: 'catalogApi.keys.form.errors.nameTooLong',
+};
+
+const STATUS_LABEL_KEYS: Record<ApiKeyDisplayStatus, string> = {
+    ACTIVE: 'catalogApi.keys.statusActive',
+    EXPIRED: 'catalogApi.keys.statusExpired',
+    REVOKED: 'catalogApi.keys.statusRevoked',
+};
+
+const STATUS_CHIP: Record<ApiKeyDisplayStatus, StatusType> = {
+    ACTIVE: 'SUCCESS',
+    EXPIRED: 'INFO',
+    REVOKED: 'INFO',
+};
+
+/** What differs between two kinds of key; every other word is shared (catalogApi.keys.*). */
+export interface ApiKeysSectionText {
+    title: string;
+    description: string;
+    empty: string;
+    formHeading: string;
+    namePlaceholder: string;
+    issuedNote: string;
+    revokeDescription: (name: string) => string;
+}
+
+interface ApiKeysSectionProps {
+    instituteId: string;
+    queryKey: string;
+    text: ApiKeysSectionText;
+    fetchKeys: (instituteId: string) => Promise<EvaluationApiKey[]>;
+    issueKey: (instituteId: string, name: string) => Promise<IssuedEvaluationApiKey>;
+    /** Throws name_required / name_too_long. */
+    validateName: (name: string) => void;
+    /** Shown above the list. */
+    notice?: ReactNode;
+}
+
+/**
+ * The institute's API keys of one kind: issue by name, the key shown once, list and revoke.
+ * All kinds live in one shared key table with the same shown-once rules.
+ */
+export function ApiKeysSection({
+    instituteId,
+    queryKey,
+    text,
+    fetchKeys,
+    issueKey,
+    validateName,
+    notice,
+}: ApiKeysSectionProps) {
+    const { t } = useTranslation('settingsIntegration');
+    const queryClient = useQueryClient();
+
+    const [createOpen, setCreateOpen] = useState(false);
+    const [name, setName] = useState('');
+    const [formError, setFormError] = useState<string | null>(null);
+    const [issuedKey, setIssuedKey] = useState<IssuedEvaluationApiKey | null>(null);
+    const [copied, setCopied] = useState(false);
+    // A stray Escape / outside click before copying warns instead of discarding the key.
+    const [closeAttempted, setCloseAttempted] = useState(false);
+    const [revokeTarget, setRevokeTarget] = useState<EvaluationApiKey | null>(null);
+
+    const keysQuery = useQuery({
+        queryKey: [queryKey, instituteId],
+        queryFn: () => fetchKeys(instituteId),
+        enabled: Boolean(instituteId),
+        staleTime: 60_000,
+        retry: false,
+    });
+
+    const issueMutation = useMutation({
+        mutationFn: (keyName: string) => issueKey(instituteId, keyName),
+        onSuccess: (issued) => {
+            setCreateOpen(false);
+            setName('');
+            setCopied(false);
+            setCloseAttempted(false);
+            setIssuedKey(issued);
+            void queryClient.invalidateQueries({ queryKey: [queryKey] });
+        },
+        onError: (err: unknown) => {
+            toast.error(apiKeyErrorMessage(err) ?? t('catalogApi.keys.toasts.issueFailed'));
+        },
+    });
+
+    const revokeMutation = useMutation({
+        mutationFn: (keyId: string) => revokeEvaluationApiKey(instituteId, keyId),
+        onSuccess: () => {
+            toast.success(t('catalogApi.keys.toasts.revoked'));
+            setRevokeTarget(null);
+            void queryClient.invalidateQueries({ queryKey: [queryKey] });
+        },
+        onError: (err: unknown) => {
+            toast.error(apiKeyErrorMessage(err) ?? t('catalogApi.keys.toasts.revokeFailed'));
+        },
+    });
+
+    const submitForm = () => {
+        try {
+            validateName(name);
+        } catch (e) {
+            const code = e instanceof Error ? e.message : '';
+            setFormError(t(FORM_ERROR_KEYS[code] ?? 'catalogApi.keys.form.errors.generic'));
+            return;
+        }
+        setFormError(null);
+        issueMutation.mutate(name);
+    };
+
+    const closeIssuedDialog = () => {
+        // The plaintext lives only here and in the mutation result; drop both.
+        setIssuedKey(null);
+        setCopied(false);
+        setCloseAttempted(false);
+        issueMutation.reset();
+    };
+
+    const keys = keysQuery.data ?? [];
+    const now = new Date();
+
+    return (
+        <section className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                    <p className="text-sm font-medium text-neutral-800">{text.title}</p>
+                    <p className="text-caption text-neutral-500">{text.description}</p>
+                </div>
+                {!keysQuery.isLoading && !keysQuery.error && (
+                    <MyButton
+                        type="button"
+                        buttonType="secondary"
+                        scale="medium"
+                        onClick={() => {
+                            setName('');
+                            setFormError(null);
+                            setCreateOpen(true);
+                        }}
+                    >
+                        <Plus className="size-4" />
+                        {t('catalogApi.keys.create')}
+                    </MyButton>
+                )}
+            </div>
+
+            {notice}
+
+            {keysQuery.isLoading ? (
+                <div className="flex items-center gap-2 py-2 text-sm text-neutral-500">
+                    <CircleNotch className="size-4 animate-spin text-primary-500" />
+                    {t('catalogApi.loading')}
+                </div>
+            ) : keysQuery.error ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning-100 bg-warning-50 p-3 text-sm text-warning-700">
+                    <span>
+                        {apiKeyErrorMessage(keysQuery.error) ?? t('catalogApi.keys.loadError')}
+                    </span>
+                    <MyButton
+                        type="button"
+                        buttonType="secondary"
+                        scale="small"
+                        onClick={() => void keysQuery.refetch()}
+                    >
+                        {t('catalogApi.retry')}
+                    </MyButton>
+                </div>
+            ) : keys.length === 0 ? (
+                <p className="px-4 py-6 text-center text-body text-neutral-600">{text.empty}</p>
+            ) : (
+                <div className="overflow-x-auto rounded-xl border border-neutral-200">
+                    <Table>
+                        <TableHeader className="bg-neutral-50">
+                            <TableRow>
+                                <TableHead>{t('catalogApi.keys.name')}</TableHead>
+                                <TableHead>{t('catalogApi.keys.prefix')}</TableHead>
+                                <TableHead>{t('catalogApi.keys.created')}</TableHead>
+                                <TableHead>{t('catalogApi.keys.lastUsed')}</TableHead>
+                                <TableHead>{t('catalogApi.keys.status')}</TableHead>
+                                <TableHead />
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {keys.map((k) => {
+                                const status = apiKeyDisplayStatus(k, now);
+                                return (
+                                    <TableRow key={k.id}>
+                                        <TableCell className="max-w-xs">
+                                            <div className="truncate font-medium" title={k.name}>
+                                                {k.name}
+                                            </div>
+                                        </TableCell>
+                                        <TableCell className="whitespace-nowrap font-mono text-caption text-neutral-600">
+                                            {k.prefix ? `${k.prefix}…` : '-'}
+                                        </TableCell>
+                                        <TableCell className="whitespace-nowrap text-caption text-neutral-600">
+                                            {k.createdAt ? formatDate(k.createdAt) : '-'}
+                                        </TableCell>
+                                        <TableCell
+                                            className="whitespace-nowrap text-caption text-neutral-600"
+                                            title={k.lastUsedAt ?? undefined}
+                                        >
+                                            {k.lastUsedAt
+                                                ? formatRelative(k.lastUsedAt)
+                                                : t('catalogApi.keys.neverUsed')}
+                                        </TableCell>
+                                        <TableCell>
+                                            <StatusChip
+                                                text={t(STATUS_LABEL_KEYS[status])}
+                                                textSize="text-caption"
+                                                status={STATUS_CHIP[status]}
+                                                showIcon={false}
+                                            />
+                                        </TableCell>
+                                        <TableCell className="text-end">
+                                            {status === 'ACTIVE' && (
+                                                <MyButton
+                                                    type="button"
+                                                    buttonType="text"
+                                                    scale="small"
+                                                    className="text-danger-600"
+                                                    onClick={() => setRevokeTarget(k)}
+                                                >
+                                                    {t('catalogApi.keys.revoke')}
+                                                </MyButton>
+                                            )}
+                                        </TableCell>
+                                    </TableRow>
+                                );
+                            })}
+                        </TableBody>
+                    </Table>
+                </div>
+            )}
+
+            {/* ── Create ── */}
+            <MyDialog
+                heading={text.formHeading}
+                open={createOpen}
+                onOpenChange={(open) => {
+                    if (!issueMutation.isPending) setCreateOpen(open);
+                }}
+                dialogWidth="max-w-lg"
+                footer={
+                    <div className="flex justify-end gap-2">
+                        <MyButton
+                            type="button"
+                            buttonType="secondary"
+                            scale="medium"
+                            disable={issueMutation.isPending}
+                            onClick={() => setCreateOpen(false)}
+                        >
+                            {t('catalogApi.keys.form.cancel')}
+                        </MyButton>
+                        <MyButton
+                            type="button"
+                            buttonType="primary"
+                            scale="medium"
+                            disable={issueMutation.isPending}
+                            onClick={submitForm}
+                        >
+                            {issueMutation.isPending && (
+                                <CircleNotch className="size-4 animate-spin" />
+                            )}
+                            {t('catalogApi.keys.form.submit')}
+                        </MyButton>
+                    </div>
+                }
+            >
+                <form
+                    className="flex flex-col gap-3"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        if (!issueMutation.isPending) submitForm();
+                    }}
+                >
+                    <MyInput
+                        label={t('catalogApi.keys.form.nameLabel')}
+                        inputPlaceholder={text.namePlaceholder}
+                        input={name}
+                        required
+                        maxLength={MAX_API_KEY_NAME_LENGTH}
+                        className="sm:w-full"
+                        error={formError}
+                        onChangeFunction={(e) => {
+                            setName(e.target.value);
+                            setFormError(null);
+                        }}
+                    />
+                    <p className="text-caption text-neutral-500">
+                        {t('catalogApi.keys.form.hint')}
+                    </p>
+                </form>
+            </MyDialog>
+
+            {/* ── Shown once ── */}
+            <MyDialog
+                heading={t('catalogApi.keys.issued.heading')}
+                open={Boolean(issuedKey)}
+                onOpenChange={(open) => {
+                    if (open) return;
+                    if (copied || closeAttempted) closeIssuedDialog();
+                    else setCloseAttempted(true);
+                }}
+                dialogWidth="max-w-lg"
+                footer={
+                    <div className="flex justify-end">
+                        <MyButton
+                            type="button"
+                            buttonType="primary"
+                            scale="medium"
+                            onClick={closeIssuedDialog}
+                        >
+                            {t('catalogApi.keys.issued.done')}
+                        </MyButton>
+                    </div>
+                }
+            >
+                {issuedKey && (
+                    <div className="flex flex-col gap-4">
+                        <div className="flex items-start gap-2 rounded-md border border-warning-200 bg-warning-50 p-3 text-sm text-warning-700">
+                            <Warning className="mt-0.5 size-4 shrink-0" weight="fill" />
+                            <span>{t('catalogApi.keys.issued.warning')}</span>
+                        </div>
+                        <CopyField
+                            label={issuedKey.name}
+                            value={issuedKey.key}
+                            onCopied={() => setCopied(true)}
+                        />
+                        <p className="text-caption text-neutral-600">{text.issuedNote}</p>
+                        {closeAttempted && !copied && (
+                            <p role="alert" className="text-sm font-medium text-danger-600">
+                                {t('catalogApi.keys.issued.notCopiedWarning')}
+                            </p>
+                        )}
+                    </div>
+                )}
+            </MyDialog>
+
+            {/* ── Revoke ── */}
+            <AlertDialog
+                open={Boolean(revokeTarget)}
+                onOpenChange={(open) => {
+                    if (!open && !revokeMutation.isPending) setRevokeTarget(null);
+                }}
+            >
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>
+                            {t('catalogApi.keys.revokeConfirm.title')}
+                        </AlertDialogTitle>
+                        <AlertDialogDescription>
+                            {text.revokeDescription(revokeTarget?.name ?? '')}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel disabled={revokeMutation.isPending}>
+                            {t('catalogApi.keys.revokeConfirm.cancel')}
+                        </AlertDialogCancel>
+                        <AlertDialogAction
+                            disabled={revokeMutation.isPending}
+                            onClick={(e) => {
+                                e.preventDefault();
+                                if (revokeTarget) revokeMutation.mutate(revokeTarget.id);
+                            }}
+                            className="bg-danger-600 text-white hover:bg-danger-700"
+                        >
+                            {revokeMutation.isPending && (
+                                <CircleNotch className="me-2 size-4 animate-spin" />
+                            )}
+                            {t('catalogApi.keys.revokeConfirm.confirm')}
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+        </section>
+    );
+}

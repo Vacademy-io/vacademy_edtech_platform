@@ -380,7 +380,8 @@ public class DiagnosticsService {
         futures.add(checkServiceHealthAsync("media-service", 8075, "/media-service/actuator/health"));
         futures.add(checkServiceHealthAsync("assessment-service", 8074, "/assessment-service/actuator/health"));
         futures.add(checkServiceHealthAsync("notification-service", 8076, "/notification-service/actuator/health"));
-        futures.add(checkServiceHealthAsync("ai-service", 8077, "/ai-service/actuator/health"));
+        // ai-service is FastAPI, not Spring: no /actuator. /ai-service/health is its k8s probe path.
+        futures.add(checkServiceHealthAsync("ai-service", 8077, "/ai-service/health"));
 
         // Community service (self)
         futures.add(CompletableFuture.completedFuture(ServiceHealth.builder()

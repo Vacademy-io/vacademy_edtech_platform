@@ -1,0 +1,23 @@
+{
+    "tiles": {
+        "overdue": {
+            "label": "Vencidos",
+            "caption": "No hechos a tiempo"
+        },
+        "today": {
+            "label": "Hoy",
+            "caption": "Vencen antes de acabar el día"
+        },
+        "upcoming": {
+            "label": "Próximos",
+            "caption": "Vencen después de hoy"
+        },
+        "all": {
+            "label": "Todos los abiertos",
+            "caption": "Todo lo que aún no se ha hecho"
+        },
+        "completed": {
+            "label": "Completados"
+        }
+    }
+}

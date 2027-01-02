@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CurrencyInr, ArrowsClockwise, WarningCircle } from '@phosphor-icons/react';
+import { ArrowsClockwise, WarningCircle } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -31,14 +31,11 @@ export function TelephonyCreditsCard() {
         });
 
     return (
-        <div className="rounded-lg border border-neutral-200 bg-white p-4">
+        <div className="rounded-xl border border-neutral-200 bg-white p-4 md:px-5">
             <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                    <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary-50 text-primary-600">
-                        <CurrencyInr className="size-5" weight="bold" />
-                    </div>
                     <div className="min-w-0">
-                        <p className="text-xs font-medium uppercase tracking-wider text-neutral-500">
+                        <p className="text-caption font-medium text-neutral-500">
                             Exotel credits
                         </p>
                         <BalanceLine query={query} />
@@ -58,7 +55,7 @@ export function TelephonyCreditsCard() {
                 </Button>
             </div>
             {query.data?.dateUpdated && (
-                <p className="mt-2 text-caption text-neutral-400">
+                <p className="mt-2 text-caption text-neutral-500">
                     Last updated by Exotel: {query.data.dateUpdated}
                     {query.data.pricingPlan ? ` · Plan: ${query.data.pricingPlan}` : ''}
                 </p>

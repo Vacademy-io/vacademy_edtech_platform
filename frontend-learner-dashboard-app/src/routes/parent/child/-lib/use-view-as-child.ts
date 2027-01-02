@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { AxiosError } from "axios";
+import { toast } from "sonner";
+import { extractBackendMessage } from "@/lib/report-api-error";
 import { startChildViewSession } from "../-services/parent-portal-api";
 import { startChildView } from "./child-view";
 
@@ -24,6 +27,9 @@ export function useViewAsChild(childId: string, childName: string) {
       // startChildView hard-reloads into the learner dashboard on success.
     } catch (e) {
       console.error("[parent] view-as-child failed", e);
+      // A refusal says why, e.g. that the child signs in themselves.
+      const refusal = e instanceof AxiosError && e.response?.status === 403 ? extractBackendMessage(e) : undefined;
+      if (refusal) toast.error(refusal);
       setSwitching(false);
     }
   };

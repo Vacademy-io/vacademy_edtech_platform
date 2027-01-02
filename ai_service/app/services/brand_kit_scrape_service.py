@@ -21,10 +21,8 @@ two users scrape at once (each Playwright launch is ~500 MB RSS).
 from __future__ import annotations
 
 import asyncio
-import ipaddress
 import json
 import logging
-import os
 import re
 import socket
 from pathlib import Path
@@ -32,7 +30,6 @@ from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urljoin, urlparse
 from uuid import uuid4
 
-import httpx
 from fastapi import HTTPException
 
 from ..config import get_settings
@@ -45,7 +42,10 @@ from ..schemas.brand_kit_scrape import (
     IntroOutroDraft,
     WatermarkDraft,
 )
+from .browser_guard import NotPublicError, PublicPagesOnly
 from .s3_service import S3Service
+from .safe_http import WEB_PORTS, host_is_blocked_name, is_public_address, safe_fetch
+from .use_case_chat import chat_json, models_for
 
 logger = logging.getLogger(__name__)
 
@@ -83,24 +83,18 @@ _FONT_ALLOWLIST: Tuple[str, ...] = (
 
 # Vision-capable model. We don't use the OpenRouterOutlineLLMClient here
 # because it's text-only and doesn't support response_format=json_object.
-# Direct httpx call mirrors the Director's multimodal pattern.
 #
-# Default: google/gemini-3-flash-preview — empirically used elsewhere in the
-# pipeline (automation_pipeline.py) with multimodal `image_url` parts AND
-# response_format=json_object, so we know the combination works on the deployed
-# OpenRouter account. settings.llm_default_model (gemini-3.1-pro-preview at
-# time of writing) was rejecting the request with HTTP 400 on the stage env.
-# Override via BRAND_KIT_SCRAPE_MODEL.
+# The model comes from the 'brand_kit' use case (ai_model_defaults, set in the
+# super-admin portal; GLM by default) and the call walks its fallback chain
+# through llm_router.chat_with_chain (GLM gets reasoning low + max_tokens
+# headroom on both gateway legs). BRAND_KIT_SCRAPE_MODEL, when set, is tried
+# first (emergency override).
+_USE_CASE = "brand_kit"
 _LLM_MODEL_ENV = "BRAND_KIT_SCRAPE_MODEL"
-_LLM_DEFAULT_MODEL = "google/gemini-3-flash-preview"
 _LLM_TIMEOUT_S = 45.0
-
-
-def _resolve_llm_model() -> str:
-    explicit = os.getenv(_LLM_MODEL_ENV, "").strip()
-    if explicit:
-        return explicit
-    return _LLM_DEFAULT_MODEL
+# The draft is a small JSON object (palette, fonts, three short HTML snippets);
+# the cap only bounds a runaway reply.
+_LLM_MAX_TOKENS = 4000
 
 
 class BrandKitScrapeService:
@@ -181,13 +175,11 @@ class BrandKitScrapeService:
         if not hostname:
             raise HTTPException(status_code=400, detail="Invalid URL: missing hostname.")
         try:
-            ip = socket.gethostbyname(hostname)
-            ip_addr = ipaddress.ip_address(ip)
-        except socket.gaierror:
+            infos = socket.getaddrinfo(hostname, None, type=socket.SOCK_STREAM)
+        except (OSError, UnicodeError):
             raise HTTPException(status_code=400, detail="Invalid hostname or DNS resolution failed.")
-        except ValueError:
-            raise HTTPException(status_code=400, detail="Invalid URL format.")
-        if ip_addr.is_private or ip_addr.is_loopback or ip_addr.is_link_local:
+        addresses = {info[4][0] for info in infos}
+        if host_is_blocked_name(hostname) or not addresses or not all(is_public_address(a) for a in addresses):
             raise HTTPException(
                 status_code=400,
                 detail="Public URLs only — internal/private resources are blocked.",
@@ -219,6 +211,7 @@ class BrandKitScrapeService:
                     context = await browser.new_context(
                         viewport=_VIEWPORT, user_agent=_USER_AGENT
                     )
+                    guard = await PublicPagesOnly().attach(context)
                     page = await context.new_page()
                     try:
                         try:
@@ -240,6 +233,11 @@ class BrandKitScrapeService:
                             screenshot = await page.screenshot(full_page=False)
                         except Exception as e:
                             warnings.append(f"Screenshot failed: {e}")
+                        try:
+                            await guard.check()
+                        except NotPublicError:
+                            signals, screenshot = {}, None
+                            raise
                     finally:
                         try:
                             await page.close()
@@ -389,43 +387,36 @@ class BrandKitScrapeService:
         if not ranked:
             return None
 
-        try:
-            async with httpx.AsyncClient(
-                timeout=_HTTP_TIMEOUT_S,
-                follow_redirects=True,
-                headers={"User-Agent": _USER_AGENT},
-            ) as client:
-                for cand in ranked[:5]:
-                    abs_src = cand["abs_src"]
-                    try:
-                        resp = await client.get(abs_src)
-                        if resp.status_code != 200 or not resp.content:
-                            continue
-                        ct = (resp.headers.get("content-type") or "").lower()
-                        # Skip HTML / placeholders that 200'd
-                        if "html" in ct:
-                            continue
-                        if len(resp.content) > _LOGO_MAX_BYTES:
-                            continue
-                        if not self._looks_like_image(resp.content, ct):
-                            continue
-                        ext = _guess_ext(abs_src, ct)
-                        filename = f"logo{ext}"
-                        s3_key = f"brand-kit-scrapes/{run_id}/{filename}"
-                        url = await asyncio.to_thread(
-                            self.s3.upload_file_content,
-                            resp.content,
-                            filename,
-                            s3_key,
-                            ct or None,
-                        )
-                        return url
-                    except Exception as e:
-                        logger.warning(
-                            f"[BrandKitScrape] logo candidate {abs_src!r} failed: {e}"
-                        )
-        except Exception as e:
-            warnings.append(f"Logo download failed: {e}")
+        for cand in ranked[:5]:
+            abs_src = cand["abs_src"]
+            try:
+                resp = await safe_fetch(
+                    abs_src, max_bytes=_LOGO_MAX_BYTES, max_redirects=5, timeout=_HTTP_TIMEOUT_S,
+                    allow_http=True, allowed_ports=WEB_PORTS, headers={"User-Agent": _USER_AGENT},
+                )
+                if resp.status_code != 200 or not resp.content:
+                    continue
+                ct = (resp.headers.get("content-type") or "").lower()
+                # Skip HTML / placeholders that 200'd
+                if "html" in ct:
+                    continue
+                if not self._looks_like_image(resp.content, ct):
+                    continue
+                ext = _guess_ext(abs_src, ct)
+                filename = f"logo{ext}"
+                s3_key = f"brand-kit-scrapes/{run_id}/{filename}"
+                url = await asyncio.to_thread(
+                    self.s3.upload_file_content,
+                    resp.content,
+                    filename,
+                    s3_key,
+                    ct or None,
+                )
+                return url
+            except Exception as e:
+                logger.warning(
+                    f"[BrandKitScrape] logo candidate {abs_src!r} failed: {e}"
+                )
         return None
 
     def _rank_logo_candidates(
@@ -528,78 +519,30 @@ class BrandKitScrapeService:
         if logo_url:
             content_parts.append({"type": "image_url", "image_url": {"url": logo_url}})
 
-        model = _resolve_llm_model()
         base_payload: Dict[str, Any] = {
-            "model": model,
             "messages": [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": content_parts},
             ],
             "temperature": 0.4,
-        }
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json",
+            "max_tokens": _LLM_MAX_TOKENS,
         }
 
-        # Two-attempt strategy: first try with response_format=json_object (the
-        # ideal — guarantees parseable output); if OpenRouter / the underlying
-        # provider returns 400 (some models reject the param), retry without
-        # it. The system prompt already instructs "JSON only", so the second
-        # attempt usually still parses.
-        raw: Optional[str] = None
-        try:
-            async with httpx.AsyncClient(timeout=_LLM_TIMEOUT_S) as client:
-                attempts = [
-                    {**base_payload, "response_format": {"type": "json_object"}},
-                    base_payload,  # plain retry
-                ]
-                last_error_body: Optional[str] = None
-                for idx, payload in enumerate(attempts):
-                    try:
-                        resp = await client.post(
-                            settings.llm_base_url, headers=headers, json=payload
-                        )
-                    except httpx.HTTPError as e:
-                        warnings.append(f"LLM transport error: {e}")
-                        logger.warning(f"[BrandKitScrape] LLM transport error: {e}")
-                        return None
-                    if resp.status_code == 200:
-                        try:
-                            data = resp.json()
-                            raw = data["choices"][0]["message"]["content"]
-                            break
-                        except Exception as e:
-                            warnings.append(f"LLM response not parseable: {e}")
-                            logger.warning(
-                                f"[BrandKitScrape] LLM response unwrap failed: {e}; "
-                                f"body={resp.text[:500]!r}"
-                            )
-                            return None
-                    last_error_body = resp.text[:1000]
-                    logger.warning(
-                        f"[BrandKitScrape] LLM HTTP {resp.status_code} "
-                        f"(attempt {idx + 1}/{len(attempts)}, model={model}): "
-                        f"{last_error_body!r}"
-                    )
-                    # Only retry on 400 — other statuses (401/402/429/5xx) are
-                    # not fixed by dropping response_format.
-                    if resp.status_code != 400:
-                        break
-                else:
-                    # All attempts failed
-                    pass
-        except Exception as e:
-            warnings.append(f"LLM extraction failed: {e}")
-            logger.warning(f"[BrandKitScrape] LLM call failed: {e}")
+        # response_format=json_object first (guarantees parseable output); a
+        # model that rejects the parameter (400) gets the chain walked again
+        # without it — the system prompt already says "JSON only".
+        result = await chat_json(
+            base_payload,
+            use_case=_USE_CASE,
+            models=models_for(_USE_CASE, env=_LLM_MODEL_ENV),
+            api_key=api_key,
+            timeout=_LLM_TIMEOUT_S,
+            label="BrandKitScrape",
+        )
+        if result is None:
+            warnings.append("LLM extraction failed on every model (see logs).")
             return None
-
-        if raw is None:
-            warnings.append(
-                f"LLM rejected request (HTTP error from OpenRouter; see logs). "
-                f"Last response: {last_error_body[:200] if last_error_body else 'n/a'}"
-            )
-            return None
+        raw: Optional[str] = result.content
 
         try:
             parsed = json.loads(raw) if isinstance(raw, str) else raw

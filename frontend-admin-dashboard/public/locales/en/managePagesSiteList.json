@@ -1,0 +1,38 @@
+{
+    "title": "Manage Pages",
+    "description": "Your websites and learner portals. Each one has its own pages and its own address.",
+    "newSite": "New site",
+    "blog": "Blog",
+    "blogHint": "Write and publish blog posts for your sites",
+    "reviews": "Reviews",
+    "reviewsHint": "Approve reviews visitors sent through the Reviews & feedback section",
+    "reviewsWaiting": "{{number}} waiting for approval",
+    "folders": "Folders",
+    "foldersHint": "Organise product pages into folders students can browse",
+    "live": "Live",
+    "draft": "Draft",
+    "edited": "Edited {{date}}",
+    "neverEdited": "Not edited yet",
+    "pages_one": "{{count}} page",
+    "pages_other": "{{count}} pages",
+    "edit": "Edit",
+    "view": "View site",
+    "more": "More actions",
+    "delete": "Delete site",
+    "empty": {
+        "title": "No sites yet",
+        "description": "Create your first site, then add pages and publish it.",
+        "action": "Create your first site"
+    },
+    "noInstitute": "No institute is selected",
+    "confirmDelete": {
+        "title": "Delete “{{name}}”?",
+        "description": "The site and all its pages will be gone for good. This cannot be undone.",
+        "cancel": "Cancel",
+        "confirm": "Delete"
+    },
+    "toast": {
+        "deleted": "Site deleted",
+        "deleteFailed": "The site could not be deleted"
+    }
+}

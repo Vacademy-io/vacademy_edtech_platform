@@ -1,0 +1,12 @@
+{
+    "trigger": {
+        "uploadButton": "Жүктеу"
+    },
+    "dialog": {
+        "title": "Файл жүктеу",
+        "uploadButton": "PDF/DOCX/PPT жүктеу"
+    },
+    "toast": {
+        "success": "Файл сәтті жүктелді!"
+    }
+}

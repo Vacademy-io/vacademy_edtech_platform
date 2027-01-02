@@ -37,6 +37,7 @@ import { downloadFileFromUrl, ensureFileHasExtension } from '@/lib/file-download
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
 import { convertToLocalDateTime } from '@/constants/helper';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 interface AssessmentAttemptActivityProps {
     assessmentId: string;
@@ -88,11 +89,11 @@ const StatusChip = ({ status }: { status?: string | null }) => {
     const cls = isEvaluated
         ? 'border-green-200 bg-green-100 text-green-700'
         : isEvaluating
-          ? 'border-blue-200 bg-blue-100 text-blue-700'
+          ? 'border-info-200 bg-info-50 text-info-700'
           : 'border-amber-200 bg-amber-100 text-amber-700';
     return (
         <span
-            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-2xs font-medium ${cls}`}
+            className={`inline-flex items-center rounded-full px-2 py-0.5 text-caption font-medium ${cls}`}
         >
             {label}
         </span>
@@ -392,21 +393,19 @@ const AssessmentAttemptActivity = ({
 
     if (isParticipantsError) {
         return (
-            <div className="flex flex-col items-center justify-center gap-2 px-6 py-16 text-neutral-500">
-                <ClipboardText size={36} className="text-neutral-300" weight="duotone" />
-                <p className="text-sm font-medium">Could not load this attempt</p>
-                <p className="text-xs">Open “View Submissions” on the slide to evaluate instead.</p>
-            </div>
+            <EmptyState
+                title="Could not load this attempt"
+                description="Open “View Submissions” on the slide to evaluate instead."
+            />
         );
     }
 
     if (!attempt) {
         return (
-            <div className="flex flex-col items-center justify-center gap-2 px-6 py-16 text-neutral-500">
-                <ClipboardText size={36} className="text-neutral-300" weight="duotone" />
-                <p className="text-sm font-medium">No submission yet</p>
-                <p className="text-xs">This student hasn&apos;t submitted this assessment.</p>
-            </div>
+            <EmptyState
+                title="No submission yet"
+                description="This student hasn&apos;t submitted this assessment."
+            />
         );
     }
 
@@ -417,7 +416,7 @@ const AssessmentAttemptActivity = ({
 
     return (
         <div className="p-5">
-            <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+            <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
                 <div className="grid grid-cols-1 lg:grid-cols-2">
                     {/* Left — Attempt info */}
                     <div className="flex flex-col gap-3 border-b border-neutral-200 p-5 lg:border-b-0 lg:border-r">
@@ -432,7 +431,7 @@ const AssessmentAttemptActivity = ({
                             </div>
                             <div className="flex flex-wrap items-center justify-end gap-1.5">
                                 {evaluated && hasScore && (
-                                    <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                                    <span className="rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
                                         {attempt.score}
                                         {primaryQuestion && primaryQuestion.maxMarks > 0
                                             ? ` / ${primaryQuestion.maxMarks}`
@@ -446,7 +445,7 @@ const AssessmentAttemptActivity = ({
 
                         {/* Submitted answer */}
                         <div className="flex flex-col gap-2">
-                            <span className="text-2xs font-semibold uppercase tracking-wide text-neutral-500">
+                            <span className="text-caption font-medium text-neutral-500">
                                 Submitted Answer
                             </span>
                             <div className="flex flex-wrap gap-2">
@@ -500,19 +499,19 @@ const AssessmentAttemptActivity = ({
                     <div className="flex flex-col gap-3 bg-neutral-50/50 p-5">
                         <div className="flex items-center gap-2">
                             <ClipboardText size={14} className="text-primary-500" weight="bold" />
-                            <span className="text-2xs font-semibold uppercase tracking-wide text-neutral-700">
+                            <span className="text-caption font-medium text-neutral-700">
                                 {evaluated ? 'Re-evaluate' : 'Quick evaluate'}
                             </span>
                         </div>
 
                         {/* Marks */}
                         <div className="flex flex-col gap-1">
-                            <label className="text-2xs font-medium text-neutral-600">
+                            <label className="text-caption font-medium text-neutral-600">
                                 Marks
                                 {primaryQuestion && primaryQuestion.maxMarks > 0
                                     ? ` (out of ${primaryQuestion.maxMarks})`
-                                    : ''}{' '}
-                                <span className="text-red-500">*</span>
+                                    : ''}
+                                <span className="ms-0.5 text-danger-600">*</span>
                             </label>
                             <input
                                 type="number"
@@ -532,9 +531,9 @@ const AssessmentAttemptActivity = ({
 
                         {/* Remarks */}
                         <div className="flex flex-col gap-1">
-                            <label className="text-2xs font-medium text-neutral-600">
+                            <label className="text-caption font-medium text-neutral-600">
                                 Remarks{' '}
-                                <span className="font-normal text-neutral-400">(optional)</span>
+                                <span className="font-normal text-neutral-500">(optional)</span>
                             </label>
                             <textarea
                                 value={remarks}
@@ -547,9 +546,9 @@ const AssessmentAttemptActivity = ({
 
                         {/* Evaluated PDF */}
                         <div className="flex flex-col gap-1">
-                            <label className="text-2xs font-medium text-neutral-600">
+                            <label className="text-caption font-medium text-neutral-600">
                                 Evaluated PDF{' '}
-                                <span className="font-normal text-neutral-400">(optional)</span>
+                                <span className="font-normal text-neutral-500">(optional)</span>
                             </label>
                             <input
                                 ref={fileInputRef}
@@ -590,20 +589,22 @@ const AssessmentAttemptActivity = ({
                         </div>
 
                         {/* Save */}
-                        <button
+                        <MyButton
                             type="button"
                             onClick={handleSubmit}
                             disabled={busy || !primaryQuestion || marks.trim() === ''}
-                            className="mt-1 w-full rounded-md bg-primary-500 px-3 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-400 disabled:cursor-not-allowed disabled:opacity-50"
+                            buttonType="primary"
+                            scale="medium"
+                            className="mt-1 w-full"
                         >
                             {busy
                                 ? 'Submitting…'
                                 : savedFlash
-                                  ? '✓ Submitted'
+                                  ? 'Submitted'
                                   : evaluated
                                     ? 'Update evaluation'
                                     : 'Submit evaluation'}
-                        </button>
+                        </MyButton>
                         {!playMode && (
                             <p className="text-2xs text-amber-600">
                                 Couldn&apos;t resolve the assessment settings — try the full

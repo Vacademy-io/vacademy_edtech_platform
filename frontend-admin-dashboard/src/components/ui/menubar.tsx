@@ -1,7 +1,7 @@
 import * as React from 'react';
 import * as MenubarPrimitive from '@radix-ui/react-menubar';
 import { cn } from '@/lib/utils';
-import { Check, ChevronRight, Circle } from 'lucide-react';
+import { CaretRight, Check, Circle } from '@phosphor-icons/react';
 
 function MenubarMenu({ ...props }: React.ComponentProps<typeof MenubarPrimitive.Menu>) {
     return <MenubarPrimitive.Menu {...props} />;
@@ -69,7 +69,7 @@ const MenubarSubTrigger = React.forwardRef<
         {...props}
     >
         {children}
-        <ChevronRight className="ml-auto size-4" />
+        <CaretRight className="ms-auto size-4 rtl:rotate-180" />
     </MenubarPrimitive.SubTrigger>
 ));
 MenubarSubTrigger.displayName = MenubarPrimitive.SubTrigger.displayName;
@@ -164,7 +164,7 @@ const MenubarRadioItem = React.forwardRef<
     >
         <span className="absolute left-2 flex size-3.5 items-center justify-center">
             <MenubarPrimitive.ItemIndicator>
-                <Circle className="size-4 fill-current" />
+                <Circle className="size-2" weight="fill" />
             </MenubarPrimitive.ItemIndicator>
         </span>
         {children}

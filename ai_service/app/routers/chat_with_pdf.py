@@ -18,11 +18,13 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.orm import Session
 
+from ..core.caller_rules import is_staff_of
 from ..core.security import get_optional_user
 from ..db import db_dependency
+from ..repositories.ai_task_repository import AiTaskRepository
 from ..schemas.chat_with_pdf import ChatWithPdfResponse
 from ..services import chat_with_pdf_service
 from ..services.model_selection import resolve_models
@@ -33,12 +35,20 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/ai/chat-with-pdf", tags=["AI Chat with PDF"])
 
 
+def _own_thread_or_404(db: Session, parent_id: Optional[str], request: Request) -> None:
+    """404 when the thread was started in an institute the caller is not staff of."""
+    head = AiTaskRepository(db).get(parent_id) if parent_id else None
+    if head and not is_staff_of(request, head.institute_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chat not found")
+
+
 @router.get(
     "/get-response",
     response_model=List[ChatWithPdfResponse],
     response_model_exclude_none=False,
 )
 async def get_response(
+    request: Request,
     pdfId: str = Query(...),
     userPrompt: str = Query(...),
     taskName: Optional[str] = Query(None),
@@ -50,6 +60,7 @@ async def get_response(
 ) -> List[Dict[str, Any]]:
     """Generate one AI answer for a chat turn over the PDF, persist it, and
     return the full ordered chat history for the PDF."""
+    _own_thread_or_404(db, parentId, request)
     primary_model, fallback_models = resolve_models(
         db, chat_with_pdf_service.CHAT_USE_CASE, preferredModel
     )
@@ -80,10 +91,12 @@ async def get_response(
     response_model_exclude_none=False,
 )
 def get_previous_chat(
+    request: Request,
     parentId: str = Query(...),
     db: Session = Depends(db_dependency),
 ) -> List[Dict[str, Any]]:
     """Read back one conversation thread (head row + its children)."""
+    _own_thread_or_404(db, parentId, request)
     return chat_with_pdf_service.get_thread(db, parentId)
 
 

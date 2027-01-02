@@ -1,0 +1,43 @@
+{
+    "title": "Поиск запроса",
+    "filters": {
+        "nameLabel": "Имя ученика / родителя",
+        "namePlaceholder": "напр., Иван Иванов",
+        "phoneLabel": "Номер телефона",
+        "phonePlaceholder": "напр., 9876543210",
+        "trackingIdLabel": "ID отслеживания",
+        "trackingIdPlaceholder": "напр., A9KQ2"
+    },
+    "actions": {
+        "searching": "Поиск...",
+        "searchEnquiries": "Искать запросы",
+        "apply": "Подать заявление",
+        "applied": "Заявление подано",
+        "admit": "Зачислить",
+        "admitted": "Зачислен"
+    },
+    "table": {
+        "headers": {
+            "trackingId": "ID отслеживания",
+            "studentName": "Имя ученика",
+            "parentName": "Имя родителя",
+            "phone": "Телефон",
+            "status": "Статус",
+            "application": "Заявление",
+            "admission": "Зачисление"
+        },
+        "empty": {
+            "noResults": "Запросы, соответствующие поиску, не найдены.",
+            "prompt": "Введите критерии поиска и нажмите «Поиск», чтобы найти запросы."
+        }
+    },
+    "statusBadge": {
+        "enquiry": "Запрос",
+        "applied": "Заявление подано",
+        "admitted": "Зачислен"
+    },
+    "toast": {
+        "enterAtLeastOneCriteria": "Введите хотя бы один критерий поиска",
+        "searchFailed": "Не удалось выполнить поиск запросов. Повторите попытку."
+    }
+}

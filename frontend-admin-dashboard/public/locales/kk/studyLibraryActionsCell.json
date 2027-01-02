@@ -1,0 +1,32 @@
+{
+    "notResolvedYet": "Әлі шешілмеген",
+    "durationUnits": {
+        "days_one": "{{count}} күн",
+        "days_other": "{{count}} күн",
+        "hours_one": "{{count}} сағ",
+        "hours_other": "{{count}} сағ",
+        "minutes_one": "{{count}} мин",
+        "minutes_other": "{{count}} мин",
+        "seconds_one": "{{count}} с",
+        "seconds_other": "{{count}} с"
+    },
+    "viewDoubtDetails": "Сұрақ мәліметтерін көру",
+    "doubtDetails": "Сұрақ мәліметтері",
+    "doubtDescription": "Сұрақ сипаттамасы",
+    "contentInformation": "Мазмұн туралы ақпарат",
+    "type": "Түрі",
+    "title": "Атауы",
+    "location": "Орналасуы",
+    "assignTeacher": "Мұғалім тағайындау",
+    "conversation": "Әңгіме",
+    "conversationWithCount_one": "Әңгіме ({{count}})",
+    "conversationWithCount_other": "Әңгіме ({{count}})",
+    "anonymous": "Аноним",
+    "learner": "Білім алушы",
+    "guest": "Қонақ",
+    "summary": "Түйіндеме",
+    "resolveTime": "Шешу уақыты",
+    "statusLabel": "Күйі: {{status}}",
+    "resolved": "Шешілген",
+    "unresolved": "Шешілмеген"
+}

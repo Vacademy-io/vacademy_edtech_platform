@@ -1,0 +1,21 @@
+{
+    "dropzoneHint": "Перетащите PDF сюда или нажмите, чтобы выбрать",
+    "dropzoneFormats": "Поддерживаются файлы PDF до 10 МБ",
+    "invalidFileType": "Загружайте только файлы PDF",
+    "reorderFailed": "Слайд создан, но изменить порядок не удалось",
+    "pdfSelectedWithPages_one": "PDF выбран: обнаружена {{count}} страница.",
+    "pdfSelectedWithPages_few": "PDF выбран: обнаружено {{count}} страницы.",
+    "pdfSelectedWithPages_many": "PDF выбран: обнаружено {{count}} страниц.",
+    "pdfSelectedWithPages_other": "PDF выбран: обнаружено {{count}} страницы.",
+    "pdfSelected": "PDF успешно выбран",
+    "selectFileFirst": "Сначала выберите файл",
+    "pdfUploaded": "PDF успешно загружен!",
+    "uploadFailed": "Не удалось загрузить. Повторите попытку.",
+    "pageCount_one": "{{count}} страница",
+    "pageCount_few": "{{count}} страницы",
+    "pageCount_many": "{{count}} страниц",
+    "pageCount_other": "{{count}} страницы",
+    "uploadingPdf": "Загрузка PDF...",
+    "uploadingEllipsis": "Загрузка...",
+    "uploadPdf": "Загрузить PDF"
+}

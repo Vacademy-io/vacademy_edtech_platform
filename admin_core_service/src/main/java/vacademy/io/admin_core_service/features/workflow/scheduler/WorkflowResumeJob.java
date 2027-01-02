@@ -12,6 +12,7 @@ import vacademy.io.admin_core_service.features.workflow.entity.WorkflowExecution
 import vacademy.io.admin_core_service.features.workflow.repository.WorkflowExecutionRepository;
 import vacademy.io.admin_core_service.features.workflow.repository.WorkflowExecutionStateRepository;
 import vacademy.io.admin_core_service.features.workflow.service.WorkflowEngineService;
+import vacademy.io.admin_core_service.features.workflow.util.LoggedValues;
 import vacademy.io.common.logging.SentryLogger;
 
 import vacademy.io.admin_core_service.features.workflow.enums.WorkflowExecutionStatus;
@@ -129,9 +130,9 @@ public class WorkflowResumeJob implements Job {
             log.info("Successfully resumed and completed workflow execution {}", state.getExecutionId());
 
         } catch (Exception e) {
-            log.error("Failed to execute resumed workflow {}", state.getExecutionId(), e);
+            log.error("Failed to execute resumed workflow {}", state.getExecutionId(), LoggedValues.printed(e));
             execution.setStatus(WorkflowExecutionStatus.FAILED);
-            execution.setErrorMessage("Resume failed: " + e.getMessage());
+            execution.setErrorMessage(LoggedValues.text("Resume failed: " + e.getMessage()));
             execution.setCompletedAt(Instant.now());
             executionRepository.save(execution);
         }

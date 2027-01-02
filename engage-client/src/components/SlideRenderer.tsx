@@ -13,17 +13,16 @@ interface SlideRendererProps {
 }
 
 export const SlideRenderer: React.FC<SlideRendererProps> = ({ currentSlide, sessionState }) => {
-  console.log('[SlideRenderer] Rendering slide:', currentSlide.id, 'Source:', currentSlide.source);
-  if (currentSlide.source === SlideSourceType.Question) {
-    console.log('[SlideRenderer] Question slide data (added_question):', JSON.parse(JSON.stringify(currentSlide.added_question)));
-  }
-
   if (!sessionState.sessionData) {
     // Should not happen if a slide is being rendered, but good for safety
     return <div className="p-4 text-center text-red-500">Session data unavailable.</div>;
   }
   
-  const slideContainerStyle = "w-full h-[calc(100vh-3.5rem-1rem)] sm:h-[calc(100vh-3.5rem-2rem)] flex items-center justify-center p-2 sm:p-4"; // 3.5rem header
+  // Drawings need a fixed-height box (4rem = header). dvh follows the visible area on phones.
+  const slideContainerStyle = "w-full h-[calc(100vh-4rem)] supports-[height:100dvh]:h-[calc(100dvh-4rem)] flex items-center justify-center p-2 sm:p-4";
+  // Questions grow with their content and the page scrolls. The child's my-auto centres a short card
+  // but lets a tall one start at the top, so the question and timer are never cut off (L12).
+  const questionContainerStyle = "w-full min-h-[calc(100vh-4rem)] supports-[height:100dvh]:min-h-[calc(100dvh-4rem)] flex flex-col p-2 sm:p-4";
 
   switch (currentSlide.source) {
     case SlideSourceType.Excalidraw:
@@ -48,22 +47,27 @@ export const SlideRenderer: React.FC<SlideRendererProps> = ({ currentSlide, sess
         //   return <FeedbackInteraction questionData={currentSlide.added_question} ... />;
         // }
         return (
-            <div className={slideContainerStyle + " bg-transparent overflow-y-auto"}>
+            <div className={questionContainerStyle + " bg-transparent"}>
+              <div className="w-full my-auto">
                  <QuizInteraction
                     key={currentSlide.id}
                     questionData={currentSlide.added_question}
                     sessionId={sessionState.sessionId}
                     slideId={currentSlide.id}
                     username={sessionState.username}
+                    participantToken={sessionState.participantToken}
                     studentAttemptsAllowed={sessionState.sessionData.student_attempts || 1}
                     defaultSecondsForQuestion={sessionState.sessionData.default_seconds_for_question || 0}
                     slideStartTimestamp={sessionState.sessionData.slide_start_timestamp || null}
+                    clockOffsetMs={sessionState.clockOffsetMs}
+                    liveWordCloud={sessionState.wordCloud?.slide_id === currentSlide.id ? sessionState.wordCloud : null}
                 />
+              </div>
             </div>
         );
       } else {
         // This block is executed if source is "question" but added_question is missing
-        console.error("[SlideRenderer] Error: Slide source is 'question' but added_question is missing.", currentSlide);
+        console.error("[SlideRenderer] Slide source is 'question' but added_question is missing:", currentSlide.id);
         return (
             <div className={slideContainerStyle}>
                 <Card className="max-w-md text-center">
@@ -72,8 +76,7 @@ export const SlideRenderer: React.FC<SlideRendererProps> = ({ currentSlide, sess
                         <CardTitle>Question Data Missing</CardTitle> {/* More specific title */}
                     </CardHeader>
                     <CardContent>
-                        <p className="text-slate-600">This slide is a question, but its specific data (e.g., options, text) is not available.</p>
-                        <p className="text-sm text-muted-foreground mt-1">Slide ID: {currentSlide.id}, Title: {currentSlide.title}</p>
+                        <p className="text-slate-600">This question could not be loaded. Please wait for the presenter to continue.</p>
                     </CardContent>
                 </Card>
             </div>

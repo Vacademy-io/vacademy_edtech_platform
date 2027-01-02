@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import vacademy.io.admin_core_service.core.security.OwnServiceCallGuard;
 import vacademy.io.admin_core_service.features.user_resolution.dto.BatchSearchRequest;
 import vacademy.io.admin_core_service.features.user_resolution.dto.FacultyPackageSessionsRequest;
 import vacademy.io.admin_core_service.features.user_resolution.dto.PackageSessionsRequest;
@@ -12,6 +13,7 @@ import vacademy.io.admin_core_service.features.institute_learner.dto.CustomField
 import vacademy.io.admin_core_service.features.institute_learner.dto.PaginatedUserIdResponse;
 import vacademy.io.admin_core_service.features.institute_learner.service.CustomFieldFilterService;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;
@@ -20,9 +22,9 @@ import java.util.Map;
 @RequestMapping("/admin-core-service/v1")
 @RequiredArgsConstructor
 @Slf4j
-@CrossOrigin(origins = "*") // For internal service communication
 public class UserResolutionController {
 
+    private final OwnServiceCallGuard ownServiceCallGuard;
     private final UserResolutionService userResolutionService;
     private final CustomFieldFilterService customFieldFilterService;
 
@@ -31,7 +33,9 @@ public class UserResolutionController {
      * Used by notification service to resolve package session recipients (faculty)
      */
     @PostMapping("/faculty/by-package-sessions")
-    public ResponseEntity<List<String>> getFacultyByPackageSessions(@Valid @RequestBody PackageSessionsRequest request) {
+    public ResponseEntity<List<String>> getFacultyByPackageSessions(@Valid @RequestBody PackageSessionsRequest request,
+            HttpServletRequest http) {
+        ownServiceCallGuard.require("faculty/by-package-sessions", http);
         try {
             log.info("Getting faculty for {} package sessions", request.getPackageSessionIds().size());
             List<String> userIds = userResolutionService.getFacultyUserIdsByPackageSessions(request.getPackageSessionIds());
@@ -49,7 +53,9 @@ public class UserResolutionController {
      * Used by notification service to resolve package session recipients (students)
      */
     @PostMapping("/students/by-package-sessions")
-    public ResponseEntity<List<String>> getStudentsByPackageSessions(@Valid @RequestBody PackageSessionsRequest request) {
+    public ResponseEntity<List<String>> getStudentsByPackageSessions(@Valid @RequestBody PackageSessionsRequest request,
+            HttpServletRequest http) {
+        ownServiceCallGuard.require("students/by-package-sessions", http);
         try {
             log.info("Getting students for {} package sessions", request.getPackageSessionIds().size());
             List<String> userIds = userResolutionService.getStudentUserIdsByPackageSessions(request.getPackageSessionIds());
@@ -68,7 +74,8 @@ public class UserResolutionController {
      */
     @PostMapping("/package-sessions/names")
     public ResponseEntity<Map<String, String>> getBatchNamesByPackageSessions(
-            @Valid @RequestBody PackageSessionsRequest request) {
+            @Valid @RequestBody PackageSessionsRequest request, HttpServletRequest http) {
+        ownServiceCallGuard.require("package-sessions/names", http);
         try {
             Map<String, String> names = userResolutionService
                     .getBatchNamesByPackageSessions(request.getPackageSessionIds());
@@ -84,7 +91,9 @@ public class UserResolutionController {
      * Used by notification service to scope a teacher's chat batch list/search to their batches.
      */
     @PostMapping("/faculty/package-sessions")
-    public ResponseEntity<List<String>> getFacultyPackageSessions(@RequestBody FacultyPackageSessionsRequest request) {
+    public ResponseEntity<List<String>> getFacultyPackageSessions(@RequestBody FacultyPackageSessionsRequest request,
+            HttpServletRequest http) {
+        ownServiceCallGuard.require("faculty/package-sessions", http);
         try {
             List<String> ids = userResolutionService.getFacultyPackageSessions(
                     request.getUserId(), request.getInstituteId());
@@ -100,7 +109,9 @@ public class UserResolutionController {
      * scopes the search to a teacher's mapped batches. Powers the chat "start a new batch" picker.
      */
     @PostMapping("/package-sessions/search")
-    public ResponseEntity<List<Map<String, String>>> searchBatches(@RequestBody BatchSearchRequest request) {
+    public ResponseEntity<List<Map<String, String>>> searchBatches(@RequestBody BatchSearchRequest request,
+            HttpServletRequest http) {
+        ownServiceCallGuard.require("package-sessions/search", http);
         try {
             List<Map<String, String>> batches = userResolutionService.searchBatches(
                     request.getInstituteId(), request.getNameQuery(),
@@ -120,7 +131,9 @@ public class UserResolutionController {
     public ResponseEntity<PaginatedUserIdResponse> getUserIdsByCustomFieldFilters(
             @Valid @RequestBody CustomFieldFilterRequest request,
             @RequestParam(value = "pageNumber", defaultValue = "0", required = false) int pageNumber,
-            @RequestParam(value = "pageSize", defaultValue = "1000", required = false) int pageSize) {
+            @RequestParam(value = "pageSize", defaultValue = "1000", required = false) int pageSize,
+            HttpServletRequest http) {
+        ownServiceCallGuard.require("users/by-custom-field-filters", http);
         
         log.info("✅ REQUEST RECEIVED: Getting user IDs by custom field filters for institute: {} with {} filters (page: {}, size: {})", 
                 request != null ? request.getInstituteId() : "null", 

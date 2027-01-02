@@ -7,7 +7,8 @@ public enum PaymentGateway {
     PAYPAL,
     EWAY,
     PHONEPE,
-    CASHFREE;
+    CASHFREE,
+    EASEBUZZ;
 
     public static PaymentGateway fromString(String gatewayName) {
         if (gatewayName == null || gatewayName.isBlank()) {

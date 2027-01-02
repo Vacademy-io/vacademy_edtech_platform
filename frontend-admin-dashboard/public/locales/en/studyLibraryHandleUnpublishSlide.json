@@ -1,0 +1,15 @@
+{
+    "unpublishSuccess": "Slide unpublished",
+    "errorUnpublishQuestion": "Error unpublishing question slide",
+    "errorUnpublishGeneric": "Error in unpublishing the slide",
+    "errorVideoDataMissing": "Video slide data is missing.",
+    "quizUnpublishSuccess": "Quiz unpublished",
+    "errorUnpublishQuiz": "Failed to unpublish quiz",
+    "errorAudioDataMissing": "Audio slide data is missing.",
+    "errorScormDataMissing": "SCORM slide data is missing.",
+    "scormUnpublishSuccess": "SCORM slide unpublished",
+    "errorUnpublishScorm": "Error in unpublishing the SCORM slide",
+    "errorAssessmentDataMissing": "Assessment slide data is missing.",
+    "assessmentUnpublishSuccess": "Assessment slide unpublished",
+    "errorUnpublishAssessment": "Error in unpublishing the assessment slide"
+}

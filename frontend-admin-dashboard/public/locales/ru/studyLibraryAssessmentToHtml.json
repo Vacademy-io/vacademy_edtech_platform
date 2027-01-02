@@ -1,0 +1,14 @@
+{
+    "noQuestionsAvailable": "Нет доступных вопросов.",
+    "questionFallback": "Вопрос {{number}}",
+    "correctAnswer_one": "Правильный ответ: {{answers}}",
+    "correctAnswer_few": "Правильные ответы: {{answers}}",
+    "correctAnswer_many": "Правильные ответы: {{answers}}",
+    "correctAnswer_other": "Правильные ответы: {{answers}}",
+    "explanation": "Пояснение: {{text}}",
+    "defaultTitle": "Тест",
+    "invalidQuestion": "Некорректный вопрос",
+    "optionA": "Вариант A",
+    "questionParsingFailed": "Ошибка разбора вопроса",
+    "questionCouldNotBeParsed": "Не удалось разобрать вопрос"
+}

@@ -1,10 +1,13 @@
 import {
+    MEETINGS_BASE,
     MEETINGS_BOOK,
     MEETINGS_BOOKING_PAGE_BY_ID,
     MEETINGS_BOOKING_PAGE_CREATE,
     MEETINGS_BOOKING_PAGES_LIST,
     MEETINGS_BY_LEAD,
     MEETINGS_MY_CALENDAR,
+    MEETINGS_MY_GOOGLE,
+    MEETINGS_MY_GOOGLE_INITIATE,
     MEETINGS_SCOPE,
     MEETINGS_TEAM_CALENDAR,
 } from '@/constants/urls';
@@ -125,6 +128,37 @@ export const fetchBookingsByLead = async (instituteId: string, filters: Bookings
     return response.data as BookingInstanceDTO[];
 };
 
+/** N2: what happened at a demo, and what happens next. See MeetingOutcomeService. */
+export interface MeetingOutcomeRequest {
+    happened: 'HELD' | 'NO_SHOW' | 'CANCELLED' | 'RESCHEDULED';
+    newStart?: string;
+    result?: 'POSITIVE' | 'NEEDS_TIME' | 'WANTS_PROPOSAL' | 'NOT_INTERESTED' | 'NOT_DECISION_MAKER';
+    reason?: string;
+    statusId?: string;
+    nextStep?: string;
+    nextDate?: string;
+    note?: string;
+}
+
+export const recordMeetingOutcome = async (
+    instituteId: string,
+    bookingId: string,
+    data: MeetingOutcomeRequest
+) => {
+    const response = await authenticatedAxiosInstance({
+        method: 'POST',
+        url: `${MEETINGS_BASE}/${bookingId}/outcome`,
+        params: { instituteId },
+        data,
+    });
+    return response.data as {
+        bookingId: string;
+        bookingStatus: string;
+        statusChanged: boolean;
+        followupId?: string;
+    };
+};
+
 export const fetchMeetingsScope = async (instituteId: string) => {
     const response = await authenticatedAxiosInstance({
         method: 'GET',
@@ -132,4 +166,39 @@ export const fetchMeetingsScope = async (instituteId: string) => {
         params: { instituteId },
     });
     return response.data as MeetingsScope;
+};
+
+export interface MyGoogleStatus {
+    connected: boolean;
+    email?: string | null;
+    /** ACTIVE | RECONNECT_NEEDED */
+    status?: string | null;
+}
+
+/** The caller's own Google connection — each host sees and uses only their own calendar. */
+export const getMyGoogle = async (instituteId: string) => {
+    const response = await authenticatedAxiosInstance({
+        method: 'GET',
+        url: MEETINGS_MY_GOOGLE,
+        params: { instituteId },
+    });
+    return response.data as MyGoogleStatus;
+};
+
+/** Returns the Google consent URL; the callback lands back on My Schedule. */
+export const initiateMyGoogle = async (instituteId: string) => {
+    const response = await authenticatedAxiosInstance({
+        method: 'POST',
+        url: MEETINGS_MY_GOOGLE_INITIATE,
+        params: { instituteId },
+    });
+    return response.data as { oauth_url: string; session_key: string };
+};
+
+export const disconnectMyGoogle = async (instituteId: string) => {
+    await authenticatedAxiosInstance({
+        method: 'DELETE',
+        url: MEETINGS_MY_GOOGLE,
+        params: { instituteId },
+    });
 };

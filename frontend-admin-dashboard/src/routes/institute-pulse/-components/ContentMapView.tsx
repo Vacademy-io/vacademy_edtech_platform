@@ -16,6 +16,11 @@ import type {
     ContentMapCourseNode,
     InstituteContentMapResponse,
 } from '../-types/institute-pulse-types';
+import {
+    getTerminology,
+    getTerminologyPlural,
+} from '@/components/common/layout-container/sidebar/utils';
+import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 
 /**
  * Open/closed state is held centrally as a Set of node keys rather than per-node useState,
@@ -46,8 +51,8 @@ function subtreeKeys(course: ContentMapCourseNode): string[] {
 
 function HeadCount({ value }: { value: number }) {
     return (
-        <span className="flex shrink-0 items-center gap-1 rounded-full bg-primary-50 px-2 py-0.5 text-xs font-semibold text-primary-600">
-            <Users size={12} weight="fill" />
+        <span className="flex shrink-0 items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
+            <Users size={12} />
             {value}
         </span>
     );
@@ -157,7 +162,7 @@ export default function ContentMapView({
 
     if (isError) {
         return (
-            <div className="rounded-lg border border-neutral-200 bg-white shadow-sm">
+            <div className="rounded-lg border border-neutral-200 bg-white">
                 <PulseMessage
                     tone="danger"
                     title="Couldn't load the content map."
@@ -178,18 +183,18 @@ export default function ContentMapView({
         <div className="flex flex-col gap-4">
             <LiveStatusLine secondsSinceFetch={secondsSinceFetch} isFetching={isFetching} />
 
-            <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm">
+            <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white">
                 <div className="flex items-center justify-between border-b border-neutral-200 bg-neutral-50 px-4 py-2.5">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                    <p className="text-caption font-medium text-neutral-500">
                         Where the institute is right now
                     </p>
-                    <p className="text-xs text-neutral-400">{data?.totalHeads ?? 0} in content</p>
+                    <p className="text-xs text-neutral-500">{data?.totalHeads ?? 0} in content</p>
                 </div>
 
                 {courses.length === 0 ? (
                     <PulseMessage
                         title="No active content right now"
-                        subtitle="Courses appear here the moment a learner opens a slide."
+                        subtitle={`${getTerminologyPlural(ContentTerms.Course, SystemTerms.Course)} appear here the moment a learner opens a slide.`}
                     />
                 ) : (
                     courses.map((course) => {
@@ -201,7 +206,10 @@ export default function ContentMapView({
                             <div key={course.id}>
                                 <TreeRow
                                     depth={0}
-                                    label={course.name ?? 'Untitled course'}
+                                    label={
+                                        course.name ??
+                                        `Untitled ${getTerminology(ContentTerms.Course, SystemTerms.Course).toLocaleLowerCase()}`
+                                    }
                                     heads={course.headsNow}
                                     open={openKeys.has(cKey)}
                                     onToggle={() => toggle(cKey)}
@@ -267,7 +275,7 @@ export default function ContentMapView({
                                                                                         depth={3}
                                                                                         label={
                                                                                             chapter.name ??
-                                                                                            'Untitled chapter'
+                                                                                            `Untitled ${getTerminology(ContentTerms.Chapters, SystemTerms.Chapters).toLocaleLowerCase()}`
                                                                                         }
                                                                                         heads={
                                                                                             chapter.headsNow
@@ -310,7 +318,7 @@ export default function ContentMapView({
                                                                                                             {slide.title ??
                                                                                                                 'Untitled slide'}
                                                                                                         </span>
-                                                                                                        <span className="shrink-0 text-xs tabular-nums text-neutral-400">
+                                                                                                        <span className="shrink-0 text-xs tabular-nums text-neutral-500">
                                                                                                             avg{' '}
                                                                                                             {formatDuration(
                                                                                                                 slide.avgOnSlideSeconds

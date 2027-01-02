@@ -1,0 +1,7 @@
+{
+    "triggerEvents": {
+        "entered": "Cuando un sujeto entra en este paso",
+        "completed": "Cuando se completa este paso",
+        "skipped": "Cuando se omite este paso"
+    }
+}

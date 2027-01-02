@@ -6,6 +6,9 @@ interface ProgressRingProps {
   strokeWidth?: number;
   color?: string;
   bgColor?: string;
+  /** Colour of the percentage in the middle; defaults to the arc's colour.
+   *  Pass a deeper shade when the arc colour is too light to read as text. */
+  labelColor?: string;
   className?: string;
   showLabel?: boolean;
 }
@@ -16,6 +19,7 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
   strokeWidth = 4,
   color = "var(--play-c-success)",
   bgColor = "hsl(var(--primary-100))",
+  labelColor,
   className = "",
   showLabel = true,
 }) => {
@@ -54,7 +58,7 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
         <span
           className="absolute text-xs font-bold"
           // dynamic: color comes from the caller-supplied prop, font size is computed from the ring size
-          style={{ color, fontSize: size * 0.22 }}
+          style={{ color: labelColor ?? color, fontSize: size * 0.22 }}
         >
           {Math.round(clamped)}%
         </span>

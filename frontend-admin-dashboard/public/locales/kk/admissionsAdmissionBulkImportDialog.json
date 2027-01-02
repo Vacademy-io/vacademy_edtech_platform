@@ -1,0 +1,81 @@
+{
+    "dialog": {
+        "title": "Қабылдауларды жаппай импорттау",
+        "description": "CSV жүктеңіз, қаласаңыз сыныпты таңдаңыз, алдын ала қарап, импортты растаңыз"
+    },
+    "steps": {
+        "label": "{{number}}-қадам"
+    },
+    "upload": {
+        "templateHint": "CSV үлгісін жүктеп алыңыз және толтырылған оқушы жауаптарын жүктеңіз",
+        "downloadTemplateButton": "Үлгіні жүктеп алу",
+        "clickToUpload": "`.csv` файлын жүктеу үшін басыңыз",
+        "rowsSummary": "Жарамды жолдар: {{validCount}} | Өткізілген жолдар: {{skippedCount}}"
+    },
+    "classStep": {
+        "description": "Қабылдауларды жіберу үшін қажетті сыныпты/топты таңдаңыз. Өткізіп жіберсеңіз, бірінші қолжетімді нұсқа қолданылады.",
+        "noClassOption": "Сынып таңдалмаған"
+    },
+    "preview": {
+        "summary_one": "{{count}} жарамды жол алдын ала қаралуда",
+        "summary_other": "{{count}} жарамды жол алдын ала қаралуда",
+        "columns": {
+            "studentName": "Оқушының аты",
+            "gender": "Жынысы",
+            "dateOfBirth": "Туған күні",
+            "fatherName": "Әкесінің аты",
+            "fatherEmail": "Әкесінің электрондық поштасы",
+            "fatherMobile": "Әкесінің телефоны",
+            "motherName": "Анасының аты",
+            "motherEmail": "Анасының электрондық поштасы",
+            "motherMobile": "Анасының телефоны",
+            "guardianName": "Қамқоршының аты",
+            "guardianMobile": "Қамқоршының телефоны",
+            "status": "Күйі",
+            "source": "Дереккөз"
+        }
+    },
+    "actions": {
+        "back": "Артқа",
+        "cancel": "Бас тарту",
+        "next": "Келесі",
+        "confirmImport": "Импортты растау",
+        "importing": "Импортталуда..."
+    },
+    "errors": {
+        "onlyCsvSupported": "Тек .csv файлдары қолдау табады",
+        "missingColumns": "Міндетті баған(дар) жоқ: {{columns}}",
+        "failedToParseCsv": "CSV оқу сәтсіз аяқталды",
+        "instituteNotLoaded": "Институт мәліметтері жүктелмеді",
+        "sessionRequired": "Сессия міндетті",
+        "selectClassRequired": "Сыныпты/топты таңдаңыз"
+    },
+    "toast": {
+        "importSuccess_one": "{{count}} қабылдау импортталды ({{failedCount}} сәтсіз)",
+        "importSuccess_other": "{{count}} қабылдау импортталды ({{failedCount}} сәтсіз)",
+        "importError": "Қабылдауларды импорттау сәтсіз аяқталды"
+    },
+    "genderLabel": {
+        "MALE": "Ер",
+        "FEMALE": "Әйел",
+        "OTHER": "Басқа"
+    },
+    "statusLabel": {
+        "NEW": "Жаңа",
+        "CONTACTED": "Байланысқан",
+        "QUALIFIED": "Сәйкес",
+        "NOT_ELIGIBLE": "Сәйкес емес",
+        "FOLLOW_UP": "Қайта байланысу",
+        "CLOSED": "Жабылған",
+        "CONVERTED": "Түрлендірілген",
+        "ADMITTED": "Қабылданған"
+    },
+    "sourceLabel": {
+        "WEBSITE": "Веб-сайт",
+        "GOOGLE_ADS": "Google Ads",
+        "FACEBOOK": "Facebook",
+        "INSTAGRAM": "Instagram",
+        "REFERRAL": "Ұсыныс",
+        "OTHER": "Басқа"
+    }
+}

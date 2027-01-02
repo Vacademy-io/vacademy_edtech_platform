@@ -1,0 +1,75 @@
+{
+    "pageTitle": "Заявления — Приём",
+    "navHeading": "Управление заявлениями",
+    "search": {
+        "placeholder": "Поиск по ID отслеживания, имени..."
+    },
+    "filters": {
+        "classLabel": "Класс",
+        "statusLabel": "Статус"
+    },
+    "session": {
+        "placeholder": "Выберите сессию",
+        "newGoTo": "Новые заявления попадают в"
+    },
+    "buttons": {
+        "newApplication": "Новое заявление",
+        "bulkImport": "Массовый импорт",
+        "previous": "Назад",
+        "next": "Далее"
+    },
+    "table": {
+        "loading": "Загрузка заявлений...",
+        "empty": {
+            "title": "Заявления не найдены",
+            "subtitle": "Попробуйте изменить фильтры"
+        },
+        "headers": {
+            "trackingId": "ID отслеживания",
+            "studentName": "Имя ученика",
+            "class": "Класс",
+            "parentName": "Имя родителя",
+            "mobile": "Телефон",
+            "date": "Дата",
+            "status": "Статус",
+            "actions": "Действия"
+        },
+        "error": "Не удалось загрузить заявления. Повторите попытку."
+    },
+    "status": {
+        "submitted": "Отправлено",
+        "admitted": "Зачислен",
+        "approved": "Одобрено",
+        "pending": "В ожидании",
+        "rejected": "Отклонено",
+        "admissionCompleted": "Завершено"
+    },
+    "pagination": {
+        "showing_one": "Показано {{from}}–{{to}} из {{count}} записи",
+        "showing_few": "Показано {{from}}–{{to}} из {{count}} записей",
+        "showing_many": "Показано {{from}}–{{to}} из {{count}} записей",
+        "showing_other": "Показано {{from}}–{{to}} из {{count}} записи"
+    },
+    "modal": {
+        "title": "Выберите тип заявления",
+        "subtitle": "Выберите, как создать новое заявление",
+        "newApplication": {
+            "title": "Новое заявление",
+            "description": "Начать с пустой формы заявления"
+        },
+        "fromEnquiry": {
+            "title": "Из обращения",
+            "description": "Создать заявление из существующего обращения"
+        }
+    },
+    "toast": {
+        "enquiryAlreadyConverted": "Это обращение уже преобразовано в заявление."
+    },
+    "header": {
+        "title": "Заявления",
+        "subtitle": "Проверьте заявления, получите оплату, затем зачислите."
+    },
+    "quickViews": {
+        "all": "Все заявления"
+    }
+}

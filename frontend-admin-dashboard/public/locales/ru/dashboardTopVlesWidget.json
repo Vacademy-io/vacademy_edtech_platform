@@ -1,0 +1,12 @@
+{
+    "heading": "Топ: {{plural}}",
+    "subtitle": "По занятым местам",
+    "viewAll": "Показать все",
+    "unnamedName": "Без названия",
+    "planStatus": {
+        "active": "Активен",
+        "pending": "В ожидании",
+        "expired": "Истёк",
+        "none": "Нет тарифа"
+    }
+}

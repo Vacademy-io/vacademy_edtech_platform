@@ -1,0 +1,46 @@
+{
+    "sectionInfo": {
+        "descriptionTitle": "Бөлім сипаттамасы"
+    },
+    "stats": {
+        "sectionDuration": {
+            "label": "Бөлім ұзақтығы",
+            "value": "{{duration}} мин"
+        },
+        "avgMarksPerQuestion": "Орташа балл / сұрақ",
+        "totalMarks": "Жалпы балл",
+        "negativeMarking": "Теріс бағалау"
+    },
+    "badges": {
+        "partialMarking": "Ішінара бағалау",
+        "cutoffMarks": "Өту балы",
+        "problemRandomization": "Есептерді араластыру"
+    },
+    "table": {
+        "heading": {
+            "survey": "Сауалнама сұрақтары",
+            "adaptiveMarking": "Бейімделгіш бағалау ережелері"
+        },
+        "columns": {
+            "index": "#",
+            "question": "Сұрақ",
+            "type": "Түрі",
+            "marks": "Балл",
+            "penalty": "Айыппұл",
+            "criteria": "Өлшемшарттар",
+            "time": "Уақыт"
+        },
+        "criteriaNotSet": "Орнатылмаған"
+    },
+    "toasts": {
+        "invalidCriteriaFormat": "Өлшемшарттарды алдын ала қарау мүмкін емес. Деректер форматы жарамсыз."
+    },
+    "accordion": {
+        "questionCount_one": "{{count}} сұрақ",
+        "questionCount_other": "{{count}} сұрақ",
+        "mcqSingle": "MCQ · Бір {{count}}",
+        "mcqMultiple": "MCQ · Бірнеше {{count}}",
+        "total": "Барлығы {{count}}"
+    },
+    "sectionTotal": "Бөлім жиыны"
+}

@@ -1,8 +1,9 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Globe, CreditCard, Heart, DollarSign, Layers } from 'lucide-react';
+import { Check, CreditCard, CurrencyDollar, Globe, Heart, Stack } from '@phosphor-icons/react';
 import { PaymentPlans, PaymentPlanType } from '@/types/payment';
 import { isFreePlanDisabled, getFreePlanRestrictionMessage, FreePlanInfo } from '../utils/utils';
 
@@ -14,6 +15,14 @@ interface PlanTypeSelectionProps {
     onPlanTypeChange: (type: PaymentPlanType) => void;
 }
 
+/** One line of what a plan gives. */
+const PlanPoint = ({ children }: { children: React.ReactNode }) => (
+    <li className="flex items-start gap-1.5">
+        <Check size={14} className="mt-0.5 shrink-0 text-neutral-500" aria-hidden />
+        <span>{children}</span>
+    </li>
+);
+
 export const PlanTypeSelection: React.FC<PlanTypeSelectionProps> = ({
     planName,
     planType,
@@ -21,6 +30,7 @@ export const PlanTypeSelection: React.FC<PlanTypeSelectionProps> = ({
     onPlanNameChange,
     onPlanTypeChange,
 }) => {
+    const { t } = useTranslation('settingsPlanTypeSelection');
     const isFreeDisabled = isFreePlanDisabled(existingFreePlans);
     const restrictionMessage = getFreePlanRestrictionMessage(existingFreePlans);
 
@@ -28,20 +38,18 @@ export const PlanTypeSelection: React.FC<PlanTypeSelectionProps> = ({
         <div className="space-y-2">
             {/* Plan Name Input */}
             <div>
-                <Label htmlFor="planName" className="text-sm font-medium">
-                    Plan Name *
+                <Label htmlFor="planName">
+                    {t('planName.label')}
                 </Label>
                 <Input
                     id="planName"
                     value={planName}
                     onChange={(e) => onPlanNameChange(e.target.value)}
-                    placeholder="Enter plan name"
+                    placeholder={t('planName.placeholder')}
                     className="mt-1"
                     required
                 />
-                <p className="mt-1 text-xs text-gray-500">
-                    A unique name to identify this payment plan
-                </p>
+                <p className="mt-1 text-xs text-gray-500">{t('planName.hint')}</p>
             </div>
 
             <RadioGroup
@@ -50,7 +58,9 @@ export const PlanTypeSelection: React.FC<PlanTypeSelectionProps> = ({
                 className="space-y-8"
             >
                 <div>
-                    <div className="mb-2 text-lg font-semibold text-primary-500">Free Options</div>
+                    <div className="mb-2 text-lg font-semibold text-neutral-900">
+                        {t('sections.freeOptions')}
+                    </div>
                     <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                         {/* Free Plan */}
                         <label
@@ -59,7 +69,7 @@ export const PlanTypeSelection: React.FC<PlanTypeSelectionProps> = ({
                                 isFreeDisabled
                                     ? 'cursor-not-allowed border-gray-200 bg-gray-50 opacity-60'
                                     : planType === PaymentPlans.FREE
-                                      ? 'cursor-pointer border-primary-500 bg-primary-50'
+                                      ? 'cursor-pointer border-primary-300 bg-primary-50'
                                       : 'cursor-pointer border-gray-200 hover:border-gray-300'
                             }`}
                         >
@@ -81,24 +91,24 @@ export const PlanTypeSelection: React.FC<PlanTypeSelectionProps> = ({
                                                     : 'cursor-pointer text-gray-900'
                                             }`}
                                         >
-                                            Free Plan
+                                            {t('free.title')}
                                         </Label>
                                     </div>
                                     <p className="text-sm text-gray-600">
-                                        Free plan with no payment required
+                                        {t('free.description')}
                                     </p>
-                                    <div className="mt-2 text-xs text-gray-500">
-                                        ✓ Free access
-                                        <br />
-                                        ✓ No payment required
-                                        <br />✓ Ideal for promotional purposes
-                                    </div>
+                                    <ul className="mt-2 space-y-1 text-caption text-neutral-600">
+                                        <PlanPoint>{t('free.features.access')}</PlanPoint>
+                                        <PlanPoint>{t('free.features.noPayment')}</PlanPoint>
+                                        <PlanPoint>{t('free.features.promotional')}</PlanPoint>
+                                    </ul>
 
                                     {/* Show restriction message if any */}
                                     {restrictionMessage && (
-                                        <div className="mt-3 rounded-md bg-amber-50 p-2">
-                                            <p className="text-xs text-amber-800">
-                                                <strong>Restriction:</strong> {restrictionMessage}
+                                        <div className="mt-3 rounded-md bg-warning-50 p-2">
+                                            <p className="text-xs text-warning-700">
+                                                <strong>{t('free.restriction')}</strong>{' '}
+                                                {restrictionMessage}
                                             </p>
                                         </div>
                                     )}
@@ -109,7 +119,7 @@ export const PlanTypeSelection: React.FC<PlanTypeSelectionProps> = ({
                         {/* Optional Donation */}
                         <label
                             htmlFor="donation"
-                            className={`cursor-pointer rounded-lg border-2 p-4 transition-all ${planType === PaymentPlans.DONATION ? 'border-primary-500 bg-primary-50' : 'border-gray-200 hover:border-gray-300'}`}
+                            className={`cursor-pointer rounded-lg border-2 p-4 transition-all ${planType === PaymentPlans.DONATION ? 'border-primary-300 bg-primary-50' : 'border-gray-200 hover:border-gray-300'}`}
                         >
                             <div className="flex items-start space-x-3">
                                 <RadioGroupItem
@@ -119,24 +129,22 @@ export const PlanTypeSelection: React.FC<PlanTypeSelectionProps> = ({
                                 />
                                 <div className="flex-1">
                                     <div className="mb-2 flex items-center space-x-2">
-                                        <Heart className="size-5 text-red-600" />
+                                        <Heart className="size-5 text-danger-600" />
                                         <Label
                                             htmlFor="donation"
                                             className="cursor-pointer font-medium text-gray-900"
                                         >
-                                            Optional Donation
+                                            {t('donation.title')}
                                         </Label>
                                     </div>
                                     <p className="text-sm text-gray-600">
-                                        Allow students to make voluntary donations with suggested
-                                        amounts
+                                        {t('donation.description')}
                                     </p>
-                                    <div className="mt-2 text-xs text-gray-500">
-                                        ✓ Free course access
-                                        <br />
-                                        ✓ Suggested donation amounts
-                                        <br />✓ Support your institute
-                                    </div>
+                                    <ul className="mt-2 space-y-1 text-caption text-neutral-600">
+                                        <PlanPoint>{t('donation.features.access')}</PlanPoint>
+                                        <PlanPoint>{t('donation.features.suggestedAmounts')}</PlanPoint>
+                                        <PlanPoint>{t('donation.features.support')}</PlanPoint>
+                                    </ul>
                                 </div>
                             </div>
                         </label>
@@ -144,12 +152,14 @@ export const PlanTypeSelection: React.FC<PlanTypeSelectionProps> = ({
                 </div>
 
                 <div>
-                    <div className="mb-2 text-lg font-semibold text-primary-500">Paid Options</div>
+                    <div className="mb-2 text-lg font-semibold text-neutral-900">
+                        {t('sections.paidOptions')}
+                    </div>
                     <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                         {/* Subscription */}
                         <label
                             htmlFor="subscription"
-                            className={`cursor-pointer rounded-lg border-2 p-4 transition-all ${planType === PaymentPlans.SUBSCRIPTION ? 'border-primary-500 bg-primary-50' : 'border-gray-200 hover:border-gray-300'}`}
+                            className={`cursor-pointer rounded-lg border-2 p-4 transition-all ${planType === PaymentPlans.SUBSCRIPTION ? 'border-primary-300 bg-primary-50' : 'border-gray-200 hover:border-gray-300'}`}
                         >
                             <div className="flex items-start space-x-3">
                                 <RadioGroupItem
@@ -159,30 +169,29 @@ export const PlanTypeSelection: React.FC<PlanTypeSelectionProps> = ({
                                 />
                                 <div className="flex-1">
                                     <div className="mb-2 flex items-center space-x-2">
-                                        <CreditCard className="size-5 text-blue-600" />
+                                        <CreditCard className="size-5 text-neutral-500" />
                                         <Label
                                             htmlFor="subscription"
                                             className="cursor-pointer font-medium text-gray-900"
                                         >
-                                            Subscription
+                                            {t('subscription.title')}
                                         </Label>
                                     </div>
                                     <p className="text-sm text-gray-600">
-                                        Recurring payments with flexible intervals
+                                        {t('subscription.description')}
                                     </p>
-                                    <div className="mt-2 text-xs text-gray-500">
-                                        ✓ Auto-renewal options
-                                        <br />
-                                        ✓ Multiple billing periods
-                                        <br />✓ Recurring revenue
-                                    </div>
+                                    <ul className="mt-2 space-y-1 text-caption text-neutral-600">
+                                        <PlanPoint>{t('subscription.features.autoRenewal')}</PlanPoint>
+                                        <PlanPoint>{t('subscription.features.billingPeriods')}</PlanPoint>
+                                        <PlanPoint>{t('subscription.features.revenue')}</PlanPoint>
+                                    </ul>
                                 </div>
                             </div>
                         </label>
 
                         {/* One-Time Payment */}
                         <label
-                            className={`cursor-pointer rounded-lg border-2 p-4 transition-all ${planType === PaymentPlans.UPFRONT ? 'border-primary-500 bg-primary-50' : 'border-gray-200 hover:border-gray-300'}`}
+                            className={`cursor-pointer rounded-lg border-2 p-4 transition-all ${planType === PaymentPlans.UPFRONT ? 'border-primary-300 bg-primary-50' : 'border-gray-200 hover:border-gray-300'}`}
                         >
                             <div className="flex items-start space-x-3">
                                 <RadioGroupItem
@@ -192,23 +201,22 @@ export const PlanTypeSelection: React.FC<PlanTypeSelectionProps> = ({
                                 />
                                 <div className="flex-1">
                                     <div className="mb-2 flex items-center space-x-2">
-                                        <DollarSign className="size-5 text-green-600" />
+                                        <CurrencyDollar className="size-5 text-success-600" />
                                         <Label
                                             htmlFor="upfront"
                                             className="cursor-pointer font-medium text-gray-900"
                                         >
-                                            One-Time Payment
+                                            {t('upfront.title')}
                                         </Label>
                                     </div>
                                     <p className="text-sm text-gray-600">
-                                        Single upfront payment with optional installment plans
+                                        {t('upfront.description')}
                                     </p>
-                                    <div className="mt-2 text-xs text-gray-500">
-                                        ✓ Lifetime access
-                                        <br />
-                                        ✓ Installment options
-                                        <br />✓ No recurring charges
-                                    </div>
+                                    <ul className="mt-2 space-y-1 text-caption text-neutral-600">
+                                        <PlanPoint>{t('upfront.features.lifetime')}</PlanPoint>
+                                        <PlanPoint>{t('upfront.features.installments')}</PlanPoint>
+                                        <PlanPoint>{t('upfront.features.noRecurring')}</PlanPoint>
+                                    </ul>
                                 </div>
                             </div>
                         </label>
@@ -216,7 +224,7 @@ export const PlanTypeSelection: React.FC<PlanTypeSelectionProps> = ({
                         {/* Custom Payment Option (CPO) */}
                         <label
                             htmlFor="cpo"
-                            className={`cursor-pointer rounded-lg border-2 p-4 transition-all ${planType === PaymentPlans.CPO ? 'border-primary-500 bg-primary-50' : 'border-gray-200 hover:border-gray-300'}`}
+                            className={`cursor-pointer rounded-lg border-2 p-4 transition-all ${planType === PaymentPlans.CPO ? 'border-primary-300 bg-primary-50' : 'border-gray-200 hover:border-gray-300'}`}
                         >
                             <div className="flex items-start space-x-3">
                                 <RadioGroupItem
@@ -226,23 +234,22 @@ export const PlanTypeSelection: React.FC<PlanTypeSelectionProps> = ({
                                 />
                                 <div className="flex-1">
                                     <div className="mb-2 flex items-center space-x-2">
-                                        <Layers className="size-5 text-purple-600" />
+                                        <Stack className="size-5 text-neutral-500" />
                                         <Label
                                             htmlFor="cpo"
                                             className="cursor-pointer font-medium text-gray-900"
                                         >
-                                            Custom Payment Option
+                                            {t('cpo.title')}
                                         </Label>
                                     </div>
                                     <p className="text-sm text-gray-600">
-                                        Installment-based fee plans with multiple fee types linked to specific batches
+                                        {t('cpo.description')}
                                     </p>
-                                    <div className="mt-2 text-xs text-gray-500">
-                                        ✓ Multiple fee types (tuition, exam, hostel…)
-                                        <br />
-                                        ✓ Custom installment schedules
-                                        <br />✓ Linked to specific batches
-                                    </div>
+                                    <ul className="mt-2 space-y-1 text-caption text-neutral-600">
+                                        <PlanPoint>{t('cpo.features.feeTypes')}</PlanPoint>
+                                        <PlanPoint>{t('cpo.features.schedules')}</PlanPoint>
+                                        <PlanPoint>{t('cpo.features.batches')}</PlanPoint>
+                                    </ul>
                                 </div>
                             </div>
                         </label>

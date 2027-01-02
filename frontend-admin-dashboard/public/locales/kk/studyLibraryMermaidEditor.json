@@ -1,0 +1,20 @@
+{
+    "zoomModal": {
+        "closeTitle": "Жабу (Esc)"
+    },
+    "block": {
+        "clickToZoom": "Үлкейту үшін басыңыз",
+        "header": "Mermaid диаграммасы",
+        "done": "Дайын",
+        "editCode": "Кодты өңдеу",
+        "diagramCodeLabel": "Диаграмма коды",
+        "diagramCodePlaceholder": "Mermaid кодын теріңіз, мыс.",
+        "livePreviewHintPrefix": "Төменде тікелей алдын ала қарау. Блок-схемаларды",
+        "livePreviewHintSuffix": ", sequence, class, gantt, pie және т.б. қолдайды.",
+        "insertExample": "Мысал енгізу",
+        "renderingDiagram": "Диаграмма салынуда…",
+        "renderError": "Бұл диаграмманы салу мүмкін болмады — Mermaid синтаксисін тексеріңіз.",
+        "noDiagram": "Диаграмма жоқ",
+        "clickToAdd": "Mermaid диаграммасының кодын қосу үшін басыңыз"
+    }
+}

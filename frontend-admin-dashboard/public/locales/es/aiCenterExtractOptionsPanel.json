@@ -1,0 +1,31 @@
+{
+    "title": "Leer todo el examen tal como está",
+    "subtitle": "No se genera ni se reescribe nada. Cada pregunta se toma del archivo, con sus respuestas cuando el examen las incluye.",
+    "captures": {
+        "questions": "Todas las preguntas, con la numeración y las secciones propias del examen",
+        "options": "Todas las opciones, tal como están impresas",
+        "passages": "Textos de comprensión, casos de estudio y tablas de datos vinculados a sus preguntas",
+        "key": "La clave de respuestas impresa, asignada a las opciones",
+        "solutions": "Soluciones y explicaciones impresas, conservadas con cada pregunta",
+        "marks": "Puntos y puntuación negativa cuando el examen los indica"
+    },
+    "notesLabel": "Notas para el lector (opcional)",
+    "notesPlaceholder": "p. ej., solo la Sección B · las respuestas están impresas en el margen · omitir las preguntas de práctica",
+    "cta": "Extraer todas las preguntas",
+    "cost": "{{base}} crédito + {{perQuestion}} por pregunta: un examen de {{typicalQuestions}} preguntas cuesta unos {{typical}} créditos.",
+    "costOcr": "Los PDF escaneados (fotos) suman {{perPage}} por página por la lectura del escaneo.",
+    "costBands": "Créditos según el tamaño del examen: {{bands}}.",
+    "bandUpTo": "hasta {{upto}} preguntas",
+    "bandRange": "{{from}}–{{upto}}",
+    "bandOpen": "{{from}}+",
+    "found": "Se encontraron {{questions}} preguntas en {{pages}} páginas: se descontarán {{credits}} créditos al extraer.",
+    "foundScan": "Examen escaneado ({{pages}} páginas): el número de preguntas se conocerá tras la lectura; créditos según el tamaño del examen abajo, más el cargo de OCR por página.",
+    "foundOcr_one": "{{count}} página se leyó con OCR (incluido).",
+    "foundOcr_many": "{{count}} páginas se leyeron con OCR (incluido).",
+    "foundOcr_other": "{{count}} páginas se leyeron con OCR (incluido).",
+    "foundMarking": "Calificación encontrada: +{{marks}} por acierto, −{{negative}} por error, aplicada a todas las preguntas.",
+    "sectionsQuestion": "Este examen tiene {{count}} secciones ({{names}}). ¿Cómo debe construirse la evaluación?",
+    "sectionsSplit": "Una sección por cada sección del examen ({{count}} secciones, con sus propios puntos)",
+    "sectionsSingle": "Todas las preguntas en una sola sección",
+    "foundDuration": "Tiempo permitido: {{hrs}} h {{min}} min: se establece como la duración de la prueba."
+}

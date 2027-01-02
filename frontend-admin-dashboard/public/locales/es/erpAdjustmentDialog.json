@@ -1,0 +1,58 @@
+{
+    "dialog": {
+        "heading": "Agregar ajuste — {{month}}"
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "adding": "Agregando…",
+        "addAdjustment": "Agregar ajuste"
+    },
+    "fields": {
+        "employee": {
+            "label": "Empleado"
+        },
+        "type": {
+            "label": "Tipo"
+        },
+        "code": {
+            "label": "Código",
+            "placeholder": "INCENTIVE",
+            "description": "Se convierte en el código del componente de la línea de la nómina."
+        },
+        "label": {
+            "label": "Etiqueta",
+            "placeholder": "Incentivo de desempeño del T2",
+            "description": "Lo que el empleado ve en su recibo de nómina."
+        },
+        "amount": {
+            "label": "Monto",
+            "placeholder": "5000",
+            "description": "Siempre un número positivo; el tipo determina la dirección."
+        },
+        "currency": {
+            "label": "Moneda"
+        },
+        "runScope": {
+            "label": "Alcance de la ejecución"
+        },
+        "notes": {
+            "label": "Notas",
+            "placeholder": "Contexto interno: por qué se otorgó o recuperó."
+        }
+    },
+    "toast": {
+        "added": "Ajuste agregado"
+    },
+    "errors": {
+        "addFailed": "No se pudo agregar el ajuste."
+    },
+    "validation": {
+        "employeeRequired": "Elija un empleado",
+        "codeMinLength": "Los códigos deben tener al menos 2 caracteres",
+        "codeFormat": "Solo letras mayúsculas, dígitos y guiones bajos, sin espacios (p. ej. INCENTIVE, ARREARS)",
+        "labelRequired": "Asigne una etiqueta que el empleado reconozca",
+        "amountRequired": "Ingrese el monto",
+        "amountPositive": "Ingrese un monto mayor que cero",
+        "notesMaxLength": "Mantenga las notas por debajo de 500 caracteres"
+    }
+}

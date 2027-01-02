@@ -1,0 +1,43 @@
+{
+    "header": {
+        "title": "Управление доступом",
+        "description": "Определите, кто может управлять этим тестом, просматривать результаты и оценивать работы.",
+        "update": "Обновить",
+        "save": "Сохранить",
+        "publish": "Опубликовать"
+    },
+    "sections": {
+        "creationAccess": "Доступ к созданию теста",
+        "creationAccessSurvey": "Доступ к созданию опроса",
+        "liveNotification": "Уведомление о начале теста",
+        "liveNotificationSurvey": "Уведомление о начале опроса",
+        "submissionReportAccess": "Доступ к работам и отчётам по тесту",
+        "submissionReportAccessSurvey": "Доступ к ответам и отчётам по опросу",
+        "evaluationProcess": "Процесс оценивания"
+    },
+    "toasts": {
+        "updateSuccess": "Ваш тест успешно обновлён!",
+        "saveSuccess": "Ваш тест успешно сохранён!",
+        "updatePublishSuccess": "Ваш тест успешно обновлён и опубликован!",
+        "publishSuccess": "Ваш тест успешно опубликован!",
+        "cancelInviteSuccess": "Приглашение для этого пользователя успешно отменено!"
+    },
+    "errors": {
+        "saveFailed": "Не удалось сохранить настройки доступа.",
+        "publishFailed": "Не удалось опубликовать тест."
+    },
+    "card": {
+        "addButton": "Добавить",
+        "addUserTitle": "Добавить пользователя",
+        "roleTypeLabel": "Тип роли",
+        "selectAll": "Выбрать все",
+        "cancelInvitation": "Отменить приглашение",
+        "attention": "Внимание",
+        "confirmCancel": {
+            "prefix": "Вы уверены, что хотите отменить приглашение для",
+            "suffix": "?"
+        },
+        "yes": "Да",
+        "done": "Готово"
+    }
+}

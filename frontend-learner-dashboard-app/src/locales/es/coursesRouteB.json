@@ -1,0 +1,46 @@
+{
+    "courseDetailsPage": {
+        "selectors": {
+            "sessionPlaceholder": "Seleccionar {{session}}",
+            "levelPlaceholder": "Seleccionar {{level}}"
+        },
+        "mobileCard": {
+            "overview": "Resumen de {{course}}",
+            "author": "Autor",
+            "courseTime": "Duración de {{course}}"
+        },
+        "sections": {
+            "whatYoullLearn": "¿Qué aprenderá?",
+            "aboutThisCourse": "Acerca de este {{course}}",
+            "whoShouldJoin": "¿A quién va dirigido?"
+        },
+        "enroll": "Inscribirse",
+        "courseBannerAlt": "Banner de {{course}}",
+        "unknownInstructor": "{{instructor}} desconocido"
+    },
+    "ratings": {
+        "heading": "Valoraciones y opiniones",
+        "notAvailable": "N/D",
+        "reviewsCount_one": "{{count}} opinión",
+        "reviewsCount_many": "{{count}} opiniones",
+        "reviewsCount_other": "{{count}} opiniones",
+        "loading": "Cargando opiniones...",
+        "empty": "Aún no hay opiniones",
+        "toast": {
+            "submitFailed": "No se pudo enviar la valoración",
+            "unexpectedError": "Ocurrió un error inesperado"
+        }
+    },
+    "videoPlayer": {
+        "unsupported": "Su navegador no admite la etiqueta de video.",
+        "vimeoTitle": "Reproductor de video de Vimeo",
+        "youtubeTitle": "Reproductor de video de YouTube"
+    },
+    "courseStructure": {
+        "heading": "Estructura de {{course}}",
+        "collapseAll": "Contraer todo",
+        "expandAll": "Expandir todo",
+        "noSlides": "No hay diapositivas en este capítulo.",
+        "navHeading": "Detalles de {{course}}"
+    }
+}

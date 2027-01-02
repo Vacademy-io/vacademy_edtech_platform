@@ -1,6 +1,14 @@
 import { create } from 'zustand';
 import { SessionStatus } from '../-constants/enums';
 import { type SelectOption } from '@/components/design-system/SelectChips';
+import i18n from '@/i18n';
+
+// This store is created outside any React render tree, so useTranslation()
+// isn't available here — use the shared i18next singleton directly with a
+// fixed namespace (same pattern as studyLibraryAssessmentToHtml). Not
+// reactive to a runtime language switch without a remount of whatever reads
+// ALL_BATCHES_OPTION's label — accepted tradeoff for this module-scope value.
+const NAMESPACE = 'studyLibraryUseLiveSessionListStateStore';
 
 /**
  * In-memory cache of the Live-Session list page's browsing state — tab,
@@ -17,11 +25,12 @@ import { type SelectOption } from '@/components/design-system/SelectChips';
  *   - switching tabs               -> `setSelectedTab()`
  *
  * Intentionally NOT persisted (no localStorage / sessionStorage middleware) —
- * a hard refresh resets to the Live tab + page 0 with no filters by design.
+ * a hard refresh resets to the Live tab + page 0 with no filters by design (and from there to
+ * the first tab that has something, see `tabSettled`).
  */
 
 export const ALL_BATCHES_OPTION: SelectOption = {
-    label: 'All Batches',
+    label: i18n.t('allBatches', { ns: NAMESPACE }),
     value: 'all',
 };
 
@@ -60,9 +69,16 @@ export const createDefaultLiveSessionFilters = (): LiveSessionListFilters => ({
 interface LiveSessionListState extends LiveSessionListFilters {
     selectedTab: SessionStatus;
     currentPage: number;
+    /**
+     * False until the first visit has its tab. The page opens on Live; when nothing is live it
+     * moves once to the first tab that has something. A tab the admin chose is never changed.
+     */
+    tabSettled: boolean;
 
     /** Switching tabs starts a fresh browse: filters and page are dropped. */
     setSelectedTab: (tab: SessionStatus) => void;
+    /** Ends the first visit's choice of tab: on `next` when given, else where it stands. */
+    settleTab: (next?: SessionStatus) => void;
     setCurrentPage: (updater: Updater<number>) => void;
 
     setSearchQuery: (updater: Updater<string>) => void;
@@ -83,10 +99,18 @@ interface LiveSessionListState extends LiveSessionListFilters {
 export const useLiveSessionListStateStore = create<LiveSessionListState>((set) => ({
     selectedTab: SessionStatus.LIVE,
     currentPage: 0,
+    tabSettled: false,
     ...createDefaultLiveSessionFilters(),
 
     setSelectedTab: (tab) =>
-        set({ selectedTab: tab, currentPage: 0, ...createDefaultLiveSessionFilters() }),
+        set({
+            selectedTab: tab,
+            currentPage: 0,
+            tabSettled: true,
+            ...createDefaultLiveSessionFilters(),
+        }),
+    settleTab: (next) =>
+        set(next ? { selectedTab: next, currentPage: 0, tabSettled: true } : { tabSettled: true }),
     setCurrentPage: (updater) => set((s) => ({ currentPage: resolve(updater, s.currentPage) })),
 
     setSearchQuery: (updater) => set((s) => ({ searchQuery: resolve(updater, s.searchQuery) })),

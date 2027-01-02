@@ -1,0 +1,53 @@
+{
+    "instituteLogoAlt": "логотип",
+    "noResponseDialog": {
+        "title": "Не удалось загрузить вопросы",
+        "message": "Нам не удалось сгенерировать вопросы. Повторите попытку.",
+        "retryNow": "Повторить сейчас"
+    },
+    "toast": {
+        "noDataExists": "Данных нет!",
+        "incompleteQuestions": "Некоторые вопросы неполные или требуют внимания!",
+        "sectionsAdded": "Добавлено разделов: {{sections}}, вопросов: {{questions}} — как в листе",
+        "savedToQuestionBank": "Лист добавлен в банк вопросов"
+    },
+    "trigger": {
+        "retrying": "Повтор...",
+        "retry": "Повторить",
+        "loading": "Загрузка…",
+        "viewQuestions": "Смотреть вопросы"
+    },
+    "header": {
+        "saving": "Сохранение...",
+        "saveChanges": "Сохранить изменения",
+        "close": "Закрыть",
+        "moreTagsBadge_one": "+{{count}}",
+        "moreTagsBadge_few": "+{{count}}",
+        "moreTagsBadge_many": "+{{count}}",
+        "moreTagsBadge_other": "+{{count}}",
+        "extractionSummary": "Вопросов считано из листа: {{questions}} · ответы для {{keyed}} · пояснения для {{explained}}",
+        "extractionUnkeyed_one": "{{count}} без ответа — отметьте его перед использованием",
+        "extractionUnkeyed_few": "{{count}} без ответа — отметьте их перед использованием",
+        "extractionUnkeyed_many": "{{count}} без ответа — отметьте их перед использованием",
+        "extractionUnkeyed_other": "{{count}} без ответа — отметьте их перед использованием",
+        "extractionCredits": "Кредитов: {{count}}",
+        "extractionCheck": "проверьте вопросы {{numbers}}",
+        "extractionSectionsSplit": "Разделов: {{count}} ({{names}}) — будут созданы как разделы",
+        "extractionSectionsSingle": "Разделов: {{count}} ({{names}}) — все вопросы попадут в один раздел",
+        "extractionMarking": "баллы +{{marks}} / −{{negative}}",
+        "sectionChoiceLabel": "Как добавить разделы листа",
+        "sectionChoiceSplit": "Создать разделов: {{count}}, как в листе",
+        "sectionChoiceSingle": "Поместить все вопросы в этот раздел",
+        "addToQuestionBank": "Добавить в банк вопросов",
+        "addingToQuestionBank": "Добавление…",
+        "addedToQuestionBank": "Добавлено в банк вопросов",
+        "extractionDuration": "время: {{hrs}} ч {{min}} мин"
+    },
+    "questionCard": {
+        "duplicate": "Дублировать",
+        "delete": "Удалить"
+    },
+    "content": {
+        "noQuestionsExist": "Вопросов нет."
+    }
+}

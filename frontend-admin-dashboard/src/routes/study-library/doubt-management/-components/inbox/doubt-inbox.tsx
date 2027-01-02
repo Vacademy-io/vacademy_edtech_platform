@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
-import { ChatsCircle } from '@phosphor-icons/react';
 import { useDoubtTable } from '../../-hooks/useDoubtTable';
 import { useGetDoubtById } from '../../-services/get-doubt-by-id';
 import { InboxList } from './inbox-list';
 import { ConversationPane } from './conversation-pane';
+import { EmptyState } from '@/components/design-system/empty-state';
 
 /**
  * Split-pane "support inbox" for doubts/queries: list on the left, the selected doubt's full
@@ -16,6 +17,8 @@ import { ConversationPane } from './conversation-pane';
  *        isn't on the loaded page it's fetched by id and shown at the top of the list.
  */
 export const DoubtInbox = ({ initialDoubtId }: { initialDoubtId?: string }) => {
+    const { t } = useTranslation('studyLibraryDoubtInbox');
+    const { t: tList } = useTranslation('studyLibraryInboxList');
     const { doubts, currentPage, setCurrentPage, isLoading, error, refetch, userDetailsRecord } =
         useDoubtTable();
     const pageList = doubts?.content ?? [];
@@ -71,8 +74,13 @@ export const DoubtInbox = ({ initialDoubtId }: { initialDoubtId?: string }) => {
 
     const selected = list.find((d) => d.id === selectedId) ?? null;
 
+    // Nothing at all: one message, not two empty panes side by side.
+    if (!isLoading && !error && list.length === 0 && !selectedId) {
+        return <EmptyState title={tList('emptyTitle')} description={tList('emptyDescription')} />;
+    }
+
     return (
-        <div className="flex h-[calc(100dvh-13rem)] min-h-0 overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm"> {/* design-lint-ignore: viewport-relative inbox height has no spacing token */}
+        <div className="flex h-[calc(100dvh-13rem)] min-h-0 overflow-hidden rounded-xl border border-neutral-200 bg-card"> {/* design-lint-ignore: viewport-relative inbox height has no spacing token */}
             <div
                 className={cn(
                     'flex w-full flex-col border-r border-neutral-200 sm:w-80 sm:shrink-0',
@@ -100,10 +108,10 @@ export const DoubtInbox = ({ initialDoubtId }: { initialDoubtId?: string }) => {
                         onBack={() => setSelectedId(null)}
                     />
                 ) : (
-                    <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center text-neutral-400">
-                        <ChatsCircle size={40} weight="duotone" className="text-neutral-300" />
-                        <p className="text-sm">Select a doubt to view the conversation</p>
-                    </div>
+                    <EmptyState
+                        title={t('selectADoubt')}
+                        className="h-full"
+                    />
                 )}
             </div>
         </div>

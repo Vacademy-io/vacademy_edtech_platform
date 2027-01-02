@@ -1,0 +1,13 @@
+{
+    "untitledField": "Поле без названия",
+    "newFieldBadge": "(новое)",
+    "mandatoryLabel": "Обязательное",
+    "hiddenLabel": "Скрытое",
+    "accessButton": "Доступ",
+    "emptyState": "Полей пока не прикреплено. Прикрепите существующее пользовательское поле или создайте новое.",
+    "pickerPlaceholderEmpty": "Больше нет полей для прикрепления",
+    "pickerPlaceholderDefault": "Прикрепить существующие поля…",
+    "attachButton": "Прикрепить",
+    "attachButtonWithCount": "Прикрепить ({{count}})",
+    "createNewFieldButton": "Создать новое поле"
+}

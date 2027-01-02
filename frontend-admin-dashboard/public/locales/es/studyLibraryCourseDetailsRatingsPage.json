@@ -1,0 +1,11 @@
+{
+    "unknownUser": "Desconocido",
+    "title": "Valoraciones y reseñas",
+    "errorMissingCourse": "No se pueden cargar las valoraciones: falta información del curso",
+    "errorGeneric": "No se pueden cargar las valoraciones. Inténtalo de nuevo más tarde.",
+    "notAvailable": "N/D",
+    "reviewsCount_one": "{{count}} reseña",
+    "reviewsCount_many": "{{count}} reseñas",
+    "reviewsCount_other": "{{count}} reseñas",
+    "noReviewsYet": "Aún no hay reseñas"
+}

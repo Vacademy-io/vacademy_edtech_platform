@@ -1,0 +1,67 @@
+{
+    "toolbar": {
+        "title": "Редактор изображений",
+        "fieldsMapped_one": "Сопоставлено {{count}} поле",
+        "fieldsMapped_few": "Сопоставлено {{count}} поля",
+        "fieldsMapped_many": "Сопоставлено {{count}} полей",
+        "fieldsMapped_other": "Сопоставлено {{count}} поля",
+        "hint": "• Нажмите, чтобы выбрать • Дважды нажмите, чтобы изменить",
+        "save": "Сохранить",
+        "clearAll": "Очистить всё"
+    },
+    "canvas": {
+        "imageAlt": "Шаблон сертификата",
+        "editingTitle": "Нажмите Enter или Escape, чтобы завершить редактирование",
+        "selectTitle": "Нажмите, чтобы выбрать, дважды нажмите, чтобы изменить текст",
+        "deleteFieldTitle": "Удалить поле",
+        "loading": "Загрузка шаблона...",
+        "dropHere": "Отпустите поле здесь",
+        "dropHint": "Разместите поле на шаблоне сертификата"
+    },
+    "summary": {
+        "title": "Сопоставления полей ({{count}})",
+        "position": "x:{{x}}, y:{{y}}"
+    },
+    "properties": {
+        "title": "Свойства поля",
+        "removeButton": "Удалить",
+        "closeTitle": "Закрыть свойства",
+        "fontSize": {
+            "label": "Размер шрифта",
+            "pxValue": "{{value}}px"
+        },
+        "fontFamily": {
+            "label": "Шрифт"
+        },
+        "fontWeight": {
+            "label": "Насыщенность шрифта",
+            "normal": "Обычный",
+            "bold": "Жирный"
+        },
+        "textColor": {
+            "label": "Цвет текста"
+        },
+        "textAlignment": {
+            "label": "Выравнивание текста",
+            "left": "По левому краю",
+            "center": "По центру",
+            "right": "По правому краю"
+        },
+        "backgroundColor": {
+            "label": "Цвет фона",
+            "clear": "Сбросить",
+            "current": "Текущий: {{value}}",
+            "transparent": "прозрачный"
+        },
+        "position": {
+            "label": "Положение",
+            "x": "Положение по X",
+            "y": "Положение по Y"
+        },
+        "size": {
+            "label": "Размер поля",
+            "width": "Ширина",
+            "height": "Высота"
+        }
+    }
+}

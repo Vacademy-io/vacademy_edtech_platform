@@ -1,0 +1,55 @@
+{
+    "heading": {
+        "add": "Add Step",
+        "edit": "Edit Step"
+    },
+    "fields": {
+        "stepName": {
+            "label": "Step name",
+            "placeholder": "e.g. Application form"
+        },
+        "coursePool": {
+            "label": "Course(s) this step can enroll into",
+            "loadingPlaceholder": "Loading courses…",
+            "emptyPlaceholder": "Leave empty to let the admin pick any course…",
+            "helperText": "Leave empty and the completing admin picks any course at onboarding time — the flow never needs rebuilding when a new course is added. Select specific course(s) to restrict the choice to only those."
+        }
+    },
+    "switches": {
+        "optional": "Can be skipped",
+        "grantsStudentRole": "Give them a student login when this step is done",
+        "sendsLoginCredentials": "Email their username and password when this step is done",
+        "createStudent": "Make them a student from this form",
+        "skipIfAlreadyEnrolled": "Finish this step by itself if they are already enrolled"
+    },
+    "sections": {
+        "stepAccess": "Who can see and fill this step",
+        "formFields": "Form fields",
+        "loadingFields": "Loading existing fields…",
+        "step": "Step",
+        "formFieldsHint": "Attach existing custom fields or create new ones.",
+        "more": "More options",
+        "moreHint": "Logins, and who can see this step"
+    },
+    "actions": {
+        "cancel": "Cancel",
+        "saving": "Saving…",
+        "saveStep": "Save Step",
+        "addStep": "Add Step"
+    },
+    "toasts": {
+        "stepUpdated": "Step updated",
+        "stepAdded": "Step added",
+        "saveError": "Could not save the step. Please try again.",
+        "pendingFieldSelection": "You picked a field but haven’t clicked \"Attach\" yet — attach it (or clear the selection) before saving, or it will be lost."
+    },
+    "schema": {
+        "stepNameRequired": "Step name is required",
+        "stepNameMaxLength": "Keep it under 150 characters"
+    },
+    "switchHints": {
+        "optional": "Your staff can skip it for someone, with a reason.",
+        "createStudent": "Your staff choose the {{course}} when they complete the form.",
+        "grantsStudentRole": "To put them in a batch as well, use an Enrolment step instead."
+    }
+}

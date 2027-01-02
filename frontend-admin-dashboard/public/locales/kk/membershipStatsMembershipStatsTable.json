@@ -1,0 +1,16 @@
+{
+    "columns": {
+        "user": "Пайдаланушы",
+        "userType": "Пайдаланушы түрі",
+        "joinedOn": "Қосылған күні",
+        "roles": "Рөлдер"
+    },
+    "newUser": "Жаңа пайдаланушы",
+    "retainer": "Тұрақты",
+    "noPackages": "Пакеттер жоқ",
+    "errorLoading": "Мүшелік статистикасын жүктеу қатесі",
+    "noRecordsFound": "Жазбалар табылмады",
+    "tryAdjustingFilters": "Көбірек нәтиже көру үшін сүзгілерді өзгертіп көріңіз",
+    "showingRange_one": "{{count}} жазбаның {{start}} - {{end}} аралығы көрсетілуде",
+    "showingRange_other": "{{count}} жазбаның {{start}} - {{end}} аралығы көрсетілуде"
+}

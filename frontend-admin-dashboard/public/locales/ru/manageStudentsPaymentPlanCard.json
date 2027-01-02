@@ -1,0 +1,21 @@
+{
+    "header": {
+        "title": "Тарифный план",
+        "showInInvite": "Показывать тарифные планы в приглашении",
+        "changePlans": "Изменить тарифные планы"
+    },
+    "badge": {
+        "default": "По умолчанию"
+    },
+    "donation": {
+        "suggestedAmounts": "Рекомендуемые суммы: {{amount}}",
+        "minimumAmount": "Минимальная сумма: {{amount}}",
+        "currency": "Валюта: {{currency}}"
+    },
+    "freePlan": {
+        "days_one": "Бесплатно {{count}} день",
+        "days_few": "Бесплатно {{count}} дня",
+        "days_many": "Бесплатно {{count}} дней",
+        "days_other": "Бесплатно {{count}} дня"
+    }
+}

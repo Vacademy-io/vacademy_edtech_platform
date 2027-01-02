@@ -19,4 +19,6 @@ public class HolidayDTO {
     private Integer maxOptionalAllowed;
     private Integer year;
     private String description;
+    /** EVERYONE (default), STUDENTS or STAFF. */
+    private String appliesTo;
 }

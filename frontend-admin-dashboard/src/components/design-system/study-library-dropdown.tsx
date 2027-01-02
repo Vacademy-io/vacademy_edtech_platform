@@ -144,7 +144,7 @@ export const MyDropdown = ({
                         }`}
                         disabled={disable}
                     >
-                        <div className={`truncate ${!currentValue ? 'text-neutral-400' : ''}`}>
+                        <div className={`truncate ${!currentValue ? 'text-neutral-500' : ''}`}>
                             {getDisplayValue(currentValue)}
                         </div>
                         <div className="ml-2 shrink-0">

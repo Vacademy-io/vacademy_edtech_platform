@@ -14,7 +14,14 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
-      // add other PWA options here
+      workbox: {
+        // Page loads always go to the network. A cached index.html opened the OLD app on the
+        // first visit after every deploy (new code only on the next visit), so a learner who
+        // scanned the QR saw the previous screens. Hashed JS/CSS stay precached.
+        navigateFallback: null,
+        globPatterns: ["**/*.{js,css,ico,png,svg,woff,woff2}"],
+        cleanupOutdatedCaches: true,
+      },
     }),
     tsconfigPaths(),
   ],

@@ -1,0 +1,20 @@
+{
+    "settingsPopover": {
+        "title": "Сұрақ баптаулары",
+        "questionTypeLabel": "Сұрақ түрі"
+    },
+    "questionHeader": {
+        "questionLabel": "Сұрақ"
+    },
+    "trueFalseOptions": {
+        "answerLabel": "Жауап:"
+    },
+    "trueFalseOption": {
+        "markerFallback": "({{label}}.)",
+        "trueLabel": "Рас",
+        "falseLabel": "Жалған"
+    },
+    "explanationSection": {
+        "label": "Түсініктеме:"
+    }
+}

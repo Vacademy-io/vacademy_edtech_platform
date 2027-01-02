@@ -1,3 +1,4 @@
+import { sanitizeRichHtml } from '@/lib/sanitize-html';
 import { Card } from '@/components/ui/card';
 import { MyButton } from '@/components/design-system/button';
 import { Info, Warning, WarningOctagon, ArrowRight } from '@phosphor-icons/react';
@@ -9,17 +10,17 @@ const SEVERITY_META: Record<
 > = {
     INFO: {
         wrap: 'border-info-200 bg-info-50',
-        iconWrap: 'bg-info-100 text-info-600',
+        iconWrap: 'bg-info-50 text-info-700',
         Icon: Info,
     },
     WARNING: {
         wrap: 'border-warning-200 bg-warning-50',
-        iconWrap: 'bg-warning-100 text-warning-600',
+        iconWrap: 'bg-warning-50 text-warning-700',
         Icon: Warning,
     },
     CRITICAL: {
         wrap: 'border-danger-200 bg-danger-50',
-        iconWrap: 'bg-danger-100 text-danger-600',
+        iconWrap: 'bg-danger-50 text-danger-700',
         Icon: WarningOctagon,
     },
 };
@@ -35,10 +36,10 @@ export default function InfoCardWidget({ widget }: { widget: DashboardWidget }) 
             <span
                 className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${meta.iconWrap}`}
             >
-                <Icon size={18} weight="duotone" />
+                <Icon size={18} />
             </span>
             <div className="flex w-full flex-col gap-2">
-                <h3 className="text-subtitle font-semibold text-neutral-700">{widget.title}</h3>
+                <h3 className="text-title text-neutral-900">{widget.title}</h3>
                 {imageUrl && (
                     <img
                         src={imageUrl}
@@ -49,7 +50,7 @@ export default function InfoCardWidget({ widget }: { widget: DashboardWidget }) 
                 {body && (
                     <div
                         className="text-body text-neutral-600 [&_a]:text-primary-600 [&_a]:underline"
-                        dangerouslySetInnerHTML={{ __html: body }}
+                        dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(body) }}
                     />
                 )}
                 {ctaLabel && ctaUrl && (

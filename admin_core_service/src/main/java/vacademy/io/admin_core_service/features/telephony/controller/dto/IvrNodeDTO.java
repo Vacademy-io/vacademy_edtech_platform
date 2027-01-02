@@ -37,6 +37,8 @@ public class IvrNodeDTO {
     private String nextNodeId;
     /** AI_AGENT: the AI agent (registry id) that takes over the call. */
     private String aiAgentId;
+    /** AI_AGENT: answer a callback with the agent that last called the person. Null = off. */
+    private Boolean callbackToLastAgent;
     private Integer timeoutSeconds;
     private Integer maxRetries;
 }

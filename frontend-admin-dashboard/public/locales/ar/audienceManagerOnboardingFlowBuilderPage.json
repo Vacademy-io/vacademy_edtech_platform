@@ -1,0 +1,87 @@
+{
+    "navHeading": {
+        "fallback": "خطوات القبول"
+    },
+    "actions": {
+        "backToFlows": "العودة إلى كل المسارات",
+        "retry": "إعادة المحاولة",
+        "activating": "جارٍ التفعيل…",
+        "activateFlow": "تفعيل",
+        "addStep": "إضافة خطوة",
+        "edit": "تعديل",
+        "cancel": "إلغاء",
+        "removing": "جارٍ الإزالة…",
+        "remove": "إزالة"
+    },
+    "states": {
+        "loadingFlow": "جارٍ تحميل المسار…",
+        "loadFlowError": "تعذّر تحميل هذا المسار.",
+        "addStepBeforeActivating": "أضف خطوة واحدة على الأقل قبل التفعيل.",
+        "loadingSteps": "جارٍ تحميل الخطوات…",
+        "noStepsTitle": "لا توجد خطوات بعد",
+        "noStepsDescription": "أضف الخطوة الأولى، مثل نموذج الطلب."
+    },
+    "tags": {
+        "optional": "اختياري",
+        "grantsStudentRole": "يمنح دخول طالب",
+        "sendsCredentials": "يرسل بيانات الدخول"
+    },
+    "statusLabels": {
+        "draft": "مسودة",
+        "active": "نشِط",
+        "archived": "مؤرشف"
+    },
+    "stepTypeLabels": {
+        "FORM": "نموذج",
+        "PAYMENT": "الدفع",
+        "DOCUMENTS": "المستندات",
+        "EXAM": "اختبار",
+        "INTERVIEW": "مقابلة",
+        "TASK": "مهمة للموظفين",
+        "SELECTION": "عرض مقعد",
+        "ENROL": "التسجيل"
+    },
+    "deleteDialog": {
+        "title": "هل تريد إزالة هذه الخطوة؟",
+        "description": "سيتم أرشفة \"{{stepName}}\". يحتفظ المتعلمون الذين وصلوا بالفعل إلى هذه الخطوة بتقدمهم، لكن الخطوة لن تظهر لأي شخص يبدأ المسار بعد ذلك."
+    },
+    "toasts": {
+        "reorderError": "تعذّر حفظ الترتيب الجديد. جارٍ التراجع.",
+        "stepRemoved": "تمت إزالة الخطوة",
+        "removeError": "تعذّرت إزالة الخطوة.",
+        "flowActivated": "أصبح فعّالًا الآن",
+        "activateError": "تعذّر التفعيل."
+    },
+    "sections": {
+        "steps": "Steps",
+        "stepsDragHint": "Drag the handle to reorder",
+        "howItRuns": "من البداية إلى النهاية",
+        "people": "الأشخاص فيه"
+    },
+    "meta": {
+        "fields_one": "{{count}} field",
+        "fields_other": "{{count}} fields",
+        "roleEdit": "{{role}} يمكنه التعبئة",
+        "roleView": "{{role}} view",
+        "staffOnly": "الموظفون فقط"
+    },
+    "flow": {
+        "startTitle": "يبدؤه موظفوك",
+        "startText": "يختاره أحدهم من ملف عميل محتمل أو {{learner}}",
+        "optional": "Optional — can be skipped",
+        "required": "Required",
+        "doneTitle": "اكتمل كل شيء",
+        "doneText": "أكمل الشخص كل الخطوات",
+        "applyTitle": "يبدأ عند تقديم طلب",
+        "usedBy": "يُستخدم لطلبات: {{intakes}}"
+    },
+    "people": {
+        "unavailable": "Counts are not available right now.",
+        "status": {
+            "IN_PROGRESS": "In progress",
+            "COMPLETED": "Completed",
+            "ABANDONED": "تُرك دون إكمال",
+            "CANCELLED": "أُوقف"
+        }
+    }
+}

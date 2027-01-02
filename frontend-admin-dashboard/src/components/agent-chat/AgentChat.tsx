@@ -18,7 +18,6 @@ import { cn } from '@/lib/utils';
 import {
     PaperPlaneRight,
     ArrowClockwise,
-    Robot,
     User,
     Wrench,
     SpinnerGap,
@@ -27,6 +26,14 @@ import {
     XCircle,
     ChatCircleDots,
 } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
+
+/**
+ * Select value for "no pick": the request then carries no model and admin-core uses the
+ * 'admin_agent' row in ai_model_defaults (GLM 5.3 Flash by default). Radix Select does not
+ * allow an empty-string item value, hence the sentinel.
+ */
+const PLATFORM_DEFAULT_MODEL = '__platform_default__';
 
 interface AgentChatProps {
     instituteId: string;
@@ -39,24 +46,13 @@ export function AgentChat({ instituteId, authToken }: AgentChatProps) {
 
     const { data: modelsList } = useAIModelsList({ category: 'general' });
     const [input, setInput] = useState('');
-    const [selectedModel, setSelectedModel] = useState<string>('');
+    const [selectedModel, setSelectedModel] = useState<string>(PLATFORM_DEFAULT_MODEL);
     const messagesEndRef = useRef<HTMLDivElement>(null);
 
     // Set auth token on mount
     useEffect(() => {
         setAuthToken(authToken);
     }, [authToken, setAuthToken]);
-
-    // Set default model when list loads
-    useEffect(() => {
-        if (modelsList?.models && modelsList.models.length > 0 && !selectedModel) {
-            const defaultModel =
-                modelsList.models.find((m) => m.is_default) || modelsList.models[0];
-            if (defaultModel) {
-                setSelectedModel(defaultModel.model_id);
-            }
-        }
-    }, [modelsList, selectedModel]);
 
     // Auto-scroll to bottom
     useEffect(() => {
@@ -67,7 +63,11 @@ export function AgentChat({ instituteId, authToken }: AgentChatProps) {
         e.preventDefault();
         if (!input.trim() || status === 'processing' || status === 'connecting') return;
 
-        sendMessage(input.trim(), selectedModel);
+        // Only an explicit pick is sent; otherwise the platform default decides.
+        sendMessage(
+            input.trim(),
+            selectedModel === PLATFORM_DEFAULT_MODEL ? undefined : selectedModel
+        );
         setInput('');
     };
 
@@ -84,19 +84,16 @@ export function AgentChat({ instituteId, authToken }: AgentChatProps) {
     const isInputDisabled = status === 'processing' || status === 'connecting';
 
     return (
-        <Card className="flex h-[calc(100vh-180px)] min-h-[500px] flex-col overflow-hidden border-none shadow-lg">
+        <Card className="flex h-[calc(100vh-180px)] min-h-[500px] flex-col overflow-hidden border-none shadow-sm">
             {/* Header */}
-            <CardHeader className="shrink-0 border-b bg-gradient-to-r from-primary-500 to-primary-600 px-4 py-3 text-white sm:px-6 sm:py-4">
+            <CardHeader className="shrink-0 border-b border-neutral-200 px-4 py-3 sm:px-6">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-center gap-3">
-                        <div className="flex size-10 items-center justify-center rounded-full bg-white/20 backdrop-blur-sm">
-                            <Robot size={24} weight="duotone" />
-                        </div>
                         <div>
-                            <CardTitle className="text-lg font-semibold text-white">
+                            <CardTitle className="text-subtitle font-semibold">
                                 AI Assistant
                             </CardTitle>
-                            <p className="text-xs text-white/80">
+                            <p className="text-caption text-neutral-600">
                                 {status === 'idle' && 'Ready to help'}
                                 {status === 'connecting' && 'Connecting...'}
                                 {status === 'processing' && 'Thinking...'}
@@ -112,10 +109,18 @@ export function AgentChat({ instituteId, authToken }: AgentChatProps) {
                             onValueChange={setSelectedModel}
                             disabled={isInputDisabled}
                         >
-                            <SelectTrigger className="h-9 w-[180px] border-white/30 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20">
+                            <SelectTrigger aria-label="Select model" className="w-[180px]">
                                 <SelectValue placeholder="Select model" />
                             </SelectTrigger>
                             <SelectContent>
+                                <SelectItem value={PLATFORM_DEFAULT_MODEL}>
+                                    <div className="flex flex-col">
+                                        <span className="font-medium">Platform default</span>
+                                        <span className="text-xs text-muted-foreground">
+                                            GLM 5.3 Flash
+                                        </span>
+                                    </div>
+                                </SelectItem>
                                 {modelsList?.models.map((model) => (
                                     <SelectItem key={model.model_id} value={model.model_id}>
                                         <div className="flex flex-col">
@@ -129,13 +134,8 @@ export function AgentChat({ instituteId, authToken }: AgentChatProps) {
                             </SelectContent>
                         </Select>
                         {sessionId && (
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={reset}
-                                className="border-white/30 bg-white/10 text-white hover:bg-white/20"
-                            >
-                                <ArrowClockwise size={16} className="mr-1" />
+                            <Button variant="outline" size="sm" onClick={reset}>
+                                <ArrowClockwise size={16} />
                                 New Chat
                             </Button>
                         )}
@@ -149,19 +149,13 @@ export function AgentChat({ instituteId, authToken }: AgentChatProps) {
                     <div className="flex flex-col gap-4">
                         {messages.length === 0 && (
                             <div className="flex flex-col items-center justify-center py-16 text-center">
-                                <div className="mb-4 flex size-16 items-center justify-center rounded-full bg-primary-50">
-                                    <ChatCircleDots
-                                        size={32}
-                                        weight="duotone"
-                                        className="text-primary-500"
-                                    />
-                                </div>
-                                <h3 className="mb-2 text-lg font-semibold text-neutral-700">
-                                    👋 Hi! I&apos;m your AI assistant
+                                <ChatCircleDots size={28} className="mb-3 text-neutral-500" />
+                                <h3 className="mb-2 text-title text-neutral-900">
+                                    Ask about your institute
                                 </h3>
                                 <p className="max-w-sm text-sm text-neutral-500">
-                                    Ask me anything about your institute. I can help with learner
-                                    data, reports, and more.
+                                    Learner numbers, reports, fees and more. Type a question, or
+                                    start with one of these.
                                 </p>
                                 <div className="mt-6 flex flex-wrap justify-center gap-2">
                                     <Badge
@@ -242,7 +236,7 @@ export function AgentChat({ instituteId, authToken }: AgentChatProps) {
                     <Button
                         type="submit"
                         disabled={!input.trim() || isInputDisabled}
-                        className="bg-primary-500 hover:bg-primary-600"
+                        className="bg-primary-500 hover:bg-primary-solid-hover"
                     >
                         <PaperPlaneRight size={20} weight="fill" />
                         <span className="ml-2 hidden sm:inline">
@@ -271,16 +265,16 @@ function MessageBubble({ message, onConfirm }: MessageBubbleProps) {
                 className={cn(
                     'flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full',
                     role === 'user'
-                        ? 'bg-primary-500 text-white'
+                        ? 'bg-primary-500 text-primary-foreground'
                         : role === 'assistant'
-                          ? 'bg-gradient-to-br from-primary-100 to-primary-200 text-primary-600'
+                          ? 'bg-card text-primary-600'
                           : 'bg-neutral-100 text-neutral-500'
                 )}
             >
                 {role === 'user' ? (
-                    <User size={16} weight="bold" />
+                    <User size={16} />
                 ) : role === 'assistant' ? (
-                    <Robot size={16} weight="duotone" />
+                    <AiMark size={16} />
                 ) : (
                     <Wrench size={14} />
                 )}
@@ -291,9 +285,9 @@ function MessageBubble({ message, onConfirm }: MessageBubbleProps) {
                 className={cn(
                     'max-w-[80%] rounded-2xl px-4 py-3',
                     role === 'user'
-                        ? 'rounded-br-md bg-primary-500 text-white'
+                        ? 'rounded-br-md bg-primary-500 text-primary-foreground'
                         : role === 'assistant'
-                          ? 'rounded-bl-md border border-neutral-200 bg-white shadow-sm'
+                          ? 'rounded-bl-md border border-neutral-200 bg-white'
                           : 'rounded-lg bg-neutral-100'
                 )}
             >
@@ -322,7 +316,7 @@ function MessageBubble({ message, onConfirm }: MessageBubbleProps) {
                 <div
                     className={cn(
                         'text-sm leading-relaxed',
-                        role === 'user' ? 'text-white' : 'text-neutral-700'
+                        role === 'user' ? 'text-primary-foreground' : 'text-neutral-700'
                     )}
                 >
                     {content.split('\n').map((line, i) => (

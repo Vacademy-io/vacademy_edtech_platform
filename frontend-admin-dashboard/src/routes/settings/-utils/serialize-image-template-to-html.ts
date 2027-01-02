@@ -21,6 +21,12 @@ const FIELD_NAME_TO_TOKEN: Record<string, string> = {
     session_name: '{{SESSION_NAME}}',
     completion_date: '{{DATE_OF_COMPLETION}}',
     completion_percentage: '{{COMPLETION_PERCENTAGE}}',
+    // The learner's test marks, summed over the tests the course's certificate
+    // rule counts. The percentage carries its own "%" sign.
+    score_percentage: '{{SCORE_PERCENTAGE}}',
+    score_marks: '{{SCORE_MARKS}}',
+    marks_obtained: '{{MARKS_OBTAINED}}',
+    total_marks: '{{TOTAL_MARKS}}',
     // `date_of_completion` is the new canonical field name (replaces the
     // legacy `issue_date`). Both still map to {{DATE_OF_COMPLETION}} so saved
     // templates from before the rename continue to resolve on the backend.

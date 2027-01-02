@@ -51,6 +51,24 @@ public class PlivoInboundResponseRenderer implements InboundResponseRenderer {
      *                   says to record.
      */
     public String render(InboundRouteDecision decision, String dialledNumber, String statusBase) {
+        return render(decision, dialledNumber, statusBase, null);
+    }
+
+    /**
+     * With a status base the {@code <Dial>} also gets a callbackUrl
+     * ({@code plivoEvent=inbound_dial_callback}). Its hangup event is the only one Plivo sends
+     * the conversation's length with (DialBLegDuration); no a-leg hangup is wired for
+     * inbound, so without it an answered call never gets a duration and is never billed.
+     *
+     * @param dialActionUrl the {@code <Dial>} action, an XML endpoint
+     *                      ({@code …/plivo/dial-next?corr=…}), or null. Plivo calls it when
+     *                      the ring ends (DialStatus), and it labels the call answered or
+     *                      missed. It must return XML, never point it at the JSON status
+     *                      webhook (Plivo answers that with "Invalid Action XML" and drops
+     *                      the caller).
+     */
+    public String render(InboundRouteDecision decision, String dialledNumber, String statusBase,
+                         String dialActionUrl) {
         List<String> numbers = extractNumbers(decision);
         if (numbers.isEmpty()) {
             return "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response>"
@@ -58,22 +76,26 @@ public class PlivoInboundResponseRenderer implements InboundResponseRenderer {
                     + "Please call back later.</Speak><Hangup/></Response>";
         }
         int ring = decision.getMaxRingingSeconds() == null ? 30 : decision.getMaxRingingSeconds();
-        // Plivo/carrier rejects '+'-prefixed numbers ("Internal Error From Carrier").
         StringBuilder b = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response>");
         // <Record> is a SIBLING before <Dial> — Plivo's <Dial> has no record attribute.
         if (statusBase != null && decision != null && decision.isRecord()) {
             b.append(PlivoRecordXml.bridgeRecord(statusBase));
         }
-        b.append("<Dial callerId=\"").append(esc(stripPlus(dialledNumber))).append("\" timeout=\"").append(ring).append("\">");
+        b.append("<Dial callerId=\"").append(esc(PlivoNumbers.dial(dialledNumber))).append("\" timeout=\"").append(ring).append("\"");
+        if (statusBase != null) {
+            // Live status (picked up → IN_PROGRESS) and, on hangup, the talk time.
+            b.append(" callbackUrl=\"").append(esc(statusBase + "&plivoEvent=inbound_dial_callback"))
+                    .append("\" callbackMethod=\"POST\"");
+        }
+        if (dialActionUrl != null && !dialActionUrl.isBlank()) {
+            b.append(" action=\"").append(esc(dialActionUrl)).append("\" method=\"POST\"");
+        }
+        b.append(">");
         for (String n : numbers) {
-            b.append("<Number>").append(esc(stripPlus(n))).append("</Number>");
+            b.append("<Number>").append(esc(PlivoNumbers.dial(n))).append("</Number>");
         }
         b.append("</Dial></Response>");
         return b.toString();
-    }
-
-    private static String stripPlus(String s) {
-        return s != null && s.startsWith("+") ? s.substring(1) : s;
     }
 
     private static List<String> extractNumbers(InboundRouteDecision decision) {

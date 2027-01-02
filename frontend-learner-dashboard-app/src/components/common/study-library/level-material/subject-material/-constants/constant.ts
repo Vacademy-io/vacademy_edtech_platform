@@ -12,6 +12,9 @@ export enum TabType {
   TEACHERS = "TEACHERS",
   ASSESSMENT = "ASSESSMENT",
   COURSE_DISCUSSION = "COURSE_DISCUSSION",
+  // Syllabus portions the batch covered, by date. Not a settings tab: it is
+  // added only when the syllabus "covered" endpoint answers shown:true.
+  COVERED_IN_CLASS = "COVERED_IN_CLASS",
   // TODO: will add after the feature is developed
   // ASSIGNMENT = "ASSIGNMENT",
   // GRADING = "GRADING",

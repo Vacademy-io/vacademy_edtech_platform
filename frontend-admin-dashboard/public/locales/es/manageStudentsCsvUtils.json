@@ -1,0 +1,15 @@
+{
+    "validation": {
+        "required": "{{field}} es obligatorio",
+        "requiredResolution": "Indica un valor para {{field}}",
+        "usernameNoSpaces": "El nombre de usuario no puede contener espacios",
+        "usernameNoSpacesResolution": "Quita los espacios del nombre de usuario",
+        "usernameNoSpacesFormat": "No se permiten espacios",
+        "invalidValue": "Valor no válido para {{field}}",
+        "invalidValueResolution": "El valor debe ser uno de: {{options}}",
+        "invalidDateFormat": "Formato de fecha no válido para {{field}}",
+        "invalidDateFormatResolution": "La fecha debe tener el formato: {{format}}",
+        "invalidFormat": "Formato no válido para {{field}}",
+        "checkFormat": "Revisa el formato"
+    }
+}

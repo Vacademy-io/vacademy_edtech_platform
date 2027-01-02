@@ -84,13 +84,15 @@ function RouteComponent() {
 
   return (
     <LayoutContainer>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-stack sm:grid-cols-2 md:gap-4 lg:grid-cols-3 xl:grid-cols-4">
         {folders.map((folder) => (
           <button
             key={folder.name}
             type="button"
             onClick={() => handleFolderClick(folder.name)}
             aria-label={`Open folder ${folder.name}`}
+            data-dflt-card=""
+            data-lift=""
             className={cn(
               "group flex min-h-11 items-center gap-3 rounded-lg border border-neutral-200 bg-white p-4 text-start transition-colors",
               "hover:border-primary-300 hover:bg-primary-50/40",

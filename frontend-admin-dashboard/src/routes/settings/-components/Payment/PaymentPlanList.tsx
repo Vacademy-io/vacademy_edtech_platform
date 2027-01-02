@@ -1,31 +1,20 @@
 import React, { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useTranslation } from 'react-i18next';
+import i18next from 'i18next';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
-import { CreditCard, Calendar, DollarSign, Edit, Trash2, Globe, Eye, Layers, ChevronDown, Loader2 } from 'lucide-react';
+import { CaretDown, CircleNotch, Eye, Globe, PencilSimple, Trash } from '@phosphor-icons/react';
 import { PaymentPlan, PaymentPlans } from '@/types/payment';
 import { getCurrencySymbol } from './utils/utils';
 import { useCPOFullDetails } from '@/routes/financial-management/fee-plans/-services/cpo-service';
 import type { CPOPackage } from '@/routes/financial-management/fee-plans/-types/cpo-types';
-
-const getTypeIcon = (type: string) => {
-    switch (type) {
-        case 'subscription':
-        case 'SUBSCRIPTION':
-            return <Calendar className="size-5" />;
-        case 'upfront':
-        case 'ONE_TIME':
-            return <DollarSign className="size-5" />;
-        case 'free':
-        case 'FREE':
-            return <Globe className="size-5" />;
-        case 'CPO':
-            return <Layers className="size-5 text-purple-600" />;
-        default:
-            return <CreditCard className="size-5" />;
-    }
-};
+import { roundDiscountedPrice } from '@/utils/discounted-price';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SectionCard } from '@/components/design-system/section-card';
+import { StatusPill } from '@/components/design-system/status-chips';
+import { MyButton } from '@/components/design-system/button';
+import { cn } from '@/lib/utils';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const getPlanPriceDetails = (plan: PaymentPlan) => {
     const symbol = getCurrencySymbol(plan.currency);
@@ -33,7 +22,7 @@ const getPlanPriceDetails = (plan: PaymentPlan) => {
 
     // Handle case where config is undefined
     if (!plan.config) {
-        details.push('No configuration available');
+        details.push(i18next.t('settingsPaymentPlanList:priceDetails.noConfig'));
         return details;
     }
 
@@ -64,14 +53,21 @@ const getPlanPriceDetails = (plan: PaymentPlan) => {
                             if (discount.type === 'percentage') {
                                 discountedPrice =
                                     originalPrice * (1 - parseFloat(discount.amount) / 100);
-                                discountText = `${discount.amount}% off`;
+                                discountText = i18next.t('settingsPaymentPlanList:priceDetails.percentOff', {
+                                    amount: discount.amount,
+                                });
                             } else if (discount.type === 'fixed') {
                                 discountedPrice = Math.max(
                                     0,
                                     originalPrice - parseFloat(discount.amount)
                                 );
-                                discountText = `${symbol}${discount.amount} off`;
+                                discountText = i18next.t('settingsPaymentPlanList:priceDetails.amountOff', {
+                                    symbol,
+                                    amount: discount.amount,
+                                });
                             }
+
+                            discountedPrice = roundDiscountedPrice(discountedPrice, plan.currency);
 
                             const intervalTitle =
                                 interval.title || `${interval.value} ${interval.unit}`;
@@ -82,13 +78,13 @@ const getPlanPriceDetails = (plan: PaymentPlan) => {
                                         {symbol}
                                         {originalPrice.toFixed(2)}
                                     </span>
-                                    <span className="text-sm font-bold text-green-600">
+                                    <span className="text-sm font-semibold text-success-600">
                                         {symbol}
                                         {discountedPrice.toFixed(2)}
                                     </span>
                                     <Badge
                                         variant="outline"
-                                        className="border-green-200 text-xs text-green-600"
+                                        className="border-success-200 text-xs text-success-600"
                                     >
                                         {discountText}
                                     </Badge>
@@ -121,36 +117,50 @@ const getPlanPriceDetails = (plan: PaymentPlan) => {
                 if (upfrontDiscount.type === 'percentage') {
                     discountedPrice =
                         originalPrice * (1 - parseFloat(upfrontDiscount.amount) / 100);
-                    discountText = `${upfrontDiscount.amount}% off`;
+                    discountText = i18next.t('settingsPaymentPlanList:priceDetails.percentOff', {
+                        amount: upfrontDiscount.amount,
+                    });
                 } else if (upfrontDiscount.type === 'fixed') {
                     discountedPrice = Math.max(
                         0,
                         originalPrice - parseFloat(upfrontDiscount.amount)
                     );
-                    discountText = `${symbol}${upfrontDiscount.amount} off`;
+                    discountText = i18next.t('settingsPaymentPlanList:priceDetails.amountOff', {
+                        symbol,
+                        amount: upfrontDiscount.amount,
+                    });
                 }
+
+                discountedPrice = roundDiscountedPrice(discountedPrice, plan.currency);
 
                 details.push(
                     <div key="upfront-discounted" className="flex items-center gap-2">
-                        <span className="text-sm text-gray-600">Full Price:</span>
+                        <span className="text-sm text-gray-600">
+                            {i18next.t('settingsPaymentPlanList:priceDetails.fullPriceLabel')}
+                        </span>
                         <span className="text-sm font-medium text-gray-400 line-through">
                             {symbol}
                             {originalPrice.toFixed(2)}
                         </span>
-                        <span className="text-sm font-bold text-green-600">
+                        <span className="text-sm font-semibold text-success-600">
                             {symbol}
                             {discountedPrice.toFixed(2)}
                         </span>
                         <Badge
                             variant="outline"
-                            className="border-green-200 text-xs text-green-600"
+                            className="border-success-200 text-xs text-success-600"
                         >
                             {discountText}
                         </Badge>
                     </div>
                 );
             } else {
-                details.push(`Full Price: ${symbol}${originalPrice.toFixed(2)}`);
+                details.push(
+                    i18next.t('settingsPaymentPlanList:priceDetails.fullPriceValue', {
+                        symbol,
+                        price: originalPrice.toFixed(2),
+                    })
+                );
             }
             break;
         }
@@ -158,11 +168,19 @@ const getPlanPriceDetails = (plan: PaymentPlan) => {
         case PaymentPlans.DONATION: {
             if (plan.config?.donation?.suggestedAmounts) {
                 details.push(
-                    `Suggested Amounts: ${symbol}${plan.config.donation.suggestedAmounts}`
+                    i18next.t('settingsPaymentPlanList:priceDetails.suggestedAmounts', {
+                        symbol,
+                        amount: plan.config.donation.suggestedAmounts,
+                    })
                 );
             }
             if (plan.config?.donation?.minimumAmount) {
-                details.push(`Minimum Amount: ${symbol}${plan.config.donation.minimumAmount}`);
+                details.push(
+                    i18next.t('settingsPaymentPlanList:priceDetails.minimumAmount', {
+                        symbol,
+                        amount: plan.config.donation.minimumAmount,
+                    })
+                );
             }
             break;
         }
@@ -174,13 +192,24 @@ const getPlanPriceDetails = (plan: PaymentPlan) => {
             if (cpoForm?.feeTypes?.length) {
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 const total = cpoForm.feeTypes.reduce((s: number, ft: any) => s + (parseFloat(ft.amount ?? '0') || 0), 0);
-                details.push(`${cpoForm.feeTypes.length} fee type${cpoForm.feeTypes.length !== 1 ? 's' : ''}`);
-                if (total > 0) details.push(`Total: ₹${total.toLocaleString('en-IN')}`);
+                details.push(
+                    i18next.t('settingsPaymentPlanList:priceDetails.feeTypeCount', {
+                        count: cpoForm.feeTypes.length,
+                    })
+                );
+                if (total > 0)
+                    details.push(
+                        i18next.t('settingsPaymentPlanList:priceDetails.total', {
+                            total: total.toLocaleString('en-IN'),
+                        })
+                    );
                 if (cpoForm.packageSessionIds?.length > 0) {
-                    details.push(`${cpoForm.packageSessionIds.length} batch${cpoForm.packageSessionIds.length !== 1 ? 'es' : ''} linked`);
+                    details.push(
+                        i18next.t('settingsPaymentPlanList:priceDetails.batchLinked', {
+                            count: cpoForm.packageSessionIds.length,
+                        })
+                    );
                 }
-            } else {
-                details.push('Click "View Details" to see fee breakdown');
             }
             break;
         }
@@ -248,6 +277,7 @@ function normalizeFeeTypesFromForm(cpoForm: any): NormalizedFeeType[] {
 }
 
 function CPOFeeTypeAccordion({ ft }: { ft: NormalizedFeeType }) {
+    const { t } = useTranslation('settingsPaymentPlanList');
     const [open, setOpen] = useState(false);
     const installmentTotal = ft.installments.reduce((s, i) => s + i.amount, 0);
 
@@ -259,40 +289,40 @@ function CPOFeeTypeAccordion({ ft }: { ft: NormalizedFeeType }) {
                 className="flex w-full cursor-pointer items-center justify-between bg-gray-50 px-4 py-3 text-left transition-colors hover:bg-gray-100"
             >
                 <div className="flex items-center gap-3">
-                    <div className="flex h-6 w-6 items-center justify-center rounded-full bg-purple-100 text-xs font-bold text-purple-600">
+                    <div className="flex size-6 items-center justify-center rounded-full bg-neutral-100 text-xs font-medium text-neutral-700">
                         {ft.code?.slice(0, 1) || 'F'}
                     </div>
                     <div>
                         <p className="text-sm font-semibold text-gray-900">{ft.name}</p>
                         {ft.description && (
-                            <p className="text-xs text-gray-400">{ft.description}</p>
+                            <p className="text-xs text-neutral-500">{ft.description}</p>
                         )}
                     </div>
                 </div>
                 <div className="flex items-center gap-3">
                     <div className="text-right">
-                        <p className="text-sm font-bold text-gray-800">
+                        <p className="text-sm font-semibold text-gray-800">
                             ₹{ft.totalAmount.toLocaleString('en-IN')}
                         </p>
                         {ft.hasInstallment && ft.installments.length > 0 && (
-                            <p className="text-xs text-gray-400">
-                                {ft.installments.length} installment{ft.installments.length !== 1 ? 's' : ''}
+                            <p className="text-xs text-neutral-500">
+                                {t('cpo.installmentCount', { count: ft.installments.length })}
                             </p>
                         )}
                     </div>
                     <div className="flex gap-1">
                         {ft.isRefundable && (
-                            <span className="rounded-md border border-blue-100 bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-600">
-                                Refundable
+                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
+                                {t('cpo.refundable')}
                             </span>
                         )}
                         {ft.hasPenalty && ft.penaltyPercentage != null && (
-                            <span className="rounded-md border border-red-100 bg-red-50 px-2 py-0.5 text-xs font-medium text-red-600">
-                                Penalty {ft.penaltyPercentage}%
+                            <span className="rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-700">
+                                {t('cpo.penalty', { percent: ft.penaltyPercentage })}
                             </span>
                         )}
                     </div>
-                    <ChevronDown
+                    <CaretDown
                         className={`size-4 text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`}
                     />
                 </div>
@@ -301,35 +331,43 @@ function CPOFeeTypeAccordion({ ft }: { ft: NormalizedFeeType }) {
             {open && (
                 <div className="px-4 pb-3 pt-2">
                     {ft.hasInstallment && ft.installments.length > 0 ? (
-                        <table className="w-full text-sm">
-                            <thead>
-                                <tr className="border-b border-gray-100">
-                                    <th className="pb-1 text-left text-xs font-semibold uppercase text-gray-400">#</th>
-                                    <th className="pb-1 text-left text-xs font-semibold uppercase text-gray-400">Amount</th>
-                                </tr>
-                            </thead>
-                            <tbody>
+                        <Table flush>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>
+                                        {t('cpo.columnNumber')}
+                                    </TableHead>
+                                    <TableHead>
+                                        {t('cpo.columnAmount')}
+                                    </TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {ft.installments.map((inst) => (
-                                    <tr key={inst.number} className="border-b border-gray-50 last:border-0">
-                                        <td className="py-1.5 text-gray-400">{inst.number}</td>
-                                        <td className="py-1.5 font-medium text-gray-700">
+                                    <TableRow key={inst.number}>
+                                        <TableCell className="text-neutral-500">{inst.number}</TableCell>
+                                        <TableCell className="font-medium">
                                             ₹{inst.amount.toLocaleString('en-IN')}
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                 ))}
-                            </tbody>
-                            <tfoot>
-                                <tr className="border-t border-gray-200">
-                                    <td className="pt-1.5 font-bold text-gray-600">Total</td>
-                                    <td className={`pt-1.5 font-bold ${installmentTotal === ft.totalAmount ? 'text-green-600' : 'text-gray-800'}`}>
+                            </TableBody>
+                            <TableFooter>
+                                <TableRow>
+                                    <TableCell className="font-semibold text-neutral-600">
+                                        {t('cpo.totalLabel')}
+                                    </TableCell>
+                                    <TableCell className={`font-semibold ${installmentTotal === ft.totalAmount ? 'text-success-700' : 'text-neutral-800'}`}>
                                         ₹{installmentTotal.toLocaleString('en-IN')}
-                                    </td>
-                                </tr>
-                            </tfoot>
-                        </table>
+                                    </TableCell>
+                                </TableRow>
+                            </TableFooter>
+                        </Table>
                     ) : (
                         <p className="text-sm text-gray-500">
-                            One-time payment of ₹{ft.totalAmount.toLocaleString('en-IN')}
+                            {t('cpo.oneTimePayment', {
+                                amount: ft.totalAmount.toLocaleString('en-IN'),
+                            })}
                         </p>
                     )}
                 </div>
@@ -339,6 +377,7 @@ function CPOFeeTypeAccordion({ ft }: { ft: NormalizedFeeType }) {
 }
 
 function CPOExpandedDetails({ plan, isOpen }: { plan: PaymentPlan; isOpen: boolean }) {
+    const { t } = useTranslation('settingsPaymentPlanList');
     // cpoId is the ComplexPaymentOption ID (from complex_payment_option_id on the mirror).
     // plan.id is the mirror PaymentOption ID used for makeDefault — different from the CPO id.
     const cpoId = plan.config?.cpoId || null;
@@ -360,17 +399,17 @@ function CPOExpandedDetails({ plan, isOpen }: { plan: PaymentPlan; isOpen: boole
     }
 
     return (
-        <div className="mt-3 flex flex-col gap-2 rounded-xl border border-purple-100 bg-purple-50/40 p-3">
-            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-purple-500">
-                Fee Types
+        <div className="mt-3 flex flex-col gap-2 rounded-lg bg-neutral-50 p-3">
+            <p className="mb-1 text-caption font-medium text-neutral-500">
+                {t('cpo.feeTypesTitle')}
             </p>
             {isLoading ? (
-                <div className="flex items-center gap-2 py-4 text-sm text-gray-400">
-                    <Loader2 className="size-4 animate-spin" />
-                    Loading installment details…
+                <div className="flex items-center gap-2 py-4 text-sm text-neutral-500">
+                    <CircleNotch className="size-4 animate-spin" />
+                    {t('cpo.loadingDetails')}
                 </div>
             ) : feeTypes.length === 0 ? (
-                <p className="py-2 text-sm text-gray-400">No fee types found.</p>
+                <p className="py-2 text-sm text-neutral-500">{t('cpo.noFeeTypes')}</p>
             ) : (
                 feeTypes.map((ft) => <CPOFeeTypeAccordion key={ft.id} ft={ft} />)
             )}
@@ -378,21 +417,54 @@ function CPOExpandedDetails({ plan, isOpen }: { plan: PaymentPlan; isOpen: boole
     );
 }
 
+function IconAction({
+    label,
+    onClick,
+    className,
+    children,
+}: {
+    label: string;
+    onClick: () => void;
+    className?: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label={label}
+            title={label}
+            onClick={onClick}
+            className={cn('p-2', className)}
+        >
+            {children}
+        </Button>
+    );
+}
+
 interface PaymentPlanListProps {
+    title: string;
     plans: PaymentPlan[];
     onEdit?: (plan: PaymentPlan) => void;
     onDelete?: (planId: string) => void;
     onSetDefault?: (planId: string) => void;
     onPreview?: (plan: PaymentPlan) => void;
+    /** Opens regional (country-based) pricing for a paid, non-CPO option. */
+    onRegionalPricing?: (plan: PaymentPlan) => void;
 }
 
 export const PaymentPlanList: React.FC<PaymentPlanListProps> = ({
+    title,
     plans,
     onEdit,
     onDelete,
     onSetDefault,
     onPreview,
+    onRegionalPricing,
 }) => {
+    const { t } = useTranslation('settingsPaymentPlanList');
+    const { t: tRegional } = useTranslation('settingsRegionalPricing');
     const [expandedCpoIds, setExpandedCpoIds] = useState<Set<string>>(new Set());
 
     const toggleCpo = (id: string) => {
@@ -405,127 +477,127 @@ export const PaymentPlanList: React.FC<PaymentPlanListProps> = ({
     };
 
     return (
-        <Card className="w-full">
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    <CreditCard className="size-5" />
-                    Payment Options
-                </CardTitle>
-            </CardHeader>
-            <CardContent>
-                <div className="space-y-4">
-                    {plans.length === 0 ? (
-                        <div className="py-8 text-center text-gray-500">
-                            <CreditCard className="mx-auto mb-4 size-12 text-gray-300" />
-                            <p>No payment options created yet</p>
-                            <p className="text-sm">
-                                Create your first payment option to start accepting payments
-                            </p>
-                        </div>
-                    ) : (
-                        plans.map((plan, index) => (
-                            <React.Fragment key={plan.id}>
-                                {index > 0 && <Separator className="my-4" />}
-                                <div className="space-y-2">
-                                    <div className="flex items-center justify-between">
-                                        <div className="flex items-center gap-2">
-                                            {getTypeIcon(plan.type)}
-                                            <h3 className="text-lg font-medium">{plan.name}</h3>
+        <SectionCard
+            title={title}
+            actions={
+                <span className="text-body tabular-nums text-neutral-600">{plans.length}</span>
+            }
+            flush={plans.length > 0}
+        >
+            {plans.length === 0 ? (
+                <EmptyState
+                    compact
+                    title={t('emptyState.title')}
+                    description={t('emptyState.subtitle')}
+                />
+            ) : (
+                <ul className="divide-y divide-neutral-200">
+                    {plans.map((plan) => {
+                        const isFeePlan = plan.type === PaymentPlans.CPO;
+                        const isOpen = expandedCpoIds.has(plan.id);
+                        const details = getPlanPriceDetails(plan);
+                        const facts = [
+                            t(`types.${plan.type}`, { defaultValue: plan.type }),
+                            ...details.filter((detail) => typeof detail === 'string'),
+                            plan.type !== PaymentPlans.FREE && !isFeePlan
+                                ? t('currency', { currency: plan.currency })
+                                : null,
+                        ].filter(Boolean);
+                        return (
+                            <li key={plan.id} className="px-4 py-3 md:px-5">
+                                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                                    <div className="min-w-0 flex-1 basis-60 space-y-0.5">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <h3 className="text-body font-medium text-neutral-900">
+                                                {plan.name}
+                                            </h3>
                                             {plan.tag === 'DEFAULT' && (
-                                                <Badge
-                                                    variant="default"
-                                                    className="bg-green-100 text-green-800"
-                                                >
-                                                    Default
-                                                </Badge>
+                                                <StatusPill tone="success">
+                                                    {t('badge.default')}
+                                                </StatusPill>
                                             )}
                                         </div>
-                                        <div className="flex items-center gap-2">
-                                            <Badge variant="outline" className="capitalize">
-                                                {plan.type}
-                                            </Badge>
-                                            {plan.type === PaymentPlans.CPO && (
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() => toggleCpo(plan.id)}
-                                                    className="gap-1 text-purple-600 hover:text-purple-700"
-                                                >
-                                                    <ChevronDown
-                                                        className={`size-4 transition-transform ${expandedCpoIds.has(plan.id) ? 'rotate-180' : ''}`}
-                                                    />
-                                                    {expandedCpoIds.has(plan.id) ? 'Hide' : 'View Details'}
-                                                </Button>
-                                            )}
-                                            {onPreview &&
-                                                plan.type !== PaymentPlans.CPO &&
-                                                (plan.type === PaymentPlans.SUBSCRIPTION ||
-                                                    plan.type === PaymentPlans.DONATION) && (
-                                                    <Button
-                                                        variant="outline"
-                                                        size="sm"
-                                                        onClick={() => onPreview(plan)}
-                                                        className="text-blue-600 hover:text-blue-700"
-                                                    >
-                                                        <Eye className="size-4" />
-                                                    </Button>
-                                                )}
-                                            {onEdit && plan.type !== PaymentPlans.CPO && (
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() => onEdit(plan)}
-                                                >
-                                                    <Edit className="size-4" />
-                                                </Button>
-                                            )}
-                                            {onSetDefault && plan.tag !== 'DEFAULT' && (
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() => {
-                                                        onSetDefault(plan.id);
-                                                    }}
-                                                >
-                                                    Make Default
-                                                </Button>
-                                            )}
-                                            {onDelete && plan.type !== PaymentPlans.CPO && (
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() => onDelete(plan.id)}
-                                                    className="text-red-600 hover:text-red-700"
-                                                >
-                                                    <Trash2 className="size-4" />
-                                                </Button>
-                                            )}
-                                        </div>
+                                        <p className="text-caption text-neutral-600">
+                                            {facts.join(' · ')}
+                                        </p>
+                                        {details.filter((detail) => typeof detail !== 'string')}
                                     </div>
-
-                                    <div className="ml-7 space-y-1">
-                                        {getPlanPriceDetails(plan).map((detail, idx) => (
-                                            <p key={idx} className="text-sm text-gray-600">
-                                                {detail}
-                                            </p>
-                                        ))}
-                                        {plan.type !== PaymentPlans.FREE && plan.type !== PaymentPlans.CPO && (
-                                            <p className="mt-2 text-xs text-gray-500">
-                                                Currency: {plan.currency}
-                                            </p>
+                                    <div className="flex shrink-0 flex-wrap items-center gap-1">
+                                        {isFeePlan && (
+                                            <MyButton
+                                                type="button"
+                                                buttonType="text"
+                                                scale="small"
+                                                aria-expanded={isOpen}
+                                                onClick={() => toggleCpo(plan.id)}
+                                            >
+                                                {isOpen
+                                                    ? t('actions.hide')
+                                                    : t('actions.viewDetails')}
+                                                <CaretDown
+                                                    aria-hidden
+                                                    className={cn(
+                                                        'size-3.5 transition-transform',
+                                                        isOpen && 'rotate-180'
+                                                    )}
+                                                />
+                                            </MyButton>
+                                        )}
+                                        {onSetDefault && plan.tag !== 'DEFAULT' && (
+                                            <MyButton
+                                                type="button"
+                                                buttonType="secondary"
+                                                scale="small"
+                                                onClick={() => onSetDefault(plan.id)}
+                                            >
+                                                {t('actions.makeDefault')}
+                                            </MyButton>
+                                        )}
+                                        {onPreview &&
+                                            (plan.type === PaymentPlans.SUBSCRIPTION ||
+                                                plan.type === PaymentPlans.DONATION) && (
+                                                <IconAction
+                                                    label={t('actions.preview')}
+                                                    onClick={() => onPreview(plan)}
+                                                >
+                                                    <Eye className="size-4" />
+                                                </IconAction>
+                                            )}
+                                        {onRegionalPricing &&
+                                            (plan.type === PaymentPlans.SUBSCRIPTION ||
+                                                plan.type === PaymentPlans.UPFRONT) && (
+                                                <IconAction
+                                                    label={tRegional('actions.openDialog')}
+                                                    onClick={() => onRegionalPricing(plan)}
+                                                >
+                                                    <Globe className="size-4" />
+                                                </IconAction>
+                                            )}
+                                        {onEdit && !isFeePlan && (
+                                            <IconAction
+                                                label={t('actions.edit')}
+                                                onClick={() => onEdit(plan)}
+                                            >
+                                                <PencilSimple className="size-4" />
+                                            </IconAction>
+                                        )}
+                                        {onDelete && !isFeePlan && (
+                                            <IconAction
+                                                label={t('actions.delete')}
+                                                onClick={() => onDelete(plan.id)}
+                                                className="text-danger-600 hover:text-danger-700"
+                                            >
+                                                <Trash className="size-4" />
+                                            </IconAction>
                                         )}
                                     </div>
-
-                                    <CPOExpandedDetails
-                                        plan={plan}
-                                        isOpen={expandedCpoIds.has(plan.id)}
-                                    />
                                 </div>
-                            </React.Fragment>
-                        ))
-                    )}
-                </div>
-            </CardContent>
-        </Card>
+                                <CPOExpandedDetails plan={plan} isOpen={isOpen} />
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
+        </SectionCard>
     );
 };

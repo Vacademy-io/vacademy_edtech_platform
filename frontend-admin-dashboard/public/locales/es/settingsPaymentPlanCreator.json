@@ -1,0 +1,10 @@
+{
+    "dialog": {
+        "editTitle": "Editar plan de pago",
+        "createTitle": "Crear plan de pago"
+    },
+    "step2": {
+        "planCurrencyLabel": "Moneda del plan",
+        "defaultCurrencyHint": "Predeterminada: {{currency}} ({{symbol}})"
+    }
+}

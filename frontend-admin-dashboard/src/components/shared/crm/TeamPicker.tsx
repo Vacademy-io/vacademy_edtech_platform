@@ -1,18 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import { UsersThree } from '@phosphor-icons/react';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+import { useTranslation } from 'react-i18next';
 import { fetchMyTeam } from '@/routes/counsellors/-services/counsellor-workbench-services';
 import { listTeams } from '@/routes/manage-institute/teams/-services/org-team-services';
-
-// Sentinel for "no team filter" — widgets receive `undefined`, which keeps
-// the backend's default scoping (caller's RBAC descendants / leads subtree).
-const ALL_TEAMS_VALUE = '__ALL_TEAMS__';
+import { FilterSelect } from '@/components/design-system/filter-select';
 
 interface TeamPickerProps {
     instituteId: string;
@@ -35,6 +25,7 @@ interface TeamPickerProps {
  * the home team as the minimum option set.
  */
 export function TeamPicker({ instituteId, value, onChange }: TeamPickerProps) {
+    const { t } = useTranslation('crmPages');
     // Same query key the Counsellor Workbench uses so the cache is shared.
     const myTeamQuery = useQuery({
         queryKey: ['workbench-my-team', instituteId],
@@ -57,7 +48,7 @@ export function TeamPicker({ instituteId, value, onChange }: TeamPickerProps) {
     // Loading, failed, or caller has no team → no picker.
     if (!myTeamId) return null;
 
-    const nameById = new Map((teamsQuery.data ?? []).map((t) => [t.id, t.name]));
+    const nameById = new Map((teamsQuery.data ?? []).map((team) => [team.id, team.name]));
     const descendantOptions = (myTeam?.descendant_team_ids ?? [])
         .filter((id) => id !== myTeamId)
         .map((id) => ({ id, name: nameById.get(id) }))
@@ -65,25 +56,20 @@ export function TeamPicker({ instituteId, value, onChange }: TeamPickerProps) {
         .sort((a, b) => a.name.localeCompare(b.name));
 
     return (
-        <Select
-            value={value ?? ALL_TEAMS_VALUE}
-            onValueChange={(v) => onChange(v === ALL_TEAMS_VALUE ? undefined : v)}
-        >
-            <SelectTrigger className="h-9 w-48 bg-white" aria-label="Filter by team">
-                <UsersThree className="mr-1.5 size-4 shrink-0 text-neutral-400" />
-                <SelectValue placeholder="All my teams" />
-            </SelectTrigger>
-            <SelectContent>
-                <SelectItem value={ALL_TEAMS_VALUE}>All my teams</SelectItem>
-                <SelectItem value={myTeamId}>
-                    {myTeam?.team_name ?? 'My team'} (my team)
-                </SelectItem>
-                {descendantOptions.map((o) => (
-                    <SelectItem key={o.id} value={o.id}>
-                        {o.name}
-                    </SelectItem>
-                ))}
-            </SelectContent>
-        </Select>
+        <FilterSelect
+            label={t('teamPicker.allTeams')}
+            ariaLabel={t('teamPicker.ariaLabel')}
+            value={value ?? ''}
+            onChange={(next) => onChange(next || undefined)}
+            options={[
+                {
+                    value: myTeamId,
+                    label: t('teamPicker.myTeamSuffix', {
+                        name: myTeam?.team_name ?? t('teamPicker.myTeamFallback'),
+                    }),
+                },
+                ...descendantOptions.map((o) => ({ value: o.id, label: o.name })),
+            ]}
+        />
     );
 }

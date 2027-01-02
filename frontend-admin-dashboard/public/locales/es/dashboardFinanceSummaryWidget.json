@@ -1,0 +1,12 @@
+{
+    "header": {
+        "title": "Resumen financiero",
+        "description": "El flujo de dinero de un vistazo",
+        "openButton": "Abrir"
+    },
+    "tiles": {
+        "outstanding": "Pendiente",
+        "overdue": "Vencido",
+        "approvals": "Aprobaciones"
+    }
+}

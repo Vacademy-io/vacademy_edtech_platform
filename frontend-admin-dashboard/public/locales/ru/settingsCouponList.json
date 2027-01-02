@@ -1,0 +1,50 @@
+{
+    "discount": {
+        "maxCap": ", макс. ₹{{amount}}"
+    },
+    "validity": {
+        "noExpiry": "Бессрочно",
+        "until": "до {{date}}"
+    },
+    "filters": {
+        "searchPlaceholder": "Поиск по коду",
+        "searchAriaLabel": "Поиск купонов по коду",
+        "statusAriaLabel": "Фильтр по статусу"
+    },
+    "status": {
+        "all": "Все статусы",
+        "active": "Активные",
+        "inactive": "Неактивные",
+        "deleted": "Удалённые"
+    },
+    "actions": {
+        "createCoupon": "Создать купон",
+        "tryAgain": "Повторить"
+    },
+    "table": {
+        "code": "Код",
+        "discount": "Скидка",
+        "validity": "Срок действия",
+        "usage": "Использование",
+        "status": "Статус",
+        "actions": "Действия",
+        "productPageBadge": "страница продукта"
+    },
+    "confirm": {
+        "deleteMessage": "Удалить купон \"{{code}}\"? Уже выполненные применения сохранятся; будут запрещены только новые."
+    },
+    "toasts": {
+        "deleted": "Купон \"{{code}}\" удалён"
+    },
+    "errors": {
+        "deleteFailed": "Не удалось удалить купон",
+        "loadFailed": "Не удалось загрузить купоны",
+        "loadTitle": "Не удалось загрузить купоны"
+    },
+    "empty": {
+        "filteredTitle": "Нет купонов по этим фильтрам",
+        "emptyTitle": "Купонов пока нет",
+        "filteredSubtitle": "Попробуйте очистить поиск или фильтр по статусу.",
+        "emptySubtitle": "Создайте купон, чтобы {{learnerPlural}} могли получить скидку при оплате."
+    }
+}

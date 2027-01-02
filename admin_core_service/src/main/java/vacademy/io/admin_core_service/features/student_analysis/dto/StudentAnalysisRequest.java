@@ -27,6 +27,12 @@ public class StudentAnalysisRequest {
         /** Email the learner when the report is ready. Default true (opt-out). Push + in-app alert are always sent. */
         private Boolean sendEmail;
 
+        /**
+         * False when staff run the report for themselves: the learner then gets no push, in-app
+         * alert or email. Default true.
+         */
+        private Boolean notifyLearner;
+
         // ── v2 extension fields (optional; null → defaults to "v1") ──────────
         /** "v1" (default) or "v2" (comprehensive report). */
         @Builder.Default

@@ -1,0 +1,19 @@
+{
+    "heading": "Quitar de {{term}}",
+    "descriptionPrefix": "Quitar a",
+    "descriptionSuffix": "de este {{term}}. Su cuenta permanece intacta; el acceso a otros {{termPlural}} (si los hay) no se ve afectado.",
+    "removalMode": {
+        "label": "Modo de baja",
+        "hardTitle": "Quitar ahora",
+        "hardDescription": "— El acceso se revoca de inmediato.",
+        "softTitle": "Mantener hasta una fecha",
+        "softDescription": "— El acceso continúa hasta la última fecha de acceso indicada abajo y luego termina automáticamente."
+    },
+    "lastAccessDate": {
+        "label": "Última fecha de acceso",
+        "missing": "Elija una fecha hasta la cual mantener el acceso."
+    },
+    "cancel": "Cancelar",
+    "removing": "Quitando...",
+    "remove": "Quitar"
+}

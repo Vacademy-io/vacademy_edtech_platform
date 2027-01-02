@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import vacademy.io.admin_core_service.features.admin_activity_logs.annotation.Auditable;
 import vacademy.io.admin_core_service.features.fee_management.dto.ComplexPaymentOptionDTO;
 import vacademy.io.admin_core_service.features.fee_management.service.FeeManagementService;
 import vacademy.io.common.auth.model.CustomUserDetails;
@@ -17,15 +18,25 @@ public class FeeManagementController {
     @Autowired
     private FeeManagementService feeManagementService;
 
+    /** Fee plans are managed by institute staff; the plan decides the institute. */
+    @Autowired
+    private vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
+
     /**
      * API #1: Create a full CPO with nested fee types, assigned values, and
      * installments.
      * POST /admin-core-service/v1/fee-management/cpo
      */
     @PostMapping("/cpo")
+    @Auditable(
+            entityType = "FEE_PLAN",
+            action = "CREATE",
+            entityIdExpr = "#result?.body?.id",
+            descriptionExpr = "'created fee plan ' + #request?.name")
     public ResponseEntity<ComplexPaymentOptionDTO> createCpo(
             @RequestBody ComplexPaymentOptionDTO request,
             @RequestAttribute("user") CustomUserDetails userDetails) {
+        staffRouteGuard.staffOfInstitute("feePlans.create", userDetails, request == null ? null : request.getInstituteId());
         return ResponseEntity.ok(feeManagementService.createCpo(request, userDetails));
     }
 
@@ -39,6 +50,7 @@ public class FeeManagementController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestAttribute("user") CustomUserDetails userDetails) {
+        staffRouteGuard.staffOfInstitute("feePlans.listByInstitute", userDetails, instituteId);
         return ResponseEntity.ok(feeManagementService.listCposByInstitute(instituteId, page, size));
     }
 
@@ -54,6 +66,7 @@ public class FeeManagementController {
             @RequestParam(defaultValue = "0") int installmentPage,
             @RequestParam(defaultValue = "50") int installmentSize,
             @RequestAttribute("user") CustomUserDetails userDetails) {
+        staffRouteGuard.staffOfPaymentOption("feePlans.getFull", userDetails, cpoId);
         return ResponseEntity.ok(
                 feeManagementService.getFullCpo(cpoId, feeTypePage, feeTypeSize, installmentPage, installmentSize));
     }
@@ -63,10 +76,16 @@ public class FeeManagementController {
      * PUT /admin-core-service/v1/fee-management/cpo/{cpoId}
      */
     @PutMapping("/cpo/{cpoId}")
+    @Auditable(
+            entityType = "FEE_PLAN",
+            action = "UPDATE",
+            entityIdExpr = "#cpoId",
+            descriptionExpr = "'updated fee plan ' + (#request?.name ?: #result?.body?.name)")
     public ResponseEntity<ComplexPaymentOptionDTO> updateCpo(
             @PathVariable String cpoId,
             @RequestBody ComplexPaymentOptionDTO request,
             @RequestAttribute("user") CustomUserDetails userDetails) {
+        staffRouteGuard.staffOfPaymentOption("feePlans.update", userDetails, cpoId);
         return ResponseEntity.ok(feeManagementService.updateCpo(cpoId, request));
     }
 
@@ -75,10 +94,16 @@ public class FeeManagementController {
      * PUT /admin-core-service/v1/fee-management/fee-type/{feeTypeId}
      */
     @PutMapping("/fee-type/{feeTypeId}")
+    @Auditable(
+            entityType = "FEE_PLAN",
+            action = "UPDATE",
+            entityIdExpr = "#feeTypeId",
+            descriptionExpr = "'updated fee type ' + (#request?.name ?: #result?.body?.name)")
     public ResponseEntity<ComplexPaymentOptionDTO.FeeTypeDTO> updateFeeType(
             @PathVariable String feeTypeId,
             @RequestBody ComplexPaymentOptionDTO.FeeTypeDTO request,
             @RequestAttribute("user") CustomUserDetails userDetails) {
+        staffRouteGuard.staffOfFeeType("feePlans.updateFeeType", userDetails, feeTypeId);
         return ResponseEntity.ok(feeManagementService.updateFeeType(feeTypeId, request));
     }
 
@@ -87,9 +112,15 @@ public class FeeManagementController {
      * PUT /admin-core-service/v1/fee-management/cpo/{cpoId}/soft-delete
      */
     @PutMapping("/cpo/{cpoId}/soft-delete")
+    @Auditable(
+            entityType = "FEE_PLAN",
+            action = "DELETE",
+            entityIdExpr = "#cpoId",
+            descriptionExpr = "'deleted fee plan ' + (#result?.body?.name ?: #cpoId)")
     public ResponseEntity<ComplexPaymentOptionDTO> softDeleteCpo(
             @PathVariable String cpoId,
             @RequestAttribute("user") CustomUserDetails userDetails) {
+        staffRouteGuard.staffOfPaymentOption("feePlans.softDelete", userDetails, cpoId);
         return ResponseEntity.ok(feeManagementService.softDeleteCpoById(cpoId));
     }
 
@@ -104,6 +135,7 @@ public class FeeManagementController {
     public ResponseEntity<List<ComplexPaymentOptionDTO>> getCpoOptionsForPackageSession(
             @PathVariable String packageSessionId,
             @RequestAttribute("user") CustomUserDetails userDetails) {
+        staffRouteGuard.staffOfPackageSession("feePlans.optionsForBatch", userDetails, packageSessionId);
         return ResponseEntity.ok(feeManagementService.getCpoOptionsForPackageSession(packageSessionId));
     }
 
@@ -114,9 +146,15 @@ public class FeeManagementController {
      * POST /admin-core-service/v1/fee-management/cpo/{cpoId}/approve
      */
     @PostMapping("/cpo/{cpoId}/approve")
+    @Auditable(
+            entityType = "FEE_PLAN",
+            action = "APPROVE",
+            entityIdExpr = "#cpoId",
+            descriptionExpr = "'approved fee plan ' + (#result?.body?.name ?: #cpoId)")
     public ResponseEntity<ComplexPaymentOptionDTO> approveCpo(
             @PathVariable String cpoId,
             @RequestAttribute("user") CustomUserDetails userDetails) {
+        staffRouteGuard.staffOfPaymentOption("feePlans.approve", userDetails, cpoId);
         return ResponseEntity.ok(feeManagementService.approveCpo(cpoId, userDetails));
     }
 }

@@ -1,0 +1,65 @@
+{
+    "title": "Modos de pago sin conexión",
+    "description": "Las opciones que eligen los administradores al registrar un pago manualmente. Desactiva un modo u opción en lugar de eliminarlo: los pagos anteriores siguen apuntando a él.",
+    "loading": "Cargando…",
+    "requireMode": {
+        "label": "Exigir un modo al registrar un pago",
+        "hint": "Si está desactivado, el modo es opcional."
+    },
+    "defaultMode": "Modo preseleccionado",
+    "noDefault": "Ninguno",
+    "mode": {
+        "active": "Modo activo",
+        "labelPlaceholder": "Nombre del modo, p. ej. UPI",
+        "referenceLabelPlaceholder": "Etiqueta de referencia, p. ej. número UTR",
+        "remove": "Quitar modo",
+        "referenceRequired": "Referencia obligatoria",
+        "proofRequired": "Comprobante obligatorio"
+    },
+    "extra": {
+        "cheque_date": "Pedir fecha del cheque",
+        "bank_name": "Pedir banco",
+        "payer_name": "Pedir quién pagó"
+    },
+    "subModes": {
+        "heading": "Opciones (p. ej. PhonePe, Google Pay o la cuenta en la que ingresó el dinero)",
+        "active": "Opción activa",
+        "placeholder": "Nombre de la opción",
+        "remove": "Quitar opción",
+        "add": "Agregar opción",
+        "labelPlaceholder": "Cómo se llaman las opciones, p. ej. Cuenta",
+        "required": "Se debe elegir una opción"
+    },
+    "addMode": "Agregar modo de pago",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "toasts": {
+        "saved": "Modos de pago guardados",
+        "saveError": "No se pudieron guardar los modos de pago"
+    },
+    "errors": {
+        "modeLabel": "Cada modo necesita un nombre.",
+        "subModeLabel": "Cada opción necesita un nombre.",
+        "noActive": "Mantén al menos un modo activo.",
+        "fieldLabel": "Cada campo necesita un nombre.",
+        "selectOptions": "Cada campo desplegable necesita al menos una opción."
+    },
+    "required": "Obligatorio",
+    "fields": {
+        "heading": "Campos adicionales para este modo (p. ej. Sucursal del banco, Estado del cheque, Fecha de la transacción)",
+        "active": "Campo activo",
+        "labelPlaceholder": "Nombre del campo, p. ej. Estado del cheque",
+        "type": "Tipo de campo",
+        "types": {
+            "TEXT": "Texto",
+            "DATE": "Fecha",
+            "NUMBER": "Número",
+            "SELECT": "Desplegable"
+        },
+        "remove": "Quitar campo",
+        "optionPlaceholder": "Opción, p. ej. Cobrado",
+        "removeOption": "Quitar opción",
+        "addOption": "Agregar opción",
+        "add": "Agregar campo"
+    }
+}

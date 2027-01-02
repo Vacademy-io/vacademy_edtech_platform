@@ -1,0 +1,8 @@
+{
+    "tabs": {
+        "pending": "Pendientes",
+        "approved": "Aprobados",
+        "rejected": "Rechazados",
+        "allHistory": "Todo el historial"
+    }
+}

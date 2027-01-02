@@ -3,12 +3,14 @@ package vacademy.io.media_service.service;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.common.media.utils.MediaUtil;
 import vacademy.io.media_service.dto.UserToFileDTO;
 import vacademy.io.media_service.entity.UserToFile;
 import vacademy.io.media_service.enums.FileStatusEnum;
 import vacademy.io.media_service.repository.UserToFileRepository;
+import vacademy.io.media_service.security.MediaOwnerCheck;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -21,6 +23,9 @@ public class UserToFileServiceImpl implements UserToFileService {
 
     @Autowired
     private UserToFileRepository userToFileRepository;
+
+    @Autowired
+    private MediaOwnerCheck mediaOwnerCheck;
 
     public static List<String> getFolderNamesFromParam(String folderNames) {
         return new ArrayList<>(List.of(folderNames.split(",")));
@@ -49,6 +54,17 @@ public class UserToFileServiceImpl implements UserToFileService {
     @Override
     @Transactional
     public String deleteFilesByFileIds(String fileIds) {
+        return deleteFiles(fileIds, null);
+    }
+
+    @Override
+    @Transactional
+    public String deleteFilesByFileIds(String fileIds, CustomUserDetails caller) {
+        return deleteFiles(fileIds, caller);
+    }
+
+    /** @param caller the signed-in user, checked as each file's owner; null for internal calls */
+    private String deleteFiles(String fileIds, CustomUserDetails caller) {
         if (Objects.isNull(fileIds)) {
             throw new VacademyException("fileIds cannot be null");
         }
@@ -56,11 +72,20 @@ public class UserToFileServiceImpl implements UserToFileService {
         // Parse file IDs into a list
         List<String> fileIdsList = MediaUtil.getFileIdsFromParam(fileIds);
 
+        // Look every file up (and check its owner) before changing any, so a
+        // refused id never leaves the batch half-deleted.
+        List<UserToFile> toDelete = new ArrayList<>();
         for (String fileId : fileIdsList) {
             UserToFile userToFile = userToFileRepository.findByFileIdAndStatus(fileId, FileStatusEnum.ACTIVE.name()).orElse(null);
             if (Objects.isNull(userToFile)) {
                 throw new VacademyException("File with ID " + fileId + " not found!!!");
             }
+            if (caller != null) {
+                mediaOwnerCheck.check("delete-file", caller, userToFile.getUserId());
+            }
+            toDelete.add(userToFile);
+        }
+        for (UserToFile userToFile : toDelete) {
             userToFile.setStatus(FileStatusEnum.DELETED.name());
             userToFileRepository.save(userToFile);
         }

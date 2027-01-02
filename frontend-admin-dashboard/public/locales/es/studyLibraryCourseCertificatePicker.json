@@ -1,0 +1,10 @@
+{
+    "theInstituteTemplate": "la plantilla del instituto",
+    "whateverTheInstituteDefaultIs": "La que sea la predeterminada del instituto",
+    "instituteDefault": "Predeterminada del instituto",
+    "inUse": "En uso",
+    "savedTemplate": "Plantilla guardada",
+    "noSavedDesignsYet": "Este instituto aún no tiene diseños de certificado guardados. Agrégalos en Configuración → Certificados y aparecerán aquí para todos los cursos.",
+    "usingOwnUploadHint": "Este curso usa el HTML subido abajo. Elige arriba un diseño guardado para seguir la plantilla del instituto.",
+    "savedDesignFollowsHint": "Elegir un diseño guardado significa que este curso lo sigue: edita esa plantilla en Configuración y el certificado de este curso cambiará con ella."
+}

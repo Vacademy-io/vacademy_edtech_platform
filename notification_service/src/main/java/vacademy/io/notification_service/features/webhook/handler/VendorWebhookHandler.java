@@ -71,13 +71,6 @@ public interface VendorWebhookHandler {
     ResponseEntity<Map<String, String>> buildErrorResponse(String errorMessage);
 
     /**
-     * Validates the webhook signature/authenticity (if supported by vendor).
-     */
-    default boolean verifySignature(String payload, HttpHeaders headers) {
-        return true;
-    }
-
-    /**
      * Context object containing additional information for parsing.
      * Passed from controller to handler for URL-based or header-based data.
      */

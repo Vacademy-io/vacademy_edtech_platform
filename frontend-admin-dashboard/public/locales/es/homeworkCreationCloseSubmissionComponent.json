@@ -1,0 +1,7 @@
+{
+    "dialog": {
+        "heading": "Cerrar entrega",
+        "confirmMessage": "¿Está seguro de que desea cerrar la entrega de <highlight>{{name}}</highlight>?"
+    },
+    "doneButton": "Listo"
+}

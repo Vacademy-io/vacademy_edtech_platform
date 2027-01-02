@@ -1,5 +1,6 @@
 package vacademy.io.assessment_service.features.question_bank.controller;
 
+import vacademy.io.assessment_service.core.security.InstituteStaffRoute;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +23,7 @@ public class AddPublicQuestionPaperToPrivateController {
     EditQuestionPaperManager editQuestionPaperManager;
 
     @PostMapping("/add-public-to-private")
+    @InstituteStaffRoute(institutes = "#instituteId", papersRead = "#questionPaperId")
     public ResponseEntity<AddedQuestionPaperResponseDto> addQuestionPaper(@RequestAttribute("user") CustomUserDetails user, @RequestParam String instituteId, @RequestParam String questionPaperId) {
         try {
             return ResponseEntity.ok(addPublicQuestionPaperToPrivate.addPublicQuestionPaperToPrivateInstitute(user, instituteId, questionPaperId));

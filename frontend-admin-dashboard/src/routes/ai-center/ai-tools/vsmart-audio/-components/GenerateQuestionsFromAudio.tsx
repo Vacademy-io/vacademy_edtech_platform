@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useFileUpload } from '@/hooks/use-file-upload';
 import { getInstituteId } from '@/constants/helper';
 import {
@@ -12,21 +13,40 @@ import { UseFormReturn } from 'react-hook-form';
 import { SectionFormType } from '@/types/assessments/assessment-steps';
 import { languageSupport } from '@/constants/dummy-data';
 import { getRandomTaskName } from '@/routes/ai-center/-utils/helper';
-import { ArrowRight, FileAudio, Sparkle, UploadSimple, X } from '@phosphor-icons/react';
+import { FileAudio, X } from '@phosphor-icons/react';
 import { AITaskIndividualListInterface } from '@/types/ai/generate-assessment/generate-complete-assessment';
 import {
     relativeTime,
     statusLabel,
-    statusStyles,
     taskDisplayName,
 } from '@/routes/ai-center/-utils/format';
 import { GeneratingState } from '@/routes/ai-center/-components/GeneratingState';
 import { DraftingDonePanel } from '@/routes/ai-center/-components/DraftingDonePanel';
 import { RecentFilesPanel } from '@/routes/ai-center/-components/RecentFilesPanel';
+import { PageHeader } from '@/components/design-system/page-header';
+import { Segmented } from '@/components/design-system/segmented';
+import { MyButton } from '@/components/design-system/button';
+import { DropHint } from '@/components/design-system/drop-hint';
 
 const ACCEPTED_FORMATS = '.mp3,.wav,.flac,.aac,.m4a';
 const ACCEPTED_EXTENSIONS = ['mp3', 'wav', 'flac', 'aac', 'm4a'];
 const DIFFICULTY_OPTIONS = ['Easy', 'Medium', 'Hard'];
+
+// DIFFICULTY_OPTIONS holds the literal values submitted to the API (and
+// compared against the current selection); map each one to its translation
+// key so the *displayed* label can be localized without touching the value.
+const DIFFICULTY_LABEL_KEYS: Record<string, string> = {
+    Easy: 'easy',
+    Medium: 'medium',
+    Hard: 'hard',
+};
+
+// languageSupport (shared constant) holds raw enum values like 'ENGLISH' /
+// 'HINDI'; map them to translation keys for display only.
+const LANGUAGE_LABEL_KEYS: Record<string, string> = {
+    ENGLISH: 'english',
+    HINDI: 'hindi',
+};
 
 type Phase = 'idle' | 'uploading' | 'processing' | 'configuring' | 'generating' | 'done';
 
@@ -37,6 +57,7 @@ export const GenerateQuestionsFromAudio = ({
     form?: UseFormReturn<SectionFormType>;
     currentSectionIndex?: number;
 }) => {
+    const { t } = useTranslation('aiCenterGenerateQuestionsFromAudio');
     const queryClient = useQueryClient();
     const instituteId = getInstituteId();
     const { uploadFile } = useFileUpload();
@@ -75,7 +96,7 @@ export const GenerateQuestionsFromAudio = ({
         if (match.status === 'COMPLETED') {
             setReadyTask(match);
         } else if (match.status === 'FAILED') {
-            setErrorMessage("We couldn't finish this draft. Want to try again?");
+            setErrorMessage(t('errors.taskFailed'));
             setPendingTaskId(null);
         }
     }, [recentTasksData, pendingTaskId]);
@@ -129,7 +150,7 @@ export const GenerateQuestionsFromAudio = ({
             setLoader(false);
             setKey(null);
             setPhase('configuring');
-            setErrorMessage("We couldn't draft questions from this recording. Try again?");
+            setErrorMessage(t('errors.generateFailed'));
         },
     });
 
@@ -143,7 +164,7 @@ export const GenerateQuestionsFromAudio = ({
     const processFile = async (file: File) => {
         const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
         if (!ACCEPTED_EXTENSIONS.includes(ext)) {
-            setErrorMessage(`We can't read .${ext} files. Try MP3, WAV, FLAC, AAC, or M4A.`);
+            setErrorMessage(t('errors.unsupportedFormat', { ext }));
             return;
         }
         setErrorMessage(null);
@@ -159,7 +180,7 @@ export const GenerateQuestionsFromAudio = ({
                 sourceId: 'STUDENTS',
             });
             if (!fileId) {
-                setErrorMessage("Upload didn't complete. Want to try again?");
+                setErrorMessage(t('errors.uploadIncomplete'));
                 resetAll();
                 return;
             }
@@ -170,7 +191,7 @@ export const GenerateQuestionsFromAudio = ({
             setPhase('configuring');
         } catch (err) {
             console.error(err);
-            setErrorMessage('Something went wrong reading your recording. Try again?');
+            setErrorMessage(t('errors.readError'));
             resetAll();
         }
     };
@@ -192,11 +213,11 @@ export const GenerateQuestionsFromAudio = ({
         e.preventDefault();
         if (!audioId) return;
         if (!prompt.trim()) {
-            setErrorMessage('Tell us what the questions should focus on.');
+            setErrorMessage(t('errors.missingFocus'));
             return;
         }
         if (!numQuestions || Number(numQuestions) < 1) {
-            setErrorMessage('How many questions would you like?');
+            setErrorMessage(t('errors.missingCount'));
             return;
         }
         setErrorMessage(null);
@@ -215,24 +236,16 @@ export const GenerateQuestionsFromAudio = ({
     const isUploadWorking = phase === 'uploading' || phase === 'processing';
     const uploadLabel =
         phase === 'uploading'
-            ? 'Uploading your recording…'
+            ? t('upload.uploading')
             : phase === 'processing'
-              ? 'Transcribing — usually ~30 seconds.'
+              ? t('upload.transcribing')
               : '';
 
     return (
-        <div className="flex w-full flex-col gap-8 px-4 pb-12 sm:px-8">
-            <header className="flex flex-col gap-1">
-                <h1 className="text-2xl font-semibold text-gray-900 sm:text-3xl">
-                    Questions from Audio
-                </h1>
-                <p className="text-sm text-gray-500">
-                    Drop a recording. We&apos;ll transcribe it, then ask what kind of questions
-                    you want.
-                </p>
-            </header>
+        <div className="flex w-full flex-col gap-8 pb-12">
+            <PageHeader title={t('header.title')} description={t('header.subtitle')} />
 
-            <Section step={1} title="Drop your recording">
+            <Section step={1} title={t('sections.dropRecording')}>
                 {!fileChosen ? (
                     <div
                         onDragOver={(e) => {
@@ -242,41 +255,32 @@ export const GenerateQuestionsFromAudio = ({
                         onDragLeave={() => setIsDragActive(false)}
                         onDrop={handleDrop}
                         onClick={() => fileInputRef.current?.click()}
-                        className={`flex w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed bg-white p-10 text-center transition-colors ${
+                        className={`flex w-full cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed bg-white p-4 text-center transition-colors ${
                             isDragActive
                                 ? 'border-primary-400 bg-primary-50'
                                 : 'border-neutral-200 hover:border-primary-300 hover:bg-neutral-50'
                         }`}
                     >
-                        <div className="flex size-12 items-center justify-center rounded-full bg-primary-50 text-primary-500">
-                            <UploadSimple size={22} weight="bold" />
-                        </div>
-                        <div className="flex flex-col gap-1">
-                            <p className="text-sm font-medium text-gray-900">
-                                Drop your recording here, or click to choose
-                            </p>
-                            <p className="text-xs text-neutral-500">
-                                MP3, WAV, FLAC, AAC, or M4A.
-                            </p>
-                        </div>
+                        <DropHint hint={t('upload.dropzoneHint')}>
+                            {t('upload.dropzoneTitle')}
+                        </DropHint>
                     </div>
                 ) : (
                     <div className="flex flex-col gap-3">
                         <div className="flex items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-white p-4">
                             <div className="flex min-w-0 items-center gap-3">
-                                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                                    <FileAudio size={20} weight="fill" />
-                                </div>
+                                <FileAudio className="size-5 shrink-0 text-neutral-500" />
                                 <div className="flex min-w-0 flex-col">
                                     <span className="truncate text-sm font-medium text-gray-900">
                                         {fileName}
                                     </span>
                                     <span className="text-xs text-neutral-500">
-                                        {phase === 'uploading' && 'Uploading…'}
-                                        {phase === 'processing' && 'Transcribing…'}
-                                        {phase === 'configuring' && 'Ready to configure'}
-                                        {phase === 'generating' && 'Drafting questions'}
-                                        {phase === 'done' && 'Done'}
+                                        {phase === 'uploading' && t('fileStatus.uploading')}
+                                        {phase === 'processing' && t('fileStatus.transcribing')}
+                                        {phase === 'configuring' &&
+                                            t('fileStatus.readyToConfigure')}
+                                        {phase === 'generating' && t('fileStatus.drafting')}
+                                        {phase === 'done' && t('fileStatus.done')}
                                     </span>
                                 </div>
                             </div>
@@ -287,7 +291,7 @@ export const GenerateQuestionsFromAudio = ({
                                         type="button"
                                         onClick={resetAll}
                                         className="rounded-md p-1.5 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700"
-                                        aria-label="Remove file"
+                                        aria-label={t('upload.removeFile')}
                                     >
                                         <X size={18} />
                                     </button>
@@ -295,9 +299,9 @@ export const GenerateQuestionsFromAudio = ({
                         </div>
 
                         {isUploadWorking && (
-                            <div className="flex items-center gap-3 rounded-xl border border-blue-100 bg-blue-50 p-4">
-                                <div className="size-4 shrink-0 animate-spin rounded-full border-2 border-blue-500 border-t-transparent" />
-                                <p className="text-sm text-blue-900">{uploadLabel}</p>
+                            <div className="flex items-center gap-3 rounded-xl border border-neutral-200 bg-neutral-50 p-4">
+                                <div className="size-4 shrink-0 animate-spin rounded-full border-2 border-primary-500 border-t-transparent" />
+                                <p className="text-sm text-neutral-700">{uploadLabel}</p>
                             </div>
                         )}
                     </div>
@@ -308,17 +312,17 @@ export const GenerateQuestionsFromAudio = ({
                 phase !== 'uploading' &&
                 phase !== 'processing' && (
                     <>
-                        <Section step={2} title="What kind of questions do you want?">
+                        <Section step={2} title={t('sections.questionKind')}>
                             <form onSubmit={onGenerate} className="flex flex-col gap-4">
                                 <div className="flex flex-col gap-1.5">
-                                    <label className="text-xs font-medium text-neutral-600">
-                                        Focus areas
+                                    <label className="text-caption font-medium text-neutral-600">
+                                        {t('fields.focusAreas.label')}
                                     </label>
                                     <textarea
                                         value={prompt}
                                         onChange={(e) => setPrompt(e.target.value)}
                                         rows={3}
-                                        placeholder="e.g. focus on key concepts about photosynthesis, including the process and factors that affect it"
+                                        placeholder={t('fields.focusAreas.placeholder')}
                                         disabled={phase === 'generating'}
                                         className="w-full resize-y rounded-xl border border-neutral-200 bg-white p-3 text-sm placeholder:text-neutral-400 focus:border-primary-300 focus:outline-none focus:ring-2 focus:ring-primary-100 disabled:bg-neutral-50"
                                     />
@@ -326,8 +330,8 @@ export const GenerateQuestionsFromAudio = ({
 
                                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                                     <div className="flex flex-col gap-1.5">
-                                        <label className="text-xs font-medium text-neutral-600">
-                                            How many?
+                                        <label className="text-caption font-medium text-neutral-600">
+                                            {t('fields.numQuestions.label')}
                                         </label>
                                         <input
                                             value={numQuestions}
@@ -337,36 +341,25 @@ export const GenerateQuestionsFromAudio = ({
                                                 )
                                             }
                                             inputMode="numeric"
-                                            placeholder="10"
+                                            placeholder={t('fields.numQuestions.placeholder')}
                                             disabled={phase === 'generating'}
                                             className="w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm focus:border-primary-300 focus:outline-none focus:ring-2 focus:ring-primary-100 disabled:bg-neutral-50"
                                         />
                                     </div>
                                     <div className="flex flex-col gap-1.5">
-                                        <label className="text-xs font-medium text-neutral-600">
-                                            Difficulty
+                                        <label className="text-caption font-medium text-neutral-600">
+                                            {t('fields.difficulty.label')}
                                         </label>
-                                        <div className="flex gap-1.5">
-                                            {DIFFICULTY_OPTIONS.map((d) => (
-                                                <button
-                                                    key={d}
-                                                    type="button"
-                                                    onClick={() => setDifficulty(d)}
-                                                    disabled={phase === 'generating'}
-                                                    className={`flex-1 rounded-lg border px-2 py-2 text-xs font-medium transition-colors ${
-                                                        difficulty === d
-                                                            ? 'border-primary-300 bg-primary-50 text-primary-600'
-                                                            : 'border-neutral-200 bg-white text-neutral-600 hover:border-primary-200'
-                                                    } disabled:opacity-50`}
-                                                >
-                                                    {d}
-                                                </button>
-                                            ))}
-                                        </div>
+                                        <Segmented
+                                            size="small"
+                                            value={difficulty}
+                                            onChange={setDifficulty}
+                                            options={DIFFICULTY_OPTIONS.map((d) => ({ value: d, label: t(`difficulties.${DIFFICULTY_LABEL_KEYS[d]}`), disabled: phase === 'generating' }))}
+                                        />
                                     </div>
                                     <div className="flex flex-col gap-1.5">
-                                        <label className="text-xs font-medium text-neutral-600">
-                                            Language
+                                        <label className="text-caption font-medium text-neutral-600">
+                                            {t('fields.language.label')}
                                         </label>
                                         <select
                                             value={language}
@@ -376,8 +369,12 @@ export const GenerateQuestionsFromAudio = ({
                                         >
                                             {languageSupport.map((lang) => (
                                                 <option key={lang} value={lang}>
-                                                    {lang.charAt(0) +
-                                                        lang.slice(1).toLowerCase()}
+                                                    {LANGUAGE_LABEL_KEYS[lang]
+                                                        ? t(
+                                                              `languages.${LANGUAGE_LABEL_KEYS[lang]}`
+                                                          )
+                                                        : lang.charAt(0) +
+                                                          lang.slice(1).toLowerCase()}
                                                 </option>
                                             ))}
                                         </select>
@@ -389,7 +386,7 @@ export const GenerateQuestionsFromAudio = ({
                                         readyTask={readyTask}
                                         openPreview={openPreviewDialog}
                                         setOpenPreview={setOpenPreviewDialog}
-                                        heading="Vsmart Audio"
+                                        tool="audio"
                                         sectionsForm={form}
                                         currentSectionIndex={currentSectionIndex}
                                         onDraftAnother={() => {
@@ -405,17 +402,18 @@ export const GenerateQuestionsFromAudio = ({
                                     />
                                 ) : phase === 'generating' || (pendingTaskId && !readyTask) ? (
                                     <GeneratingState
-                                        title="Drafting your questions"
-                                        subtitle="Listening to the recording and crafting questions. Usually ~30 seconds."
+                                        title={t('progress.title')}
+                                        subtitle={t('progress.subtitle')}
                                     />
                                 ) : (
-                                    <button
+                                    <MyButton
                                         type="submit"
-                                        className="inline-flex w-fit items-center gap-2 rounded-xl bg-primary-500 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-600"
+                                        buttonType="primary"
+                                        scale="large"
+                                        className="w-fit"
                                     >
-                                        Draft my questions
-                                        <ArrowRight size={16} weight="bold" />
-                                    </button>
+                                        {t('actions.draftQuestions')}
+                                    </MyButton>
                                 )}
                             </form>
                         </Section>
@@ -438,14 +436,14 @@ export const GenerateQuestionsFromAudio = ({
 
             <RecentFilesPanel
                 tasks={recentTasks}
-                title="Your recent drafts"
-                fallbackLabel="Audio-based draft"
-                emptyHint="Your audio-based drafts will appear here. Drop a recording above to start."
+                title={t('recentDrafts.title')}
+                fallbackLabel={t('recentDrafts.fallbackLabel')}
+                emptyHint={t('recentDrafts.emptyHint')}
                 onOpenAll={() => setEnableTasksDialog(true)}
             />
 
             <AITasksList
-                heading="Vsmart Audio"
+                tool="audio"
                 enableDialog={enableTasksDialog}
                 setEnableDialog={setEnableTasksDialog}
                 sectionsForm={form}
@@ -466,10 +464,8 @@ const Section = ({
 }) => (
     <section className="flex flex-col gap-3">
         <div className="flex items-baseline gap-3">
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-50 text-xs font-semibold text-primary-600">
-                {step}
-            </span>
-            <h2 className="text-base font-semibold text-gray-900">{title}</h2>
+            <span className="w-6 shrink-0 text-title text-neutral-500 tabular-nums">{step}</span>
+            <h2 className="text-title text-neutral-900">{title}</h2>
         </div>
         <div className="pl-9">{children}</div>
     </section>

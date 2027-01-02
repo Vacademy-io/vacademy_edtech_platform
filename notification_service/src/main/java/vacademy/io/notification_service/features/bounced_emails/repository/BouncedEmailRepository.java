@@ -35,9 +35,10 @@ public interface BouncedEmailRepository extends JpaRepository<BouncedEmail, Stri
     Optional<BouncedEmail> findByEmailIgnoreCase(@Param("email") String email);
 
     /**
-     * Check if an email is blocked (case-insensitive)
+     * Check if an email is blocked (case-insensitive). A soft (Transient) bounce never blocks, also
+     * one recorded as active before soft bounces stopped blocking.
      */
-    @Query("SELECT CASE WHEN COUNT(b) > 0 THEN true ELSE false END FROM BouncedEmail b WHERE LOWER(b.email) = LOWER(:email) AND b.isActive = true")
+    @Query("SELECT CASE WHEN COUNT(b) > 0 THEN true ELSE false END FROM BouncedEmail b WHERE LOWER(b.email) = LOWER(:email) AND b.isActive = true AND LOWER(b.bounceType) <> 'transient'")
     boolean isEmailBlocked(@Param("email") String email);
 
     /**
@@ -88,7 +89,7 @@ public interface BouncedEmailRepository extends JpaRepository<BouncedEmail, Stri
     /**
      * Find multiple emails that are blocked (for batch checking)
      */
-    @Query("SELECT b.email FROM BouncedEmail b WHERE LOWER(b.email) IN :emails AND b.isActive = true")
+    @Query("SELECT b.email FROM BouncedEmail b WHERE LOWER(b.email) IN :emails AND b.isActive = true AND LOWER(b.bounceType) <> 'transient'")
     List<String> findBlockedEmails(@Param("emails") List<String> emails);
 
     /**

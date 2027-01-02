@@ -1,0 +1,25 @@
+{
+    "selectionLabel": "{{course}} таңдауы",
+    "selectExisting": "Бар {{course}} таңдау",
+    "createNew": "Жаңа {{course}} жасау",
+    "selectPlaceholder": "{{course}} таңдаңыз",
+    "addNewCourse": "Жаңа курс қосу",
+    "validation": {
+        "selectCourse": "Курсты таңдаңыз"
+    },
+    "toast": {
+        "batchCreated": "Топ сәтті жасалды",
+        "createFailed": "Топты жасау сәтсіз аяқталды"
+    },
+    "searchPlaceholder": "{{course}} іздеу…",
+    "emptyCourses": "Әзірге курстар жоқ. Қосу үшін жоғарыдан \"Жаңасын жасау\" таңдаңыз.",
+    "title": "{{course}} таңдау",
+    "subtitle": "Жалғастыру үшін бар {{course}} таңдаңыз немесе жаңасын жасаңыз.",
+    "selectExistingHint": "Қолда бар {{courses}} ішінен таңдаңыз",
+    "createNewHint": "Жаңа {{course}} қосып, содан кейін {{batch}} жасаңыз",
+    "createNewButton": "Жаңа {{course}} жасау",
+    "newCourseHint": "Алдымен {{course}} жасаңыз. Сақталған бойда ол осында таңдалады және {{batch}} бойынша жалғастыра аласыз.",
+    "noMatch": "Іздеуіңізге сәйкес {{course}} жоқ.",
+    "batchCount_one": "{{count}} {{batch}}",
+    "batchCount_other": "{{count}} {{batches}}"
+}

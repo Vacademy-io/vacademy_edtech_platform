@@ -1,0 +1,45 @@
+{
+    "title": "{{role}} — Acceso a audiencias",
+    "ariaLabel": "Modo de acceso a audiencias",
+    "description": {
+        "part1": "Controla qué puede ver",
+        "part2": "en Leads recientes, Lista de leads y Campañas."
+    },
+    "modes": {
+        "default": {
+            "title": "Ver todo (predeterminado)",
+            "description": "Ve todos los leads y todas las campañas, igual que un administrador."
+        },
+        "counselor": {
+            "title": "Asignados a {{role}}",
+            "description": "Las filas de Leads recientes y Lista de leads se limitan automáticamente a los leads en los que el usuario es el orientador vinculado. Las campañas no se ven afectadas: {{role}} sigue viendo todas las campañas."
+        },
+        "audienceList": {
+            "title": "Solo listas de audiencia concedidas",
+            "description": "Solo ve las listas de audiencia concedidas explícitamente y, en Leads recientes, solo las respuestas de esas listas."
+        }
+    },
+    "grantedLists": {
+        "label": "Listas de audiencia concedidas",
+        "loading": "Cargando listas de audiencia…",
+        "empty": "No se encontraron listas de audiencia para este instituto.",
+        "untitledFallback": "Lista sin título",
+        "zeroSelectedWarning": "Aún no hay listas seleccionadas: este rol no verá ningún lead hasta que se conceda al menos una."
+    },
+    "assignedOnly": {
+        "title": "Mostrar solo los leads que posee {{role}}",
+        "description": "También limita la visibilidad a los leads que posee {{role}}, y cualquier lead que añada manualmente se le asigna automáticamente, de modo que un lead nunca desaparece de su vista en cuanto lo guarda. Solo está activo mientras el instituto no use ningún grupo de orientadores.",
+        "inertWarning_one": "Este instituto ya usa {{count}} grupo de orientadores, por lo que este ajuste no tiene efecto por ahora.",
+        "inertWarning_many": "Este instituto ya usa {{count}} grupos de orientadores, por lo que este ajuste no tiene efecto por ahora.",
+        "inertWarning_other": "Este instituto ya usa {{count}} grupos de orientadores, por lo que este ajuste no tiene efecto por ahora."
+    },
+    "toasts": {
+        "saveFailed": "No se pudo guardar el acceso a audiencias"
+    },
+    "status": {
+        "loading": "Cargando…",
+        "saving": "Guardando…",
+        "saved": "Guardado",
+        "unsaved": "Cambios sin guardar"
+    }
+}

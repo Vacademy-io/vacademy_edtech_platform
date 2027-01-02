@@ -1,0 +1,12 @@
+{
+    "columns": {
+        "name": "Имя",
+        "enrollmentNumber": "Номер зачисления",
+        "collegeSchool": "Колледж/школа",
+        "gender": "Пол",
+        "mobileNumber": "Мобильный номер",
+        "emailId": "Email",
+        "city": "Город",
+        "state": "Регион"
+    }
+}

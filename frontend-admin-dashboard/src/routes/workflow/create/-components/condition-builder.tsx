@@ -2,22 +2,28 @@ import { useState, useEffect, useCallback } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Code, MagicWand, Plus, Trash } from '@phosphor-icons/react';
+import { Code, Plus, Trash } from '@phosphor-icons/react';
+import { AiMark } from '@/components/design-system/ai-mark';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { VariablePicker } from './variable-picker';
+import { actionName } from '@/lib/action-names';
 
-const OPERATORS = [
-    { value: '==', label: 'equals', types: ['String', 'Number', 'Boolean'] },
-    { value: '!=', label: 'not equals', types: ['String', 'Number', 'Boolean'] },
-    { value: '>', label: 'greater than', types: ['Number'] },
-    { value: '<', label: 'less than', types: ['Number'] },
-    { value: '>=', label: 'greater or equal', types: ['Number'] },
-    { value: '<=', label: 'less or equal', types: ['Number'] },
-    { value: 'contains', label: 'contains', types: ['String', 'List'] },
-    { value: 'isEmpty', label: 'is empty', types: ['String', 'List'] },
-    { value: 'isNotEmpty', label: 'is not empty', types: ['String', 'List'] },
-    { value: '== true', label: 'is true', types: ['Boolean'] },
-    { value: '== false', label: 'is false', types: ['Boolean'] },
-];
+function buildOperators(t: TFunction) {
+    return [
+        { value: '==', label: t('operators.equals'), types: ['String', 'Number', 'Boolean'] },
+        { value: '!=', label: t('operators.notEquals'), types: ['String', 'Number', 'Boolean'] },
+        { value: '>', label: t('operators.greaterThan'), types: ['Number'] },
+        { value: '<', label: t('operators.lessThan'), types: ['Number'] },
+        { value: '>=', label: t('operators.greaterOrEqual'), types: ['Number'] },
+        { value: '<=', label: t('operators.lessOrEqual'), types: ['Number'] },
+        { value: 'contains', label: t('operators.contains'), types: ['String', 'List'] },
+        { value: 'isEmpty', label: t('operators.isEmpty'), types: ['String', 'List'] },
+        { value: 'isNotEmpty', label: t('operators.isNotEmpty'), types: ['String', 'List'] },
+        { value: '== true', label: t('operators.isTrue'), types: ['Boolean'] },
+        { value: '== false', label: t('operators.isFalse'), types: ['Boolean'] },
+    ];
+}
 
 interface ConditionRow {
     variable: string;
@@ -131,6 +137,8 @@ interface ConditionBuilderProps {
 }
 
 export function ConditionBuilder({ value, onChange, nodeId, itemMode = false }: ConditionBuilderProps) {
+    const { t } = useTranslation('workflowConditionBuilder');
+    const OPERATORS = buildOperators(t);
     const [advanced, setAdvanced] = useState(false);
     const [rows, setRows] = useState<ConditionRow[]>([{ variable: '', operator: '==', value: '', joiner: 'AND' }]);
 
@@ -193,13 +201,13 @@ export function ConditionBuilder({ value, onChange, nodeId, itemMode = false }: 
                             const parsed = parseSpelToRows(value, itemMode);
                             if (parsed) { setRows(parsed); setAdvanced(false); }
                         }}
-                        title="Switch to visual builder"
+                        title={t('switchToVisual')}
                         className="h-8 w-8 p-0 shrink-0"
                     >
-                        <MagicWand size={14} />
+                        <AiMark size={14} />
                     </Button>
                 </div>
-                <p className="text-[10px] text-gray-400">Raw SpEL expression mode</p>
+                <p className="text-2xs text-neutral-500">{t('rawSpelMode')}</p>
             </div>
         );
     }
@@ -212,29 +220,29 @@ export function ConditionBuilder({ value, onChange, nodeId, itemMode = false }: 
                     {i > 0 && (
                         <div className="flex items-center gap-2 pl-1">
                             <select
-                                className="rounded border border-gray-200 bg-gray-50 px-2 py-0.5 text-[10px] font-semibold text-gray-600 uppercase"
+                                className="rounded border border-gray-200 bg-gray-50 px-2 py-0.5 text-2xs font-medium text-gray-600"
                                 value={row.joiner}
                                 onChange={(e) => updateRow(i, 'joiner', e.target.value)}
                             >
-                                <option value="AND">AND</option>
-                                <option value="OR">OR</option>
+                                <option value="AND">{t('joinerAnd')}</option>
+                                <option value="OR">{t('joinerOr')}</option>
                             </select>
                             <div className="flex-1 border-t border-dashed border-gray-200" />
                         </div>
                     )}
                     <div className="rounded-lg border border-gray-200 bg-gray-50/50 p-2 space-y-1.5">
                         <div className="flex items-center gap-1">
-                            <span className="text-[10px] font-semibold text-gray-400 uppercase w-6 shrink-0">{i === 0 ? 'If' : ''}</span>
+                            <span className="text-caption font-medium text-neutral-500 w-6 shrink-0">{i === 0 ? t('ifLabel') : ''}</span>
                             <div className="flex-1">
                                 <VariablePicker
                                     value={row.variable}
                                     onChange={(v) => updateRow(i, 'variable', v)}
-                                    placeholder="Pick a variable..."
+                                    placeholder={t('pickVariablePlaceholder')}
                                     nodeId={nodeId}
                                 />
                             </div>
                             {rows.length > 1 && (
-                                <Button variant="ghost" size="sm" onClick={() => removeRow(i)} className="h-6 w-6 p-0 text-gray-400 hover:text-red-500 shrink-0">
+                                <Button title={actionName('remove')} variant="ghost" size="sm" onClick={() => removeRow(i)} className="h-6 w-6 p-0 text-gray-400 hover:text-red-500 shrink-0">
                                     <Trash size={12} />
                                 </Button>
                             )}
@@ -255,7 +263,7 @@ export function ConditionBuilder({ value, onChange, nodeId, itemMode = false }: 
                                 <Input
                                     value={row.value}
                                     onChange={(e) => updateRow(i, 'value', e.target.value)}
-                                    placeholder="value"
+                                    placeholder={t('valuePlaceholder')}
                                     className="h-7 flex-1 text-xs"
                                 />
                             )}
@@ -266,19 +274,19 @@ export function ConditionBuilder({ value, onChange, nodeId, itemMode = false }: 
 
             <div className="flex items-center justify-between pt-1">
                 <Button variant="ghost" size="sm" onClick={addRow} className="h-7 gap-1 text-xs text-gray-500">
-                    <Plus size={12} /> Add condition
+                    <Plus size={12} /> {t('addCondition')}
                 </Button>
-                <Button variant="ghost" size="sm" onClick={() => setAdvanced(true)} className="h-7 gap-1 text-xs text-gray-400" title="Switch to raw SpEL">
-                    <Code size={12} /> Advanced
+                <Button variant="ghost" size="sm" onClick={() => setAdvanced(true)} className="h-7 gap-1 text-xs text-gray-400" title={t('switchToRawSpel')}>
+                    <Code size={12} /> {t('advanced')}
                 </Button>
             </div>
 
             {/* Live preview */}
             {value && (
-                <div className="rounded border border-dashed border-gray-200 bg-gray-50 px-2 py-1.5">
+                <div className="rounded border border-dashed border-neutral-300 bg-gray-50 px-2 py-1.5">
                     <div className="flex items-center gap-1.5">
-                        <Badge variant="outline" className="text-[9px] shrink-0">SpEL</Badge>
-                        <code className="text-[10px] text-gray-500 break-all">{value}</code>
+                        <Badge variant="outline" className="text-2xs shrink-0">{t('spelBadge')}</Badge>
+                        <code className="text-2xs text-gray-500 break-all">{value}</code>
                     </div>
                 </div>
             )}

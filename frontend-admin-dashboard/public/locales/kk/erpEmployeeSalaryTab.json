@@ -1,0 +1,49 @@
+{
+    "groups": {
+        "earnings": "Есептеулер",
+        "deductions": "Ұстап қалулар",
+        "employerContributions": "Жұмыс берушінің жарналары"
+    },
+    "table": {
+        "columns": {
+            "component": "Құрамдас",
+            "calculation": "Есептеу",
+            "monthly": "Айлық",
+            "annual": "Жылдық"
+        },
+        "overridden": "Осы қызметкер үшін өзгертілген"
+    },
+    "errors": {
+        "loadFailed": "Қызметкердің жалақы құрылымын жүктеу мүмкін болмады."
+    },
+    "empty": {
+        "noStructure": {
+            "title": "Жалақы құрылымы әлі тағайындалмаған",
+            "description": "ERP → Жалақы бөлімінен тағайындаңыз. Ол болмайынша бұл қызметкер жалақы есептеулерінен тыс қалады."
+        },
+        "noComponents": {
+            "title": "Бұл құрылымда құрамдастар жоқ",
+            "description": "Жалақы парағын есептей алу үшін жалақы үлгісіне құрамдастар қосыңыз."
+        }
+    },
+    "card": {
+        "defaultStructureName": "Ағымдағы жалақы құрылымы",
+        "defaultRevisionName": "Жалақы құрылымы",
+        "componentBreakdown": "Құрамдастар бөлінісі",
+        "revisionHistory": "Қайта қарау тарихы",
+        "noEarlierStructures": "Бұрынғы құрылымдар жоқ — бұл тағайындалған алғашқысы."
+    },
+    "fields": {
+        "ctcAnnual": "CTC (жылдық)",
+        "ctcMonthly": "CTC (айлық)",
+        "grossMonthly": "Брутто (айлық)",
+        "netMonthly": "Нетто (айлық)",
+        "effectiveFrom": "Қолданылу басталған күн",
+        "currency": "Валюта",
+        "status": "Күйі",
+        "revisionReason": "Қайта қарау себебі"
+    },
+    "history": {
+        "open": "ашық"
+    }
+}

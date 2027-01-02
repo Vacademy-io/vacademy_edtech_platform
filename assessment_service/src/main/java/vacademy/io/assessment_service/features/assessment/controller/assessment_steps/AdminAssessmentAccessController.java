@@ -1,5 +1,6 @@
 package vacademy.io.assessment_service.features.assessment.controller.assessment_steps;
 
+import vacademy.io.assessment_service.core.security.InstituteStaffRoute;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -19,6 +20,7 @@ public class AdminAssessmentAccessController {
     AdminAssessmentAccessManager adminAssessmentAccessManager;
 
     @PostMapping("/assessment-list")
+    @InstituteStaffRoute(institutes = {"#instituteId", "#filter?.instituteIds"})
     public ResponseEntity<AllAdminAssessmentResponse> getAllAssessment(@RequestAttribute("user") CustomUserDetails user,
                                                                        @RequestBody AdminAssessmentFilter filter,
                                                                        @RequestParam(name = "userRole") String userRole,

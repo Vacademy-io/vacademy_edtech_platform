@@ -1,0 +1,75 @@
+{
+    "description": "Durante la ejecución en paralelo, introduce los totales del sistema anterior para cada día. La plataforma los compara con sus propias cifras de la misma tienda y el mismo día, y registra quién los verificó.",
+    "filters": {
+        "location": "Tienda",
+        "pickLocation": "Elige una tienda",
+        "month": "Mes",
+        "noPlaces": "No tienes ninguna tienda asignada."
+    },
+    "streak": {
+        "progress": "{{streak}} de {{needed}} días limpios seguidos",
+        "passed": "{{streak}} de {{needed}} días limpios seguidos: la ejecución en paralelo se ha aprobado",
+        "latest": "Último día guardado: {{date}}",
+        "none": "Aún no se ha guardado ningún día."
+    },
+    "tolerance": "Un día es limpio cuando el número de facturas coincide y cada importe difiere como máximo en {{amount}}.",
+    "cashRule": "El efectivo es el efectivo cobrado en caja en esta tienda, después de los reembolsos en efectivo. El efectivo de una factura en papel cuenta en la fecha de la factura.",
+    "asOf": "Cifras a las {{time}}.",
+    "empty": "Aún no hay días en este mes.",
+    "openSessions": "Sesiones de caja aún abiertas: {{count}}",
+    "table": {
+        "caption": "Cada día: cifras de la plataforma, cifras del sistema anterior y la diferencia",
+        "date": "Fecha",
+        "bills": "Facturas",
+        "sales": "Ventas",
+        "tax": "Impuesto",
+        "cash": "Efectivo",
+        "returns": "Devoluciones",
+        "status": "Resultado",
+        "action": "Acción",
+        "legend": "En cada celda: la cifra de la plataforma, luego la del sistema anterior y, si la hay, la diferencia (sistema anterior menos plataforma)."
+    },
+    "status": {
+        "CLEAN": "Limpio",
+        "DIFFERENT": "Diferente",
+        "RECHECK": "Revisar de nuevo",
+        "NOT_SAVED": "No introducido",
+        "NO_SALES": "Sin ventas"
+    },
+    "reviewed": "Verificado por {{name}}, {{time}}",
+    "recheckHint": "Las cifras de la plataforma cambiaron después de guardar este día. Guárdalo de nuevo.",
+    "actions": {
+        "enter": "Introducir totales",
+        "edit": "Editar",
+        "save": "Guardar día",
+        "cancel": "Cancelar"
+    },
+    "form": {
+        "title": "Totales del sistema anterior para {{date}}",
+        "bills": "Facturas",
+        "sales": "Valor de ventas (con impuesto)",
+        "tax": "Impuesto",
+        "cash": "Efectivo (después de reembolsos)",
+        "returns": "Devoluciones (opcional)",
+        "returnsHint": "Deja las devoluciones vacías si el informe del sistema anterior no las muestra; no se compararán.",
+        "note": "Nota",
+        "noteHint": "Obligatoria cuando las cifras difieren: explica por qué.",
+        "invalid": {
+            "bills": "Introduce un número entero.",
+            "money": "Introduce un importe con 2 decimales como máximo."
+        }
+    },
+    "errors": {
+        "SESSION_OPEN": "Una sesión de caja de esta tienda sigue abierta para este día. Ciérrala y luego guarda el día.",
+        "DAY_CHANGED": "Otra persona guardó este día. Recarga la página e inténtalo de nuevo.",
+        "NOTE_REQUIRED": "Las cifras difieren. Escribe una nota explicando por qué antes de guardar.",
+        "VALIDATION": "Algunas cifras no son válidas. Revisa los campos y la fecha.",
+        "FEATURE_DISABLED": "Los días de cambio de sistema no están activados para este instituto.",
+        "ROLE_NOT_ALLOWED": "Tu rol no puede hacer esto.",
+        "LOCATION_NOT_ALLOWED": "No tienes asignada esta tienda.",
+        "REPORTS_BUSY": "Se están leyendo muchos informes en este momento. Inténtalo de nuevo en unos segundos.",
+        "REPORT_TIMEOUT": "Esto tardó demasiado. Inténtalo de nuevo.",
+        "network": "No se pudo conectar con el servidor. Revisa la conexión e inténtalo de nuevo.",
+        "generic": "Algo salió mal. Inténtalo de nuevo."
+    }
+}

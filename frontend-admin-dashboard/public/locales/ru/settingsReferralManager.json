@@ -1,0 +1,104 @@
+{
+    "header": {
+        "createNewProgram": "Новая программа"
+    },
+    "emptyState": {
+        "title": "Реферальной программы пока нет",
+        "description": "Укажите, что получает учащийся за приведённого друга и что получает друг при вступлении."
+    },
+    "programCard": {
+        "defaultBadge": "По умолчанию",
+        "refereeBenefit": {
+            "title": "Новый учащийся получает",
+            "empty": "Ничего",
+            "percentOff": "Скидка {{value}}%",
+            "freeDays": "Бесплатных дней: {{value}}",
+            "points": "Баллов: {{value}}",
+            "bonusContentFallback": "Бонусные материалы",
+            "moneyOff": "Скидка {{amount}}"
+        },
+        "referrerTiers": {
+            "title": "Пригласивший учащийся получает",
+            "empty": "Ничего",
+            "referralCount_one": "{{count}} приглашение",
+            "referralCount_few": "{{count}} приглашения",
+            "referralCount_many": "{{count}} приглашений",
+            "referralCount_other": "{{count}} приглашения",
+            "moreTiers_one": "и ещё {{count}}",
+            "moreTiers_few": "+ещё {{count}} уровня",
+            "moreTiers_many": "+ещё {{count}} уровней",
+            "moreTiers_other": "и ещё {{count}}"
+        },
+        "settings": {
+            "vestingPeriod": "Вознаграждение выдаётся через",
+            "days_one": "{{count}} день",
+            "days_few": "{{count}} дня",
+            "days_many": "{{count}} дней",
+            "days_other": "{{count}} дня",
+            "combineOffers": "Сочетается с другими предложениями",
+            "yes": "Да",
+            "no": "Нет"
+        },
+        "actions": {
+            "view": "Подробнее",
+            "edit": "Изменить",
+            "duplicate": "Создать копию",
+            "delete": "Удалить"
+        }
+    },
+    "modal": {
+        "editProgram": "Изменить",
+        "close": "Закрыть",
+        "refereeBenefits": {
+            "title": "Новый учащийся получает",
+            "empty": "Ничего. Вознаграждение получает только пригласивший.",
+            "deliveryLabel": "Отправляется через",
+            "contentDetails": {
+                "contentType": "Тип файла",
+                "template": "Шаблон",
+                "templateValue": "Шаблон {{number}}",
+                "file": "Файл",
+                "uploadedBadge": "Загружено"
+            }
+        },
+        "referrerRewards": {
+            "referralCount_one": "{{count}} приглашение",
+            "referralCount_few": "{{count}} приглашения",
+            "referralCount_many": "{{count}} приглашений",
+            "referralCount_other": "{{count}} приглашения",
+            "pointsSystemDetails": {
+                "rewardAt": "Вознаграждение при",
+                "pointsValue": "Баллов: {{value}}",
+                "referralsNeeded": "Нужно приглашений",
+                "reward": "Вознаграждение за баллы",
+                "percentOff": "Скидка {{value}}%",
+                "daysOff": "Дней: {{value}}"
+            }
+        },
+        "settings": {
+            "title": "Правила",
+            "vestingPeriod": "Вознаграждение выдаётся через",
+            "days_one": "{{count}} день",
+            "days_few": "{{count}} дня",
+            "days_many": "{{count}} дней",
+            "days_other": "{{count}} дня",
+            "combineWithOtherOffers": "Сочетается с другими предложениями",
+            "yes": "Да",
+            "no": "Нет",
+            "programStatus": "Статус программы",
+            "default": "По умолчанию",
+            "available": "Доступна"
+        },
+        "reward": "Вознаграждение",
+        "channels": {
+            "email": "Email",
+            "whatsapp": "WhatsApp"
+        }
+    },
+    "deleteDialog": {
+        "title": "Удалить «{{name}}»?",
+        "description": "Это действие нельзя отменить.",
+        "cancel": "Оставить",
+        "confirm": "Удалить"
+    }
+}

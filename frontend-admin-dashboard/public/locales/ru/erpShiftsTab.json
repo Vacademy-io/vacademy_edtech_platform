@@ -1,0 +1,25 @@
+{
+    "columns": {
+        "shift": "Смена",
+        "timing": "Время",
+        "break": "Перерыв",
+        "grace": "Допуск",
+        "thresholds": "Полный / половина дня"
+    },
+    "defaultShiftName": "Смена",
+    "defaultChip": "По умолчанию",
+    "nightTag": "ночная",
+    "minutesValue_one": "{{count}} мин",
+    "minutesValue_few": "{{count}} мин",
+    "minutesValue_many": "{{count}} мин",
+    "minutesValue_other": "{{count}} мин",
+    "editAriaLabel": "Редактировать {{name}}",
+    "defaultShiftFallback": "смена",
+    "intro": "Рабочие часы, перерывы и пороги, определяющие, считается ли день полным, половинным или прогулом. Сотрудники без назначения работают по смене по умолчанию.",
+    "assignToEmployees": "Назначить сотрудникам",
+    "addShift": "Добавить смену",
+    "loadError": "Не удалось загрузить смены.",
+    "emptyTitle": "Смены пока не заданы",
+    "emptyDescription": "Добавьте хотя бы одну смену и отметьте её по умолчанию — иначе для отметки прихода не с чем сравнивать часы.",
+    "addFirstShift": "Добавить первую смену"
+}

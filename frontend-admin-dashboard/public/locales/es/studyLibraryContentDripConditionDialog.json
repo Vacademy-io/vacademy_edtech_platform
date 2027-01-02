@@ -1,0 +1,49 @@
+{
+    "relativeDate": {
+        "unlocksOnDay": "Se desbloquea el día",
+        "dayOneNote": "El día 1 es el primer día de acceso del estudiante.",
+        "countedFrom": "Contado desde",
+        "enrollmentDate": "La fecha de inscripción de cada estudiante",
+        "sessionStartDate": "La fecha de inicio del lote",
+        "opensAt": "Se abre a las"
+    },
+    "dateBased": {
+        "releaseDate": "Fecha de publicación",
+        "sameMomentNote": "El mismo momento del calendario para todos los estudiantes."
+    },
+    "sequential": {
+        "completedAtLeastLabel": "{{level}} anterior completado al menos (%)"
+    },
+    "completionBased": {
+        "metric": "Métrica",
+        "averageOfAll": "Promedio de todos",
+        "averageOfLastN": "Promedio de los últimos N",
+        "howMany": "Cuántos",
+        "threshold": "Umbral %"
+    },
+    "prerequisite": {
+        "mustFinishFirst": "Debe completarse primero",
+        "selectLevelsPlaceholder": "Seleccionar {{level}}s",
+        "completionThreshold": "Umbral de finalización %"
+    },
+    "heading": "Regla de desbloqueo — {{item}}",
+    "alerts": {
+        "dripDisabled": "Las condiciones de goteo están desactivadas para este instituto, por lo que nada de lo guardado aquí bloqueará contenido todavía. Actívalas en Configuración → Curso → Condiciones de goteo.",
+        "previewOnly": "Esta regla depende del progreso del estudiante, por lo que queda en vista previa: se guarda, pero los estudiantes no se ven afectados hasta que se active \"Aplicar reglas de progreso a los estudiantes\" en Configuración → Curso → Condiciones de goteo. Las reglas por fecha y por día se aplican en cuanto se guardan.",
+        "courseWideHeading": "Una regla para todo el curso ya cubre cada {{level}}",
+        "courseWideFootnote": "Una regla guardada aquí tiene prioridad para este {{level}}."
+    },
+    "unlockWhen": "Desbloquear cuando",
+    "untilThen": "Hasta entonces",
+    "lockBehavior": "Mostrar la tarjeta con un candado y la fecha de desbloqueo",
+    "hideBehavior": "Ocultarla por completo",
+    "ruleActive": "Regla activa",
+    "ruleActiveNote": "Desactívala para conservar la regla sin aplicarla.",
+    "removeRule": "Eliminar regla",
+    "editingExistingRule": "Editando regla existente",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "confirmRemoveActive": "¿Eliminar la regla de desbloqueo de \"{{item}}\"? Está activa, así que este {{level}} se abrirá de inmediato para todos los estudiantes.",
+    "confirmRemove": "¿Eliminar la regla de desbloqueo de \"{{item}}\"?"
+}

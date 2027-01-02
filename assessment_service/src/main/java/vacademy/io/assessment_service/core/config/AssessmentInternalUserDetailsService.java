@@ -9,7 +9,6 @@ import org.springframework.stereotype.Component;
 import vacademy.io.assessment_service.features.assessment.entity.AssessmentUserRegistration;
 import vacademy.io.assessment_service.features.assessment.repository.AssessmentUserRegistrationRepository;
 import vacademy.io.common.auth.dto.UserServiceDTO;
-import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.core.internal_api_wrapper.InternalClientUtils;
 
 import java.util.List;
@@ -54,7 +53,7 @@ public class AssessmentInternalUserDetailsService {
         customUserDetails.setUsername(user.get().getUsername());
         customUserDetails.setRoles(List.of("STUDENT"));
         log.info("User Authenticated Successfully..!!!");
-        return new CustomUserDetails(customUserDetails);
+        return new RegistrationUserDetails(customUserDetails, user.get().getId());
 
     }
 

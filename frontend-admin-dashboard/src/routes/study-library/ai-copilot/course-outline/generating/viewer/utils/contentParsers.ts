@@ -1,4 +1,8 @@
 import { QuizQuestion } from '../../../../shared/types';
+// contentParsers.ts is a module-scope, non-React parsing pipeline invoked from
+// plain functions — there is no component/hook context to call useTranslation()
+// from, so the i18next singleton is used directly at the point of use.
+import i18n from '@/i18n';
 
 /**
  * Process document content and convert mermaid diagrams to images
@@ -19,8 +23,7 @@ export const processDocumentContent = (content: string): string => {
         cleanedContent = cleanedContent.replace(/^html|javascript|css|markdown|json|xml\s+/, '');
     }
 
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = cleanedContent;
+    const tempDiv = new DOMParser().parseFromString('<body>' + cleanedContent, 'text/html').body;
 
     // Find all mermaid code blocks (pre > code with mermaid class or content containing mermaid keywords)
     const codeBlocks = tempDiv.querySelectorAll('pre code, pre');
@@ -72,8 +75,7 @@ export const processDocumentContent = (content: string): string => {
  * Parse code content from HTML
  */
 export const parseCodeContent = (content: string): string => {
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = content;
+    const tempDiv = new DOMParser().parseFromString('<body>' + content, 'text/html').body;
     const codeBlock = tempDiv.querySelector('pre code, pre');
     if (codeBlock) {
         return codeBlock.textContent || '';
@@ -101,8 +103,7 @@ export const parseVideoContent = (content: string): { videoUrl?: string; script?
     console.log('🔵 parseVideoContent called with content:', content);
     console.log('🔵 Content length:', content.length);
 
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = content;
+    const tempDiv = new DOMParser().parseFromString('<body>' + content, 'text/html').body;
 
     // Extract YouTube URL from content - try multiple patterns
     let videoUrl: string | undefined;
@@ -245,7 +246,9 @@ export const parseQuizContent = (content: string): QuizQuestion[] => {
                 }
 
                 return {
-                    question: cleanQuizContent(q.question?.content || q.question || 'No question'),
+                    question: cleanQuizContent(
+                        q.question?.content || q.question || i18n.t('studyLibraryContentParsers:noQuestion')
+                    ),
                     options: options.map((opt: any) => cleanQuizContent(opt.content || opt)),
                     correctAnswerIndex: Number(correctAnswerIndex),
                     explanation: q.exp ? cleanQuizContent(q.exp) : undefined

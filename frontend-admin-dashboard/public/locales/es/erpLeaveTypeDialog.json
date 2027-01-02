@@ -1,0 +1,81 @@
+{
+    "dialog": {
+        "editHeading": "Editar tipo de licencia",
+        "addHeading": "Agregar tipo de licencia"
+    },
+    "info": {
+        "paidType": "Un tipo remunerado utiliza un saldo, por lo que necesita una política que otorgue una cuota a los empleados.",
+        "unpaidType": "La nómina trata un tipo no remunerado como pérdida de pago: los días se descuentan del salario y no se necesita saldo, por lo que no requiere una política."
+    },
+    "fields": {
+        "name": {
+            "label": "Nombre",
+            "placeholder": "Licencia casual"
+        },
+        "code": {
+            "label": "Código",
+            "placeholder": "CASUAL",
+            "description": "Identificador utilizado por las políticas, los saldos y la nómina."
+        },
+        "minDays": {
+            "label": "Mínimo de días por solicitud",
+            "placeholder": "0.5",
+            "description": "0.5 permite a los empleados tomar medio día."
+        },
+        "maxConsecutiveDays": {
+            "label": "Máximo de días consecutivos",
+            "placeholder": "5",
+            "description": "Déjelo en blanco para no establecer límite."
+        },
+        "applicableGender": {
+            "label": "Aplicable a"
+        },
+        "status": {
+            "label": "Estado"
+        },
+        "maxCarryForward": {
+            "label": "Máximo de días trasladados",
+            "placeholder": "10",
+            "description": "Lo máximo que el proceso de cierre de año trasladará al año siguiente. Lo que exceda caduca, o se cobra cuando el tipo es cobrable."
+        },
+        "description": {
+            "label": "Descripción",
+            "placeholder": "Cuándo deben los empleados usar esta licencia, para que el próximo administrador no tenga que adivinarlo."
+        }
+    },
+    "checkboxes": {
+        "paidLeave": "Licencia remunerada",
+        "carriesForward": "Se traslada",
+        "encashable": "Cobrable",
+        "requiresDocument": "Requiere un documento"
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "saving": "Guardando…",
+        "saveChanges": "Guardar cambios",
+        "createLeaveType": "Crear tipo de licencia"
+    },
+    "toast": {
+        "updated": "Tipo de licencia actualizado",
+        "created": "Tipo de licencia creado"
+    },
+    "errors": {
+        "saveFailed": "No se pudo guardar el tipo de licencia."
+    },
+    "validation": {
+        "nameRequired": "Asigne un nombre al tipo de licencia",
+        "codeMinLength": "Los códigos deben tener al menos 2 caracteres",
+        "codeFormat": "Solo letras mayúsculas, dígitos y guiones bajos, sin espacios (p. ej. CASUAL, SICK, COMP_OFF)",
+        "genderRequired": "Seleccione a quién se aplica",
+        "statusRequired": "Seleccione un estado",
+        "descriptionMaxLength": "Mantenga la descripción por debajo de 500 caracteres",
+        "mustBePositiveDays": "{{label}} debe ser un número positivo de días",
+        "mustBeWholeDays": "{{label}} debe ser un número entero de días",
+        "codeClash": "Otro tipo de licencia ya utiliza este código"
+    },
+    "labels": {
+        "carryForwardCap": "Tope de traslado",
+        "minimumDays": "Mínimo de días",
+        "maximumConsecutiveDays": "Máximo de días consecutivos"
+    }
+}

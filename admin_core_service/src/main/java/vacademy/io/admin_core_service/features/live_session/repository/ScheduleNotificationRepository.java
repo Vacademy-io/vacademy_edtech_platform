@@ -19,6 +19,8 @@ public interface ScheduleNotificationRepository extends JpaRepository<ScheduleNo
     @Transactional
     void deleteAllBySessionId(String sessionId);
 
+    List<ScheduleNotification> findByScheduleId(String scheduleId);
+
     @Query(value = """
     SELECT
         sn.id AS notificationId,

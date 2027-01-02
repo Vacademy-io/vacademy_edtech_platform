@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { CheckCircle, ClipboardText, Hourglass, PaperPlaneTilt, ChartBar } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 import { getAdminParticipants, getAttemptsFileStatus } from '../-services/assessment-details-services';
 import { MyFilterOption } from '@/types/assessments/my-filter';
 import { SubmissionStudentData } from '@/types/assessments/assessment-overview';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
-import { cn } from '@/lib/utils';
+import { Stat, StatStrip } from '@/components/design-system/stat-strip';
 
 interface SubmissionsSummaryStripProps {
     assessmentId: string;
@@ -72,38 +72,6 @@ const computeStats = (
     };
 };
 
-const StatTile = ({
-    icon,
-    label,
-    value,
-    accent,
-}: {
-    icon: React.ReactNode;
-    label: string;
-    value: string;
-    accent?: 'success' | 'warning' | 'primary' | 'neutral';
-}) => {
-    const accentText =
-        accent === 'success'
-            ? 'text-success-600'
-            : accent === 'warning'
-              ? 'text-warning-600'
-              : accent === 'primary'
-                ? 'text-primary-500'
-                : 'text-neutral-700';
-    return (
-        <div className="flex min-w-36 flex-1 items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-2">
-            <div className={cn('flex shrink-0 items-center', accentText)}>{icon}</div>
-            <div className="flex min-w-0 flex-col">
-                <span className="text-caption text-neutral-500">{label}</span>
-                <span className={cn('whitespace-nowrap text-body font-semibold', accentText)}>
-                    {value}
-                </span>
-            </div>
-        </div>
-    );
-};
-
 export const SubmissionsSummaryStrip = ({
     assessmentId,
     instituteId,
@@ -114,6 +82,8 @@ export const SubmissionsSummaryStrip = ({
     refreshKey = 0,
     isManualEvaluation = false,
 }: SubmissionsSummaryStripProps) => {
+    const { t } = useTranslation('assessmentSubmissionsSummaryStrip');
+
     // Cached via react-query: switching sub-tabs / remounting reuses the cached
     // stats instead of refiring the (large-page) participants call. refreshKey is
     // part of the key, so the existing "bump to refresh" contract (after
@@ -187,53 +157,49 @@ export const SubmissionsSummaryStrip = ({
     if (!stats || stats.submitted === 0) return null;
 
     return (
-        <div className="flex flex-wrap gap-3">
+        <StatStrip columns={6} compact>
             {/* Manual evaluation: attempts vs answer-sheet files actually submitted. */}
             {isManualEvaluation && stats.fileSubmissions !== null ? (
-                <StatTile
-                    icon={<ClipboardText size={18} />}
-                    label="Submissions / Attempts"
-                    value={`${stats.fileSubmissions} / ${stats.submitted}`}
-                    accent="neutral"
-                />
+                <Stat label={t('tiles.submissionsAttempts.label')} value={t('tiles.ratio', {
+                        numerator: stats.fileSubmissions,
+                        denominator: stats.submitted,
+                    })} hint={t('tiles.submissionsAttempts.sublabel')} />
             ) : (
-                <StatTile
-                    icon={<ClipboardText size={18} />}
-                    label="Submitted"
+                <Stat
+                    label={t('tiles.submitted.label')}
                     value={String(stats.submitted)}
-                    accent="neutral"
+                    hint={t('tiles.submitted.sublabel')}
                 />
             )}
-            <StatTile
-                icon={<CheckCircle size={18} weight="fill" />}
-                label="Evaluated"
-                value={`${stats.evaluated} / ${stats.submitted}`}
-                accent="success"
-            />
-            <StatTile
-                icon={<Hourglass size={18} weight="fill" />}
-                label="Pending Evaluation"
+            <Stat label={t('tiles.evaluated.label')} value={t('tiles.ratio', {
+                    numerator: stats.evaluated,
+                    denominator: stats.submitted,
+                })} hint={t('tiles.evaluated.sublabel')} />
+            <Stat
+                label={t('tiles.pendingEvaluation.label')}
                 value={String(stats.pendingEvaluation)}
-                accent="warning"
+                hint={t('tiles.pendingEvaluation.sublabel')}
+                tone="warning"
             />
-            <StatTile
-                icon={<PaperPlaneTilt size={18} weight="fill" />}
-                label="Results Released"
-                value={`${stats.resultsReleased} / ${stats.submitted}`}
-                accent="primary"
-            />
-            <StatTile
-                icon={<ChartBar size={18} weight="fill" />}
-                // Label carries the "Avg / High / Low" legend; keep the value a
-                // single compact line (out of / totalMarks) so it never wraps.
-                label={`Avg / High / Low  (/ ${totalMarks})`}
-                value={
+            <Stat label={t('tiles.resultsReleased.label')} value={t('tiles.ratio', {
+                    numerator: stats.resultsReleased,
+                    denominator: stats.submitted,
+                })} hint={t('tiles.resultsReleased.sublabel')} />
+            <Stat label={t('tiles.averageScore.label')} value={
                     stats.avgScore === null
                         ? '—'
-                        : `${stats.avgScore.toFixed(1)} / ${stats.highScore?.toFixed(1)} / ${stats.lowScore?.toFixed(1)}`
-                }
-                accent="neutral"
-            />
-        </div>
+                        : t('tiles.averageScore.value', {
+                              avg: stats.avgScore.toFixed(1),
+                              totalMarks,
+                          })
+                } hint={
+                    stats.avgScore === null
+                        ? undefined
+                        : t('tiles.averageScore.sublabel', {
+                              high: stats.highScore?.toFixed(1),
+                              low: stats.lowScore?.toFixed(1),
+                          })
+                } />
+        </StatStrip>
     );
 };

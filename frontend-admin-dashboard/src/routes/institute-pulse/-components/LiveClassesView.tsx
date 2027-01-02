@@ -11,10 +11,11 @@ import {
 } from '@/routes/study-library/courses/course-details/-components/pulse/pulse-shared';
 import { instituteLiveClassesQueryOptions } from '../-services/institute-pulse-services';
 import type { LiveClassCard } from '../-types/institute-pulse-types';
+import { formatTime } from '@/lib/formatters';
 
 function clockOf(epoch: number | null): string {
     if (!epoch) return '—';
-    return new Date(epoch).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return formatTime(epoch);
 }
 
 function turnoutTone(percent: number): string {
@@ -25,7 +26,7 @@ function turnoutTone(percent: number): string {
 
 function OnAirCard({ card }: { card: LiveClassCard }) {
     return (
-        <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
+        <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4">
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-neutral-700">
@@ -37,17 +38,17 @@ function OnAirCard({ card }: { card: LiveClassCard }) {
                     </p>
                 </div>
                 {card.runningOver ? (
-                    <span className="shrink-0 rounded-full bg-warning-50 px-2 py-0.5 text-xs font-semibold text-warning-600">
+                    <span className="shrink-0 rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                         Running over
                     </span>
                 ) : card.started ? (
-                    <span className="shrink-0 rounded-full bg-success-50 px-2 py-0.5 text-xs font-semibold text-success-600">
+                    <span className="shrink-0 rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
                         On air
                     </span>
                 ) : (
                     // The scheduled window is open but no attendance row exists yet. Showing
                     // "not started" is honest; a 0% turnout donut would not be.
-                    <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-500">
+                    <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                         Not started
                     </span>
                 )}
@@ -93,7 +94,7 @@ function OnAirCard({ card }: { card: LiveClassCard }) {
                     {/* `joined` is cumulative (turnout); `inRoomNow` is provider-reported current
                         occupancy. Shown separately because they answer different questions — and
                         omitted entirely when the provider hasn't told us, rather than guessed. */}
-                    <p className="text-xs text-neutral-400">
+                    <p className="text-xs text-neutral-500">
                         {card.inRoomNow !== null
                             ? `${card.inRoomNow} in the room now · ${card.joined} joined in total`
                             : card.attendanceSynced
@@ -119,7 +120,7 @@ function UpcomingRow({ card }: { card: LiveClassCard }) {
             <span className="shrink-0 text-xs tabular-nums text-neutral-500">
                 {clockOf(card.startEpoch)}
             </span>
-            <span className="w-20 shrink-0 text-right text-xs tabular-nums text-neutral-400">
+            <span className="w-20 shrink-0 text-end text-xs tabular-nums text-neutral-500">
                 {card.invited} invited
             </span>
         </div>
@@ -172,7 +173,7 @@ export default function LiveClassesView({
 
     if (isError) {
         return (
-            <div className="rounded-lg border border-neutral-200 bg-white shadow-sm">
+            <div className="rounded-lg border border-neutral-200 bg-white">
                 <PulseMessage
                     tone="danger"
                     title="Couldn't load live classes."
@@ -211,7 +212,7 @@ export default function LiveClassesView({
             )}
 
             {onAir.length === 0 ? (
-                <div className="rounded-lg border border-neutral-200 bg-white shadow-sm">
+                <div className="rounded-lg border border-neutral-200 bg-white">
                     <PulseMessage
                         title="No classes on air right now"
                         subtitle="Sessions appear here once their scheduled window opens."
@@ -226,7 +227,7 @@ export default function LiveClassesView({
                     </div>
                     {onAirHasMore && (
                         <div className="flex items-center justify-center gap-3">
-                            <p className="text-xs text-neutral-400">
+                            <p className="text-xs text-neutral-500">
                                 showing {onAir.length} of {data?.onAirCount ?? 0} on air
                             </p>
                             <MyButton
@@ -241,9 +242,9 @@ export default function LiveClassesView({
                 </>
             )}
 
-            <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm">
+            <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white">
                 <div className="border-b border-neutral-200 bg-neutral-50 px-4 py-2.5">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                    <p className="text-caption font-medium text-neutral-500">
                         Starting in the next 60 minutes
                     </p>
                 </div>
@@ -256,7 +257,7 @@ export default function LiveClassesView({
                         ))}
                         {upcomingHasMore && (
                             <div className="flex items-center justify-center gap-3 border-t border-neutral-100 py-2.5">
-                                <p className="text-xs text-neutral-400">
+                                <p className="text-xs text-neutral-500">
                                     showing {upcoming.length} of {data?.upcomingCount ?? 0}
                                 </p>
                                 <MyButton

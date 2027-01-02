@@ -17,8 +17,8 @@ Implemented a **two-tier caching strategy**:
 - **Location**: `auth_service/src/main/java/vacademy/io/auth_service/feature/auth/service/UserDetailsCacheService.java`
 - **Cache**: `authUserDetails`
 - **TTL**: 5 minutes
-- **Implementation**: Using `@Cacheable` annotation with Caffeine cache
-- **Cache Key**: `username + '_' + instituteId`
+- **Implementation**: Using `@Cacheable` annotation, entries kept in Redis (`CacheConfig`)
+- **Cache Key**: `UserDetailsCacheService.cacheKey(username, instituteId)`, for example `5:alice_inst-1`
 
 ### 2. Client-Side Caching (Newly implemented)
 Implemented in all services that call the user details endpoint:

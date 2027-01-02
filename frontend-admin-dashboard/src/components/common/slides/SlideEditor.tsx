@@ -8,7 +8,7 @@ import type {
 } from '././utils/types'; // Assuming types.ts
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types';
 import { Button } from '@/components/ui/button';
-import { Wand2 } from 'lucide-react';
+import { AiMark } from '@/components/design-system/ai-mark';
 
 export interface Props {
     slide: ExcalidrawSlideData; // Expects data specific to an Excalidraw slide
@@ -61,10 +61,10 @@ const SlideEditorComponent = ({ slide, editMode, onSlideChange, onRegenerate }: 
                 <div style={{ position: 'absolute', bottom: '20px', right: '20px', zIndex: 10 }}>
                     <Button
                         onClick={() => onRegenerate(slide.id)}
-                        className="bg-purple-600 text-white hover:bg-purple-700 shadow-lg"
+                        variant="outline"
                         size="sm"
                     >
-                        <Wand2 className="mr-2 h-4 w-4" />
+                        <AiMark className="h-4 w-4" />
                         Regenerate with AI
                     </Button>
                 </div>

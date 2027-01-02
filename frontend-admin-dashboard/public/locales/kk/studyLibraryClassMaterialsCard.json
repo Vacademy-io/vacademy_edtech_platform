@@ -1,0 +1,19 @@
+{
+    "classMaterials": "Сабақ материалдары",
+    "uploadPdf": "PDF жүктеп салу",
+    "addVideo": "Бейне қосу",
+    "noMaterialsYet": "Әзірге сабақ материалдары қосылмаған. Тарауға байланыстыру үшін PDF жүктеп салыңыз немесе бейне қосыңыз.",
+    "titleLabel": "Атауы",
+    "uploadFile": "Файл жүктеп салу",
+    "youtubeUrl": "YouTube URL",
+    "invalidYoutubeUrl": "Жарамды YouTube URL енгізіңіз",
+    "uploadingEllipsis": "Жүктеп салынуда…",
+    "add": "Қосу",
+    "cancel": "Бас тарту",
+    "couldNotResolveInstitute": "Институтыңызды анықтау мүмкін болмады.",
+    "couldNotUploadPdf": "PDF жүктеп салу мүмкін болмады.",
+    "couldNotUploadVideo": "Бейнені жүктеп салу мүмкін болмады.",
+    "couldNotAddMaterial": "Бұл материалды қосу мүмкін болмады.",
+    "sessionFallback": "Сессия",
+    "defaultTitle": "{{label}} – Жазбалар ({{formatted}})"
+}

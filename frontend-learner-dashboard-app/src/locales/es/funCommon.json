@@ -1,0 +1,10 @@
+{
+  "done": "Listo",
+  "review": "Revisar",
+  "liveNow": "EN VIVO",
+  "new": "NUEVO",
+  "progress": "Progreso",
+  "percentDone": "{{percent}}% completado",
+  "percent": "{{percent}}%",
+  "notStarted": "Sin comenzar"
+}

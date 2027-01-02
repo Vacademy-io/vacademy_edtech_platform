@@ -1,0 +1,17 @@
+{
+    "heading": "Критерии оценивания",
+    "invalidFormat": {
+        "title": "Недопустимый формат критериев",
+        "description": "Структура данных критериев недействительна. Сгенерируйте критерии заново или создайте их вручную."
+    },
+    "totalMarksLabel": "Всего баллов:",
+    "totalMarksValue_one": "{{count}} балл",
+    "totalMarksValue_few": "{{count}} балла",
+    "totalMarksValue_many": "{{count}} баллов",
+    "totalMarksValue_other": "{{count}} балла",
+    "breakdownHeading": "Разбивка по критериям:",
+    "itemMarks_one": "{{count}} балл",
+    "itemMarks_few": "{{count}} балла",
+    "itemMarks_many": "{{count}} баллов",
+    "itemMarks_other": "{{count}} балла"
+}

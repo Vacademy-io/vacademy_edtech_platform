@@ -1,0 +1,86 @@
+{
+    "regenerateSlideDialog": {
+        "title": "Regenerar página",
+        "promptPlaceholder": "Escribe un prompt que describa cómo quieres regenerar esta página...",
+        "regenerate": "Regenerar"
+    },
+    "regenerateSessionDialog": {
+        "title": "Regenerar {{term}}",
+        "promptLabel": "Prompt",
+        "promptPlaceholder": "Escribe un prompt que describa cómo quieres regenerar esta sesión...",
+        "lengthLabel": "Duración de {{term}}",
+        "lengthPlaceholder": "Selecciona la duración de la sesión",
+        "length45": "45 minutos",
+        "length60": "60 minutos",
+        "length90": "90 minutos",
+        "lengthCustom": "Personalizada",
+        "customLengthPlaceholder": "Introduce la duración personalizada en minutos",
+        "componentsLabel": "Componentes de la sesión",
+        "includeDiagrams": "Incluir diagramas",
+        "includeCodeSnippets": "Incluir fragmentos de código",
+        "includePracticeProblems": "Incluir problemas de práctica",
+        "includeQuizzes": "Incluir cuestionarios",
+        "includeAssignments": "Incluir tareas",
+        "includeSolutions": "Incluir soluciones",
+        "numberOfLabel": "Número de {{term}}",
+        "topicsCountPlaceholder": "p. ej., 3, 4, 5, etc.",
+        "topicsInLabel": "{{plural}} en {{term}} (opcional)",
+        "topicsPlaceholder": "Escribe un tema y pulsa Enter",
+        "regenerate": "Regenerar"
+    },
+    "addSlideDialog": {
+        "generationTitle": "Prompt de generación con IA",
+        "selectTypeTitle": "Selecciona el tipo de página",
+        "selectTypeDescription": "Elige el tipo de página que quieres añadir a esta sesión.",
+        "types": {
+            "document": "Documento",
+            "pdf": "PDF",
+            "video": "Video",
+            "image": "Imagen",
+            "jupyter": "Jupyter",
+            "codeEditor": "Editor de código",
+            "scratch": "Scratch",
+            "videoJupyter": "Video + Jupyter",
+            "videoCode": "Video + Código",
+            "videoScratch": "Video + Scratch",
+            "quiz": "Cuestionario",
+            "assignment": "Tarea"
+        },
+        "promptPlaceholder": "Escribe un prompt que describa la página que quieres crear...",
+        "back": "Atrás",
+        "createPage": "Crear página"
+    },
+    "addSessionDialog": {
+        "title": "Añadir {{term}} nuevo",
+        "nameLabel": "Nombre de {{term}}",
+        "namePlaceholder": "Introduce el nombre de {{term}}",
+        "cancel": "Cancelar",
+        "add": "Añadir {{term}}"
+    },
+    "generateCourseAssetsDialog": {
+        "title": "Confirmación final",
+        "reviewNotice": "Revisa con atención el contenido de texto de cada página antes de continuar.",
+        "noComingBack": "Una vez que continúes, la IA empezará a crear el contenido real del curso y no habrá vuelta atrás.",
+        "estimatedCost": "Costo estimado: ≈ {{credits}} créditos",
+        "usageBilled_one": "+ {{count}} diapositiva de video/presentación/cuento de IA facturada según el uso real",
+        "usageBilled_many": "+ {{count}} diapositivas de video/presentación/cuento de IA facturadas según el uso real",
+        "usageBilled_other": "+ {{count}} diapositivas de video/presentación/cuento de IA facturadas según el uso real",
+        "insufficientBalance": "Es posible que el saldo de créditos de tu instituto sea insuficiente: recárgalo antes de continuar.",
+        "cancel": "Cancelar",
+        "proceed": "Continuar"
+    },
+    "leaveDuringGenerationDialog": {
+        "title": "La generación sigue en curso",
+        "progressPrefix": "Solo se han generado {{progressLabel}} páginas. ",
+        "warning": "Si sales ahora, la generación se detiene y se pierde todo lo creado hasta el momento. Los créditos ya gastados no se devolverán.",
+        "leaveAndStop": "Salir y detener",
+        "stayOnPage": "Permanecer en la página"
+    },
+    "backToLibraryDialog": {
+        "title": "¿Volver a la biblioteca de cursos?",
+        "description": "¿Seguro que quieres volver a la biblioteca de cursos? Puedes descartar tu curso actual o guardarlo en borradores.",
+        "cancel": "Cancelar",
+        "discardCourse": "Descartar curso",
+        "saveToDrafts": "Guardar en borradores"
+    }
+}

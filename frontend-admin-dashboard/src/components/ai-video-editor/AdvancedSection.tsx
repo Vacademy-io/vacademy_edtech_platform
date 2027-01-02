@@ -40,7 +40,7 @@ export function AdvancedSection({
             <button
                 type="button"
                 onClick={() => setOpen((o) => !o)}
-                className="flex w-full items-center gap-1 text-[10px] font-medium uppercase tracking-wide text-gray-400 transition-colors hover:text-gray-600"
+                className="flex w-full items-center gap-1 text-[10px] font-medium text-gray-400 transition-colors hover:text-gray-600"
                 aria-expanded={open}
             >
                 {open ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}

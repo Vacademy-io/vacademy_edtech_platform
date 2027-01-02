@@ -1,0 +1,14 @@
+{
+    "participantDetails": "Данные участника",
+    "faceProfileAlt": "фото лица",
+    "attemptUploadSuccess": "Попытка успешно загружена",
+    "fileUploadSuccess": "Файл успешно загружен",
+    "uploadFailedRetry": "Не удалось загрузить. Попробуйте ещё раз.",
+    "uploading": "Загрузка",
+    "uploadAttempt": "Загрузить попытку",
+    "submit": "Отправить",
+    "evaluate": "Оценить",
+    "confirmUploadHeading": "Подтвердить загрузку?",
+    "confirmUploadBody": "Загрузка нового файла заменит существующий ответ ученика. Вы уверены, что хотите продолжить?",
+    "upload": "Загрузить"
+}

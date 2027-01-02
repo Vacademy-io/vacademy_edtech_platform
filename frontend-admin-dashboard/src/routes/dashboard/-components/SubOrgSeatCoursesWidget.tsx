@@ -1,9 +1,8 @@
 import { useMemo } from 'react';
-import { useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
-import { Card } from '@/components/ui/card';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowRight, BookOpen, UserCirclePlus } from '@phosphor-icons/react';
 import {
     getScopedInvites,
     getSubOrgFinanceDetail,
@@ -12,11 +11,16 @@ import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { getValidSelectedSubOrgId, getFacultyAccessData } from '@/lib/auth/facultyAccessUtils';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { formatInstituteMoney, resolveInstituteCurrency } from '@/utils/institute-currency';
+import { BarRow } from '@/components/design-system/bar-row';
+import { CardLink } from '@/components/design-system/card-link';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { Initials } from '@/components/design-system/initials';
+import { SectionCard } from '@/components/design-system/section-card';
+import { StatusPill } from '@/components/design-system/status-chips';
+import { formatDate } from '@/lib/formatters';
 
 const nfmt = (n: number) => n.toLocaleString('en-IN');
 // Dues carry no currency of their own — follow the institute's, unsymbolled when undeterminable.
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
 const toTime = (v: string | number | null | undefined): number | null => {
     if (v == null) return null;
     if (typeof v === 'number') return v < 1e12 ? v * 1000 : v;
@@ -24,51 +28,44 @@ const toTime = (v: string | number | null | undefined): number | null => {
     return Number.isNaN(t) ? null : t;
 };
 const shortDate = (v: string | number | null | undefined): string => {
-    const t = toTime(v);
-    if (t == null) return '—';
-    const d = new Date(t);
-    return `${d.getDate()} ${MONTHS[d.getMonth()] ?? ''}`;
+    const time = toTime(v);
+    return time == null ? '—' : formatDate(time, { year: undefined });
 };
-const initials = (name: string): string =>
-    name
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((w) => w[0]?.toUpperCase() ?? '')
-        .join('') || '?';
 
 interface CourseRow {
     id: string;
     name: string;
     sub: string;
 }
-const coursesFromInvites = (invites: unknown): CourseRow[] => {
-    if (!Array.isArray(invites)) return [];
-    const byId = new Map<string, CourseRow>();
-    invites.forEach((inv) => {
-        const pss = (
-            inv as {
-                package_sessions?: {
-                    id?: string;
-                    package_name?: string;
-                    level_name?: string;
-                    session_name?: string;
-                }[];
-            }
-        )?.package_sessions;
-        if (Array.isArray(pss)) {
-            pss.forEach((ps) => {
-                if (!ps?.id || byId.has(ps.id)) return;
-                byId.set(ps.id, {
-                    id: ps.id,
-                    name: (ps.package_name ?? '').trim() || 'Course',
-                    sub: [ps.level_name, ps.session_name].filter(Boolean).join(' · '),
+const buildCoursesFromInvites =
+    (t: TFunction) =>
+    (invites: unknown): CourseRow[] => {
+        if (!Array.isArray(invites)) return [];
+        const byId = new Map<string, CourseRow>();
+        invites.forEach((inv) => {
+            const pss = (
+                inv as {
+                    package_sessions?: {
+                        id?: string;
+                        package_name?: string;
+                        level_name?: string;
+                        session_name?: string;
+                    }[];
+                }
+            )?.package_sessions;
+            if (Array.isArray(pss)) {
+                pss.forEach((ps) => {
+                    if (!ps?.id || byId.has(ps.id)) return;
+                    byId.set(ps.id, {
+                        id: ps.id,
+                        name: (ps.package_name ?? '').trim() || t('courses.fallbackName'),
+                        sub: [ps.level_name, ps.session_name].filter(Boolean).join(' · '),
+                    });
                 });
-            });
-        }
-    });
-    return [...byId.values()];
-};
+            }
+        });
+        return [...byId.values()];
+    };
 
 /**
  * SUB-ORG admin widget: recent learner enrollments + the org's course catalogue,
@@ -76,7 +73,7 @@ const coursesFromInvites = (invites: unknown): CourseRow[] => {
  * hero KPI cards, so this focuses on "who joined" and "what we offer".
  */
 export default function SubOrgSeatCoursesWidget() {
-    const navigate = useNavigate();
+    const { t } = useTranslation('dashboardSubOrgSeatCoursesWidget');
     const instituteDetails = useInstituteDetailsStore((state) => state.instituteDetails);
     const inr = (n: number) => formatInstituteMoney(n, resolveInstituteCurrency(instituteDetails));
     const instituteId = getCurrentInstituteId();
@@ -114,10 +111,10 @@ export default function SubOrgSeatCoursesWidget() {
 
     // Courses ranked by how many learners they have (active courses first).
     const courses = useMemo(() => {
-        return coursesFromInvites(scopedInvites)
+        return buildCoursesFromInvites(t)(scopedInvites)
             .map((c) => ({ ...c, learners: learnerByCourse.get(c.id) ?? 0 }))
             .sort((a, b) => b.learners - a.learners);
-    }, [scopedInvites, learnerByCourse]);
+    }, [scopedInvites, learnerByCourse, t]);
 
     const recent = useMemo(
         () =>
@@ -134,117 +131,91 @@ export default function SubOrgSeatCoursesWidget() {
     if (!subOrgId || isError) return null;
 
     return (
-        <Card className="p-4 shadow-sm">
-            <div className="mb-3 flex items-center gap-2">
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-                    <UserCirclePlus size={14} weight="duotone" />
-                </span>
-                <h3 className="text-sm font-semibold text-neutral-900">Learners & courses</h3>
-            </div>
-
+        <SectionCard
+            title={t('heading')}
+            actions={<CardLink href="/manage-suborg-teams">{t('manage')}</CardLink>}
+            flush={!isLoading}
+        >
             {isLoading ? (
                 <Skeleton className="h-40 w-full rounded-md" />
             ) : (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    {/* Recent enrollments */}
-                    <div className="rounded-lg border border-neutral-200 p-3">
-                        <div className="mb-2 flex items-center justify-between gap-2">
-                            <span className="text-xs font-medium text-neutral-600">
-                                Recent enrollments
-                            </span>
+                <div className="grid grid-cols-1 divide-y divide-neutral-200 sm:grid-cols-2 sm:divide-x sm:divide-y-0 rtl:sm:divide-x-reverse">
+                    <div className="flex flex-col gap-3 p-4 md:px-5">
+                        <div className="flex items-baseline justify-between gap-2">
+                            <h3 className="text-body font-semibold text-neutral-900">
+                                {t('recentEnrollments.label')}
+                            </h3>
                             {owing > 0 && (
-                                <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-amber-200">
-                                    {owing} owe fees
+                                <span className="text-caption font-medium text-warning-700">
+                                    {t('recentEnrollments.oweFees', { count: owing })}
                                 </span>
                             )}
                         </div>
                         {recent.length === 0 ? (
-                            <p className="py-4 text-center text-xs text-neutral-400">
-                                No enrollments yet
-                            </p>
+                            <EmptyState compact title={t('recentEnrollments.empty')} />
                         ) : (
-                            <div className="space-y-2.5">
+                            <ul className="flex flex-col gap-3">
                                 {recent.map((l, i) => {
                                     const due = l.outstanding_amount ?? 0;
+                                    const name =
+                                        (l.full_name ?? '').trim() ||
+                                        t('recentEnrollments.learnerFallback');
                                     return (
-                                        <div key={l.user_id || i} className="flex items-center gap-2">
-                                            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-semibold text-blue-600">
-                                                {initials(l.full_name ?? '')}
-                                            </span>
+                                        <li key={l.user_id || i} className="flex items-center gap-3">
+                                            <Initials name={name} className="size-8" />
                                             <div className="min-w-0 flex-1">
-                                                <div className="line-clamp-1 text-xs font-medium text-neutral-800">
-                                                    {(l.full_name ?? '').trim() || 'Learner'}
-                                                </div>
-                                                <div className="text-xs text-neutral-400">
-                                                    Joined {shortDate(l.enrolled_date)}
-                                                </div>
+                                                <p className="truncate text-body font-medium text-neutral-900">
+                                                    {name}
+                                                </p>
+                                                <p className="text-caption text-neutral-500">
+                                                    {t('recentEnrollments.joined', {
+                                                        date: shortDate(l.enrolled_date),
+                                                    })}
+                                                </p>
                                             </div>
-                                            {due > 0 ? (
-                                                <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-amber-200">
-                                                    {inr(due)} due
-                                                </span>
-                                            ) : (
-                                                <span className="shrink-0 rounded-full bg-success-50 px-2 py-0.5 text-xs font-medium text-success-700 ring-1 ring-success-200">
-                                                    Paid
-                                                </span>
-                                            )}
-                                        </div>
+                                            <StatusPill tone={due > 0 ? 'warning' : 'success'}>
+                                                {due > 0
+                                                    ? t('recentEnrollments.due', { amount: inr(due) })
+                                                    : t('recentEnrollments.paid')}
+                                            </StatusPill>
+                                        </li>
                                     );
                                 })}
-                            </div>
+                            </ul>
                         )}
                     </div>
 
-                    {/* Courses */}
-                    <div className="flex flex-col rounded-lg border border-neutral-200 p-3">
-                        <div className="mb-1.5 flex items-center justify-between gap-2">
-                            <span className="flex items-center gap-1.5 text-xs font-medium text-neutral-600">
-                                <BookOpen size={13} weight="duotone" className="text-emerald-500" />
-                                My courses
-                            </span>
-                            <span className="text-xs font-semibold tabular-nums text-neutral-800">
+                    <div className="flex flex-col gap-3 p-4 md:px-5">
+                        <div className="flex items-baseline justify-between gap-2">
+                            <h3 className="text-body font-semibold text-neutral-900">
+                                {t('courses.label')}
+                            </h3>
+                            <span className="text-body tabular-nums text-neutral-600">
                                 {nfmt(courses.length)}
                             </span>
                         </div>
                         {courses.length === 0 ? (
-                            <p className="py-4 text-center text-xs text-neutral-400">
-                                No courses assigned yet
-                            </p>
+                            <EmptyState compact title={t('courses.empty')} />
                         ) : (
-                            <div className="max-h-28 space-y-1.5 overflow-y-auto">
+                            <ul className="flex max-h-72 flex-col overflow-y-auto">
                                 {courses.slice(0, 8).map((c) => (
-                                    <div key={c.id} className="flex items-center justify-between gap-2">
-                                        <div className="min-w-0">
-                                            <div className="line-clamp-1 text-xs font-medium text-neutral-800">
-                                                {c.name}
-                                            </div>
-                                            {c.sub && (
-                                                <div className="line-clamp-1 text-xs text-neutral-400">
-                                                    {c.sub}
-                                                </div>
-                                            )}
-                                        </div>
-                                        <span
-                                            className="shrink-0 rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium tabular-nums text-blue-600"
-                                            title={`${c.learners} learner(s)`}
-                                        >
-                                            {nfmt(c.learners)}
-                                        </span>
-                                    </div>
+                                    <li key={c.id}>
+                                        <BarRow
+                                            stacked
+                                            label={[c.name, c.sub].filter(Boolean).join(' · ')}
+                                            value={c.learners}
+                                            max={Math.max(1, courses[0]?.learners ?? 1)}
+                                            display={t('courses.learnerCountTitle', {
+                                                count: c.learners,
+                                            })}
+                                        />
+                                    </li>
                                 ))}
-                            </div>
+                            </ul>
                         )}
-                        <button
-                            type="button"
-                            onClick={() => navigate({ to: '/manage-suborg-teams' })}
-                            className="mt-2 flex items-center gap-1 text-xs font-medium text-primary-600 hover:text-primary-700"
-                        >
-                            Manage
-                            <ArrowRight size={12} weight="bold" />
-                        </button>
                     </div>
                 </div>
             )}
-        </Card>
+        </SectionCard>
     );
 }

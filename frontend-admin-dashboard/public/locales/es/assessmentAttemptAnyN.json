@@ -1,0 +1,37 @@
+{
+    "title": "Responder N a elección",
+    "subtitle": "Para exámenes en los que se responden solo algunas preguntas; por ejemplo, Q1 obligatoria y 2 a elegir entre Q2 y Q4.",
+    "setUp": "Configurar",
+    "edit": "Editar",
+    "summary": "{{attempt}} a elegir entre {{questions}}",
+    "total": "Total del examen: {{paper}} puntos. Todas las preguntas suman {{all}}.",
+    "releasedAffected": "Resultados publicados que esta regla puntuaría de otra forma: {{count}}. No se han modificado.",
+    "policy": {
+        "best": "Cuentan las mejores puntuaciones",
+        "first": "Cuentan las primeras respondidas"
+    },
+    "dialog": {
+        "intro": "Elige las preguntas entre las que se puede escoger. Las demás siguen siendo obligatorias. Se corrigen todas las respuestas; las sobrantes no cuentan en el total.",
+        "empty": "No hay elección configurada. Todas las preguntas son obligatorias.",
+        "group": "Elección {{number}}",
+        "remove": "Quitar",
+        "pick": "Preguntas entre las que se elige",
+        "marks": "{{marks}} puntos",
+        "attempt": "¿Cuántas hay que responder?",
+        "policy": "Si se responden más",
+        "add": "Añadir otra elección",
+        "total": "Total del examen: {{paper}} de {{all}} puntos",
+        "cancel": "Cancelar",
+        "save": "Guardar",
+        "saving": "Guardando…",
+        "note": "Los resultados publicados nunca se modifican. Las copias corregidas y los informes anteriores pueden mostrar el total antiguo."
+    },
+    "errors": {
+        "pickTwo": "Selecciona al menos dos preguntas.",
+        "attemptRange": "Introduce un número entero entre 1 y {{max}}."
+    },
+    "toast": {
+        "saved": "Guardado. El examen vale {{paper}} puntos. Resultados actualizados: {{updated}}.",
+        "failed": "No se pudo guardar. Inténtalo de nuevo."
+    }
+}

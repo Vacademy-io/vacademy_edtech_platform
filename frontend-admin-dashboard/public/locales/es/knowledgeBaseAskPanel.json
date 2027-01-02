@@ -1,0 +1,29 @@
+{
+    "title": "Preguntar a esta base de conocimiento",
+    "subtitle": "Las respuestas provienen solo de {{kbName}}, con la página de origen.",
+    "emptyState": {
+        "noContent": "Agregue primero un documento y luego haga preguntas aquí para comprobar lo que entendió la IA.",
+        "prompt": "Pruebe preguntando algo cuya respuesta ya conozca: es la forma más rápida de saber si el material se leyó correctamente."
+    },
+    "status": {
+        "searching": "Buscando en el material…",
+        "notGrounded": "Nada en esta base de conocimiento cubría eso."
+    },
+    "citations": {
+        "heading": "De su material",
+        "figureAlt": "Figura de la fuente"
+    },
+    "actions": {
+        "clear": "Borrar",
+        "ask": "Preguntar",
+        "asking": "Preguntando…"
+    },
+    "input": {
+        "placeholder": "Pregunte cualquier cosa de este material…",
+        "ariaLabel": "Su pregunta"
+    },
+    "errors": {
+        "default": "No se pudo responder. Inténtelo de nuevo.",
+        "insufficientCredits": "No hay créditos suficientes."
+    }
+}

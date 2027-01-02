@@ -1,0 +1,54 @@
+# vacademy-live-classes-api: public address of the Recordings API v1 (an institute's own
+# server lists and plays its live class recordings with a secret vak_class_ key).
+#
+#   https://api.vacademy.ai/live-classes/v1/<rest>  ->  admin-core-service:8072
+#                                       /admin-core-service/open/live-classes/v1/<rest>
+#
+# Second API on the host opened by vacademy-api-ingress.yaml; read that file for the path
+# regex, the ';' refusal, and DNS. The certificate belongs to that Ingress: this one uses the
+# same Secret and has NO cert-manager annotation, so two Ingresses never manage one certificate.
+# Deleting vacademy-api would therefore stop the renewal for this address too.
+#
+# NOT part of the `vac` Helm release and not applied by CI. By hand:
+#   kubectl apply  -f vacademy_devops/vacademy-live-classes-api-ingress.yaml
+#   kubectl delete -f vacademy_devops/vacademy-live-classes-api-ingress.yaml
+#
+# Verify:
+#   H=https://api.vacademy.ai
+#   curl -s $H/live-classes/v1/recordings                                  -> 401 missing_api_key
+#   curl -s -H "X-API-Key: vak_class_$(printf '0%.0s' {1..48})" $H/live-classes/v1/recordings
+#                                                                          -> 401 invalid_api_key
+#   curl -s -o /dev/null -w '%{http_code}\n' $H/catalog/v1/site            -> still 401
+#   /live-classes, /live-classes/v2/recordings, '/live-classes/v1/..;/..;/internal/x' -> 404
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: vacademy-live-classes-api
+  namespace: default
+  labels:
+    app: vacademy-live-classes-api
+  annotations:
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    nginx.ingress.kubernetes.io/rewrite-target: /admin-core-service/open/live-classes/v1/$1
+    # Reads only, no request bodies.
+    nginx.ingress.kubernetes.io/proxy-body-size: "1m"
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "10"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "30"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "30"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - api.vacademy.ai
+      secretName: vacademy-api-tls
+  rules:
+    - host: api.vacademy.ai
+      http:
+        paths:
+          - path: /live-classes/v1/([^;]*)$
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: admin-core-service
+                port:
+                  number: 8072

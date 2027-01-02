@@ -62,7 +62,7 @@ export function UseCases() {
                                         key={category}
                                         onClick={() => setActiveTab(category)}
                                         className={cn(
-                                            'relative rounded-full px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500',
+                                            'relative rounded-full px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400',
                                             activeTab === category
                                                 ? 'text-slate-800'
                                                 : 'text-slate-500 hover:text-slate-700'

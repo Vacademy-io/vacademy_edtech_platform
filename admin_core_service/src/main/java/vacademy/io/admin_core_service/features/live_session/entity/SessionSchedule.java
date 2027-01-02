@@ -27,6 +27,9 @@ public class SessionSchedule {
     private String recurrenceKey;
 
     private Date meetingDate; // Optional at step 1
+
+    /** Set when this one date was moved on its own; the series edit then leaves the row alone. */
+    private Date rescheduledAt;
     private Time startTime;
     private Time lastEntryTime;
 
@@ -62,6 +65,13 @@ public class SessionSchedule {
      */
     @Column(name = "provider_meeting_id")
     private String providerMeetingId;
+
+    /**
+     * Set when this date was moved into the slot of another class and uses that class's meeting room
+     * (the id of that class's date). Null = its own room. See SharedClassRoom.
+     */
+    @Column(name = "shared_room_schedule_id")
+    private String sharedRoomScheduleId;
 
     /**
      * Presenter-only URL from the provider (keep separate from join URL in

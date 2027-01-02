@@ -46,12 +46,12 @@ export default function MultiSelectDropdown({
             <div className="mb-2 flex items-center gap-3">
                 <label className="text-sm font-medium">
                     {label}
-                    {required && <span className="text-red-500">*</span>}
+                    {required && <span className="ms-0.5 text-danger-600">*</span>}
                 </label>
                 <Popover open={isOpen} onOpenChange={setIsOpen}>
                     <PopoverTrigger>
                         <div className="flex items-center justify-between rounded-lg border bg-white px-3 py-2">
-                            <h1 className="text-sm">Select options</h1>
+                            <p className="text-sm">Select options</p>
                             {isOpen ? <CaretUp /> : <CaretDown />}
                         </div>
                     </PopoverTrigger>

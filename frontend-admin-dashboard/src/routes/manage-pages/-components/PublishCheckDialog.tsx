@@ -32,7 +32,7 @@ export const PublishCheckDialog = ({
                         {errors.length > 0 ? (
                             <WarningCircle className="size-5 text-danger-600" weight="fill" />
                         ) : (
-                            <Info className="size-5 text-warning-600" weight="fill" />
+                            <Info className="size-5 text-warning-600" />
                         )}
                         Before you publish
                     </DialogTitle>
@@ -54,7 +54,7 @@ export const PublishCheckDialog = ({
                             <p className="mt-0.5 text-caption text-gray-600">{issue.fix}</p>
                             <div className="mt-1 flex items-center gap-2">
                                 {issue.pageName && (
-                                    <span className="text-caption text-gray-400">on “{issue.pageName}”</span>
+                                    <span className="text-caption text-neutral-500">on “{issue.pageName}”</span>
                                 )}
                                 {onJumpTo && issue.pageId && (
                                     <button
@@ -73,12 +73,12 @@ export const PublishCheckDialog = ({
                     ))}
                 </div>
 
-                <DialogFooter className="gap-2 sm:justify-between">
+                <DialogFooter className="sm:justify-between">
                     <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
                         Keep editing
                     </Button>
                     <Button size="sm" onClick={onConfirm}>
-                        <CheckCircle className="mr-1.5 size-4" />
+                        <CheckCircle className="size-4" />
                         Publish anyway
                     </Button>
                 </DialogFooter>

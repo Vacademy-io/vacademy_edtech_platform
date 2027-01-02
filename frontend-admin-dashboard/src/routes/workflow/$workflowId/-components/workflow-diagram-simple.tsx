@@ -1,7 +1,13 @@
 import { useState, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AutomationDiagram, NodeType, WorkflowNode } from '@/types/workflow/workflow-types';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Badge } from '@/components/ui/badge';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Minus, Plus, ArrowsOut } from '@phosphor-icons/react';
@@ -12,58 +18,39 @@ import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { BASE_URL } from '@/constants/urls';
 import { Route } from '../index';
 import { formatISODateTimeReadable } from '@/helpers/formatISOTime';
+import { SectionCard } from '@/components/design-system/section-card';
+import { Glyph } from '@/components/design-system/glyph';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { StatusPill } from '@/components/design-system/status-chips';
+import { actionName } from '@/lib/action-names';
 
 interface WorkflowDiagramSimpleProps {
     diagram: AutomationDiagram;
     instituteId?: string;
 }
 
-const getNodeTypeColor = (type: NodeType): string => {
-    const colors = {
-        TRIGGER: 'border-green-500 bg-green-50 hover:bg-green-100',
-        ACTION: 'border-blue-500 bg-blue-50 hover:bg-blue-100',
-        DECISION: 'border-yellow-500 bg-yellow-50 hover:bg-yellow-100',
-        EMAIL: 'border-purple-500 bg-purple-50 hover:bg-purple-100',
-        NOTIFICATION: 'border-indigo-500 bg-indigo-50 hover:bg-indigo-100',
-        DATABASE: 'border-red-500 bg-red-50 hover:bg-red-100',
-        WEBHOOK: 'border-orange-500 bg-orange-50 hover:bg-orange-100',
-        UNKNOWN: 'border-gray-500 bg-gray-50 hover:bg-gray-100',
-    };
-    return colors[type] || colors.UNKNOWN;
+const NODE_ICONS: Record<NodeType, string> = {
+    TRIGGER: '⚡',
+    ACTION: '⚙️',
+    DECISION: '🔀',
+    EMAIL: '📧',
+    NOTIFICATION: '🔔',
+    DATABASE: '💾',
+    WEBHOOK: '🔗',
+    UNKNOWN: '❓',
 };
 
-const getNodeBadgeColor = (type: NodeType): string => {
-    const colors = {
-        TRIGGER: 'bg-green-100 text-green-800 border-green-500',
-        ACTION: 'bg-blue-100 text-blue-800 border-blue-500',
-        DECISION: 'bg-yellow-100 text-yellow-800 border-yellow-500',
-        EMAIL: 'bg-purple-100 text-purple-800 border-purple-500',
-        NOTIFICATION: 'bg-indigo-100 text-indigo-800 border-indigo-500',
-        DATABASE: 'bg-red-100 text-red-800 border-red-500',
-        WEBHOOK: 'bg-orange-100 text-orange-800 border-orange-500',
-        UNKNOWN: 'bg-gray-100 text-gray-800 border-gray-500',
-    };
-    return colors[type] || colors.UNKNOWN;
-};
-
-const getNodeIcon = (type: NodeType): string => {
-    const icons = {
-        TRIGGER: '⚡',
-        ACTION: '⚙️',
-        DECISION: '🔀',
-        EMAIL: '📧',
-        NOTIFICATION: '🔔',
-        DATABASE: '💾',
-        WEBHOOK: '🔗',
-        UNKNOWN: '❓',
-    };
-    return icons[type] || icons.UNKNOWN;
+/** SEND_EMAIL -> "Send email" */
+const inWords = (code: string) => {
+    const words = code.replaceAll('_', ' ').toLowerCase();
+    return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
 export function WorkflowDiagramSimple({
     diagram,
     instituteId: passedInstituteId,
 }: WorkflowDiagramSimpleProps) {
+    const { t } = useTranslation('workflowDiagramSimple');
     const [selectedNode, setSelectedNode] = useState<WorkflowNode | null>(null);
     const [zoom, setZoom] = useState(1);
     const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -226,14 +213,7 @@ export function WorkflowDiagramSimple({
 
     if (!diagram || diagram.nodes.length === 0) {
         return (
-            <div className="flex h-[50vh] flex-col items-center justify-center rounded-lg border-2 border-dashed border-neutral-300 bg-neutral-50">
-                <p className="text-lg font-medium text-neutral-500">
-                    No workflow diagram available
-                </p>
-                <p className="text-sm text-neutral-400">
-                    This workflow may not have any configured nodes
-                </p>
-            </div>
+            <EmptyState title={t('emptyState.title')} description={t('emptyState.description')} />
         );
     }
 
@@ -259,26 +239,26 @@ export function WorkflowDiagramSimple({
         <div className="space-y-4">
             <div className="flex items-center justify-between">
                 <div>
-                    <h2 className="text-xl font-semibold text-neutral-800">Automation Diagram</h2>
+                    <h2 className="text-title text-neutral-900">{t('title')}</h2>
                     <p className="text-sm text-neutral-600">
-                        {diagram.nodes.length} node{diagram.nodes.length !== 1 ? 's' : ''},{' '}
-                        {diagram.edges.length} connection{diagram.edges.length !== 1 ? 's' : ''}
+                        {t('nodeCount', { count: diagram.nodes.length })},{' '}
+                        {t('connectionCount', { count: diagram.edges.length })}
                     </p>
                 </div>
 
                 {/* Zoom Controls */}
                 <div className="flex items-center gap-2">
-                    <Button variant="outline" size="sm" onClick={handleZoomOut}>
-                        <Minus size={16} weight="bold" />
+                    <Button title={actionName('zoomOut')} variant="outline" size="sm" onClick={handleZoomOut}>
+                        <Minus size={16} />
                     </Button>
                     <span className="text-sm font-medium text-neutral-600">
                         {Math.round(zoom * 100)}%
                     </span>
-                    <Button variant="outline" size="sm" onClick={handleZoomIn}>
-                        <Plus size={16} weight="bold" />
+                    <Button title={actionName('zoomIn')} variant="outline" size="sm" onClick={handleZoomIn}>
+                        <Plus size={16} />
                     </Button>
-                    <Button variant="outline" size="sm" onClick={handleResetView}>
-                        <ArrowsOut size={16} weight="bold" />
+                    <Button title={actionName('reset')} variant="outline" size="sm" onClick={handleResetView}>
+                        <ArrowsOut size={16} />
                     </Button>
                 </div>
             </div>
@@ -404,8 +384,10 @@ export function WorkflowDiagramSimple({
                             <div
                                 key={node.id}
                                 className={cn(
-                                    'absolute cursor-pointer rounded-lg border-2 p-4 shadow-md transition-all hover:shadow-lg',
-                                    getNodeTypeColor(node.type)
+                                    'absolute cursor-pointer rounded-lg border bg-white p-4 shadow-sm transition-colors hover:border-neutral-400',
+                                    node.type === 'TRIGGER'
+                                        ? 'border-primary-300'
+                                        : 'border-neutral-300'
                                 )}
                                 style={{
                                     left: `${x}px`,
@@ -419,16 +401,16 @@ export function WorkflowDiagramSimple({
                                 }}
                             >
                                 <div className="flex items-start gap-3">
-                                    <span className="text-3xl">{getNodeIcon(node.type)}</span>
+                                    <Glyph of={NODE_ICONS[node.type]} />
                                     <div className="flex-1">
-                                        <h3 className="text-sm font-semibold text-neutral-900">
+                                        <h3 className="text-body font-semibold text-neutral-900">
                                             {node.title}
                                         </h3>
-                                        <Badge variant="outline" className="mt-1 text-xs">
-                                            {node.type}
-                                        </Badge>
+                                        <p className="text-caption text-neutral-600">
+                                            {inWords(node.type)}
+                                        </p>
                                         {node.description && (
-                                            <p className="mt-2 line-clamp-3 text-xs text-neutral-600">
+                                            <p className="mt-2 line-clamp-3 text-caption text-neutral-600">
                                                 {node.description}
                                             </p>
                                         )}
@@ -441,29 +423,19 @@ export function WorkflowDiagramSimple({
             </div>
 
             {/* Instructions */}
-            <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3">
-                <p className="text-xs text-neutral-600">
-                    <strong>💡 Tip:</strong> Click and drag to pan around the diagram. Use the zoom
-                    controls to zoom in/out. Click on any node to view its details.
-                </p>
-            </div>
+            <p className="text-caption text-neutral-600">{t('tip.description')}</p>
 
             {/* Executions Section */}
-            <div className="space-y-3 rounded-lg border border-neutral-200 bg-white p-4">
-                <div className="flex items-center justify-between">
-                    <div>
-                        <h3 className="text-lg font-semibold text-neutral-800">Executions</h3>
-                        <p className="text-sm text-neutral-600">
-                            {executions?.total_elements ?? 0} execution
-                            {(executions?.total_elements ?? 0) !== 1 ? 's' : ''}
-                        </p>
-                    </div>
-                </div>
+            <SectionCard
+                title={t('executions.title')}
+                description={t('executions.count', { count: executions?.total_elements ?? 0 })}
+                bodyClassName="space-y-3"
+            >
 
                 {/* Filters */}
                 <div className="flex flex-wrap items-end gap-3">
                     <div className="flex min-w-[240px] flex-col gap-1">
-                        <Label htmlFor="startDateTime">Start date & time</Label>
+                        <Label htmlFor="startDateTime">{t('filters.startDateTime')}</Label>
                         <Input
                             id="startDateTime"
                             type="datetime-local"
@@ -472,7 +444,7 @@ export function WorkflowDiagramSimple({
                         />
                     </div>
                     <div className="flex min-w-[240px] flex-col gap-1">
-                        <Label htmlFor="endDateTime">End date & time</Label>
+                        <Label htmlFor="endDateTime">{t('filters.endDateTime')}</Label>
                         <Input
                             id="endDateTime"
                             type="datetime-local"
@@ -493,7 +465,7 @@ export function WorkflowDiagramSimple({
                                 void refetchExecutions();
                             }}
                         >
-                            Search
+                            {t('filters.search')}
                         </Button>
                         <Button
                             variant="outline"
@@ -508,35 +480,35 @@ export function WorkflowDiagramSimple({
                                 void refetchExecutions();
                             }}
                         >
-                            Reset
+                            {t('filters.reset')}
                         </Button>
                     </div>
                 </div>
                 <p className="text-xs text-neutral-500">
-                    Times are sent as GMT/UTC in the request.
+                    {t('filters.timezoneNote')}
                 </p>
 
                 {/* Results */}
                 <div className="rounded-md border border-neutral-200">
                     <div className="grid grid-cols-12 gap-2 border-b border-neutral-200 bg-neutral-50 p-2 text-xs font-medium text-neutral-600">
-                        <div className="col-span-3">Started</div>
-                        <div className="col-span-3">Completed</div>
-                        <div className="col-span-2">Status</div>
-                        <div className="col-span-4">Idempotency Key</div>
+                        <div className="col-span-3">{t('table.started')}</div>
+                        <div className="col-span-3">{t('table.completed')}</div>
+                        <div className="col-span-2">{t('table.status')}</div>
+                        <div className="col-span-4">{t('table.idempotencyKey')}</div>
                     </div>
                     {isExecLoading && (
-                        <div className="p-4 text-sm text-neutral-500">Loading executions…</div>
+                        <div className="p-4 text-sm text-neutral-500">{t('table.loading')}</div>
                     )}
                     {isExecError && (
                         <div className="p-4 text-sm text-red-600">
                             {execError instanceof Error
                                 ? execError.message
-                                : 'Failed to load executions'}
+                                : t('table.loadFailed')}
                         </div>
                     )}
                     {!isExecLoading && !isExecError && (executions?.content?.length ?? 0) === 0 && (
                         <div className="p-4 text-sm text-neutral-500">
-                            No executions found for the selected range.
+                            {t('table.empty')}
                         </div>
                     )}
                     {!isExecLoading && !isExecError && (executions?.content?.length ?? 0) > 0 && (
@@ -554,19 +526,17 @@ export function WorkflowDiagramSimple({
                                             : '—'}
                                     </div>
                                     <div className="col-span-2">
-                                        <Badge
-                                            variant="outline"
-                                            className={cn(
-                                                'text-xs',
+                                        <StatusPill
+                                            tone={
                                                 ex.status === 'COMPLETED'
-                                                    ? 'border-green-500 bg-green-50 text-green-700'
+                                                    ? 'success'
                                                     : ex.status === 'FAILED'
-                                                      ? 'border-red-500 bg-red-50 text-red-700'
-                                                      : 'border-neutral-400 bg-neutral-50 text-neutral-700'
-                                            )}
+                                                      ? 'danger'
+                                                      : 'neutral'
+                                            }
                                         >
-                                            {ex.status}
-                                        </Badge>
+                                            {inWords(ex.status)}
+                                        </StatusPill>
                                     </div>
                                     <div className="col-span-4 break-words text-neutral-700">
                                         {ex.idempotency_key}
@@ -586,7 +556,10 @@ export function WorkflowDiagramSimple({
                 {executions && executions.total_pages > 1 && (
                     <div className="flex items-center justify-between pt-2">
                         <span className="text-xs text-neutral-500">
-                            Page {executions.page_number + 1} of {executions.total_pages}
+                            {t('pagination.pageOf', {
+                                page: executions.page_number + 1,
+                                total: executions.total_pages,
+                            })}
                         </span>
                         <div className="flex items-center gap-2">
                             <Button
@@ -595,7 +568,7 @@ export function WorkflowDiagramSimple({
                                 disabled={executions.first || pageNo === 0}
                                 onClick={() => setPageNo((p) => Math.max(0, p - 1))}
                             >
-                                Previous
+                                {t('pagination.previous')}
                             </Button>
                             <Button
                                 variant="outline"
@@ -603,28 +576,21 @@ export function WorkflowDiagramSimple({
                                 disabled={executions.last}
                                 onClick={() => setPageNo((p) => p + 1)}
                             >
-                                Next
+                                {t('pagination.next')}
                             </Button>
                         </div>
                     </div>
                 )}
-            </div>
+            </SectionCard>
 
             {/* Node Details Modal */}
             <Dialog open={!!selectedNode} onOpenChange={() => setSelectedNode(null)}>
                 <DialogContent className="max-w-2xl">
                     <DialogHeader>
-                        <DialogTitle className="flex items-center gap-3">
-                            <span className="text-2xl">
-                                {selectedNode && getNodeIcon(selectedNode.type)}
-                            </span>
-                            {selectedNode?.title}
-                            {selectedNode && (
-                                <Badge className={getNodeBadgeColor(selectedNode.type)}>
-                                    {selectedNode.type}
-                                </Badge>
-                            )}
-                        </DialogTitle>
+                        <DialogTitle>{selectedNode?.title}</DialogTitle>
+                        <DialogDescription>
+                            {selectedNode && inWords(selectedNode.type)}
+                        </DialogDescription>
                     </DialogHeader>
 
                     {selectedNode && (
@@ -632,7 +598,7 @@ export function WorkflowDiagramSimple({
                             {selectedNode.description && (
                                 <div>
                                     <span className="text-sm font-medium text-neutral-700">
-                                        Description:
+                                        {t('nodeDetails.description')}
                                     </span>
                                     <p className="mt-1 text-sm text-neutral-600">
                                         {selectedNode.description}
@@ -644,7 +610,7 @@ export function WorkflowDiagramSimple({
                                 Object.keys(selectedNode.details).length > 0 && (
                                     <div>
                                         <span className="text-sm font-medium text-neutral-700">
-                                            Configuration Details:
+                                            {t('nodeDetails.configuration')}
                                         </span>
                                         <div className="mt-2 max-h-96 space-y-2 overflow-auto rounded-lg border border-neutral-200 bg-neutral-50 p-4">
                                             {Object.entries(selectedNode.details).map(
@@ -653,11 +619,7 @@ export function WorkflowDiagramSimple({
                                                         <p className="text-sm font-medium text-neutral-700">
                                                             {key}:
                                                         </p>
-                                                        <pre className="overflow-auto whitespace-pre-wrap break-words rounded bg-white p-2 text-xs text-neutral-600">
-                                                            {typeof value === 'object'
-                                                                ? JSON.stringify(value, null, 2)
-                                                                : String(value)}
-                                                        </pre>
+                                                        <DetailValue value={value} />
                                                     </div>
                                                 )
                                             )}
@@ -669,5 +631,43 @@ export function WorkflowDiagramSimple({
                 </DialogContent>
             </Dialog>
         </div>
+    );
+}
+
+/**
+ * Render one configuration detail. The values the diagram endpoint returns are already
+ * human-readable, so raw JSON.stringify was actively unhelpful: a list of audience names
+ * came out as `["JEE Leads"]` and a variable mapping as a brace-wrapped blob. Lists become
+ * lines and key/value maps become rows; only genuinely unexpected shapes fall back to JSON.
+ */
+function DetailValue({ value }: { value: unknown }) {
+    if (Array.isArray(value)) {
+        return (
+            <ul className="space-y-1 rounded bg-white p-2">
+                {value.map((v, i) => (
+                    <li key={i} className="text-xs text-neutral-700">
+                        • {typeof v === 'object' ? JSON.stringify(v) : String(v)}
+                    </li>
+                ))}
+            </ul>
+        );
+    }
+    if (value && typeof value === 'object') {
+        const entries = Object.entries(value as Record<string, unknown>);
+        return (
+            <div className="divide-y divide-neutral-100 rounded bg-white">
+                {entries.map(([k, v]) => (
+                    <div key={k} className="flex gap-2 px-2 py-1.5 text-xs">
+                        <span className="min-w-24 shrink-0 text-neutral-500">{k}</span>
+                        <span className="break-all font-medium text-neutral-700">
+                            {typeof v === 'object' ? JSON.stringify(v) : String(v)}
+                        </span>
+                    </div>
+                ))}
+            </div>
+        );
+    }
+    return (
+        <p className="break-words rounded bg-white p-2 text-xs text-neutral-700">{String(value)}</p>
     );
 }

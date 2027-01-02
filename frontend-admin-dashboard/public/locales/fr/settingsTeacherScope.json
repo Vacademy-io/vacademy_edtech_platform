@@ -1,0 +1,24 @@
+{
+    "title": "Accès des enseignants",
+    "description": "Les enseignants ne voient que les cours, groupes et apprenants qui leur sont attribués (affectations des enseignants). Les administrateurs voient toujours tout.",
+    "loadFailed": "Impossible de charger ce paramètre.",
+    "retry": "Réessayer",
+    "toggleLabel": "Les enseignants ne voient que leurs groupes attribués",
+    "teachers": {
+        "title": "Ce que voient les enseignants",
+        "point1": "Cours : uniquement les cours dont un groupe leur est attribué.",
+        "point2": "Groupes : uniquement leurs groupes attribués dans les pages de cours, sélecteurs et filtres.",
+        "point3": "Apprenants : uniquement les apprenants de leurs groupes, dans les listes, totaux et exports. Un enseignant sans groupe attribué ne voit rien tant qu'un administrateur ne lui en attribue pas."
+    },
+    "admins": {
+        "title": "Qui n'est pas concerné",
+        "point1": "Les administrateurs voient toujours tous les cours, groupes et apprenants.",
+        "point2": "Attribuez des groupes à un enseignant là où vous gérez les enseignants (affectations)."
+    },
+    "notCoveredNote": "Les cours en direct, évaluations, rapports, questions et présences ne sont pas encore limités par ce paramètre.",
+    "offNote": "Désactiver ce paramètre rend immédiatement la vue complète aux enseignants. Rien n'est supprimé.",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "saved": "Paramètre d'accès des enseignants enregistré.",
+    "saveFailed": "Impossible d'enregistrer le paramètre."
+}

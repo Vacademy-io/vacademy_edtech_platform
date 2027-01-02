@@ -1,0 +1,34 @@
+{
+    "markBadge": {
+        "marks": "{{marks}} балл"
+    },
+    "comboboxField": {
+        "selectLabel": "{{label}} таңдау",
+        "searchLabel": "{{label}} іздеу...",
+        "noResults": "Ештеңе табылмады."
+    },
+    "selectField": {
+        "selectLabel": "{{label}} таңдау"
+    },
+    "dropdown": {
+        "placeholder": "Опцияны таңдаңыз"
+    },
+    "dropdownSchema": {
+        "required": "Бұл өріс міндетті"
+    },
+    "modernButton": {
+        "loading": "Жүктелуде..."
+    },
+    "pagination": {
+        "goTo": "Өту"
+    },
+    "errorState": {
+        "defaultTitle": "Бірдеңе дұрыс болмады",
+        "retry": "Қайталау",
+        "tryAgain": "Қайта көру"
+    },
+    "table": {
+        "loading": "Жүктелуде...",
+        "errorLoadingData": "Деректерді жүктеу қатесі"
+    }
+}

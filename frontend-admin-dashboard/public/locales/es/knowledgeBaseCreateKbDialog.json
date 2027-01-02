@@ -1,0 +1,33 @@
+{
+    "heading": "Nueva base de conocimiento",
+    "intro": "Una base de conocimiento es una colección de su propio material (libros, apuntes, exámenes anteriores) que la IA utiliza para leer. Agrúpelo como ya lo piensa, normalmente una por clase y materia.",
+    "fields": {
+        "name": {
+            "label": "Nombre",
+            "placeholder": "p. ej., Ciencias de 9.º"
+        },
+        "purpose": {
+            "label": "¿Para qué sirve?"
+        },
+        "language": {
+            "label": "Idioma principal del material",
+            "hint": "Solo es una pista para leer los documentos. Aun así, puede hacer preguntas y generar contenido en cualquier idioma."
+        },
+        "description": {
+            "label": "Descripción",
+            "placeholder": "Opcional: qué contiene y a quién está dirigido"
+        }
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "create": "Crear",
+        "creating": "Creando…"
+    },
+    "validation": {
+        "nameRequired": "Asigne un nombre a esta base de conocimiento"
+    },
+    "toast": {
+        "created": "\"{{name}}\" creada. Agregue su primer documento para comenzar.",
+        "createFailed": "No se pudo crear la base de conocimiento"
+    }
+}

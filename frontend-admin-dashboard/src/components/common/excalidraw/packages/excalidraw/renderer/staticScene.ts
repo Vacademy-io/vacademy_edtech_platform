@@ -1,3 +1,4 @@
+import { isHostedEmbed } from "../element/hostedEmbed";
 import {
   EXTERNAL_LINK_IMG,
   ELEMENT_LINK_IMG,
@@ -152,6 +153,10 @@ const renderLinkIcon = (
   appState: StaticCanvasAppState,
   elementsMap: ElementsMap,
 ) => {
+  // Vacademy addition (class board): no link icon on a hosted embed.
+  if (isHostedEmbed(element)) {
+    return;
+  }
   if (element.link && !appState.selectedElementIds[element.id]) {
     const [x1, y1, x2, y2] = getElementAbsoluteCoords(element, elementsMap);
     const [x, y, width, height] = getLinkHandleFromCoords(

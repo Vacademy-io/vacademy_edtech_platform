@@ -1,0 +1,33 @@
+{
+    "header": {
+        "title": "Configuración de referidos",
+        "description": "Configura las recompensas para quienes refieren y los referidos cuando se usan códigos de referido"
+    },
+    "card": {
+        "defaultBadge": "Predeterminado",
+        "changeSettings": "Cambiar configuración de referidos"
+    },
+    "refereeBenefit": {
+        "label": "Beneficio del referido",
+        "freeDays": "{{value}} días gratis",
+        "bonusContent": "Contenido adicional",
+        "discountOff": "{{value}} de descuento"
+    },
+    "referrerTiers": {
+        "label": "Niveles de quien refiere"
+    },
+    "programSettings": {
+        "label": "Configuración del programa",
+        "vestingPeriod": "Periodo de adquisición",
+        "combineOffers": "Combinar ofertas",
+        "yes": "Sí",
+        "no": "No"
+    },
+    "types": {
+        "discountPercentage": "Descuento porcentual",
+        "discountFixed": "Descuento fijo",
+        "bonusContent": "Contenido adicional",
+        "freeDays": "Días gratis",
+        "pointsSystem": "Sistema de puntos"
+    }
+}

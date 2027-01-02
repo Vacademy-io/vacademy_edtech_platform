@@ -1,0 +1,275 @@
+{
+    "common": {
+        "footer": "Ізгі тілекпен,<br/>{{instituteName}}"
+    },
+    "emailBatchStudents": {
+        "subject": "{{fullName}}, сізге маңызды жаңалық",
+        "greeting": "Сәлеметсіз бе, {{fullName}}!",
+        "body1": "Сізге маңызды жаңалығымыз бар. Толығырақ ақпаратты басқару панелінен қараңыз.",
+        "body2": "Сұрақтарыңыз болса, бізге хабарласыңыз."
+    },
+    "welcomeEnrolledStudent": {
+        "subject": "Қош келдіңіз, {{fullName}}! Тіркелуіңіз расталды",
+        "heroTitle": "Қош келдіңіз!",
+        "greeting": "Сәлеметсіз бе, {{fullName}}!",
+        "body1": "Құттықтаймыз! Тіркелуіңіз расталды. Бізге қосылғаныңызға қуаныштымыз.",
+        "credentialsHeading": "Сіздің кіру деректеріңіз",
+        "usernameLabel": "Пайдаланушы аты:",
+        "usernameValue": "{{username}}",
+        "passwordLabel": "Құпиясөз:",
+        "passwordValue": "{{password}}",
+        "credentialsNote": "Алғаш кіргеннен кейін құпиясөзіңізді өзгертіңіз.",
+        "nextStepsIntro": "Келесі қадамдар:",
+        "step1": "Жоғарыдағы деректермен студенттің басқару панеліне кіріңіз",
+        "step2": "Профиліңізді толтырыңыз",
+        "step3": "Курстарыңыз бен материалдарыңызды қараңыз",
+        "body2": "Бастауға көмек қажет болса, біздің команда дайын."
+    },
+    "emailParentsBatch": {
+        "subject": "{{fullName}} туралы жаңалық",
+        "greeting": "Құрметті ата-ана!",
+        "body1": "Балаңыз <strong>{{fullName}}</strong> туралы маңызды жаңалықты хабарлағымыз келеді.",
+        "body2": "Толығырақ ақпаратты студент порталынан қараңыз немесе сұрақтарыңыз болса, бізге хабарласыңыз."
+    },
+    "terminationNotice": {
+        "subject": "{{fullName}}, мүшелігіңіз жаңартылды",
+        "greeting": "Сәлеметсіз бе, {{fullName}}!",
+        "body1": "Мүшелік күйіңіз жаңартылғанын хабарлаймыз. Ұйымға кіру құқығыңыз алынып тасталды.",
+        "body2": "Бұл қате деп ойласаңыз немесе сұрақтарыңыз болса, әкімшіге хабарласыңыз."
+    },
+    "audienceLeadConfirmation": {
+        "subject": "{{parentName}}, қызығушылығыңызға рақмет!",
+        "heroTitle": "Рақмет!",
+        "greeting": "Сәлеметсіз бе, {{parentName}}!",
+        "body1": "Қызығушылығыңызға рақмет! Өтінішіңізді алдық, біздің команда жақын арада сізге хабарласады.",
+        "body2": "Әзірге бағдарламаларымыз туралы көбірек білу үшін веб-сайтымызды қарап шығыңыз."
+    },
+    "leadFollowupEmail": {
+        "subject": "{{parentName}}, өтінішіңіз бойынша хабарласып отырмыз",
+        "greeting": "Сәлеметсіз бе, {{parentName}}!",
+        "body1": "Жақында бағдарламаларымызға қызығушылық танытқаныңызды байқадық. Сұрақтарыңыз бар-жоғын білгіміз келеді.",
+        "body2": "Біздің команда сізге мыналар бойынша көмектесуге дайын:",
+        "item1": "Курс туралы ақпарат пен оқу бағдарламасы",
+        "item2": "Оқу ақысы және төлем нұсқалары",
+        "item3": "Қабылдау тәртібі мен мерзімдері",
+        "body3": "Бастау үшін осы хатқа жауап беріңіз немесе бізге қоңырау шалыңыз!"
+    },
+    "paymentFailedEmail": {
+        "subject": "{{fullName}}, төлем мәселесі - әрекет қажет",
+        "bannerTitle": "Төлем өтпеді",
+        "bannerBody": "Соңғы төлеміңізді өңдеу мүмкін болмады.",
+        "greetingLabel": "Сәлеметсіз бе,",
+        "greetingName": "{{fullName}}",
+        "body1": "Төлеміңізді өңдей алмадық. Бұл қаражаттың жеткіліксіздігінен, картаның мерзімі өтуінен немесе банктегі уақытша ақаудан болуы мүмкін.",
+        "nextStepsHeading": "Не істеу керек:",
+        "step1": "Төлем әдісіңіздің деректерін тексеріңіз",
+        "step2": "Шотта қаражат жеткілікті екеніне көз жеткізіңіз",
+        "step3": "Басқару панелінен төлемді қайта жасап көріңіз",
+        "body2": "Мәселе қайталанса, қолдау қызметіне хабарласыңыз."
+    },
+    "abandonedCartReminder": {
+        "subject": "{{fullName}}, аз ғана қалды! Тіркелуді аяқтаңыз",
+        "greeting": "Сәлеметсіз бе, {{fullName}}!",
+        "body1": "Тіркелуді бастап, төлемді аяқтамағаныңызды байқадық. Орныңыз әлі бос!",
+        "body2": "Орныңызды бекітіп, бірден бастау үшін тіркелуді қазір аяқтаңыз.",
+        "cta": "Тіркелуді аяқтау",
+        "footNote": "Оқу ақысы туралы сұрақтарыңыз болса немесе көмек қажет болса, осы хатқа жауап беріңіз."
+    },
+    "sessionStartReminder": {
+        "subject": "{{fullName}}, тікелей сабағыңыз басталып жатыр!",
+        "bannerTitle": "Тікелей сабақ қазір басталады!",
+        "greetingLabel": "Сәлеметсіз бе,",
+        "greetingName": "{{fullName}}",
+        "body1": "Тікелей сабағыңыз басталып жатыр. Ештеңені жіберіп алмау үшін қазір қосылыңыз!",
+        "body2": "Интернет байланысыңыз тұрақты, ал аудио/бейне жұмыс істеп тұрғанына көз жеткізіңіз.",
+        "signoff": "Сабақта кездескенше!"
+    },
+    "postSessionFollowup": {
+        "subject": "{{fullName}}, сабақ аяқталды - жазба және келесі қадамдар",
+        "greeting": "Сәлеметсіз бе, {{fullName}}!",
+        "body1": "Бүгінгі сабаққа қатысқаныңызға рақмет! Қысқаша қорытынды:",
+        "item1": "Сабақ жазбасы басқару панеліңізде қолжетімді болады",
+        "item2": "Сабақта бөлісілген материалдарды қайталаңыз",
+        "item3": "Келесі сабаққа дейін тапсырмаларды орындаңыз",
+        "body2": "Пікіріңізді білгіміз келеді. Ойыңызбен бөлісуге уақыт бөліңіз.",
+        "signoff": "Келесі кездескенше!<br/>{{instituteName}}"
+    },
+    "scheduledFeeReminder": {
+        "subject": "Оқу ақысын төлеу туралы еске салу - {{dueDate}}",
+        "bannerTitle": "Оқу ақысын төлеу туралы еске салу",
+        "greetingLabel": "Құрметті",
+        "greetingName": "{{recipientName}}",
+        "body1": "<strong>{{studentName}}</strong> үшін алдағы оқу ақысының төлемі туралы еске саламыз.",
+        "dueDateLabel": "Төлеу мерзімі",
+        "dueDateValue": "{{dueDate}}",
+        "totalAmountLabel": "Жалпы сома",
+        "totalAmountValue": "{{amountExpected}}",
+        "alreadyPaidLabel": "Төленген",
+        "alreadyPaidValue": "{{amountPaid}}",
+        "remainingLabel": "Қалғаны",
+        "remainingValue": "{{remainingAmount}}",
+        "body2": "Айыппұл төлемеу үшін төлемді мерзімінен бұрын жасаңыз."
+    },
+    "scheduledBatchReport": {
+        "subject": "{{fullName}}, қатысу есебіңіз ({{startDate}} - {{endDate}})",
+        "heading": "Қатысу есебі",
+        "intro": "Сәлеметсіз бе, <strong>{{fullName}}</strong>! <strong>{{startDate}}</strong> – <strong>{{endDate}}</strong> аралығындағы қатысу қорытындыңыз:",
+        "percentValue": "{{attendancePercentage}}",
+        "attendanceRateLabel": "Қатысу көрсеткіші",
+        "sessionsSummary": "{{totalSessions}} сабақтың {{sessionsAttended}} сабағына қатысты &middot; барлығы {{totalDurationMinutes}} мин",
+        "sessionDetailsHeading": "Сабақ мәліметтері",
+        "cta": "Толық есепті көру &amp; PDF жүктеп алу",
+        "body1": "Тұрақты қатысу — табыс кілті.",
+        "concentrationScoreLabel": "* Зейін балы",
+        "concentrationScoreBody": "= қатысу уақыты үшін 80 ұпай + белсенділік үшін 20 ұпай (чат, сөйлеу, қол көтеру, эмодзи, сауалнама). Әр сабақ бойынша талдауды толық есептен қараңыз."
+    },
+    "scheduledEngagementSummary": {
+        "subject": "{{fullName}}, апталық белсенділік есебіңіз",
+        "heading": "Апталық белсенділік есебі",
+        "intro": "Сәлеметсіз бе, <strong>{{fullName}}</strong>! Осы аптадағы белсенділігіңіз:",
+        "percentValue": "{{attendancePercentage}}",
+        "attendanceLabel": "Қатысу",
+        "sessionsValue": "{{sessionsAttended}}/{{totalSessions}}",
+        "sessionsLabel": "Сабақтар",
+        "minutesValue": "{{totalDurationMinutes}}",
+        "minutesLabel": "Минут",
+        "chatsValue": "{{totalChats}}",
+        "chatsLabel": "Чаттар",
+        "sessionDetailsHeading": "Сабақ мәліметтері",
+        "period": "Кезең: {{startDate}} – {{endDate}}",
+        "signoff": "Оқуды жалғастырыңыз!<br/>{{instituteName}}"
+    },
+    "scheduledParentsAttendance": {
+        "subject": "{{fullName}}: апталық қатысу жаңалығы ({{startDate}} - {{endDate}})",
+        "heading": "Апталық қатысу жаңалығы",
+        "greeting": "Құрметті ата-ана!",
+        "intro": "<strong>{{fullName}}</strong> бойынша апталық қатысу қорытындысы ({{startDate}} - {{endDate}}):",
+        "percentValue": "{{attendancePercentage}}",
+        "attendanceRateLabel": "Қатысу көрсеткіші",
+        "sessionsSummary": "{{totalSessions}} сабақтың {{sessionsAttended}} сабағына қатысты",
+        "sessionDetailsHeading": "Сабақ мәліметтері",
+        "body1": "Қатысуға қатысты алаңдаушылығыңыз болса, бізге хабарласыңыз."
+    },
+    "membershipExpiryReminder": {
+        "subject": "{{fullName}}, мүшелігіңіздің мерзімі жақында аяқталады",
+        "bannerTitle": "Мүшелік мерзімі аяқталып келеді",
+        "greetingLabel": "Сәлеметсіз бе,",
+        "greetingName": "{{fullName}}",
+        "body1": "Мүшелігіңіздің мерзімі аяқталуға жақын. Барлық курстарыңыз бен материалдарыңызға үзіліссіз қол жеткізу үшін қазір ұзартыңыз.",
+        "cta": "Қазір ұзарту",
+        "footNote": "Жетістіктеріңізді жоғалтпаңыз! Ұзарту бір минут қана алады."
+    },
+    "scheduledExpiryCheck": {
+        "subject": "{{fullName}}, мүшелігіңізді ұзартыңыз",
+        "greeting": "Сәлеметсіз бе, {{fullName}}!",
+        "body1": "Мүшелігіңіздің мерзімі жақында аяқталады. Курстарыңызға үзіліссіз қол жеткізу үшін бүгін ұзартыңыз.",
+        "body2": "Ұзарту нұсқалары туралы сұрақтарыңыз болса, бізге хабарласыңыз."
+    },
+    "assessmentCreatedNotify": {
+        "subject": "{{fullName}}, сізге жаңа бағалау қолжетімді",
+        "bannerTitle": "Жаңа бағалау қолжетімді",
+        "greetingLabel": "Сәлеметсіз бе,",
+        "greetingName": "{{fullName}}",
+        "body1": "Сізге жаңа бағалау жарияланды. Мәліметтерін көріп, бағалауды бастау үшін басқару панеліне кіріңіз.",
+        "goodLuck": "Сәттілік!"
+    },
+    "assessmentEmailBatch": {
+        "subject": "{{fullName}}, бағалау сәтті тапсырылды",
+        "heroTitle": "Бағалау тапсырылды!",
+        "greetingLabel": "Сәлеметсіз бе,",
+        "greetingName": "{{fullName}}",
+        "body1": "Бағалауыңыз сәтті тапсырылды. Тексеру аяқталғаннан кейін нәтижелер жіберіледі."
+    },
+    "inviteNotifyBatch": {
+        "subject": "Тіркелудің жаңа мүмкіндігі",
+        "greeting": "Сәлеметсіз бе, {{fullName}}!",
+        "body1": "Тіркелуге жаңа шақыру жасалды. Мәліметтер мен тіркелу нұсқаулығын басқару панелінен қараңыз."
+    },
+    "scheduledAudienceFollowup": {
+        "subject": "{{parentName}}, сізден хабар болмады",
+        "greeting": "Сәлеметсіз бе, {{parentName}}!",
+        "body1": "Жақында бағдарламаларымыз туралы сұрағаныңызды байқадық. Сұрақтарыңыз бар ма немесе қосымша ақпарат қажет пе, білгіміз келді.",
+        "body2": "Қабылдау командасы кез келген мәселеде көмектесуге қуанышты. Осы хатқа жауап беріңіз!"
+    },
+    "liveSessionRecapPresent": {
+        "subject": "{{sessionTitle}} сабағына қатысқаныңызға рақмет",
+        "heroTitle": "Сізді көргенімізге қуаныштымыз!",
+        "greeting": "Сәлеметсіз бе, {{fullName}}!",
+        "body1": "{{date}} күні сағат {{time}} өткен <strong>{{sessionTitle}}</strong> сабағына қатысқаныңызға рақмет. Пайдалы болды деп үміттенеміз.",
+        "body2": "Осы тұрақтылықты сақтаңыз — келесі сабақта кездескенше!"
+    },
+    "liveSessionRecapAbsent": {
+        "subject": "Сіз {{sessionTitle}} сабағын өткізіп алдыңыз",
+        "heroTitle": "Сізді сағындық!",
+        "greeting": "Сәлеметсіз бе, {{fullName}}!",
+        "body1": "{{date}} күні сағат {{time}} өткен <strong>{{sessionTitle}}</strong> сабағына қосыла алмағаныңызды байқадық.",
+        "body2": "Уайымдамаңыз — қалып қоймау үшін келесі тікелей сабаққа міндетті түрде қатысыңыз."
+    },
+    "leadAssignedToCounselor": {
+        "subject": "Жаңа лид тағайындалды: {{leadName}}",
+        "greeting": "Сәлеметсіз бе, {{counselorName}}!",
+        "body1": "Сізге жаңа лид тағайындалды.",
+        "nameLabel": "Аты:",
+        "nameValue": "{{leadName}}",
+        "mobileLabel": "Ұялы телефон:",
+        "mobileValue": "{{leadMobile}}",
+        "emailLabel": "Электрондық пошта:",
+        "emailValue": "{{leadEmail}}",
+        "campaignLabel": "Науқан:",
+        "campaignValue": "{{campaignName}}",
+        "body2": "{{tat}} уақыт ішінде хабарласыңыз."
+    },
+    "leadReattempt": {
+        "subject": "Қайта өтініш: {{leadName}} тағы сұрау жіберді",
+        "greeting": "Сәлеметсіз бе, {{counselorName}}!",
+        "body1": "Лидтеріңіздің бірі жаңа өтініш жіберді.",
+        "nameLabel": "Аты:",
+        "nameValue": "{{leadName}}",
+        "mobileLabel": "Ұялы телефон:",
+        "mobileValue": "{{leadMobile}}",
+        "emailLabel": "Электрондық пошта:",
+        "emailValue": "{{leadEmail}}",
+        "sourceLabel": "Қайта келген арнасы:",
+        "sourceValue": "{{reattemptSource}}",
+        "campaignLabel": "Науқан:",
+        "campaignValue": "{{campaignName}}",
+        "body2": "Ол қайта қызығушылық танытып отыр. Жақын арада қоңырау шалыңыз."
+    },
+    "leadTatReminderBefore": {
+        "subject": "Еске салу: {{leadName}} лидіне {{minutesToBreach}} минут ішінде жауап беріңіз",
+        "heading": "Лид сіздің жауабыңызды күтуде",
+        "greeting": "Сәлеметсіз бе, {{counselorName}}!",
+        "body1": "Бұл лидке <strong>{{minutesToBreach}} минут</strong> ішінде жауап беру қажет:",
+        "leadName": "{{leadName}}",
+        "leadMobile": "{{leadMobile}}",
+        "campaignLine": "Науқан: {{campaignName}}",
+        "dueAtLine": "SLA мерзімі: {{dueAt}}"
+    },
+    "leadTatOverdue": {
+        "subject": "Мерзімі өтті: {{leadName}} лидімен байланыс жасалмады",
+        "heading": "Лидтің TAT мерзімі өтті",
+        "body1": "Сәлеметсіз бе, {{counselorName}}! Бұл лид бойынша SLA мерзімі өтіп кетті:",
+        "leadName": "{{leadName}}",
+        "leadMobile": "{{leadMobile}}",
+        "campaignLine": "Науқан: {{campaignName}}",
+        "dueAtLine": "Мерзімі: {{dueAt}}",
+        "body2": "Бұл лид бойынша мүмкіндігінше тез әрекет етіңіз."
+    },
+    "followUpDue": {
+        "subject": "{{leadName}} бойынша қайта байланысу уақыты келді",
+        "heading": "Қайта байланысу уақыты келді",
+        "body1": "Сәлеметсіз бе, {{counselorName}}! <strong>{{leadName}}</strong> ({{leadMobile}}) бойынша келесі қайта байланысуға <strong>{{minutesToBreach}}</strong> минут қалды (уақыты: {{dueAt}})."
+    },
+    "followUpOverdue": {
+        "subject": "{{leadName}} бойынша қайта байланысу мерзімі өтті",
+        "heading": "Қайта байланысу мерзімі өтті",
+        "body1": "Сәлеметсіз бе, {{counselorName}}! <strong>{{leadName}}</strong> ({{leadMobile}}) бойынша қайта байланысу мерзімі өтіп кетті (мерзімі: {{dueAt}}).",
+        "body2": "Бұл лид бойынша қазір әрекет етіңіз."
+    },
+    "leadStatusChanged": {
+        "subject": "Лид күйі жаңартылды: {{leadName}} → {{newStatus}}",
+        "heading": "Лид күйі жаңартылды",
+        "greeting": "Сәлеметсіз бе, {{counselorName}}!",
+        "body1": "<strong>{{leadName}}</strong> күйі <strong>{{oldStatus}}</strong> мәнінен <strong>{{newStatus}}</strong> мәніне өзгерді (<em>{{changeType}}</em>)."
+    }
+}

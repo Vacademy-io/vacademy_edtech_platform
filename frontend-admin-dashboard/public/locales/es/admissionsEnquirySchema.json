@@ -1,0 +1,10 @@
+{
+    "validation": {
+        "campaignNameRequired": "El nombre de la consulta es obligatorio",
+        "campaignNameMinLength": "El nombre debe tener al menos 3 caracteres",
+        "campaignTypeRequired": "El tipo de consulta es obligatorio",
+        "sessionRequired": "La sesión es obligatoria",
+        "startDateRequired": "La fecha de inicio es obligatoria",
+        "endDateRequired": "La fecha de fin es obligatoria"
+    }
+}

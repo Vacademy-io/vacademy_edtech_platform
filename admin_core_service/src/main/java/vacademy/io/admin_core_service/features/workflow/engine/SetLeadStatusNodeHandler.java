@@ -8,10 +8,12 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
+import vacademy.io.admin_core_service.core.security.RecordInstituteResolver;
 import vacademy.io.admin_core_service.features.audience.entity.LeadStatus;
 import vacademy.io.admin_core_service.features.audience.repository.LeadStatusRepository;
 import vacademy.io.admin_core_service.features.audience.service.LeadStatusService;
 import vacademy.io.admin_core_service.features.workflow.entity.NodeTemplate;
+import vacademy.io.admin_core_service.features.workflow.enums.NodeType;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -39,6 +41,7 @@ public class SetLeadStatusNodeHandler implements NodeHandler {
     private static final Logger log = LoggerFactory.getLogger(SetLeadStatusNodeHandler.class);
 
     private final LeadStatusRepository leadStatusRepository;
+    private final StepInstituteGuard instituteGuard;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     /**
@@ -64,7 +67,8 @@ public class SetLeadStatusNodeHandler implements NodeHandler {
         Map<String, Object> out = new HashMap<>();
 
         String statusKey = readConfig(nodeConfigJson, "statusKey");
-        String instituteId = str(context.get("instituteId"));
+        StepInstituteGuard.Step step = instituteGuard.step(NodeType.SET_LEAD_STATUS);
+        String instituteId = step.institute("instituteId", str(context.get("instituteId")));
         // The lead id (audience_response.id). "eventId" is the AUDIENCE id, not the lead,
         // so it is deliberately NOT a fallback — mirror CallAiNodeHandler.
         String responseId = firstNonBlank(str(context.get("responseId")), str(context.get("leadId")));
@@ -79,6 +83,15 @@ public class SetLeadStatusNodeHandler implements NodeHandler {
             log.warn("SET_LEAD_STATUS node: missing instituteId ({}) or responseId ({}) in context — skipping statusKey {}",
                     instituteId, responseId, statusKey);
             out.put("leadStatusSkipped", "missing_context");
+            return out;
+        }
+
+        // The status is one of the institute's, and so is the lead that gets it.
+        step.usesFirstOf(context, "responseId", RecordInstituteResolver.Kind.LEAD, "responseId", "leadId");
+        String refusal = step.check();
+        if (refusal != null) {
+            instituteGuard.logRefusal(context, NodeType.SET_LEAD_STATUS, refusal);
+            out.put("error", refusal);
             return out;
         }
 

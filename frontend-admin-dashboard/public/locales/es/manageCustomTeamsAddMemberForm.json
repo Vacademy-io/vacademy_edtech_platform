@@ -1,0 +1,49 @@
+{
+    "title": "Agregar nuevo miembro",
+    "description": "Cree un nuevo usuario y asígnelo a un equipo o rol con acceso específico.",
+    "sections": {
+        "userDetails": "Datos del usuario",
+        "userAccessMapping": "Asignación de acceso del usuario",
+        "userAccessMappingHint": "Seleccione una o más sesiones de paquete a las que otorgar acceso."
+    },
+    "form": {
+        "fullNameLabel": "Nombre completo *",
+        "fullNamePlaceholder": "Juan Pérez",
+        "emailLabel": "Correo electrónico *",
+        "emailPlaceholder": "juan@example.com",
+        "phoneLabel": "Teléfono",
+        "phonePlaceholder": "123 456 7890",
+        "roleLabel": "Rol *",
+        "selectRolePlaceholder": "Seleccionar rol",
+        "customRoleOption": "+ Rol personalizado",
+        "customRoleNamePlaceholder": "Ingrese el nombre del rol personalizado",
+        "hasFacultyAssignedLabel": "¿Tiene permiso de docente asignado?",
+        "packageSessionsLabel": "Sesiones de paquete",
+        "packageSessionsSearchPlaceholder": "Buscar sesiones de paquete...",
+        "loadingSessions": "Cargando sesiones...",
+        "noSessionsFound": "No se encontraron sesiones de paquete.",
+        "sessionsPageInfo": "Página {{page}} de {{totalPages}} ({{count}} en total)",
+        "sessionsSelected_one": "{{count}} sesión seleccionada",
+        "sessionsSelected_many": "{{count}} sesiones seleccionadas",
+        "sessionsSelected_other": "{{count}} sesiones seleccionadas",
+        "linkageTypeLabel": "Tipo de vinculación",
+        "selectLinkageTypePlaceholder": "Seleccionar tipo de vinculación",
+        "linkageDirect": "Directa",
+        "linkageInherited": "Heredada",
+        "linkagePartnership": "Alianza"
+    },
+    "validation": {
+        "fullNameRequired": "El nombre completo es obligatorio",
+        "invalidEmail": "Dirección de correo electrónico no válida",
+        "roleRequired": "El rol es obligatorio"
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "addMember": "Agregar miembro"
+    },
+    "toast": {
+        "addSuccess": "Miembro agregado correctamente",
+        "addFailed": "No se pudo agregar el miembro",
+        "customRoleNameRequired": "Ingrese un nombre para el rol personalizado"
+    }
+}

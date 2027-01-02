@@ -1,0 +1,27 @@
+{
+    "title": "{{name}} үшін {{subOrgPlural}}",
+    "defaultMemberLabel": "осы мүше",
+    "defaultMemberName": "Мүше",
+    "noneExist": "Бұл институтта әлі {{subOrgPlural}} жоқ.",
+    "grantsAccessDescription": "{{subOrg}} белсенді шақырулары қамтитын барлық курстарға қол жеткізу береді. Бұл рөлі бұрыннан беретін рұқсаттардан бөлек.",
+    "selectLabel": "{{subOrgPlural}} таңдау",
+    "searchPlaceholder": "{{subOrgPlural}} іздеу…",
+    "noneSelected": "Ешқайсысы таңдалмады — бұл мүшеде жеке {{subOrg}} қолжетімділігі болмайды.",
+    "adding_one": "{{count}} қосылады.",
+    "adding_other": "{{count}} қосылады.",
+    "removing_one": "{{count}} жойылады.",
+    "removing_other": "{{count}} жойылады.",
+    "toast": {
+        "assigned_one": "{{count}} бекітілді",
+        "assigned_other": "{{count}} бекітілді",
+        "removed_one": "{{count}} жойылды",
+        "removed_other": "{{count}} жойылды",
+        "summary": "{{name}} — {{parts}} {{subOrgPlural}}",
+        "updateFailed": "{{subOrgPlural}} жаңарту мүмкін болмады"
+    },
+    "actions": {
+        "cancel": "Бас тарту",
+        "save": "Сақтау",
+        "saving": "Сақталуда…"
+    }
+}

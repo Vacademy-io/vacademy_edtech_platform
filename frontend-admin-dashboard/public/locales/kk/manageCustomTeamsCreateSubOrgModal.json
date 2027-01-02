@@ -1,0 +1,98 @@
+{
+    "logo": {
+        "label": "Логотип",
+        "alt": "Логотип",
+        "ariaLabel": "Логотипті жүктеп салу",
+        "upload": "Логотип жүктеу",
+        "uploading": "Жүктелуде...",
+        "uploadSuccess": "Логотип сәтті жүктелді",
+        "uploadNoFileId": "Жүктеу файл ID-ін қайтармады",
+        "uploadFailed": "Логотипті жүктеу мүмкін болмады"
+    },
+    "validation": {
+        "nameRequired": "Атауы міндетті",
+        "seatRequired": "Кемінде 1 орын қажет",
+        "validityRequired": "Жарамдылық мерзімі кемінде 1 күн болуы керек",
+        "roleNameRequired": "Рөл атауы міндетті",
+        "selectPackageSession": "Кемінде бір пакет сессиясын таңдаңыз",
+        "selectCpo": "{{subOrgTerm}} жазылымы үшін төлем құрылымын (CPO) таңдаңыз",
+        "selectPaymentOption": "{{subOrgTerm}} әкімшісі үшін төлем нұсқасын таңдаңыз"
+    },
+    "toast": {
+        "createdWithSubscription": "{{subOrgTerm}} жазылыммен бірге құрылды",
+        "inviteCode": "Шақыру коды: {{code}}",
+        "createFailed": "Қосалқы ұйымды құру мүмкін болмады",
+        "createdSuccessfully": "{{subOrgTerm}} сәтті құрылды",
+        "roleCreated": "Рөл сәтті құрылды",
+        "roleCreateFailed": "Рөлді құру мүмкін болмады"
+    },
+    "common": {
+        "cancel": "Бас тарту",
+        "next": "Келесі",
+        "back": "Артқа"
+    },
+    "step1": {
+        "title": "{{subOrgTerm}} құру",
+        "description": "3 қадамның 1-қадамы: {{subOrgTerm}} мәліметтері",
+        "nameLabel": "Атауы",
+        "namePlaceholder": "{{subOrgTerm}} атауы"
+    },
+    "location": {
+        "heading": "Мекенжай (міндетті емес)",
+        "city": "Қала",
+        "state": "Облыс",
+        "pincode": "Пошта индексі"
+    },
+    "step2": {
+        "title": "Пакет сессияларын таңдау",
+        "description": "3 қадамның 2-қадамы: тағайындалатын курстарды таңдаңыз",
+        "loading": "Пакет сессиялары жүктелуде...",
+        "empty": "Пакет сессиялары табылмады.",
+        "selectedCount_one": "{{count}} сессия таңдалды",
+        "selectedCount_other": "{{count}} сессия таңдалды",
+        "skip": "Өткізіп жіберу (жазылымсыз)"
+    },
+    "step3": {
+        "title": "Баға және орындар",
+        "description": "3 қадамның 3-қадамы: баға мен орын шектеулерін баптаңыз",
+        "paymentTypeLabel": "Төлем түрі",
+        "paymentTypeFree": "Тегін",
+        "paymentTypeOneTime": "Бір реттік",
+        "paymentTypeSubscription": "Жазылым",
+        "paymentTypeCpo": "CPO (жеке төлем құрылымы)",
+        "cpoLabel": "Төлем құрылымы (CPO) *",
+        "cpoDescription": "Осы шақыру арқылы қосылған әкімші CPO бөліп төлемдерін төлейді. Білім алушылар тиісті шақырулар бойынша тегін қосылады.",
+        "cpoLoading": "Төлем құрылымдары жүктелуде...",
+        "cpoEmpty": "Белсенді төлем құрылымдары табылмады",
+        "cpoPlaceholder": "Төлем құрылымын таңдаңыз",
+        "paymentOptionLabel": "Төлем нұсқасы *",
+        "paymentOptionDescription": "{{subOrgTerm}} әкімшісі институттың осы бар төлем нұсқасы арқылы төлейді. Баға мен валюта нұсқаның жоспарынан алынады.",
+        "paymentOptionLoading": "Төлем нұсқалары жүктелуде...",
+        "paymentOptionEmpty": "Белсенді нұсқа табылмады",
+        "paymentOptionPlaceholder": "Төлем нұсқасын таңдаңыз",
+        "paymentOptionNoneWarning": "Белсенді {{type}} төлем нұсқасы табылмады. Алдымен төлем параметрлерінде жасаңыз.",
+        "vendorLabel": "Төлем провайдері",
+        "vendorNoneConfigured": "Төлем провайдері бапталмаған. Алдымен параметрлерде төлем провайдерін байланыстырыңыз.",
+        "vendorPlaceholder": "Төлем провайдерін таңдаңыз",
+        "adminRolesLabel": "Әкімші рөлдері (auth service)",
+        "adminRolesDescription": "Осы шақыру арқылы қосылған пайдаланушыларға тағайындалатын рөлдер",
+        "addNewRole": "Жаңасын қосу",
+        "roleNamePlaceholder": "Рөл атауын енгізіңіз",
+        "createRole": "Құру",
+        "noRolesFound": "Рөлдер табылмады",
+        "allowedTeamRolesLabel": "Рұқсат етілген команда рөлдері",
+        "allowedTeamRolesDescription": "{{subOrgTerm}} әкімшісі өз команда мүшелерін қосқанда таңдай алатын рөлдер. Кез келген арнайы рөлге рұқсат беру үшін бос қалдырыңыз.",
+        "adminPermissionsLabel": "Әкімші құқықтары",
+        "adminPermissionsDescription": "{{subOrgTerm}} әкімшісі не істей алады. ТОЛЫҚ қолжетімділік беру үшін бос қалдырыңыз (әдепкі).",
+        "seatLimitLabel": "Орын шегі",
+        "seatLimitPlaceholder": "10",
+        "validityLabel": "Жарамдылық мерзімі (күн)",
+        "validityPlaceholder": "365",
+        "summaryTitle": "Қорытынды",
+        "summaryOrganization": "Ұйым: {{name}}",
+        "summaryPackageSessions_one": "Пакет сессиялары: {{count}} таңдалды",
+        "summaryPackageSessions_other": "Пакет сессиялары: {{count}} таңдалды",
+        "summaryPayment": "Төлем: {{type}} | Орындар: {{seats}} | Мерзімі: {{days}} күн",
+        "submit": "{{subOrgTerm}} құру"
+    }
+}

@@ -1,0 +1,8 @@
+{
+    "title": "Seleccionar tipo de padre/madre",
+    "description": "Indique si los datos de contacto pertenecen al padre o a la madre",
+    "father": "Padre",
+    "fatherDescription": "Asignar los datos a la información del padre",
+    "mother": "Madre",
+    "motherDescription": "Asignar los datos a la información de la madre"
+}

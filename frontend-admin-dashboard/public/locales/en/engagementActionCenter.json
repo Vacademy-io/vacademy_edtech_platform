@@ -1,0 +1,232 @@
+{
+    "title": "Action Center",
+    "subtitle": "What needs you today, what came in, and what has stopped",
+    "refresh": "Refresh",
+    "refreshFailed": "Could not refresh. Try again.",
+    "loadFailed": "Could not load the Action Center.",
+    "retry": "Try again",
+    "loading": "Loading…",
+    "aLead": "A lead",
+    "owner": "Owner: {{name}}",
+    "noOwner": "No owner",
+    "answer": "Answer",
+    "open": "Open lead",
+    "update": "Record result",
+    "period": {
+        "label": "Period",
+        "d1": "Last 24 hours",
+        "d7": "7 days",
+        "d30": "30 days",
+        "vs1": "vs the 24 hours before",
+        "vs7": "vs the 7 days before",
+        "vs30": "vs the 30 days before"
+    },
+    "needsYou": {
+        "title_one": "Needs you ({{count}})",
+        "title_other": "Needs you ({{count}})",
+        "subtitle": "Interested leads nobody contacted, replies waiting for a person, and demos without a result. Open a lead to act on it.",
+        "empty": "Nothing is waiting for a person."
+    },
+    "card": {
+        "interested": {
+            "label": "Interested leads",
+            "hint": "Leads handed to a counsellor after showing interest, by the channel they came from.",
+            "warn_one": "{{count}} not contacted",
+            "warn_other": "{{count}} not contacted"
+        },
+        "demosBooked": {
+            "label": "Demos booked",
+            "hint": "Meetings booked with leads in the period."
+        },
+        "demosHeld": {
+            "label": "Demos held",
+            "hint": "Meetings marked as held, with no-shows and cancellations."
+        },
+        "demoResults": {
+            "label": "Demo results entered",
+            "hint": "Results recorded after a demo.",
+            "warn_one": "{{count}} result not entered",
+            "warn_other": "{{count}} results not entered"
+        },
+        "replies": {
+            "label": "Replies",
+            "hint": "Replies from people (automatic replies left out), and AI calls with a real conversation."
+        },
+        "positiveReplies": {
+            "label": "Positive replies",
+            "hint": "Interested, asked for pricing, details, a call or a demo, or shared a number."
+        },
+        "whatsappPositive": {
+            "label": "WhatsApp positive replies"
+        },
+        "answered": {
+            "label": "Positive replies answered",
+            "hint": "Answered by the AI or handled by a person; the rest are waiting.",
+            "warn_one": "{{count}} waiting",
+            "warn_other": "{{count}} waiting"
+        },
+        "won": {
+            "label": "Won",
+            "hint": "Leads marked converted in the period."
+        }
+    },
+    "part": {
+        "AI_CALL": "AI call",
+        "WHATSAPP": "WhatsApp",
+        "EMAIL": "Email",
+        "noShow": "no-show",
+        "cancelled": "cancelled",
+        "POSITIVE": "positive",
+        "NEEDS_TIME": "needs time",
+        "WANTS_PROPOSAL": "proposal",
+        "NOT_INTERESTED": "not interested",
+        "NOT_DECISION_MAKER": "not the decision-maker",
+        "ai": "by AI",
+        "person": "by a person",
+        "waiting": "waiting"
+    },
+    "health": {
+        "AUTOPILOT_PAUSED": {
+            "title": "automatic sending is paused",
+            "text": "New messages wait in the inbox for approval. Turn automatic sending back on from the engine page once the cause is fixed."
+        },
+        "DECIDING": {
+            "title": "has stopped deciding",
+            "text_one": "{{count}} person is due but nothing was decided for 6 hours. Check AI credits, the data source and the brief.",
+            "text_other": "{{count}} people are due but nothing was decided for 6 hours. Check AI credits, the data source and the brief."
+        },
+        "SENDING": {
+            "title": "messages are late",
+            "text_one": "{{count}} message is more than 6 hours late. Check templates, usage limits and failed actions.",
+            "text_other": "{{count}} messages are more than 6 hours late. Check templates, usage limits and failed actions."
+        },
+        "WHATSAPP_FAILING": {
+            "title": "WhatsApp messages failing",
+            "text_one": "{{count}} message failed in the last day. Check whether Meta paused a template, and the number's quality.",
+            "text_other": "{{count}} messages failed in the last day. Check whether Meta paused a template, and the number's quality."
+        },
+        "AI_CALLS": {
+            "title": "AI calls are not being placed",
+            "text_one": "{{count}} call has waited more than 2 hours to be dialled. {{reason}}",
+            "text_other": "{{count}} calls have waited more than 2 hours to be dialled. {{reason}}"
+        }
+    },
+    "advice": {
+        "UPLOAD_PRICE_SHEET": {
+            "title": "Upload a price sheet",
+            "text": "{{count}} people asked for pricing; {{affected}} got a holding reply because no price sheet is attached."
+        },
+        "UPLOAD_BROCHURE": {
+            "title": "Upload a brochure",
+            "text": "{{count}} people asked for details; {{affected}} got a holding reply."
+        },
+        "ADD_TO_BRIEF": {
+            "title": "Add answers to the brief",
+            "text": "{{affected}} questions could not be answered from the brief."
+        },
+        "ANSWER_REPLIES": {
+            "title": "Answer waiting replies",
+            "text": "{{count}} positive replies are waiting for an answer."
+        },
+        "CONTACT_INTERESTED": {
+            "title": "Contact interested leads",
+            "text": "{{count}} interested leads have not been contacted by their counsellor."
+        },
+        "CALLS_PITCH_HANGUP": {
+            "title": "Shorten the call's pitch",
+            "text": "{{count}} of {{affected}} connected calls ended during the pitch. Ask a question sooner."
+        },
+        "CALLS_GREETING_HANGUP": {
+            "title": "Change the call's greeting",
+            "text": "{{count}} of {{affected}} connected calls ended in the opening line. Check the number is not flagged as spam."
+        },
+        "CALLS_TECHNICAL": {
+            "title": "AI calls have technical faults",
+            "text": "{{count}} of {{affected}} connected calls had a fault (silence, caller not heard). This is a platform problem: tell support."
+        }
+    },
+    "calls": {
+        "title": "AI calls: why they ended",
+        "subtitle": "Connected calls by cause, with calls to listen to"
+    },
+    "bucket": {
+        "TECHNICAL": {
+            "title": "Technical fault",
+            "fix": "The caller heard silence or was not heard. Not a pitch problem: tell support."
+        },
+        "NO_CONVERSATION": {
+            "title": "No conversation",
+            "fix": "Voicemail, a phone menu or nobody spoke. Retry at another time."
+        },
+        "WRONG_PERSON": {
+            "title": "Wrong person or number",
+            "fix": "A data problem: check where these leads come from."
+        },
+        "GREETING_HANGUP": {
+            "title": "Hung up during the opening line",
+            "fix": "Change the opening, or check the number is not flagged as spam."
+        },
+        "PITCH_HANGUP": {
+            "title": "Hung up during the pitch",
+            "fix": "The pitch is too long or not relevant. Ask a question sooner."
+        },
+        "GOOD_NO_OUTCOME": {
+            "title": "Long conversation, no outcome",
+            "fix": "Look at the objections and how the call closes."
+        },
+        "OUTCOME": {
+            "title": "Interest, call-back or booking",
+            "fix": ""
+        }
+    },
+    "positive": {
+        "title_one": "Positive replies ({{count}})",
+        "title_other": "Positive replies ({{count}})",
+        "subtitle": "Who replied with interest, who has them, and whether anyone answered"
+    },
+    "channel": {
+        "WHATSAPP": "WhatsApp",
+        "EMAIL": "Email",
+        "AI_CALL": "AI call",
+        "IN_APP": "In-app"
+    },
+    "label": {
+        "interested": "Interested",
+        "wants_pricing": "Wants pricing",
+        "wants_details": "Wants details",
+        "wants_call": "Wants a call",
+        "wants_demo": "Wants a demo",
+        "shared_contact": "Shared a number"
+    },
+    "replyStatus": {
+        "SENT": "Answered by AI",
+        "DONE": "Handled",
+        "OPEN": "Waiting",
+        "ACKED": "Waiting"
+    },
+    "task": {
+        "INTERESTED_NOT_CONTACTED": "Not contacted",
+        "SENSITIVE_REPLY": "Complaint or refund",
+        "UNANSWERED_REPLY": "Reply waiting",
+        "DEMO_RESULT_PENDING": "Demo result missing",
+        "NO_NEXT_STEP": "No next step"
+    },
+    "pipeline": {
+        "title": "Demo pipeline",
+        "subtitle": "Booked, held and what came of it, with what is missing in red",
+        "booked": "Booked",
+        "held": "Held",
+        "positive": "Positive",
+        "proposal": "Proposal",
+        "won": "Won",
+        "noShow": "No-show",
+        "needsTime": "Needs time",
+        "notInterested": "Not interested",
+        "resultPending": "Result not entered",
+        "noNextStep": "No next step"
+    },
+    "panel": {
+        "show": "Open to see what needs you: interested leads, replies waiting, demos without a result",
+        "hide": "Hide"
+    }
+}

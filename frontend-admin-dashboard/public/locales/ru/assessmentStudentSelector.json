@@ -1,0 +1,27 @@
+{
+    "tabs": {
+        "batchSelection": "Выбор по группе",
+        "individualSelection": "Индивидуальный выбор"
+    },
+    "studentCount_one": "{{count}} студент",
+    "studentCount_few": "{{count}} студента",
+    "studentCount_many": "{{count}} студентов",
+    "studentCount_other": "{{count}} студента",
+    "clickRowHint": "Нажмите на строку, чтобы начать ввод данных",
+    "search": {
+        "placeholder": "Поиск по имени..."
+    },
+    "table": {
+        "headers": {
+            "studentName": "Имя студента",
+            "status": "Статус",
+            "score": "Балл"
+        },
+        "empty": "Студенты не найдены"
+    },
+    "status": {
+        "attempted": "Прошёл",
+        "pending": "Ожидает",
+        "registered": "Зарегистрирован"
+    }
+}

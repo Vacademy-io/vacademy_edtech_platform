@@ -1,0 +1,42 @@
+{
+    "kind": {
+        "assessment": "Бағалау",
+        "notes": "Конспект"
+    },
+    "status": {
+        "generating": "Жасалуда",
+        "ready": "Дайын",
+        "published": "Жарияланған",
+        "failed": "Сәтсіз"
+    },
+    "bucket": {
+        "today": "Бүгін",
+        "yesterday": "Кеше",
+        "thisWeek": "Осы аптада бұрынырақ",
+        "older": "Ескірек"
+    },
+    "rowTime": {
+        "today": "Бүгін, {{time}}",
+        "yesterday": "Кеше, {{time}}"
+    },
+    "error": {
+        "couldNotLoad": "AI тарихын жүктеу мүмкін болмады.",
+        "retry": "Қайталау"
+    },
+    "empty": {
+        "heading": "AI тарихы әлі жоқ",
+        "description": "Төменде бағалау немесе конспект жасаңыз — әр іске қосу осында көрінеді, сондықтан қайта генерацияламай-ақ қайта экспорттай немесе жариялай аласыз."
+    },
+    "header": {
+        "title": "AI тарихы",
+        "subtitle": "Осы жазбадан жасалған",
+        "refresh": "Жаңарту"
+    },
+    "row": {
+        "lectureNotesChars_one": "Дәріс конспектісі · {{count}} таңба",
+        "lectureNotesChars_other": "Дәріс конспектісі · {{count}} таңба",
+        "questionsCount_one": "{{count}} сұрақ",
+        "questionsCount_other": "{{count}} сұрақ",
+        "quotedTitle": "«{{title}}»"
+    }
+}

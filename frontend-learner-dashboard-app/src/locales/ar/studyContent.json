@@ -3,7 +3,8 @@
         "outline": "المخطط",
         "contentStructure": "بنية المحتوى",
         "assessment": "التقييم",
-        "courseDiscussion": "مناقشة {{course}}"
+        "courseDiscussion": "مناقشة {{course}}",
+        "coveredInClass": "ما تمّت تغطيته في الصف"
     },
     "progress": {
         "percentCompleted": "مكتمل بنسبة {{percent}}%",
@@ -29,7 +30,13 @@
         "quiz": "اختبار قصير",
         "assignment": "واجب",
         "scormModule": "وحدة SCORM",
-        "content": "محتوى"
+        "content": "محتوى",
+        "discussion": "نقاش",
+        "flashcards": "بطاقات تعليمية",
+        "poll": "استطلاع",
+        "game": "لعبة",
+        "aiSession": "جلسة الذكاء الاصطناعي",
+        "simulation": "محاكاة"
     },
     "slideDetails": {
         "pageCount_zero": "{{count}} صفحة",
@@ -77,10 +84,10 @@
         "availableInFewMinutes": "سيكون الفيديو متاحًا خلال بضع دقائق.",
         "pendingGeneration": "الفيديو في انتظار الإنشاء",
         "processing": "جارٍ معالجة الفيديو...",
-        "dataNotFound": "لم يتم العثور على بيانات الفيديو",
-        "videoNotFound": "لم يتم العثور على الفيديو {{videoId}}",
-        "failedToLoadUrls": "تعذّر تحميل روابط الفيديو",
-        "tryAgainLater": "يرجى المحاولة مرة أخرى لاحقًا"
+        "tryAgainLater": "يرجى المحاولة مرة أخرى لاحقًا",
+        "unavailableTitle": "هذا الفيديو غير متاح حاليًا",
+        "loadFailedTitle": "تعذّر علينا تحميل هذا الفيديو",
+        "checkConnection": "تحقق من اتصالك بالإنترنت وحاول مرة أخرى."
     },
     "slideState": {
         "noCodeData": "لا تتوفر بيانات برمجية",
@@ -337,5 +344,349 @@
         "doneDescription": "مكتمل",
         "unknownLabel": "غير معروف",
         "unknownDescription": "الحالة غير معروفة"
+    },
+    "discussion": {
+        "eyebrow": "نقاش",
+        "you": "أنت",
+        "anonymousClassmate": "زميل مجهول",
+        "teacher": "المعلّم",
+        "postedAnonymously": "نُشر دون اسم",
+        "edited": "معدّل",
+        "justNow": "الآن",
+        "pinned": "ثبّته معلّمك",
+        "status": {
+            "pending": "بانتظار موافقة معلّمك",
+            "hidden": "أخفاه معلّمك"
+        },
+        "reactions": {
+            "HEART": "أحببت هذا",
+            "HUG": "أرسل لك عناقًا",
+            "THANKS": "شكرًا لك",
+            "INSIGHT": "ملهم",
+            "RELATE": "أشعر بالمثل",
+            "STRENGTH": "أنت قادر على ذلك",
+            "add": "تفاعل",
+            "addAria": "أضف تفاعلًا",
+            "chipAria": "{{label}}، {{count}}"
+        },
+        "menu": {
+            "more": "خيارات أخرى",
+            "edit": "تعديل",
+            "delete": "حذف",
+            "report": "إبلاغ",
+            "reported": "تم الإبلاغ"
+        },
+        "delete": {
+            "titleResponse": "حذف ردّك؟",
+            "titleComment": "حذف تعليقك؟",
+            "body": "ستتم إزالته للجميع. لا يمكن التراجع عن ذلك.",
+            "cancel": "إبقاؤه",
+            "confirm": "حذف"
+        },
+        "report": {
+            "title": "الإبلاغ عن هذا المنشور",
+            "body": "سيطّلع عليه معلّمك. لن يعرف الكاتب من أبلغ عنه.",
+            "reasonLabel": "أخبر معلّمك بما هو خطأ (اختياري)",
+            "cancel": "إلغاء",
+            "submit": "إبلاغ"
+        },
+        "edit": {
+            "label": "تعديل منشورك",
+            "save": "حفظ",
+            "approvalNote": "سيراجع معلّمك التعديل قبل أن يراه الآخرون."
+        },
+        "reply": {
+            "action": "ردّ",
+            "label": "الرد على {{name}}",
+            "placeholder": "اكتب ردًا لطيفًا…",
+            "placeholderOwn": "أضف إلى ردّك، أو أجب معلّمك…",
+            "submit": "ردّ"
+        },
+        "comments": {
+            "showMore_zero": "عرض المزيد من الردود",
+            "showMore_one": "عرض ردّ آخر",
+            "showMore_two": "عرض ردّين آخرين",
+            "showMore_few": "عرض {{count}} ردود أخرى",
+            "showMore_many": "عرض {{count}} ردًا آخر",
+            "showMore_other": "عرض {{count}} ردّ آخر"
+        },
+        "composer": {
+            "label": "ردّك",
+            "placeholder": "خذ وقتك. شارك بالقدر الذي يريحك.",
+            "submit": "مشاركة",
+            "addAnother": "شارك فكرة أخرى",
+            "cancel": "إلغاء",
+            "anonymous": "النشر دون اسم",
+            "anonymousHint": "لن يرى زملاؤك اسمك. سيراه معلّمك.",
+            "charactersLeft_zero": "لم يتبقَّ أي حرف",
+            "charactersLeft_one": "تبقّى حرف واحد",
+            "charactersLeft_two": "تبقّى حرفان",
+            "charactersLeft_few": "تبقّت {{formatted}} أحرف",
+            "charactersLeft_many": "تبقّى {{formatted}} حرفًا",
+            "charactersLeft_other": "تبقّى {{formatted}} حرف"
+        },
+        "audience": {
+            "OPEN": "سيرى زملاؤك ومعلّمك ردّك",
+            "AFTER_REPLY": "سترى ردود زملائك بعد أن تشارك ردّك",
+            "PRIVATE": "معلّمك فقط سيرى ردّك",
+            "approval": "سيراجعه معلّمك قبل أن يراه الآخرون"
+        },
+        "visibility": {
+            "OPEN": "مشترك مع صفّك",
+            "AFTER_REPLY": "تظهر الردود بعد مشاركتك",
+            "PRIVATE": "خاص بينك وبين معلّمك"
+        },
+        "closed": {
+            "title": "هذا النقاش مغلق",
+            "body": "لا يزال بإمكانك قراءة الردود هنا."
+        },
+        "careNoteLabel": "رسالة من معلّمك",
+        "sections": {
+            "yours_zero": "ردودك",
+            "yours_one": "ردّك",
+            "yours_two": "ردّاك",
+            "yours_few": "ردودك",
+            "yours_many": "ردودك",
+            "yours_other": "ردودك",
+            "class": "من صفّك",
+            "teacher": "من معلّمك"
+        },
+        "gate": {
+            "title_zero": "لم يشارك أي زميل بعد",
+            "title_one": "شارك زميل واحد",
+            "title_two": "شارك زميلان",
+            "title_few": "شارك {{formatted}} زملاء",
+            "title_many": "شارك {{formatted}} زميلًا",
+            "title_other": "شارك {{formatted}} زميل",
+            "body": "شارك ردّك لترى ردودهم.",
+            "noneTitle": "لم يشارك أحد بعد",
+            "noneBody": "شارك ردّك، وسترى ردود زملائك فور وصولها."
+        },
+        "private": {
+            "title": "يبقى ردّك بينك وبين معلّمك",
+            "body": "لا يرى زملاؤك الردود الخاصة. قد يكتب لك معلّمك هنا."
+        },
+        "empty": {
+            "title": "كن أول من يشارك",
+            "body": "ستظهر ردود صفّك هنا.",
+            "afterMineTitle": "شكرًا لمشاركتك",
+            "afterMineBody": "لم يشارك أي زميل بعد. ستظهر ردودهم هنا."
+        },
+        "participants_zero": "لم يشارك أحد بعد",
+        "participants_one": "شارك شخص واحد",
+        "participants_two": "شارك شخصان",
+        "participants_few": "شارك {{formatted}} أشخاص",
+        "participants_many": "شارك {{formatted}} شخصًا",
+        "participants_other": "شارك {{formatted}} شخص",
+        "loadError": "تعذّر تحميل هذا النقاش",
+        "errors": {
+            "generic": "حدث خطأ ما. يُرجى المحاولة مرة أخرى."
+        },
+        "toast": {
+            "shared": "شكرًا لمشاركتك",
+            "sentForReview": "أُرسل إلى معلّمك للمراجعة",
+            "reported": "شكرًا لإبلاغ معلّمك"
+        }
+    },
+    "aiSession": {
+        "unavailable": "هذه الجلسة غير متاحة الآن.",
+        "loadFailed": "تعذّر تحميل هذه الجلسة",
+        "description": {
+            "teach": "يشرح معلمك الدرس خطوة بخطوة ويتحقق من فهمك أثناء الشرح.",
+            "quiz": "أجب عن الأسئلة بصوتك وبكلماتك الخاصة.",
+            "interview": "مقابلة تدريبية. أجب كما ستجيب في المقابلة الحقيقية.",
+            "roleplay": "تدريب على المحادثة. تحدث لتستمر في المشهد.",
+            "explain": "أنت تشرح الموضوع، ومعلمك يسألك عمّا فاتك."
+        },
+        "minutes_zero": "حوالي {{count}} دقيقة",
+        "minutes_one": "حوالي {{count}} دقيقة",
+        "minutes_two": "حوالي {{count}} دقيقة",
+        "minutes_few": "حوالي {{count}} دقائق",
+        "minutes_many": "حوالي {{count}} دقيقة",
+        "minutes_other": "حوالي {{count}} دقيقة",
+        "attemptsLeft": "بقي {{left}} من {{max}} محاولات",
+        "attemptsUnlimited": "محاولات غير محدودة",
+        "passMark": "درجة النجاح {{mark}}%",
+        "bestScore": "أفضل نتيجة",
+        "passed": "ناجح",
+        "start": "ابدأ",
+        "typeInstead": "اكتب بدلاً من ذلك",
+        "noAttempts": "لا توجد محاولات متبقية",
+        "preparing": "معلمك يجهّز هذه الجلسة. عُد بعد دقيقة.",
+        "micBlocked": "تعذّر استخدام الميكروفون. اسمح به من شريط العنوان في المتصفح، أو اكتب بدلاً من ذلك.",
+        "stat": {
+            "time": "المدة",
+            "minutes_one": "{{count}} دقيقة",
+            "minutes_other": "{{count}} دقائق",
+            "attempts": "المحاولات",
+            "unlimited": "غير محدودة",
+            "left": "بقي {{left}} من {{max}}",
+            "passMark": "درجة النجاح",
+            "steps": "الخطوات"
+        },
+        "how": {
+            "heading": "كيف تسير الجلسة",
+            "listen": {
+                "teach": "يشرح معلمك فكرة واحدة في كل مرة على السبورة.",
+                "quiz": "يطرح معلمك سؤالاً واحداً في كل مرة.",
+                "interview": "يطرح المحاور سؤالاً واحداً في كل مرة كما في المقابلة الحقيقية.",
+                "roleplay": "يؤدي معلمك دور الشخص الآخر في المشهد ويبدأ بالكلام.",
+                "explain": "يحدد معلمك جزءاً من الموضوع لتشرحه أنت."
+            },
+            "speak": "تجيب بصوتك. اضغط Answer وتحدث، وتُرسل الإجابة عند توقفك.",
+            "type": "تكتب إجابتك وترسلها.",
+            "resultScored": "في النهاية تحصل على درجتك وما يمكن تحسينه.",
+            "resultPractice": "في النهاية ترى كيف كان أداؤك. هذه جلسة تدريب بلا نجاح أو رسوب."
+        },
+        "teacher": {
+            "label": "معلمك",
+            "fallback": "معلمك الذكي",
+            "animated": "يظهر على الشاشة ويتحدث معك",
+            "voice": "يتحدث معك بالصوت",
+            "text": "يتحاور معك كتابةً",
+            "language": "بـ{{language}}",
+            "steps": {
+                "questions_one": "سؤال واحد",
+                "questions_other": "{{count}} أسئلة",
+                "turns_one": "دور واحد في المحادثة",
+                "turns_other": "{{count}} أدوار في المحادثة",
+                "parts_one": "جزء واحد",
+                "parts_other": "{{count}} أجزاء"
+            },
+            "camera": "يمكنه عرض درجة انتباهك (الكاميرا اختيارية)"
+        },
+        "result": {
+            "best": "أفضل درجة لك",
+            "toPass": "درجة النجاح {{mark}}%",
+            "attemptsUsed_one": "{{count}} محاولة حتى الآن",
+            "attemptsUsed_other": "{{count}} محاولات حتى الآن",
+            "noneTitle": "لا توجد محاولات بعد",
+            "noneScored": "ستظهر درجتك هنا بعد محاولتك الأولى.",
+            "nonePractice": "ستظهر نتيجتك هنا بعد تجربتك الأولى."
+        },
+        "startAgain": "حاول مرة أخرى",
+        "micNote": "اختر مكاناً هادئاً. سيطلب المتصفح إذن استخدام الميكروفون."
+    },
+    "activity": {
+        "unavailable": "هذا النشاط غير جاهز بعد.",
+        "loading": "جارٍ التحميل…",
+        "loadFailed": "تعذّر التحميل. تحقق من اتصالك وحاول مرة أخرى.",
+        "poll": {
+            "label": "استطلاع",
+            "pick": "اختر واحدًا. لا توجد إجابة صحيحة.",
+            "voteFailed": "لم يُسجَّل تصويتك. حاول مرة أخرى.",
+            "votes_one": "{{count}} صوت من صفك",
+            "votes_other": "{{count}} أصوات من صفك",
+            "thanksHidden": "شكرًا لتصويتك. سيرى معلمك النتائج.",
+            "canChange": "يمكنك تغيير تصويتك."
+        },
+        "game": {
+            "label": "العب اللعبة. تُحفظ أفضل نتيجة لك.",
+            "best": "الأفضل: {{best}}",
+            "bestOf": "الأفضل: {{best}} / {{max}}",
+            "scored": "نتيجتك {{score}}.",
+            "saving": "جارٍ حفظ نتيجتك…",
+            "saveFailed": "تعذّر حفظ نتيجتك. العب مرة أخرى للمحاولة."
+        }
+    },
+    "simulation": {
+        "label": "محاكاة",
+        "mode": {
+            "practice": "تدريب",
+            "assessment": "تقييم"
+        },
+        "loadFailed": "تعذّر تحميل هذه المحاكاة",
+        "notReady": "هذه المحاكاة ليست جاهزة بعد.",
+        "stat": {
+            "time": "الوقت",
+            "minutes_zero": "حوالي {{count}} دقيقة",
+            "minutes_one": "حوالي {{count}} دقيقة",
+            "minutes_two": "حوالي {{count}} دقيقة",
+            "minutes_few": "حوالي {{count}} دقائق",
+            "minutes_many": "حوالي {{count}} دقيقة",
+            "minutes_other": "حوالي {{count}} دقيقة",
+            "attempts": "المحاولات",
+            "unlimited": "غير محدودة",
+            "perPart": "{{max}} لكل جزء",
+            "left": "بقي {{left}} من {{max}}",
+            "progress": "التقدّم",
+            "partsDone": "اكتمل {{done}} من {{total}}"
+        },
+        "parts": {
+            "heading": "الأجزاء",
+            "done": "مكتمل",
+            "notDone": "لم يكتمل بعد",
+            "left_zero": "بقيت {{count}} محاولة",
+            "left_one": "بقيت {{count}} محاولة",
+            "left_two": "بقيت {{count}} محاولة",
+            "left_few": "بقيت {{count}} محاولات",
+            "left_many": "بقيت {{count}} محاولة",
+            "left_other": "بقيت {{count}} محاولة",
+            "noneLeft": "لم تبقَ أي محاولة"
+        },
+        "practiceNote": "تدريب: جرّب بقدر ما تشاء. يستطيع معلّمك رؤية الخطوات التي تقوم بها.",
+        "assessmentNotice": "تُحتسب هذه المحاكاة تقييمًا. كل بدء يستهلك محاولة واحدة، حتى لو خرجت أو أُغلق التطبيق قبل النهاية. يستطيع معلّمك إعادة محاولة لك.",
+        "assessmentNoticeNoLimit": "تُحتسب هذه المحاكاة تقييمًا. تُسجَّل كل محاولة ويرى معلّمك كل خطوة تقوم بها.",
+        "previewNote": "أنت تعاين هذه المحاكاة. لا يُحتسب أي شيء تفعله هنا ولا يُطبَّق أي حد.",
+        "start": "ابدأ",
+        "startAgain": "ابدأ من جديد",
+        "usedAll": "لقد استخدمت كل محاولاتك.",
+        "review": {
+            "named": "راجعها {{name}}",
+            "anonymous": "راجعها خبير",
+            "none": "لم يراجعها خبير بعد"
+        },
+        "attempts": {
+            "heading": "محاولاتك",
+            "none": "لم تجرّب هذه المحاكاة بعد.",
+            "finished": "اكتملت",
+            "unfinished": "لم تكتمل",
+            "notCounted": "لم يحتسبها معلّمك",
+            "steps_zero": "{{count}} خطوة",
+            "steps_one": "{{count}} خطوة",
+            "steps_two": "{{count}} خطوة",
+            "steps_few": "{{count}} خطوات",
+            "steps_many": "{{count}} خطوة",
+            "steps_other": "{{count}} خطوة"
+        },
+        "closed": {
+            "attemptsUsed": "لقد استخدمت كل محاولاتك، لذلك لم تبدأ تلك المحاولة.",
+            "unknownPart": "هذا الجزء لم يعد ضمن المحاكاة، لذلك لم تبدأ المحاولة. يُرجى إبلاغ معلّمك.",
+            "notStarted": "تعذّر بدء محاولتك. يُرجى المحاولة لاحقًا."
+        },
+        "player": {
+            "frameTitle": "محاكاة: {{name}}",
+            "exit": "خروج",
+            "opening": "جارٍ فتح المحاكاة…",
+            "openFailed": "تعذّر فتح هذه المحاكاة",
+            "openFailedHint": "تحقّق من اتصالك وحاول مرة أخرى.",
+            "tryAgain": "حاول مرة أخرى",
+            "starting": "جارٍ بدء محاولتك…",
+            "unreachableTitle": "لم تبدأ محاولتك",
+            "unreachable": "تعذّر الوصول إلى الخادم. تحقّق من اتصالك وحاول مرة أخرى.",
+            "savingFails": "خطواتك لا تُحفظ الآن. تحقّق من اتصالك.",
+            "notRecorded": "هذه المحاولة لا تُسجَّل.",
+            "preview": "معاينة: لا يُحتسب شيء هنا",
+            "exitTitle": "هل تريد مغادرة هذه المحاولة؟",
+            "exitBody": "ستُحتسب هذه المحاولة على أي حال. إذا غادرت الآن فلن تتمكن من متابعتها.",
+            "exitStay": "متابعة",
+            "exitLeave": "مغادرة",
+            "unsavedTitle": "لم تُحفظ نتيجتك بعد",
+            "unsavedBody": "تعذّر الوصول إلى الخادم، لذلك لم تُحفظ نهاية محاولتك. إذا غادرت الآن فقد تضيع.",
+            "unsavedStay": "البقاء"
+        }
+    },
+    "readAloud": {
+        "listen": "استمع",
+        "stop": "إيقاف",
+        "play": "تشغيل",
+        "pause": "إيقاف مؤقت",
+        "back": "الجملة السابقة",
+        "forward": "الجملة التالية",
+        "speed": "السرعة {{rate}}×",
+        "page": "صفحة {{page}}",
+        "player": "القراءة بصوت عالٍ",
+        "nothing": "لا يوجد نص لقراءته في هذه الصفحة.",
+        "failed": "تعذّرت قراءة هذا بصوت عالٍ. حاول مرة أخرى."
     }
 }

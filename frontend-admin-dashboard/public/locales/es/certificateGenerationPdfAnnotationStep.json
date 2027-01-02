@@ -1,0 +1,47 @@
+{
+    "header": {
+        "title": "Diseño de plantilla y generación de certificados",
+        "subtitle": "Cargue la plantilla y anótela con campos de datos de estudiantes"
+    },
+    "viewToggle": {
+        "upload": "Cargar",
+        "design": "Diseño",
+        "preview": "Vista previa"
+    },
+    "progress": {
+        "generating": "Generando certificados...",
+        "status": "{{completed}} de {{total}} completados"
+    },
+    "alerts": {
+        "missingFields": "Primero cargue una plantilla y asigne algunos campos.",
+        "generationSuccess": "¡Generación de certificados completada!\nCorrectos: {{successCount}}\nErrores: {{errorCount}}",
+        "generationFailed": "La generación de certificados falló: {{message}}",
+        "unknownError": "Error desconocido"
+    },
+    "footer": {
+        "back": "Volver a datos de estudiantes",
+        "fieldsMapped_one": "{{count}} campo asignado",
+        "fieldsMapped_many": "{{count}} campos asignados",
+        "fieldsMapped_other": "{{count}} campos asignados",
+        "generating": "Generando...",
+        "generate": "Generar certificados"
+    },
+    "help": {
+        "title": "Primeros pasos con la generación de certificados",
+        "step1": "Cargue una plantilla de certificado (PDF o imagen) en el área de carga de arriba",
+        "step2": "Cambie a la vista \"Diseño\" para asignar campos de datos a su plantilla",
+        "step3": "Arrastre campos de la paleta a la plantilla donde desea que aparezcan los datos",
+        "step4": "Use \"Vista previa\" para ver cómo se verán los certificados con datos reales de estudiantes",
+        "step5": "Haga clic en \"Generar certificados\" para crear y descargar todos los certificados"
+    },
+    "fields": {
+        "userId": { "label": "ID de usuario", "sample": "USR001" },
+        "enrollmentNumber": { "label": "Número de matrícula", "sample": "ENR2024001" },
+        "studentName": { "label": "Nombre del estudiante", "sample": "John Doe" },
+        "fullName": { "label": "Nombre completo", "sample": "John Michael Doe" },
+        "email": { "label": "Correo electrónico", "sample": "john.doe@example.com" },
+        "mobileNumber": { "label": "Número de móvil", "sample": "+1 (555) 123-4567" },
+        "instituteName": { "label": "Nombre del instituto", "sample": "University of Technology" },
+        "completionDate": { "label": "Fecha de finalización" }
+    }
+}

@@ -1,0 +1,227 @@
+{
+    "palette": {
+        "header": { "label": "Жоғарғы бөлік", "description": "Логотип + навигация жолағы" },
+        "heroSection": { "label": "Басты баннер", "description": "Фотоколлажы бар екіге бөлінген макет" },
+        "footer": { "label": "Төменгі бөлік", "description": "Сілтемелер + авторлық құқық жолағы" },
+        "productCourseGrid": { "label": "Курстар торы", "description": "Сүзгілері бар курстар тізімі" },
+        "textBlock": { "label": "Мәтін блогы", "description": "Пішімделген мәтін абзацы" },
+        "imageBlock": { "label": "Сурет", "description": "Толық енді, басылатын сурет" },
+        "videoEmbed": { "label": "Ендірілген бейне", "description": "YouTube / Vimeo ендіру" },
+        "htmlBlock": { "label": "HTML блогы", "description": "Арнаулы HTML / CSS (оқшауланған, скриптсіз)" },
+        "statsHighlights": { "label": "Статистика", "description": "Негізгі сандарды ерекшелеу" },
+        "testimonialSection": { "label": "Пікірлер", "description": "Студенттердің пікірлері" },
+        "faqSection": { "label": "Жиі сұрақтар", "description": "Жиі қойылатын сұрақтар" },
+        "ctaBanner": { "label": "CTA баннері", "description": "Әрекетке шақыру бөлімі" },
+        "featureGrid": { "label": "Мүмкіндіктер торы", "description": "Бағдарламаның ерекшеліктері" },
+        "stepsProcess": { "label": "Қадамдар / Үдеріс", "description": "Бұл қалай жұмыс істейді" },
+        "marquee": { "label": "Жүгіртпе жол", "description": "Айналып тұратын жолақ" }
+    },
+    "groups": {
+        "layout": "Макет",
+        "course": "Курс",
+        "content": "Контент",
+        "marketing": "Маркетинг"
+    },
+    "heroLayouts": {
+        "split": { "label": "Екіге бөлінген", "description": "Мәтін сол жақта, сурет оң жақта" },
+        "centered": { "label": "Ортада", "description": "Мәтін ортада, толық енде" }
+    },
+    "colorField": {
+        "reset": "қалпына келтіру"
+    },
+    "common": {
+        "sectionColors": "Бөлім түстері",
+        "background": "Фон",
+        "backgroundColor": "Фон түсі",
+        "textColor": "Мәтін түсі",
+        "heading": "Тақырып",
+        "subheading": "Тақырыпша",
+        "description": "Сипаттама",
+        "content": "Контент",
+        "title": "Атауы",
+        "image": "Сурет",
+        "alignment": "Туралау",
+        "alignLeft": "Сол жақ",
+        "alignCenter": "Орта",
+        "alignRight": "Оң жақ",
+        "ctaButton": "CTA түймесі",
+        "buttonBackground": "Түйме фоны",
+        "buttonTextColor": "Түйме мәтінінің түсі",
+        "add": "Қосу",
+        "labelPlaceholder": "Белгі",
+        "urlPlaceholder": "URL",
+        "urlOrSectionPlaceholder": "URL немесе #section",
+        "enrollNowPlaceholder": "Қазір жазылу",
+        "descriptionEllipsisPlaceholder": "Сипаттама…",
+        "noEditorFor": "\"{{type}}\" үшін редактор жоқ"
+    },
+    "heroEditor": {
+        "layoutLabel": "Макет",
+        "tags": "Тегтер",
+        "addTag": "Тег қосу",
+        "tagPlaceholder": "Тег",
+        "headingPlaceholder": "Мықты іргетас қалаймыз…",
+        "subheadingPlaceholder": "Қысқа қосымша тақырып…",
+        "descriptionPlaceholder": "Қосымша сипаттама қосыңыз…",
+        "ctaTextPlaceholder": "Курстарды қарау",
+        "ctaUrlPlaceholder": "URL немесе #courses",
+        "rightSideImage": "Оң жақтағы сурет",
+        "singleImage": "Бір сурет",
+        "photoCollage": "Фотоколлаж (5-ке дейін)",
+        "collageHint": "Оң жақта мозаикалық тор түрінде көрсетіледі.",
+        "photoLabel": "{{number}}-фото",
+        "backgroundImageOptional": "Фон суреті (міндетті емес)",
+        "backgroundImageHint": "Ортадағы мәтіннің артында толық енді фон ретінде көрсетіледі."
+    },
+    "headerEditor": {
+        "navLinkColor": "Навигация сілтемелерінің түсі",
+        "siteTitle": "Сайт атауы",
+        "siteTitlePlaceholder": "Менің академиям",
+        "logo": "Логотип",
+        "navLinks": "Навигация сілтемелері",
+        "addLink": "Сілтеме қосу"
+    },
+    "footerEditor": {
+        "brandName": "Бренд атауы",
+        "brandTagline": "Бренд ұраны",
+        "brandTaglinePlaceholder": "Шексіз білім алыңыз.",
+        "linkSections": "Сілтеме бөлімдері",
+        "sectionTitlePlaceholder": "Бөлім атауы",
+        "addLink": "Сілтеме қосу",
+        "copyrightNote": "Авторлық құқық жазбасы",
+        "copyrightPlaceholder": "© {{year}} Менің академиям"
+    },
+    "courseGridEditor": {
+        "sectionTitle": "Бөлім атауы",
+        "sectionTitlePlaceholder": "Біздің курстар",
+        "layoutPreset": "Макет үлгісі",
+        "layoutGrid3": "Тор 3",
+        "layoutGrid4": "Тор 4",
+        "layoutList": "Тізім",
+        "showFilters": "Сүзгілерді көрсету",
+        "showPrice": "Бағаны көрсету",
+        "showBadge": "Белгішені көрсету"
+    },
+    "textBlockEditor": {
+        "contentPlaceholder": "Мәтініңізді осында жазыңыз…"
+    },
+    "imageBlockEditor": {
+        "altText": "Балама мәтін",
+        "altTextPlaceholder": "Сипаттайтын балама мәтін",
+        "linkUrlOptional": "Сілтеме URL (міндетті емес)"
+    },
+    "htmlBlockEditor": {
+        "html": "HTML",
+        "cssScoped": "CSS (тек осы бөлімге)"
+    },
+    "statsEditor": {
+        "headingPlaceholder": "Біздің көрсеткіштер",
+        "stats": "Статистика",
+        "valuePlaceholder": "10,000+",
+        "labelPlaceholder": "Студенттер"
+    },
+    "testimonialEditor": {
+        "headingPlaceholder": "Білім алушыларымыз не дейді",
+        "testimonials": "Пікірлер",
+        "namePlaceholder": "Аты",
+        "rolePlaceholder": "Рөлі",
+        "feedbackPlaceholder": "Пікір…"
+    },
+    "faqEditor": {
+        "headingPlaceholder": "Жиі қойылатын сұрақтар",
+        "questions": "Сұрақтар",
+        "questionPlaceholder": "Сұрақ?",
+        "answerPlaceholder": "Жауап…"
+    },
+    "videoEmbedEditor": {
+        "videoUrl": "Бейне URL",
+        "caption": "Жазу",
+        "aspectRatio": "Қабырғалар арақатынасы"
+    },
+    "ctaBannerEditor": {
+        "showButton": "Түймені көрсету"
+    },
+    "featureGridEditor": {
+        "headingPlaceholder": "Неге бізді таңдау керек",
+        "columns": "Бағандар",
+        "features": "Мүмкіндіктер",
+        "iconEmojiPlaceholder": "Белгіше/эмодзи"
+    },
+    "stepsEditor": {
+        "headingPlaceholder": "Бұл қалай жұмыс істейді",
+        "layout": "Макет",
+        "horizontal": "Көлденең",
+        "vertical": "Тік",
+        "steps": "Қадамдар",
+        "stepTitlePlaceholder": "Қадам атауы"
+    },
+    "marqueeEditor": {
+        "icons": {
+            "none": "Жоқ",
+            "star": "Жұлдыз",
+            "check": "Құсбелгі",
+            "graduate": "Түлек",
+            "trophy": "Кубок",
+            "rocket": "Зымыран",
+            "bulb": "Шам",
+            "books": "Кітаптар",
+            "fire": "От",
+            "sparkle": "Жарқыл",
+            "diamond": "Гауһар",
+            "circle": "Шеңбер",
+            "pipe": "Тік сызық"
+        },
+        "appearance": "Сыртқы түрі",
+        "iconColor": "Белгіше түсі",
+        "fontSize": "Қаріп өлшемі",
+        "motion": "Қозғалыс",
+        "speed": "Жылдамдық",
+        "speedSlow": "Баяу",
+        "speedMedium": "Орташа",
+        "speedFast": "Жылдам",
+        "direction": "Бағыт",
+        "directionLeft": "Солға",
+        "directionRight": "Оңға",
+        "pauseOnHover": "Меңзерді апарғанда тоқтату",
+        "defaultSeparatorIcon": "Әдепкі бөлгіш белгіше",
+        "defaultItem1": "1-элемент",
+        "defaultItem2": "2-элемент",
+        "newItem": "Жаңа элемент",
+        "items": "Элементтер",
+        "addItem": "Элемент қосу",
+        "itemTextPlaceholder": "Элемент мәтіні",
+        "noItemsYet": "Әзірге элементтер жоқ. Жоғарыдан қосыңыз."
+    },
+    "layersPanel": {
+        "noComponentsYet": "Әзірге компоненттер жоқ"
+    },
+    "canvas": {
+        "moveUp": "Жоғары жылжыту",
+        "moveDown": "Төмен жылжыту",
+        "hideComponent": "Компонентті жасыру",
+        "showComponent": "Компонентті көрсету",
+        "removeComponent": "Компонентті алып тастау",
+        "hiddenBadge": "жасырын",
+        "viewportDesktop": "компьютер",
+        "viewportTablet": "планшет",
+        "viewportMobile": "телефон",
+        "emptyHint": "Компоненттерді осында сүйреңіз немесе қосу үшін + басыңыз",
+        "componentCountHint_one": "{{count}} компонент · таңдау үшін басыңыз",
+        "componentCountHint_other": "{{count}} компонент · таңдау үшін басыңыз",
+        "pageEmptyTitle": "Бұл бет бос",
+        "pageEmptyHint": "Компоненттерді қосу үшін сол жақ панельден сүйреңіз немесе + басыңыз"
+    },
+    "rightPanel": {
+        "pageSettings": "Бет баптаулары",
+        "brandColor": "Бренд түсі",
+        "selectComponentHint": "Қасиеттерін өңдеу үшін кенептегі кез келген компонентті басыңыз.",
+        "hide": "Жасыру",
+        "show": "Көрсету",
+        "remove": "Алып тастау",
+        "design": "Дизайн"
+    },
+    "sidebar": {
+        "addTab": "Қосу",
+        "layersTab": "Қабаттар"
+    }
+}

@@ -16,21 +16,6 @@ interface ExcalidrawViewerProps {
 
 export const ExcalidrawViewer: React.FC<ExcalidrawViewerProps> = memo(
     ({ elements, appState, files }) => {
-        console.log('[ExcalidrawViewer] Props received:');
-        console.log(elements);
-
-        console.log(
-            '  [ExcalidrawViewer] Received files keys:',
-            files ? Object.keys(files) : 'files prop is null/undefined'
-        );
-        if (files && Object.keys(files).length > 0) {
-            const firstFileId = Object.keys(files)[0];
-            const firstFile = files[firstFileId];
-            console.log(
-                `  [ExcalidrawViewer] Data for first received file ('${firstFileId}'): mimeType=${firstFile?.mimeType}, dataURL exists?=${!!firstFile?.dataURL}, dataURL length=${firstFile?.dataURL?.length}`
-            );
-        }
-
         // Crucial check: Do referenced fileIds exist in the files prop with a dataURL?
         elements?.forEach((element) => {
             if (element.type === 'image' && (element as any).fileId) {

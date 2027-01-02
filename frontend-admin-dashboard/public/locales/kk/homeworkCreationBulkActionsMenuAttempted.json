@@ -1,0 +1,13 @@
+{
+    "menu": {
+        "provideReattempt": "Қайта орындауға рұқсат беру",
+        "revaluate": "Қайта бағалау",
+        "questionWise": "Сұрақтар бойынша",
+        "entireAssessment": "Бүкіл бағалау",
+        "releaseResult": "Нәтижені жариялау"
+    },
+    "actionInfo": {
+        "selectedStudents_one": "{{count}} оқушы",
+        "selectedStudents_other": "{{count}} оқушы"
+    }
+}

@@ -1,0 +1,28 @@
+{
+    "header": {
+        "title": "Acciones de clases en vivo",
+        "description": "Controle lo que este rol puede hacer con las clases en la página de Sesiones en vivo."
+    },
+    "rows": {
+        "singleScheduleEnabled": {
+            "label": "Permitir programar una clase",
+            "hint": "Permite a este rol crear una clase."
+        },
+        "bulkScheduleEnabled": {
+            "label": "Permitir la programación masiva",
+            "hint": "Permite a este rol crear varias clases a la vez. Con las dos opciones de programación desactivadas, se ocultan los botones de programación."
+        },
+        "allowEditSessions": {
+            "label": "Permitir editar clases",
+            "hint": "Muestra «Editar» en las clases próximas, en vivo y en borrador. La edición incluye cambiar la fecha y la hora."
+        },
+        "allowDeleteSessions": {
+            "label": "Permitir eliminar clases próximas y borradores",
+            "hint": "Muestra «Eliminar» en las clases próximas, en vivo y en borrador."
+        },
+        "allowDeletePastSessions": {
+            "label": "Permitir eliminar clases pasadas",
+            "hint": "Muestra \"Eliminar\" en el menú \"…\" de cada clase en la pestaña Pasadas. Activado por defecto para administradores y desactivado para los demás roles. Cada eliminación se registra en el Registro de actividad con el nombre de quien la realizó."
+        }
+    }
+}

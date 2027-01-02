@@ -1,0 +1,35 @@
+{
+    "status": {
+        "QUEUED": "Кезекте",
+        "SENDING": "Жіберілуде",
+        "PAUSED": "Кідіртілген",
+        "COMPLETED": "Жіберілді",
+        "PARTIAL": "Жіберілді, кейбірі сәтсіз",
+        "STOPPED": "Тоқтатылды",
+        "FAILED": "Сәтсіз"
+    },
+    "recipients_one": "{{formatted}} алушы",
+    "recipients_other": "{{formatted}} алушы",
+    "counts": "{{total}} ішінен {{sent}} жіберілді",
+    "failed_one": "{{formatted}} сәтсіз",
+    "failed_other": "{{formatted}} сәтсіз",
+    "queuing": "Хатыңыз жіберуге дайындалуда…",
+    "startsNow": "Қазір басталады",
+    "startsIn": "Алдымен бұрынғы жіберілім орындалады. Шамамен {{time}} кейін басталады",
+    "timeLeft": "Шамамен {{time}} қалды",
+    "paused": "Бүгінгі жіберу шегіне жетті. Шамамен {{time}} кейін өздігінен жалғасады",
+    "stopped": "Жіберу тоқтатылды.",
+    "speed": "Минутына шамамен {{rate}} хат жіберілуде",
+    "speedShared_one": "Минутына шамамен {{rate}} хат жіберілуде — тағы {{count}} институт жіберіп жатыр",
+    "speedShared_other": "Минутына шамамен {{rate}} хат жіберілуде — тағы {{count}} институт жіберіп жатыр",
+    "closeSafely": "Бұл бетті жабуға болады; жіберу жалғасады.",
+    "dismiss": "Жасыру",
+    "time": {
+        "underAMinute": "бір минуттан аз",
+        "minutes_one": "{{count}} минут",
+        "minutes_other": "{{count}} минут",
+        "hours_one": "{{count}} сағат",
+        "hours_other": "{{count}} сағат",
+        "hoursMinutes": "{{hours}} сағ {{minutes}} мин"
+    }
+}

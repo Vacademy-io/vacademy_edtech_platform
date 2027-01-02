@@ -4,7 +4,7 @@ Provides endpoints for generating AI videos with stage-based control.
 """
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from uuid import uuid4
 from typing import Optional
@@ -23,12 +23,31 @@ from ..services.intent_router_service import IntentRouterService
 from ..services.web_content_capture_service import extract_urls
 from ..repositories.ai_video_repository import AiVideoRepository
 from ..services.s3_service import S3Service
+from ..core.caller_rules import is_staff_of, staff_of_body_institute
 from ..core.security import get_optional_user
 from ..schemas.auth import CustomUserDetails
 from ..config import get_settings
 
 
 router = APIRouter(prefix="/video", tags=["ai-video-generation"])
+
+
+async def own_video(request: Request, db: Session = Depends(db_dependency)) -> None:
+    """
+    Route dependency: 404 when the video named in the path or the body was made for an
+    institute the caller is not staff of. An id nobody has used yet passes.
+    """
+    video_id = request.path_params.get("video_id")
+    if not video_id:
+        try:
+            body = await request.json()
+        except Exception:  # noqa: BLE001 - not JSON: the route's own validation answers
+            return
+        video_id = body.get("video_id") if isinstance(body, dict) else None
+    record = AiVideoRepository(session=db).get_by_video_id(str(video_id)) if video_id else None
+    owner = (record.extra_metadata or {}).get("institute_id") if record else None
+    if not is_staff_of(request, owner):
+        raise HTTPException(status_code=404, detail=f"Video {video_id} not found")
 
 
 def get_video_service(db: Session = Depends(db_dependency)) -> VideoGenerationService:
@@ -77,7 +96,8 @@ async def route_preview(payload: RoutePreviewRequest) -> RoutingPlan:
 @router.post(
     "/generate/till-script",
     summary="Generate video till script stage",
-    response_class=StreamingResponse
+    response_class=StreamingResponse,
+    dependencies=[Depends(staff_of_body_institute), Depends(own_video)],
 )
 async def generate_till_script(
     payload: VideoGenerationRequest,
@@ -135,7 +155,8 @@ async def generate_till_script(
 @router.post(
     "/generate/till-mp3",
     summary="Generate video till audio (MP3) stage",
-    response_class=StreamingResponse
+    response_class=StreamingResponse,
+    dependencies=[Depends(staff_of_body_institute), Depends(own_video)],
 )
 async def generate_till_mp3(
     payload: VideoGenerationRequest,
@@ -193,7 +214,8 @@ async def generate_till_mp3(
 @router.post(
     "/generate/till-html",
     summary="Generate video till HTML/timeline stage",
-    response_class=StreamingResponse
+    response_class=StreamingResponse,
+    dependencies=[Depends(staff_of_body_institute), Depends(own_video)],
 )
 async def generate_till_html(
     payload: VideoGenerationRequest,
@@ -263,7 +285,8 @@ async def generate_till_html(
 @router.post(
     "/generate/till-render",
     summary="Generate complete video with rendering",
-    response_class=StreamingResponse
+    response_class=StreamingResponse,
+    dependencies=[Depends(staff_of_body_institute), Depends(own_video)],
 )
 async def generate_till_render(
     payload: VideoGenerationRequest,
@@ -327,7 +350,8 @@ async def generate_till_render(
 @router.post(
     "/resume/after-script",
     summary="Resume generation after script stage",
-    response_class=StreamingResponse
+    response_class=StreamingResponse,
+    dependencies=[Depends(own_video)],
 )
 async def resume_after_script(
     payload: VideoGenerationResumeRequest,
@@ -366,7 +390,8 @@ async def resume_after_script(
 @router.post(
     "/resume/after-mp3",
     summary="Resume generation after audio (MP3) stage",
-    response_class=StreamingResponse
+    response_class=StreamingResponse,
+    dependencies=[Depends(own_video)],
 )
 async def resume_after_mp3(
     payload: VideoGenerationResumeRequest,
@@ -405,7 +430,8 @@ async def resume_after_mp3(
 @router.post(
     "/resume/after-html",
     summary="Resume generation after HTML stage",
-    response_class=StreamingResponse
+    response_class=StreamingResponse,
+    dependencies=[Depends(own_video)],
 )
 async def resume_after_html(
     payload: VideoGenerationResumeRequest,
@@ -442,7 +468,8 @@ async def resume_after_html(
 @router.get(
     "/status/{video_id}",
     response_model=VideoStatusResponse,
-    summary="Get video generation status"
+    summary="Get video generation status",
+    dependencies=[Depends(own_video)],
 )
 async def get_video_status(
     video_id: str,

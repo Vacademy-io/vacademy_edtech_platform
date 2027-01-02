@@ -1,0 +1,13 @@
+{
+    "heading": "Добавить нового лида",
+    "description": "Выберите тип кампании и {{audienceTerm}}, к которым относится этот лид. Затем откроется его форма.",
+    "selectPlaceholder": "Выберите {{term}}",
+    "pickTypeFirst": "Сначала выберите {{term}}",
+    "searchPlaceholder": "Поиск…",
+    "noResults": "Ничего не найдено.",
+    "loading": "Загрузка…",
+    "noCampaignType": "Нет типа кампании",
+    "emptyState": "Нет активных элементов ({{audienceTerm}}), куда можно добавить лида.",
+    "cancel": "Отмена",
+    "continue": "Продолжить"
+}

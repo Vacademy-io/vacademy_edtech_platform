@@ -15,7 +15,10 @@ import { MyButton } from '@/components/design-system/button';
 import { MultiSelect } from '@/components/design-system/multi-select';
 import { useStudyLibraryStore } from '@/stores/study-library/use-study-library-store';
 import { cn } from '@/lib/utils';
-import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
+import {
+    getTerminology,
+    getTerminologyPlural,
+} from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import {
     expectedLayoutHelp,
@@ -34,6 +37,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useBulkContentUploadingStore } from '../use-bulk-content-uploading-store';
 import { CsvUploadHelp } from './csv-upload-help';
 import { CsvDirectUpload } from './csv-direct-upload';
+import { SectionCard } from '@/components/design-system/section-card';
 
 interface UploadStepProps {
     onZipSelected: (file: File) => void;
@@ -70,6 +74,7 @@ export const UploadStep = ({ onZipSelected, onManifestCsvSelected }: UploadStepP
 
     const courseTerm = getTerminology(ContentTerms.Course, SystemTerms.Course);
     const chapterTerm = getTerminology(ContentTerms.Chapter, SystemTerms.Chapter);
+    const chapterTermPlural = getTerminologyPlural(ContentTerms.Chapter, SystemTerms.Chapter);
     const subjectTerm = getTerminology(ContentTerms.Subject, SystemTerms.Subject);
     const moduleTerm = getTerminology(ContentTerms.Module, SystemTerms.Module);
     const layoutLines =
@@ -92,6 +97,7 @@ export const UploadStep = ({ onZipSelected, onManifestCsvSelected }: UploadStepP
             subject: subjectTerm,
             module: moduleTerm,
             chapter: chapterTerm,
+            chapterPlural: chapterTermPlural,
         };
         setDownloadingTemplate(true);
         try {
@@ -138,8 +144,7 @@ export const UploadStep = ({ onZipSelected, onManifestCsvSelected }: UploadStepP
     }));
 
     const renderOptions = () => (
-        <div className="flex flex-col gap-4 rounded-lg border border-neutral-200 bg-white p-4">
-            <h4 className="text-subtitle font-semibold text-neutral-700">Options</h4>
+        <SectionCard title="Options" bodyClassName="flex flex-col gap-4">
             <label className="flex items-center justify-between gap-4">
                 <span className="flex flex-col">
                     <span className="text-subtitle text-neutral-700">Publish immediately</span>
@@ -156,7 +161,11 @@ export const UploadStep = ({ onZipSelected, onManifestCsvSelected }: UploadStepP
                 <span className="flex flex-col">
                     <span className="text-subtitle text-neutral-700">Skip duplicate titles</span>
                     <span className="text-caption text-neutral-500">
-                        Don’t re-create a slide whose title already exists in the target chapter
+                        Don’t re-create a slide whose title already exists in the target{' '}
+                        {getTerminology(
+                            ContentTerms.Chapters,
+                            SystemTerms.Chapters
+                        ).toLocaleLowerCase()}
                     </span>
                 </span>
                 <Switch
@@ -164,7 +173,22 @@ export const UploadStep = ({ onZipSelected, onManifestCsvSelected }: UploadStepP
                     onCheckedChange={(checked) => setOptions({ skipDuplicateTitles: checked })}
                 />
             </label>
-        </div>
+            <label className="flex items-center justify-between gap-4">
+                <span className="flex flex-col">
+                    <span className="text-subtitle text-neutral-700">
+                        Create missing {chapterTermPlural.toLowerCase()}
+                    </span>
+                    <span className="text-caption text-neutral-500">
+                        Off = folders that don’t match an existing {chapterTerm.toLowerCase()} are
+                        skipped
+                    </span>
+                </span>
+                <Switch
+                    checked={options.createMissing}
+                    onCheckedChange={(checked) => setOptions({ createMissing: checked })}
+                />
+            </label>
+        </SectionCard>
     );
 
     return (
@@ -191,7 +215,7 @@ export const UploadStep = ({ onZipSelected, onManifestCsvSelected }: UploadStepP
                     <div
                         {...getRootProps()}
                         className={cn(
-                            'flex cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed px-6 py-10 transition-colors',
+                            'flex cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border border-dashed px-6 py-10 transition-colors',
                             isDragActive
                                 ? 'border-primary-500 bg-primary-50'
                                 : 'border-neutral-300 bg-white hover:border-primary-300'
@@ -206,15 +230,16 @@ export const UploadStep = ({ onZipSelected, onManifestCsvSelected }: UploadStepP
                             <p className="mt-1 text-caption text-neutral-500">
                                 Up to {formatBytes(MAX_ZIP_BYTES)} per zip,{' '}
                                 {formatBytes(MAX_SINGLE_FILE_BYTES)} per file. PDF, Word,
-                                PowerPoint, images, videos and link files are supported.
+                                PowerPoint, images, videos, SCORM packages (.zip) and link files are
+                                supported.
                             </p>
                         </div>
                         <div className="flex items-center gap-1 text-caption text-primary-500">
                             <UploadSimple className="size-4" />
                             <span>
                                 {mode === 'csv'
-                                    ? 'A bulkcontent.csv inside maps each file to a chapter'
-                                    : 'Folder names become your course structure'}
+                                    ? `A bulkcontent.csv inside maps each file to a ${getTerminology(ContentTerms.Chapters, SystemTerms.Chapters).toLocaleLowerCase()}`
+                                    : `Folder names become your ${getTerminology(ContentTerms.Course, SystemTerms.Course).toLocaleLowerCase()} structure`}
                             </span>
                         </div>
                     </div>
@@ -223,10 +248,7 @@ export const UploadStep = ({ onZipSelected, onManifestCsvSelected }: UploadStepP
                         {mode === 'csv' ? (
                             <CsvUploadHelp />
                         ) : (
-                            <div className="rounded-lg border border-neutral-200 bg-white p-4">
-                                <h4 className="text-subtitle font-semibold text-neutral-700">
-                                    Expected zip layout
-                                </h4>
+                            <SectionCard title="Expected zip layout">
                                 <pre className="mt-2 overflow-x-auto rounded-md bg-neutral-50 p-3 font-mono text-caption text-neutral-600">
                                     {layoutLines.join('\n')}
                                 </pre>
@@ -278,11 +300,20 @@ export const UploadStep = ({ onZipSelected, onManifestCsvSelected }: UploadStepP
                                         <label className="flex items-center justify-between gap-4">
                                             <span className="flex flex-col">
                                                 <span className="text-caption font-medium text-neutral-700">
-                                                    Choose specific courses for the template
+                                                    Choose specific{' '}
+                                                    {getTerminologyPlural(
+                                                        ContentTerms.Course,
+                                                        SystemTerms.Course
+                                                    ).toLocaleLowerCase()}{' '}
+                                                    for the template
                                                 </span>
                                                 <span className="text-caption text-neutral-500">
                                                     Off = template includes all{' '}
-                                                    {templateCourseOptions.length} courses
+                                                    {templateCourseOptions.length}{' '}
+                                                    {getTerminologyPlural(
+                                                        ContentTerms.Course,
+                                                        SystemTerms.Course
+                                                    ).toLocaleLowerCase()}
                                                 </span>
                                             </span>
                                             <Switch
@@ -295,7 +326,7 @@ export const UploadStep = ({ onZipSelected, onManifestCsvSelected }: UploadStepP
                                                 options={templateCourseOptions}
                                                 selected={templateCourseIds}
                                                 onChange={setTemplateCourseIds}
-                                                placeholder="Search & select courses…"
+                                                placeholder={`Search & select ${getTerminologyPlural(ContentTerms.Course, SystemTerms.Course).toLocaleLowerCase()}…`}
                                             />
                                         )}
                                     </div>
@@ -323,11 +354,11 @@ export const UploadStep = ({ onZipSelected, onManifestCsvSelected }: UploadStepP
                                             : 'Building template…'
                                         : 'Download sample zip'}
                                 </MyButton>
-                                <p className="mt-1 text-caption text-neutral-400">
+                                <p className="mt-1 text-caption text-neutral-500">
                                     Folders named after your existing structure — just drop files in
                                     and upload it back.
                                 </p>
-                            </div>
+                            </SectionCard>
                         )}
 
                         {renderOptions()}

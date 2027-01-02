@@ -64,8 +64,10 @@ public class ChapterController {
             @RequestParam String packageSessionId,
             @RequestParam String moduleId,
             @RequestParam String chapterId,
+            // false (default): the copy is linked to the original. true: an independent copy.
+            @RequestParam(required = false, defaultValue = "false") boolean independent,
             @RequestAttribute("user") CustomUserDetails user) {
-        String response = chapterService.copyChapter(packageSessionId, moduleId, chapterId, user);
+        String response = chapterService.copyChapter(packageSessionId, moduleId, chapterId, independent, user);
         return ResponseEntity.ok(response);
     }
 
@@ -84,8 +86,8 @@ public class ChapterController {
                 oldSubjectId,
                 newPackageSessionId,
                 moduleId,
-                chapterId,
                 subjectId,
+                chapterId,
                 user);
         return ResponseEntity.ok(response);
     }

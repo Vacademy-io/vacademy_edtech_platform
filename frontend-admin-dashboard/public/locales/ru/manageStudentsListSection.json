@@ -1,0 +1,32 @@
+{
+    "emptyState": {
+        "title": "{{term}}: ничего не найдено",
+        "description": "Нет данных ({{termLower}}), соответствующих фильтрам. Измените условия поиска или добавьте новые записи ({{termLower}}), чтобы начать.",
+        "inviteButton": "Пригласить: {{term}}",
+        "clearFiltersButton": "Сбросить фильтры"
+    },
+    "loadingData": "Загрузка данных ({{termLower}})...",
+    "bulkActionsBar": {
+        "selecting": "Выбор…",
+        "selectingProgress": "Выбрано {{loaded}} из {{total}}…",
+        "selectAllCount_one": "Выбрать все: {{count}}",
+        "selectAllCount_few": "Выбрать все: {{count}}",
+        "selectAllCount_many": "Выбрать все: {{count}}",
+        "selectAllCount_other": "Выбрать все: {{count}}",
+        "allMatchingFilters": "все записи ({{term}}), соответствующие фильтрам",
+        "selectAllError": "Не удалось выбрать всех — повторите попытку."
+    },
+    "table": {
+        "counsellorHeader": "Консультант",
+        "assignButton": "Назначить",
+        "reassignTooltip": "Нажмите, чтобы переназначить"
+    },
+    "noCourseDialog": {
+        "enrollStudentsLabel": "Зачислить учащихся",
+        "defaultContent": "Сначала нужно создать курс и добавить в него предмет, прежде чем"
+    },
+    "journeyStatus": {
+        "filterTitle": "Статус пути",
+        "columnHeader": "Статус пути"
+    }
+}

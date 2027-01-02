@@ -10,13 +10,13 @@
  * StudentCourses, etc.) so there is one source of truth for what each section
  * shows; only the layout differs.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useStudentSidebar } from '@/routes/manage-students/students-list/-context/selected-student-sidebar-context';
 import { X, CaretLeft, CaretRight } from '@phosphor-icons/react';
 import { StatusChips } from '@/components/design-system/chips';
 import { cn } from '@/lib/utils';
-import DummyProfile from '@/assets/svgs/dummy_profile_photo.svg';
 import { getPublicUrl } from '@/services/upload_file';
 import {
     getDisplaySettingsWithFallback,
@@ -24,7 +24,7 @@ import {
 } from '@/services/display-settings';
 import { type StudentSideViewSettings, type StudentSideViewTabId } from '@/types/display-settings';
 import { TAB_ID_TO_VISIBILITY_KEY } from '@/constants/display-settings/student-side-view-tabs';
-import { getActiveRoleDisplaySettingsKey } from '@/lib/auth/instituteUtils';
+import { getActiveRoleDisplaySettingsKey, getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { useLeadSettings } from '@/hooks/use-lead-settings';
 import { useParentSettings } from '@/hooks/use-parent-settings';
 import { useOnboardingSettings } from '@/hooks/use-onboarding-settings';
@@ -32,23 +32,12 @@ import { useLeadProfiles } from '@/hooks/use-lead-profiles';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { RoleTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { ProfileQuickContact, ProfileContextStrip, type ContextStripItem } from './profile-ui';
+import { Initials } from '@/components/design-system/initials';
 
-/** Two-letter initials from a full name, ALL CAPS. */
-function initialsOf(name: string | null | undefined): string {
-    if (!name) return '?';
-    const parts = name.trim().split(/\s+/).filter(Boolean);
-    if (parts.length === 0) return '?';
-    if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
-    return ((parts[0]![0] ?? '') + (parts[parts.length - 1]![0] ?? '')).toUpperCase();
-}
-
-/** Tier → tonal classes for the inline lead-tier pill. */
-const TIER_PILL: Record<'HOT' | 'WARM' | 'COLD', string> = {
-    HOT: 'bg-danger-100 text-danger-700',
-    WARM: 'bg-warning-100 text-warning-700',
-    COLD: 'bg-info-100 text-info-700',
-};
 import { GroupedNavRail } from './grouped-nav-rail';
+import { normalizeTierKey, tierChipStyle, useLeadTiers } from '@/hooks/use-lead-tiers';
+import { useSyllabusTrackingGate } from '@/services/syllabus-tracking';
+import { StudentSyllabusTab } from '@/routes/study-library/courses/course-details/-components/syllabus/StudentSyllabusTab';
 import { SECTION_REGISTRY } from './nav-groups';
 
 // Tab body components — same source of truth used by the drawer.
@@ -65,12 +54,18 @@ import { StudentSubOrg } from './student-sub-org/student-sub-org';
 import { StudentReports } from './student-reports/student-reports';
 import { StudentEnrollDeroll } from './student-enroll-deroll/student-enroll-deroll';
 import { StudentPaymentHistory } from './student-payment-history/student-payment-history';
+import { SelectedLearnerBreaksCard } from './student-membership/breaks/selected-learner-breaks-card';
 import { StudentEnquiry } from './student-enquiry/student-enquiry';
 import { StudentApplication } from './student-application/student-application';
 import { StudentLeadProfile } from './student-lead-profile/student-lead-profile';
+import { LeadFormResponseCard } from '@/routes/audience-manager/list/-components/campaign-users/lead-form-response-card';
 import { StudentFullHistory } from './student-full-history/student-full-history';
 import { StudentParentProfile } from './student-parent/student-parent-profile';
 import { StudentOnboardingProfile } from './student-onboarding/student-onboarding-profile';
+import { StudentLiveSessions } from './student-live-sessions/student-live-sessions';
+import { StudentAcademicActivity } from './student-academic-activity/student-academic-activity';
+import { StudentLoginSessions } from './student-login-sessions/student-login-sessions';
+import { formatDate } from '@/lib/formatters';
 
 type SectionId = StudentSideViewTabId | 'subOrg';
 
@@ -99,6 +94,10 @@ const DEFAULT_ORDER: StudentSideViewTabId[] = [
     'fullHistory',
     'parent',
     'onboarding',
+    'liveSession',
+    'syllabus',
+    'academicActivity',
+    'loginSessions',
 ];
 
 function orderedVisibleSectionIds(settings: StudentSideViewSettings): StudentSideViewTabId[] {
@@ -122,6 +121,7 @@ function resolveInitialSection(settings: StudentSideViewSettings): StudentSideVi
 }
 
 export const StudentProfileOverlay = () => {
+    const { t } = useTranslation('manageStudentsProfileOverlay');
     const {
         selectedStudent,
         isOverlayOpen,
@@ -133,12 +133,17 @@ export const StudentProfileOverlay = () => {
     } = useStudentSidebar();
     const hasPrev = !!learnerListPosition && learnerListPosition.index > 0;
     const hasNext =
-        !!learnerListPosition &&
-        learnerListPosition.index < learnerListPosition.total - 1;
+        !!learnerListPosition && learnerListPosition.index < learnerListPosition.total - 1;
     const leadSettings = useLeadSettings();
     const parentSettings = useParentSettings();
     const onboardingSettings = useOnboardingSettings();
-    const [tabSettings, setTabSettings] = useState<StudentSideViewSettings | null>(null);
+    const [rawTabSettings, setTabSettings] = useState<StudentSideViewSettings | null>(null);
+    // The Syllabus section only exists while syllabus tracking is switched on for the institute.
+    const { enabled: syllabusOn } = useSyllabusTrackingGate();
+    const tabSettings = useMemo(
+        () => (rawTabSettings && !syllabusOn ? { ...rawTabSettings, syllabusTab: false } : rawTabSettings),
+        [rawTabSettings, syllabusOn]
+    );
     const [activeSection, setActiveSection] = useState<SectionId>('overview');
     const [imageUrl, setImageUrl] = useState<string | null>(null);
     const [faceLoader, setFaceLoader] = useState(false);
@@ -152,12 +157,17 @@ export const StudentProfileOverlay = () => {
         !!leadSettings.enabled
     );
     const leadHeaderProfile = headerUserId ? leadProfilesMap[headerUserId] : undefined;
-    const tier = leadHeaderProfile?.lead_tier?.toUpperCase() as
-        | 'HOT'
-        | 'WARM'
-        | 'COLD'
-        | undefined;
+    // Header pill only for an EXPLICIT tier override (unchanged rule) — label/colour
+    // now come from the institute catalog so custom tiers render correctly.
+    const tierCatalog = useLeadTiers();
+    const tier = leadHeaderProfile?.lead_tier
+        ? normalizeTierKey(leadHeaderProfile.lead_tier) || undefined
+        : undefined;
     const isActive = (selectedStudent?.status || '').toUpperCase() === 'ACTIVE';
+    // Every lead surface sets the `_response_id` key (null when unknown). A lead has no
+    // enrollment, so its `status` is only the mappers' placeholder — no status chip for it.
+    const isLeadRow = !!selectedStudent && '_response_id' in selectedStudent;
+    const tierLabel = tier ? tierCatalog.labelFor(tier) : undefined;
 
     // Load display settings (which sections are visible + order) when the overlay opens.
     useEffect(() => {
@@ -215,8 +225,7 @@ export const StudentProfileOverlay = () => {
         const onKey = (e: KeyboardEvent) => {
             const target = e.target as HTMLElement | null;
             const tag = (target?.tagName || '').toLowerCase();
-            if (tag === 'input' || tag === 'textarea' || target?.isContentEditable)
-                return;
+            if (tag === 'input' || tag === 'textarea' || target?.isContentEditable) return;
             if (e.key === 'ArrowLeft' && hasPrev) {
                 e.preventDefault();
                 goPrevLearner();
@@ -248,7 +257,13 @@ export const StudentProfileOverlay = () => {
             case 'membership':
                 return <StudentMembership isSubmissionTab={isSubmissionTab} />;
             case 'paymentHistory':
-                return <StudentPaymentHistory />;
+                return (
+                    <>
+                        {/* Breaks live in Membership; shown here when that tab is hidden. */}
+                        {!tabSettings?.membershipTab && <SelectedLearnerBreaksCard />}
+                        <StudentPaymentHistory />
+                    </>
+                );
             case 'userTagging':
                 return <StudentUserTagging isSubmissionTab={isSubmissionTab} />;
             case 'files':
@@ -260,11 +275,23 @@ export const StudentProfileOverlay = () => {
             case 'enrollDeroll':
                 return <StudentEnrollDeroll />;
             case 'enquiry':
-                return <StudentEnquiry />;
+                return <StudentEnquiry userId={selectedStudent.user_id || selectedStudent.id} />;
             case 'application':
                 return <StudentApplication />;
             case 'lead':
-                return <StudentLeadProfile userId={selectedStudent.user_id || selectedStudent.id} />;
+                // Form answers lead the Details sub-tab — same as the side sheet's Lead tab.
+                return (
+                    <StudentLeadProfile
+                        userId={selectedStudent.user_id || selectedStudent.id}
+                        details={
+                            <LeadFormResponseCard
+                                loadSavedResponses={
+                                    !leadSettings.isLoading && !!leadSettings.enabled
+                                }
+                            />
+                        }
+                    />
+                );
             case 'fullHistory':
                 return (
                     <StudentFullHistory
@@ -273,9 +300,7 @@ export const StudentProfileOverlay = () => {
                 );
             case 'parent':
                 return (
-                    <StudentParentProfile
-                        userId={selectedStudent.user_id || selectedStudent.id}
-                    />
+                    <StudentParentProfile userId={selectedStudent.user_id || selectedStudent.id} />
                 );
             case 'onboarding':
                 return (
@@ -284,6 +309,54 @@ export const StudentProfileOverlay = () => {
                         subjectFullName={selectedStudent.full_name}
                         subjectEmail={selectedStudent.email}
                         subjectMobileNumber={selectedStudent.mobile_number}
+                    />
+                );
+            case 'syllabus':
+                return (
+                    <StudentSyllabusTab
+                        userId={selectedStudent.user_id || selectedStudent.id}
+                        packageSessionIds={
+                            selectedStudent.all_package_session_ids?.length
+                                ? selectedStudent.all_package_session_ids
+                                : selectedStudent.package_session_id
+                                  ? [selectedStudent.package_session_id]
+                                  : []
+                        }
+                    />
+                );
+            case 'liveSession':
+                return (
+                    <StudentLiveSessions
+                        userId={selectedStudent.user_id || selectedStudent.id}
+                        packageSessionIds={
+                            selectedStudent.all_package_session_ids?.length
+                                ? selectedStudent.all_package_session_ids
+                                : selectedStudent.package_session_id
+                                  ? [selectedStudent.package_session_id]
+                                  : []
+                        }
+                        learnerName={selectedStudent.full_name}
+                    />
+                );
+            case 'loginSessions':
+                return (
+                    <StudentLoginSessions
+                        userId={selectedStudent.user_id || selectedStudent.id}
+                        instituteId={getCurrentInstituteId() ?? selectedStudent.institute_id}
+                    />
+                );
+            case 'academicActivity':
+                return (
+                    <StudentAcademicActivity
+                        userId={selectedStudent.user_id || selectedStudent.id}
+                        instituteId={selectedStudent.institute_id}
+                        packageSessionIds={
+                            selectedStudent.all_package_session_ids?.length
+                                ? selectedStudent.all_package_session_ids
+                                : selectedStudent.package_session_id
+                                  ? [selectedStudent.package_session_id]
+                                  : []
+                        }
                     />
                 );
             case 'subOrg':
@@ -301,7 +374,7 @@ export const StudentProfileOverlay = () => {
                    per the design handoff fullscreen card (--r-2xl ≈
                    rounded-2xl). The dim background is owned by the Dialog
                    primitive (DialogOverlay). */
-                className="dialog-no-close-icon flex flex-col gap-0 overflow-hidden rounded-2xl border border-neutral-200 bg-white p-0 font-app shadow-2xl sm:max-w-none"
+                className="dialog-no-close-icon flex flex-col gap-0 overflow-hidden rounded-2xl border border-neutral-200 bg-white p-0 font-app shadow-lg sm:max-w-none"
                 /* Viewport-relative sizing isn't tokenizable. Handoff spec:
                    100% width / height with a 22px gutter around the card,
                    capped at 1240px wide so the layout stays readable on
@@ -318,32 +391,22 @@ export const StudentProfileOverlay = () => {
                 <header className="pt-safe-native relative shrink-0 border-b border-neutral-200 bg-white">
                     <div className="flex flex-col gap-3 px-6 pt-5">
                         <div className="flex items-start gap-4">
-                            {/* Avatar — handoff calls for ~52px initials circle
-                                with --accent-soft bg + --accent-text initials
-                                and a status dot bottom-right. We render a
-                                photo when face_file_id resolves, falling back
-                                to initials (handoff: "avatars are initial
-                                circles"). size-14 (56px) is the closest
-                                design-token to the spec's 52px and reads
-                                noticeably more prominent than size-12 (48px).
-                                The status dot is a 12px green dot with a
-                                2.5px white border for ACTIVE learners. */}
+                            {/* The photo, or grey initials; a green dot marks an active learner. */}
                             <div className="relative shrink-0">
-                                <div className="flex size-14 items-center justify-center overflow-hidden rounded-full bg-primary-50 text-primary-700 ring-2 ring-primary-200">
+                                <div className="flex size-14 items-center justify-center overflow-hidden rounded-full bg-neutral-100">
                                     {faceLoader ? (
                                         <div className="size-6 animate-spin rounded-full border-2 border-primary-500 border-t-transparent" />
                                     ) : imageUrl ? (
                                         <img
                                             src={imageUrl}
-                                            alt={selectedStudent.full_name || 'Profile'}
+                                            alt={selectedStudent.full_name || t('header.photoAlt')}
                                             className="size-full object-cover"
                                         />
-                                    ) : selectedStudent.full_name ? (
-                                        <span className="text-h4 font-bold">
-                                            {initialsOf(selectedStudent.full_name)}
-                                        </span>
                                     ) : (
-                                        <DummyProfile className="size-9 text-neutral-400" />
+                                        <Initials
+                                            name={selectedStudent.full_name}
+                                            className="size-14 text-title"
+                                        />
                                     )}
                                 </div>
                                 {isActive && (
@@ -357,44 +420,51 @@ export const StudentProfileOverlay = () => {
                             {/* Identity — eyebrow + name + status / tier / sub-org
                                 pills inline per handoff identity row. */}
                             <div className="flex min-w-0 flex-1 flex-col gap-1">
-                                <span className="text-xs font-bold uppercase tracking-widest text-primary-700">
-                                    {`${getTerminology(RoleTerms.Learner, SystemTerms.Learner)} Profile`}
+                                <span className="text-caption font-medium text-neutral-500">
+                                    {t('header.title', {
+                                        term: getTerminology(
+                                            RoleTerms.Learner,
+                                            SystemTerms.Learner
+                                        ),
+                                    })}
                                 </span>
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <h1
+                                    <h2
                                         className={cn(
                                             'min-w-0 max-w-full truncate text-h3 font-semibold leading-tight',
                                             selectedStudent.full_name
                                                 ? 'text-neutral-900'
-                                                : 'text-neutral-400'
+                                                : 'text-neutral-500'
                                         )}
                                         title={selectedStudent.full_name || undefined}
                                     >
-                                        {selectedStudent.full_name || 'Unknown'}
-                                    </h1>
-                                    {selectedStudent.status && (
+                                        {selectedStudent.full_name || t('header.unknownName')}
+                                    </h2>
+                                    {selectedStudent.status && !isLeadRow && (
                                         <StatusChips status={selectedStudent.status} />
                                     )}
                                     {tier && (
                                         <span
-                                            className={cn(
-                                                'rounded-full px-2 py-0.5 text-xs font-semibold',
-                                                TIER_PILL[tier]
-                                            )}
-                                            title={`Lead tier ${tier}${
+                                            className="rounded-full px-2 py-0.5 text-xs font-semibold"
+                                            // Inline style: tier colour is admin-picked hex (no design token).
+                                            style={tierChipStyle(tierCatalog.colorFor(tier))}
+                                            title={
                                                 typeof leadHeaderProfile?.best_score === 'number'
-                                                    ? ` · score ${leadHeaderProfile.best_score}`
-                                                    : ''
-                                            }`}
+                                                    ? t('leadTier.titleWithScore', {
+                                                          tier: tierLabel,
+                                                          score: leadHeaderProfile.best_score,
+                                                      })
+                                                    : t('leadTier.titleSimple', { tier: tierLabel })
+                                            }
                                         >
-                                            {tier}
+                                            {tierLabel}
                                             {typeof leadHeaderProfile?.best_score === 'number'
                                                 ? ` · ${leadHeaderProfile.best_score}`
                                                 : ''}
                                         </span>
                                     )}
                                     {selectedStudent.sub_org_name && (
-                                        <span className="rounded-full bg-info-50 px-2 py-0.5 text-xs font-medium text-info-600">
+                                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                                             {selectedStudent.sub_org_name}
                                         </span>
                                     )}
@@ -416,13 +486,13 @@ export const StudentProfileOverlay = () => {
                                             type="button"
                                             onClick={goPrevLearner}
                                             disabled={!hasPrev}
-                                            aria-label="Previous learner (←)"
-                                            title="Previous learner (←)"
-                                            className="flex size-9 items-center justify-center text-neutral-600 transition-colors hover:bg-muted hover:text-card-foreground disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
+                                            aria-label={t('nav.prevLearner')}
+                                            title={t('nav.prevLearner')}
+                                            className="flex size-9 items-center justify-center text-neutral-600 transition-colors hover:bg-muted hover:text-card-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
                                         >
-                                            <CaretLeft className="size-4" weight="bold" />
+                                            <CaretLeft className="size-4" />
                                         </button>
-                                        <span className="select-none border-x border-neutral-200 px-3 py-1.5 text-caption font-semibold text-card-foreground tabular-nums">
+                                        <span className="select-none border-x border-neutral-200 px-3 py-1.5 text-caption font-semibold tabular-nums text-card-foreground">
                                             {learnerListPosition.index + 1} /{' '}
                                             {learnerListPosition.total}
                                         </span>
@@ -430,25 +500,26 @@ export const StudentProfileOverlay = () => {
                                             type="button"
                                             onClick={goNextLearner}
                                             disabled={!hasNext}
-                                            aria-label="Next learner (→)"
-                                            title="Next learner (→)"
-                                            className="flex size-9 items-center justify-center text-neutral-600 transition-colors hover:bg-muted hover:text-card-foreground disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
+                                            aria-label={t('nav.nextLearner')}
+                                            title={t('nav.nextLearner')}
+                                            className="flex size-9 items-center justify-center text-neutral-600 transition-colors hover:bg-muted hover:text-card-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
                                         >
-                                            <CaretRight className="size-4" weight="bold" />
+                                            <CaretRight className="size-4" />
                                         </button>
                                     </div>
                                 )}
                                 <ProfileQuickContact
                                     email={selectedStudent.email}
                                     phone={selectedStudent.mobile_number}
+                                    name={selectedStudent.full_name}
                                 />
                                 <span className="mx-1 h-7 w-px bg-neutral-200" />
                                 <button
                                     type="button"
                                     onClick={closeOverlay}
                                     className="flex size-9 items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
-                                    aria-label="Close (Esc)"
-                                    title="Close (Esc)"
+                                    aria-label={t('nav.close')}
+                                    title={t('nav.close')}
                                 >
                                     <X className="size-5" />
                                 </button>
@@ -460,29 +531,23 @@ export const StudentProfileOverlay = () => {
                             items={
                                 [
                                     selectedStudent.institute_enrollment_number && {
-                                        label: 'Enrollment No',
+                                        label: t('contextStrip.enrollmentNo'),
                                         value: selectedStudent.institute_enrollment_number,
                                     },
                                     selectedStudent.created_at && {
-                                        label: 'Joined',
-                                        value: new Date(
-                                            selectedStudent.created_at
-                                        ).toLocaleDateString(undefined, {
-                                            day: 'numeric',
-                                            month: 'short',
-                                            year: 'numeric',
-                                        }),
+                                        label: t('contextStrip.joined'),
+                                        value: formatDate(selectedStudent.created_at),
                                     },
                                     selectedStudent.city && {
-                                        label: 'City',
+                                        label: t('contextStrip.city'),
                                         value: selectedStudent.city,
                                     },
                                     selectedStudent.email && {
-                                        label: 'Email',
+                                        label: t('contextStrip.email'),
                                         value: selectedStudent.email,
                                     },
                                     selectedStudent.mobile_number && {
-                                        label: 'Phone',
+                                        label: t('contextStrip.phone'),
                                         value: selectedStudent.mobile_number,
                                     },
                                 ] as Array<ContextStripItem | false | null | undefined>
@@ -523,7 +588,8 @@ export const StudentProfileOverlay = () => {
                                         // separate from the lead system on purpose.
                                         if (
                                             id === 'onboarding' &&
-                                            (onboardingSettings.isLoading || !onboardingSettings.enabled)
+                                            (onboardingSettings.isLoading ||
+                                                !onboardingSettings.enabled)
                                         ) {
                                             return false;
                                         }

@@ -1,0 +1,34 @@
+{
+    "tiles": {
+        "submissionsAttempts": {
+            "label": "Работы / Попытки",
+            "sublabel": "Получено бланков ответов"
+        },
+        "submitted": {
+            "label": "Попытки",
+            "sublabel": "Студенты, прошедшие тест"
+        },
+        "evaluated": {
+            "label": "Проверено",
+            "sublabel": "Проверки завершены"
+        },
+        "pendingEvaluation": {
+            "label": "Ожидают проверки",
+            "sublabel": "Ждут проверки"
+        },
+        "resultsReleased": {
+            "label": "Результаты опубликованы",
+            "sublabel": "Результаты доступны"
+        },
+        "avgHighLow": {
+            "label": "Средн. / Макс. / Мин.  (/ {{totalMarks}})",
+            "value": "{{avg}} / {{high}} / {{low}}"
+        },
+        "ratio": "{{numerator}} / {{denominator}}",
+        "averageScore": {
+            "label": "Средний балл",
+            "value": "{{avg}} / {{totalMarks}}",
+            "sublabel": "Максимум {{high}} · Минимум {{low}}"
+        }
+    }
+}

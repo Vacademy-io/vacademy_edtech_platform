@@ -11,6 +11,7 @@ import {
     type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
+import { useTranslation } from 'react-i18next';
 
 type Tone = 'danger' | 'warning' | 'info' | 'success';
 
@@ -27,10 +28,10 @@ interface AttentionItem {
 
 /** Maps tone → icon-chip background + foreground token classes. */
 const TONE_CHIP_CLASSES: Record<Tone, string> = {
-    danger: 'bg-danger-50 text-danger-600',
-    warning: 'bg-warning-50 text-warning-600',
-    info: 'bg-info-50 text-info-600',
-    success: 'bg-success-50 text-success-600',
+    danger: 'bg-danger-50 text-danger-700',
+    warning: 'bg-warning-50 text-warning-700',
+    info: 'bg-info-50 text-info-700',
+    success: 'bg-success-50 text-success-700',
 };
 
 /**
@@ -83,6 +84,8 @@ export const OverviewNeedsAttention = ({
     /** Callback for the "Review" behind action — jumps to Progress tab. */
     onReviewProgress?: () => void;
 }) => {
+    const { t } = useTranslation('manageStudentsOverviewNeedsAttention');
+
     if (!student) return null;
 
     const items: AttentionItem[] = [];
@@ -93,9 +96,9 @@ export const OverviewNeedsAttention = ({
             id: 'tnc',
             tone: 'warning',
             icon: FileX,
-            title: 'Terms & Conditions not signed',
-            description: 'Required before the first class',
-            actionLabel: 'Send',
+            title: t('items.tnc.title'),
+            description: t('items.tnc.description'),
+            actionLabel: t('actions.send'),
             actionIcon: PaperPlaneTilt,
             onAction: onSendTncReminder,
         });
@@ -107,9 +110,11 @@ export const OverviewNeedsAttention = ({
             id: 'outstanding',
             tone: 'danger',
             icon: CurrencyInr,
-            title: `₹${outstandingAmount.toLocaleString('en-IN')} outstanding`,
-            description: 'Unpaid invoices on file',
-            actionLabel: 'Collect',
+            title: t('items.outstanding.title', {
+                amount: outstandingAmount.toLocaleString('en-IN'),
+            }),
+            description: t('items.outstanding.description'),
+            actionLabel: t('actions.collect'),
             actionIcon: Wallet,
             onAction: onCollect,
         });
@@ -121,12 +126,9 @@ export const OverviewNeedsAttention = ({
             id: 'behind',
             tone: 'warning',
             icon: TrendUp,
-            title:
-                behindCount === 1
-                    ? 'Behind on 1 course'
-                    : `Behind on ${behindCount} courses`,
-            description: 'Active enrolments below 25% progress',
-            actionLabel: 'Review',
+            title: t('items.behind.title', { count: behindCount }),
+            description: t('items.behind.description'),
+            actionLabel: t('actions.review'),
             actionIcon: CaretRight,
             onAction: onReviewProgress,
         });
@@ -140,21 +142,21 @@ export const OverviewNeedsAttention = ({
             <div className="flex items-center gap-2.5 rounded-lg border border-success-200 bg-success-50 px-4 py-3">
                 <CheckCircle className="size-5 shrink-0 text-success-600" weight="fill" />
                 <span className="text-body font-semibold text-success-700">
-                    All clear — nothing needs attention right now.
+                    {t('allClear')}
                 </span>
             </div>
         );
     }
 
     return (
-        <section className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+        <section className="overflow-hidden rounded-xl border border-border bg-card">
             {/* Header row — plain card surface per handoff (no tinted bg). */}
             <div className="flex items-center gap-2 border-b border-border px-4 py-3">
-                <Lightning className="size-4 text-warning-500" weight="fill" />
-                <span className="text-body font-bold text-card-foreground">
-                    Needs attention
+                <Lightning className="size-4 text-warning-500" />
+                <span className="text-body font-semibold text-card-foreground">
+                    {t('heading')}
                 </span>
-                <span className="inline-flex items-center rounded-full bg-warning-50 px-2 py-0.5 text-caption font-bold text-warning-700">
+                <span className="inline-flex items-center rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
                     {items.length}
                 </span>
             </div>
@@ -178,7 +180,7 @@ export const OverviewNeedsAttention = ({
                                     TONE_CHIP_CLASSES[it.tone]
                                 )}
                             >
-                                <IconCmp className="size-4" weight="fill" />
+                                <IconCmp className="size-4" />
                             </span>
                             <div className="min-w-0 flex-1">
                                 <div className="truncate text-body font-semibold text-card-foreground">

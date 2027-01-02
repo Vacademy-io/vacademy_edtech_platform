@@ -1,10 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { AlertTriangle, CheckCircle, Loader2, RefreshCw, Settings, Search, ExternalLink } from 'lucide-react';
+import { Warning, CheckCircle, ArrowsClockwise } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
     MetaWhatsAppTemplate,
@@ -12,6 +9,19 @@ import {
 } from '@/types/message-template-types';
 import { whatsappTemplateService } from '@/services/whatsapp-template-service';
 import { WhatsAppTemplateMappingModal } from './WhatsAppTemplateMappingModal';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { StatusPill, type StatusTone } from '@/components/design-system/status-chips';
+import { codeToWords, formatDate as writeDate } from '@/lib/formatters';
+import { cn } from '@/lib/utils';
+import { Skeleton } from '@/components/ui/skeleton';
+
+const STATUS_TONE: Record<string, StatusTone> = {
+    APPROVED: 'success',
+    PENDING: 'warning',
+    REJECTED: 'danger',
+    DISABLED: 'neutral',
+};
+import { SearchField } from '@/components/design-system/search-field';
 
 export const WhatsAppTemplatesTab: React.FC = () => {
     const [templates, setTemplates] = useState<MetaWhatsAppTemplate[]>([]);
@@ -116,63 +126,12 @@ export const WhatsAppTemplatesTab: React.FC = () => {
         return mappings.find(m => m.templateId === templateId);
     };
 
-    const getStatusBadge = (status: string) => {
-        const statusConfig = {
-            APPROVED: 'bg-green-100 text-green-800 border-green-200',
-            PENDING: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-            REJECTED: 'bg-red-100 text-red-800 border-red-200',
-            DISABLED: 'bg-gray-100 text-gray-600 border-gray-200',
-        } as const;
+    const getStatusBadge = (status: string) => (
+        <StatusPill tone={STATUS_TONE[status] ?? 'neutral'}>{codeToWords(status)}</StatusPill>
+    );
 
-        const className = statusConfig[status as keyof typeof statusConfig] || statusConfig.PENDING;
-
-        return (
-            <Badge className={className}>
-                {status}
-            </Badge>
-        );
-    };
-
-    const getMappingStatus = (templateId: string) => {
-        const mapping = getTemplateMapping(templateId);
-        if (mapping && mapping.mappings.length > 0) {
-            return (
-                <Badge className="bg-blue-100 text-blue-800 border-blue-200">
-                    Configured
-                </Badge>
-            );
-        }
-        return (
-            <Badge className="bg-gray-100 text-gray-600 border-gray-200">
-                Not Configured
-            </Badge>
-        );
-    };
-
-    const getCategoryBadge = (category: string) => {
-        const categoryConfig = {
-            TRANSACTIONAL: 'bg-purple-100 text-purple-800 border-purple-200',
-            MARKETING: 'bg-blue-100 text-blue-800 border-blue-200',
-            UTILITY: 'bg-orange-100 text-orange-800 border-orange-200',
-        } as const;
-
-        const className = categoryConfig[category as keyof typeof categoryConfig] || 'bg-gray-100 text-gray-600 border-gray-200';
-
-        return (
-            <Badge className={className}>
-                {category}
-            </Badge>
-        );
-    };
-
-    const formatDate = (dateString: string) => {
-        const date = new Date(dateString);
-        return date.toLocaleDateString('en-GB', {
-            day: '2-digit',
-            month: '2-digit',
-            year: 'numeric'
-        });
-    };
+    const formatDate = (dateString: string) =>
+        writeDate(dateString);
 
     // Clear success/error messages after timeout
     useEffect(() => {
@@ -194,151 +153,111 @@ export const WhatsAppTemplatesTab: React.FC = () => {
     const approvedTemplates = filteredTemplates.filter(t => t.status === 'APPROVED');
 
     return (
-        <div className="space-y-4 sm:space-y-6">
+        <div className="flex flex-col gap-4">
             {/* Error Alert */}
             {error && (
-                <Alert variant="destructive" className="mx-2 sm:mx-0">
-                    <AlertTriangle className="size-4" />
-                    <AlertDescription className="text-xs sm:text-sm">{error}</AlertDescription>
+                <Alert variant="destructive">
+                    <Warning className="size-4" />
+                    <AlertDescription>{error}</AlertDescription>
                 </Alert>
             )}
 
             {/* Success Alert */}
             {success && (
-                <Alert variant="default" className="border-green-200 bg-green-50 text-green-800 mx-2 sm:mx-0">
+                <Alert variant="default" className="border-success-200 bg-success-50 text-success-700">
                     <CheckCircle className="size-4" />
-                    <AlertDescription className="text-xs sm:text-sm">{success}</AlertDescription>
+                    <AlertDescription>{success}</AlertDescription>
                 </Alert>
             )}
 
-            {/* Header */}
-            <div className="space-y-1 px-2 sm:px-0">
-                <h2 className="text-base sm:text-lg font-semibold">WhatsApp Templates</h2>
-                <p className="text-xs sm:text-sm text-muted-foreground">
-                    Map your Meta-approved WhatsApp templates to internal data fields.
-                </p>
-            </div>
-
-            {/* WhatsApp Template Management Info */}
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 sm:p-4 mx-2 sm:mx-0">
-                <h3 className="text-xs sm:text-sm font-medium text-blue-900 mb-2">WhatsApp Template Management</h3>
-                <p className="text-xs sm:text-sm text-blue-700">
-                    Templates must be created and approved through Meta's WhatsApp Business API or Business Manager.
-                    Use this interface to sync approved templates and map dynamic values to your CRM data.
-                </p>
-            </div>
-
-            {/* Search and Actions */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 px-2 sm:px-0">
-                <div className="relative w-full sm:w-80">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 size-3 sm:size-4" />
-                    <Input
-                        placeholder="Search templates..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="pl-8 sm:pl-10 text-xs sm:text-sm"
-                    />
-                </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <SearchField
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search WhatsApp templates"
+                    aria-label="Search WhatsApp templates"
+                />
                 <MyButton
+                    buttonType="secondary"
                     onClick={handleSyncTemplates}
-                    disabled={syncing || loading}
-                    className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm px-3 sm:px-4 py-2 sm:py-3 w-full sm:w-auto"
+                    disable={syncing || loading}
                 >
-                    <RefreshCw className={`size-3 sm:size-4 ${syncing ? 'animate-spin' : ''}`} />
-                    <span className="hidden xs:inline">{syncing ? 'Syncing...' : 'Sync Templates'}</span>
-                    <span className="xs:hidden">{syncing ? 'Syncing...' : 'Sync'}</span>
+                    <ArrowsClockwise className={cn('size-4', syncing && 'animate-spin')} />
+                    {syncing ? 'Fetching…' : 'Fetch from Meta'}
                 </MyButton>
             </div>
 
-            {/* Template Count */}
-            <div className="text-xs sm:text-sm text-gray-600 px-2 sm:px-0">
-                WhatsApp Templates ({approvedTemplates.length})
-            </div>
-
-            {/* Templates Table */}
             {loading ? (
-                <div className="flex flex-col items-center justify-center py-8 sm:py-12">
-                    <Loader2 className="size-8 sm:size-10 animate-spin text-primary-500" />
-                    <p className="mt-4 text-xs sm:text-sm text-gray-600">Loading WhatsApp templates...</p>
+                <div className="flex flex-col gap-2">
+                    {[0, 1, 2, 3].map((i) => (
+                        <Skeleton key={i} className="h-11 w-full" />
+                    ))}
                 </div>
             ) : approvedTemplates.length === 0 ? (
-                <div className="text-center py-8 sm:py-12 px-2 sm:px-0">
-                    <div className="mx-auto w-16 h-16 sm:w-24 sm:h-24 bg-gray-100 rounded-full flex items-center justify-center mb-4">
-                        <ExternalLink className="size-6 sm:size-8 text-gray-400" />
-                    </div>
-                    <h3 className="text-base sm:text-lg font-medium text-gray-900 mb-2">No Approved Templates</h3>
-                    <p className="text-xs sm:text-sm text-gray-600 mb-4">
-                        No approved WhatsApp templates found. Create templates through Meta's Business Manager first.
-                    </p>
-                    <MyButton onClick={handleSyncTemplates} disabled={syncing} className="text-xs sm:text-sm px-3 sm:px-4 py-2 sm:py-3">
-                        <RefreshCw className={`size-3 sm:size-4 mr-1 sm:mr-2 ${syncing ? 'animate-spin' : ''}`} />
-                        Sync Templates
-                    </MyButton>
-                </div>
+                <EmptyState
+                    title="No approved WhatsApp template"
+                    description="Templates are written and approved in Meta Business Manager. Once one is approved, press Fetch from Meta and it shows here."
+                />
             ) : (
-                <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden mx-2 sm:mx-0">
-                    <div className="overflow-x-auto">
-                        <Table className="w-full min-w-[700px]">
-                            <TableHeader className="bg-gray-50/50">
-                                <TableRow className="border-b border-gray-200">
-                                    <TableHead className="font-semibold text-gray-900 py-3 sm:py-4 px-3 sm:px-6 text-xs sm:text-sm">Template Name</TableHead>
-                                    <TableHead className="font-semibold text-gray-900 py-3 sm:py-4 px-3 sm:px-6 text-xs sm:text-sm hidden sm:table-cell">Language</TableHead>
-                                    <TableHead className="font-semibold text-gray-900 py-3 sm:py-4 px-3 sm:px-6 text-xs sm:text-sm">Category</TableHead>
-                                    <TableHead className="font-semibold text-gray-900 py-3 sm:py-4 px-3 sm:px-6 text-xs sm:text-sm hidden md:table-cell">Status</TableHead>
-                                    <TableHead className="font-semibold text-gray-900 py-3 sm:py-4 px-3 sm:px-6 text-xs sm:text-sm hidden lg:table-cell">Mappings</TableHead>
-                                    <TableHead className="font-semibold text-gray-900 py-3 sm:py-4 px-3 sm:px-6 text-xs sm:text-sm hidden xl:table-cell">Last Synced</TableHead>
-                                    <TableHead className="font-semibold text-gray-900 py-3 sm:py-4 px-3 sm:px-6 text-center text-xs sm:text-sm">Actions</TableHead>
+                <>
+                    <p className="text-caption text-neutral-600">
+                        {approvedTemplates.length === 1
+                            ? '1 approved template'
+                            : `${approvedTemplates.length} approved templates`}
+                        . Choose what fills the blanks in each one.
+                    </p>
+                    <div className="overflow-x-auto rounded-xl border border-neutral-200">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Template</TableHead>
+                                    <TableHead className="hidden sm:table-cell">Language</TableHead>
+                                    <TableHead>Kind</TableHead>
+                                    <TableHead className="hidden md:table-cell">Status</TableHead>
+                                    <TableHead className="hidden lg:table-cell">Blanks</TableHead>
+                                    <TableHead className="hidden xl:table-cell">
+                                        Last fetched
+                                    </TableHead>
+                                    <TableHead className="text-end">
+                                        <span className="sr-only">Actions</span>
+                                    </TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {approvedTemplates.map((template, index) => {
+                                {approvedTemplates.map((template) => {
                                     const mapping = getTemplateMapping(template.id);
                                     return (
-                                        <TableRow
-                                            key={template.id}
-                                            className={`border-b border-gray-100 hover:bg-gray-50/50 transition-colors ${
-                                                index === approvedTemplates.length - 1 ? 'border-b-0' : ''
-                                            }`}
-                                        >
-                                            <TableCell className="py-3 sm:py-4 px-3 sm:px-6">
-                                                <div className="font-medium text-gray-900 text-xs sm:text-sm">{template.name}</div>
+                                        <TableRow key={template.id}>
+                                            <TableCell className="break-all font-medium text-neutral-900">
+                                                {template.name}
                                             </TableCell>
-                                            <TableCell className="py-3 sm:py-4 px-3 sm:px-6 hidden sm:table-cell">
-                                                <Badge variant="outline" className="bg-gray-100 text-gray-700 border-gray-200 text-xs">
-                                                    {template.language.toUpperCase()}
-                                                </Badge>
+                                            <TableCell className="hidden sm:table-cell">
+                                                {template.language}
                                             </TableCell>
-                                            <TableCell className="py-3 sm:py-4 px-3 sm:px-6">
-                                                {getCategoryBadge(template.category)}
-                                            </TableCell>
-                                            <TableCell className="py-3 sm:py-4 px-3 sm:px-6 hidden md:table-cell">
+                                            <TableCell>{codeToWords(template.category)}</TableCell>
+                                            <TableCell className="hidden md:table-cell">
                                                 {getStatusBadge(template.status)}
                                             </TableCell>
-                                            <TableCell className="py-3 sm:py-4 px-3 sm:px-6 hidden lg:table-cell">
-                                                {getMappingStatus(template.id)}
+                                            <TableCell className="hidden lg:table-cell">
+                                                {mapping && mapping.mappings.length > 0 ? (
+                                                    'Filled in'
+                                                ) : (
+                                                    <span className="text-neutral-500">Not yet</span>
+                                                )}
                                             </TableCell>
-                                            <TableCell className="py-3 sm:py-4 px-3 sm:px-6 hidden xl:table-cell">
-                                                <div className="text-xs sm:text-sm text-gray-600">
-                                                    {lastSyncTime ? formatDate(lastSyncTime.toISOString()) : 'Never'}
-                                                </div>
+                                            <TableCell className="hidden xl:table-cell">
+                                                {lastSyncTime
+                                                    ? formatDate(lastSyncTime.toISOString())
+                                                    : 'Never'}
                                             </TableCell>
-                                            <TableCell className="py-3 sm:py-4 px-3 sm:px-6">
-                                                <div className="flex items-center justify-center">
-                                                    <Button
-                                                        size="sm"
-                                                        variant="outline"
-                                                        onClick={() => handleMapDynamicValues(template)}
-                                                        className="flex items-center gap-1 sm:gap-2 px-2 sm:px-4 py-1 sm:py-2 hover:bg-blue-50 hover:border-blue-200 text-xs sm:text-sm"
-                                                    >
-                                                        <Settings className="size-3 sm:size-4" />
-                                                        <span className="hidden xs:inline font-medium">
-                                                            {mapping ? 'Edit Mappings' : 'Map Values'}
-                                                        </span>
-                                                        <span className="xs:hidden font-medium">
-                                                            {mapping ? 'Edit' : 'Map'}
-                                                        </span>
-                                                    </Button>
-                                                </div>
+                                            <TableCell className="text-end">
+                                                <MyButton
+                                                    buttonType="secondary"
+                                                    scale="small"
+                                                    onClick={() => handleMapDynamicValues(template)}
+                                                >
+                                                    {mapping ? 'Edit blanks' : 'Fill blanks'}
+                                                </MyButton>
                                             </TableCell>
                                         </TableRow>
                                     );
@@ -346,7 +265,7 @@ export const WhatsAppTemplatesTab: React.FC = () => {
                             </TableBody>
                         </Table>
                     </div>
-                </div>
+                </>
             )}
 
             {/* Mapping Modal */}

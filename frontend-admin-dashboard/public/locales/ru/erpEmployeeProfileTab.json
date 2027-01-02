@@ -1,0 +1,33 @@
+{
+    "edit": "Редактировать",
+    "sections": {
+        "profile": "Профиль",
+        "emergencyContact": "Контакт на случай экстренной ситуации",
+        "statutoryIdentifiers": "Обязательные идентификаторы"
+    },
+    "fields": {
+        "employeeCode": "Код сотрудника",
+        "name": "Имя",
+        "employmentStatus": "Статус занятости",
+        "email": "Эл. почта",
+        "mobile": "Мобильный",
+        "employmentType": "Тип занятости",
+        "department": "Отдел",
+        "designation": "Должность",
+        "reportingManager": "Руководитель",
+        "joinDate": "Дата приёма",
+        "noticePeriod": "Срок уведомления",
+        "nationality": "Гражданство",
+        "phone": "Телефон",
+        "relation": "Кем приходится",
+        "bloodGroup": "Группа крови",
+        "maritalStatus": "Семейное положение",
+        "pan": "PAN",
+        "uan": "UAN"
+    },
+    "noticePeriodDays_one": "{{count}} день",
+    "noticePeriodDays_few": "{{count}} дня",
+    "noticePeriodDays_many": "{{count}} дней",
+    "noticePeriodDays_other": "{{count}} дня",
+    "maskedNumbersHint": "Сохранённые номера показаны частично скрытыми. При редактировании номер заменяется, только если вы вводите новый."
+}

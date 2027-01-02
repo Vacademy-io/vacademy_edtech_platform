@@ -1,0 +1,20 @@
+{
+    "title": "Étape du prospect",
+    "subtitle": "Faire avancer le prospect tout seul avec sa candidature",
+    "when": {
+        "STEP": "Arrive à « {{step}} »",
+        "OFFER": "Reçoit une offre de place",
+        "CLOSED": "La candidature est fermée par l’équipe"
+    },
+    "leave": "Laisser l’étape telle quelle",
+    "rules": "Le prospect avance seulement, dans l’ordre de votre liste d’étapes, en quelques minutes. Les convertis et perdus ne changent pas, ni ce qui s’est passé avant l’enregistrement. L’inscription le convertit comme avant. Les automatisations déclenchées par un changement d’étape s’exécutent aussi.",
+    "suggest": "Remplir avec mes étapes",
+    "saved": "Étapes enregistrées",
+    "loadFailed": "Impossible de charger les étapes.",
+    "saveFailed": "Impossible d’enregistrer les étapes.",
+    "retry": "Réessayer",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "discard": "Annuler les changements",
+    "unsaved": "Vous avez des changements non enregistrés."
+}

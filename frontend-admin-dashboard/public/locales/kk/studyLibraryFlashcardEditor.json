@@ -1,0 +1,17 @@
+{
+    "front": "Алдыңғы жағы",
+    "back": "Артқы жағы",
+    "noContent": "Мазмұн жоқ",
+    "clickToFlip": "Аудару үшін басыңыз",
+    "clickToFlipBack": "Кері аудару үшін басыңыз",
+    "flashcard": "Флэш-карта",
+    "imageAspectRatioTitle": "Суреттің арақатынасы",
+    "imageAspectRatioOriginal": "Сурет: түпнұсқа",
+    "imageAspectRatioValue": "Сурет: {{label}}",
+    "preview": "Алдын ала қарау",
+    "edit": "Өңдеу",
+    "frontLabel": "Алдыңғы жағы (Сұрақ / Термин)",
+    "backLabel": "Артқы жағы (Жауап / Анықтама)",
+    "frontPlaceholder": "Алдыңғы жағы — мәтін және/немесе сурет қосыңыз…",
+    "backPlaceholder": "Артқы жағы — мәтін және/немесе сурет қосыңыз…"
+}

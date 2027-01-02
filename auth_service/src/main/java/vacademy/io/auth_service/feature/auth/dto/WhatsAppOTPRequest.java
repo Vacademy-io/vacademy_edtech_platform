@@ -20,4 +20,6 @@ public class WhatsAppOTPRequest {
     private String templateName;
     private String languageCode;
     private String settingJson; // Template configuration JSON
+    /** Channel id of the institute's WhatsApp number to send from; blank = the active one. */
+    private String senderChannelId;
 }

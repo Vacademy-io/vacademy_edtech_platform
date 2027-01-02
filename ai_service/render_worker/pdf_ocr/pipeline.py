@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 from typing import Callable, Optional
 
-import httpx
+from net_guard import open_public, save_all
 
 from .layout_ocr import ocr_page
 from .preprocess import DEFAULT_DPI, pdf_to_pages, preprocess_page
@@ -29,12 +29,8 @@ logger = logging.getLogger(__name__)
 
 
 def _download(pdf_url: str, dest: Path) -> None:
-    with httpx.Client(timeout=60, follow_redirects=True) as client:
-        with client.stream("GET", pdf_url) as resp:
-            resp.raise_for_status()
-            with dest.open("wb") as f:
-                for chunk in resp.iter_bytes(chunk_size=1 << 16):
-                    f.write(chunk)
+    with open_public(pdf_url, timeout=60) as resp, dest.open("wb") as f:
+        save_all(resp, f)
 
 
 def run_pdf_ocr_pipeline(

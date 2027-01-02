@@ -1,0 +1,37 @@
+{
+    "title": "Attempt any N",
+    "subtitle": "For papers where students answer only some questions, for example Q1 compulsory and any 2 of Q2 to Q4.",
+    "setUp": "Set up",
+    "edit": "Edit",
+    "summary": "Any {{attempt}} of {{questions}}",
+    "total": "Paper total: {{paper}} marks. All questions add up to {{all}}.",
+    "releasedAffected": "Released results that this rule would score differently: {{count}}. They were not changed.",
+    "policy": {
+        "best": "Best marks count",
+        "first": "First answered count"
+    },
+    "dialog": {
+        "intro": "Pick the questions students choose from. Every other question stays compulsory. All answers are still marked; the extra ones are left out of the total.",
+        "empty": "No choice set. Every question is compulsory.",
+        "group": "Choice {{number}}",
+        "remove": "Remove",
+        "pick": "Questions students choose from",
+        "marks": "{{marks}} marks",
+        "attempt": "How many must they answer?",
+        "policy": "If a student answers more than that",
+        "add": "Add another choice",
+        "total": "Paper total: {{paper}} of {{all}} marks",
+        "cancel": "Cancel",
+        "save": "Save",
+        "saving": "Saving…",
+        "note": "Released results are never changed. Checked copies and reports made earlier may still show the old total."
+    },
+    "errors": {
+        "pickTwo": "Select at least two questions.",
+        "attemptRange": "Enter a whole number from 1 to {{max}}."
+    },
+    "toast": {
+        "saved": "Saved. The paper is out of {{paper}} marks. Results updated: {{updated}}.",
+        "failed": "Could not save. Please try again."
+    }
+}

@@ -54,6 +54,8 @@ export interface ConnectorSaveResult {
     message: string;
     page_name?: string;
     webhook_url?: string;
+    /** Google only: the server-generated key — paste it into Google Ads with the URL. */
+    google_key?: string;
     /** "true"/"false" — whether the page→app webhook subscribe actually succeeded. */
     subscribed?: string;
 }
@@ -130,9 +132,12 @@ export const saveMetaConnector = async (
 
 // ── Google endpoints ──────────────────────────────────────────────────────────
 
-/** Save a Google Lead Form connector (no OAuth needed). */
+/**
+ * Save a Google Lead Form connector (no OAuth needed). Omit googleKey to have the
+ * server generate one; it comes back as google_key. platform_form_id is set server-side.
+ */
 export const saveGoogleConnector = async (
-    request: AdConnectorSetupRequest
+    request: Omit<AdConnectorSetupRequest, 'platformFormId'>
 ): Promise<ConnectorSaveResult> => {
     const res = await authenticatedAxiosInstance.post(`${BASE}/google/connector`, request);
     return res.data;
@@ -163,6 +168,10 @@ export interface ConnectorListItem {
      * means no defaults are configured.
      */
     defaultValuesJson: string | null;
+    /** Google: campaigns that sent leads but have no list yet (they feed the main list). */
+    unmappedCampaigns?: number | null;
+    /** Meta: the admin left this form out of the institute conversion tracking. */
+    capiExcluded?: boolean | null;
 }
 
 /**
@@ -213,9 +222,7 @@ export interface ConnectorHealth {
  * ACTIVE) based on the result, so callers should refetch the connector list.
  */
 export const checkConnectorHealth = async (connectorId: string): Promise<ConnectorHealth> => {
-    const res = await authenticatedAxiosInstance.get(
-        `${BASE}/connectors/${connectorId}/health`
-    );
+    const res = await authenticatedAxiosInstance.get(`${BASE}/connectors/${connectorId}/health`);
     return res.data;
 };
 
@@ -223,9 +230,7 @@ export const checkConnectorHealth = async (connectorId: string): Promise<Connect
  * Re-attempt the page→app webhook subscription using the connector's stored
  * token. Use after granting the connecting account Full control of the Page.
  */
-export const resubscribeConnector = async (
-    connectorId: string
-): Promise<ConnectorSaveResult> => {
+export const resubscribeConnector = async (connectorId: string): Promise<ConnectorSaveResult> => {
     const res = await authenticatedAxiosInstance.post(
         `${BASE}/connectors/${connectorId}/resubscribe`
     );
@@ -260,6 +265,118 @@ export const pollConnectorNow = async (
     return res.data;
 };
 
+// ── Meta conversion tracking (Conversions API for CRM) ───────────────────────
+// Sends each Meta lead's CRM stages back to the institute's Meta dataset so Meta can
+// optimise ads for leads that convert. Set up once per institute: one dataset and
+// token cover every Meta lead form, new ones included. See docs/capi in the backend repo.
+
+export interface MetaCapiForm {
+    connectorId: string;
+    formName: string;
+    formId: string;
+    /** False when the admin left this form out. New forms start included. */
+    included: boolean;
+}
+
+export interface MetaCapiStatus {
+    instituteId: string;
+    enabled: boolean;
+    datasetId: string | null;
+    /** True when a token is stored. The token itself is never returned. */
+    hasAccessToken: boolean;
+    /** ACTIVE | TOKEN_INVALID | DISABLED, null when never set up. */
+    status: string | null;
+    statusDetail: string | null;
+    /** UTC, zone-less. */
+    enabledAt: string | null;
+    lastSentAt: string | null;
+    excludedStatusKeys: string[];
+    /** Name of the first stage sent for every new lead (CRM_LEAD). */
+    initialEventName: string;
+    sentLast7Days: number;
+    failedLast7Days: number;
+    skippedLast7Days: number;
+    /** Every active Meta lead form of the institute. */
+    forms: MetaCapiForm[];
+}
+
+export interface MetaCapiConfigRequest {
+    enabled: boolean;
+    datasetId?: string;
+    /** Blank keeps the stored token. */
+    accessToken?: string;
+    excludedStatusKeys?: string[];
+    /** Forms to leave out. Every other form, new ones too, is covered. */
+    excludedConnectorIds?: string[];
+}
+
+export interface MetaCapiTestResult {
+    success: boolean;
+    eventsReceived: number;
+    fbtraceId: string | null;
+    /** LEAD_ID | EMAIL_PHONE */
+    matchKey: string | null;
+    message: string;
+}
+
+export interface MetaCapiLogRow {
+    audienceResponseId: string;
+    connectorId: string;
+    /** Meta form the lead came from. */
+    formName: string | null;
+    eventName: string;
+    eventTime: string | null;
+    /** SENT | FAILED | SKIPPED */
+    status: string;
+    /** LEAD_ID | EMAIL_PHONE | NONE */
+    matchKey: string;
+    attempts: number;
+    lastError: string | null;
+    fbtraceId: string | null;
+    sentAt: string | null;
+    updatedAt: string | null;
+}
+
+export const metaCapiQueryKey = (instituteId: string) => ['meta-capi', instituteId] as const;
+export const metaCapiLogQueryKey = (instituteId: string) => ['meta-capi-log', instituteId] as const;
+
+export const fetchMetaCapi = async (instituteId: string): Promise<MetaCapiStatus> => {
+    const res = await authenticatedAxiosInstance.get<MetaCapiStatus>(`${BASE}/capi`, {
+        params: { instituteId },
+    });
+    return res.data;
+};
+
+export const saveMetaCapi = async (
+    instituteId: string,
+    request: MetaCapiConfigRequest
+): Promise<MetaCapiStatus> => {
+    const res = await authenticatedAxiosInstance.put<MetaCapiStatus>(`${BASE}/capi`, request, {
+        params: { instituteId },
+    });
+    return res.data;
+};
+
+export const testMetaCapi = async (
+    instituteId: string,
+    testEventCode: string,
+    leadId?: string
+): Promise<MetaCapiTestResult> => {
+    const res = await authenticatedAxiosInstance.post<MetaCapiTestResult>(
+        `${BASE}/capi/test`,
+        { testEventCode, leadId: leadId || undefined },
+        { params: { instituteId } }
+    );
+    return res.data;
+};
+
+export const fetchMetaCapiLog = async (instituteId: string): Promise<MetaCapiLogRow[]> => {
+    const res = await authenticatedAxiosInstance.get<MetaCapiLogRow[]>(`${BASE}/capi/log`, {
+        params: { instituteId },
+    });
+    return Array.isArray(res.data) ? res.data : [];
+};
+
 /** Fetch a single connector by id (includes defaultValuesJson for editing). */
 export const getConnector = async (connectorId: string): Promise<ConnectorListItem> => {
     const res = await authenticatedAxiosInstance.get<ConnectorListItem>(
@@ -276,6 +393,8 @@ export interface ConnectorUpdateRequest {
      * Pass '{}' to clear all defaults.
      */
     defaultValuesJson?: string;
+    /** Display name for the connector; '' clears it. Omit to leave it unchanged. */
+    platformFormName?: string;
 }
 
 export const updateConnector = async (
@@ -331,5 +450,97 @@ export const buildFieldMappingJson = (
 };
 
 /** Build the full Google webhook URL for display. */
+// ── Google campaign → lead list routing ──────────────────────────────────────
+
+/** One Google campaign of a connector and the list its leads go to (snake_case: API shape). */
+export interface CampaignRoute {
+    campaign_id: string;
+    /** null = not mapped yet: its leads go to the connector's main list. */
+    audience_id: string | null;
+    /** Admin-entered name (Google's webhook sends only the id); null until named. */
+    campaign_name: string | null;
+    lead_count: number;
+    /** UTC, zone-less (the server JVM runs in UTC). */
+    first_lead_at: string | null;
+    last_lead_at: string | null;
+    added_manually: boolean;
+}
+
+export interface CampaignRoutes {
+    /** The connector's own list: the catch-all for campaigns without a list. */
+    main_audience_id: string;
+    routes: CampaignRoute[];
+    /** New campaigns get their own list on their first lead. */
+    auto_create_lists: boolean;
+}
+
+export interface CampaignRouteUpdate {
+    audience_id?: string;
+    /** Create this list and route the campaign to it (wins over audience_id). */
+    new_list?: { name: string; campaign_type?: string };
+    move_existing_leads?: boolean;
+    /** The campaign's name from Google Ads; blank clears it. Sent alone, it only names it. */
+    campaign_name?: string;
+}
+
+export interface CampaignRouteUpdateResult {
+    route: CampaignRoute;
+    created_audience_id: string | null;
+    moved_leads: number;
+    skipped_leads: number;
+}
+
+export const campaignRoutesQueryKey = (connectorId: string) =>
+    ['google-campaign-routes', connectorId] as const;
+
+export const fetchCampaignRoutes = async (connectorId: string): Promise<CampaignRoutes> => {
+    const res = await authenticatedAxiosInstance.get<CampaignRoutes>(
+        `${BASE}/connectors/${connectorId}/campaign-routes`
+    );
+    return res.data;
+};
+
+/** Route a campaign to a list (also maps a campaign id before its first lead). */
+export const updateCampaignRoute = async (
+    connectorId: string,
+    campaignId: string,
+    update: CampaignRouteUpdate
+): Promise<CampaignRouteUpdateResult> => {
+    const res = await authenticatedAxiosInstance.put<CampaignRouteUpdateResult>(
+        `${BASE}/connectors/${connectorId}/campaign-routes/${encodeURIComponent(campaignId)}`,
+        update
+    );
+    return res.data;
+};
+
+/** Turn "a new list for each new campaign" on or off for a connector. */
+export const setCampaignAutoLists = async (
+    connectorId: string,
+    enabled: boolean
+): Promise<CampaignRoutes> => {
+    const res = await authenticatedAxiosInstance.put<CampaignRoutes>(
+        `${BASE}/connectors/${connectorId}/campaign-auto-lists`,
+        { enabled }
+    );
+    return res.data;
+};
+
+/** Remove a campaign added by mistake (only while it has sent no leads). */
+export const deleteCampaignRoute = async (connectorId: string, campaignId: string) => {
+    await authenticatedAxiosInstance.delete(
+        `${BASE}/connectors/${connectorId}/campaign-routes/${encodeURIComponent(campaignId)}`
+    );
+};
+
+/**
+ * The id to show for a connector in lists. A Google connector's platform_form_id IS
+ * its webhook key (a credential), so only its last four characters are shown.
+ */
+export const connectorDisplayId = (c: Pick<ConnectorListItem, 'vendor' | 'platformFormId'>) => {
+    if (!c.platformFormId) return null;
+    if (c.vendor === 'GOOGLE_LEAD_ADS') return `••••${c.platformFormId.slice(-4)}`;
+    return c.platformFormId;
+};
+
 export const buildGoogleWebhookUrl = (googleKey: string): string =>
     `${WEBHOOK_BASE}/google/${googleKey}`;

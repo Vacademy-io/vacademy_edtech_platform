@@ -1,0 +1,79 @@
+{
+    "dialog": {
+        "title": {
+            "add": "Añadir condición de goteo",
+            "edit": "Editar condición de goteo"
+        },
+        "description": "Configura reglas de liberación de contenido para paquetes, capítulos o diapositivas específicos."
+    },
+    "footer": {
+        "cancel": "Cancelar",
+        "addCondition": "Añadir condición",
+        "saveChanges": "Guardar cambios"
+    },
+    "basicSettings": {
+        "level": {
+            "label": "Nivel de contenido",
+            "placeholder": "Selecciona un nivel",
+            "package": "Paquete (plantilla)"
+        },
+        "levelId": {
+            "packageLabel": "Paquete",
+            "idLabel": "ID de {{term}}",
+            "packagePlaceholder": "Selecciona un paquete",
+            "idPlaceholder": "Introduce el ID"
+        },
+        "target": {
+            "label": "Aplicar a",
+            "placeholder": "Selecciona el destino",
+            "allItems": "Todos: {{term}}",
+            "hint": "Esta condición de goteo se aplicará como plantilla a todos los elementos de este tipo dentro del paquete."
+        },
+        "behavior": {
+            "label": "Comportamiento",
+            "placeholder": "Selecciona el comportamiento",
+            "lock": "Bloquear: visible pero no accesible",
+            "hide": "Ocultar: completamente oculto",
+            "both": "Ambos: desbloqueo progresivo"
+        },
+        "enabled": {
+            "label": "Habilitar condición",
+            "hint": "Activa esta condición de goteo"
+        }
+    },
+    "rules": {
+        "title": "Reglas",
+        "hint": "Se deben cumplir todas las reglas para que el contenido se desbloquee",
+        "addPlaceholder": "Añadir regla",
+        "types": {
+            "dateBased": "Basada en fecha",
+            "completionBased": "Basada en finalización",
+            "prerequisite": "Requisito previo",
+            "sequential": "Secuencial"
+        },
+        "empty": "Aún no se han añadido reglas. Añade al menos una regla para continuar."
+    },
+    "ruleEditor": {
+        "dateBased": {
+            "label": "Fecha y hora de desbloqueo"
+        },
+        "completionBased": {
+            "metricLabel": "Tipo de métrica",
+            "averageOfAll": "Promedio de todos los elementos",
+            "averageOfLastN": "Promedio de los últimos N elementos",
+            "countLabel": "Número de elementos (N)",
+            "thresholdLabel": "Umbral (%)"
+        },
+        "prerequisite": {
+            "typeLabel": "Tipo de requisito previo",
+            "requiredItems": "{{term}} requeridos",
+            "itemIdsLabel": "ID de elementos (separados por comas)",
+            "itemIdsPlaceholder": "chapter-1, chapter-2, chapter-3",
+            "thresholdLabel": "Umbral de finalización (%)"
+        },
+        "sequential": {
+            "thresholdLabel": "Umbral de finalización (%)",
+            "hint": "El elemento anterior debe completarse hasta este umbral"
+        }
+    }
+}

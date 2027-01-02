@@ -1,0 +1,19 @@
+{
+    "heading": {
+        "title": "Lista de solicitudes de inscripción"
+    },
+    "search": {
+        "placeholder": "Buscar por nombre, inscripción..."
+    },
+    "filters": {
+        "gender": "Género",
+        "preferredBatch": "Lote preferido",
+        "paymentStatus": "Estado del pago",
+        "approvalStatus": "Estado de aprobación",
+        "paymentOption": "Opción de pago"
+    },
+    "empty": {
+        "title": "No hay solicitudes de inscripción",
+        "description": "Las nuevas solicitudes aparecen aquí en cuanto se envían."
+    }
+}

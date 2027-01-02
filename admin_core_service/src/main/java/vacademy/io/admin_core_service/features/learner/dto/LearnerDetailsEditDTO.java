@@ -23,4 +23,9 @@ public class LearnerDetailsEditDTO {
     private String faceFileId;
     private String userName;
     private String password;
+    // "Separate first and last name": when the institute has it on and last_name is sent,
+    // the full name is first_name + last_name and both answers are saved on the learner.
+    private String firstName;
+    private String lastName;
+    private String instituteId;
 }

@@ -25,6 +25,9 @@ public class UserEmailTrackingRequest {
      * Email address to filter (optional if userId is provided)
      */
     private String email;
+
+    /** When set, rows another institute sent are dropped (staged by MessageHistoryInstituteFilter). */
+    private String restrictToInstituteId;
     
     /**
      * Filter by source (e.g., "announcement-service")

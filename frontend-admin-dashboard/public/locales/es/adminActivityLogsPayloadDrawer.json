@@ -1,0 +1,40 @@
+{
+    "unknownUser": "Usuario desconocido",
+    "titleFallback": "{{action}} {{entityType}}",
+    "sections": {
+        "performedBy": "Realizado por",
+        "request": "Solicitud",
+        "whatChanged": "Qué cambió",
+        "submittedData": "Datos enviados"
+    },
+    "fields": {
+        "name": "Nombre",
+        "email": "Correo electrónico",
+        "userId": "ID de usuario",
+        "method": "Método",
+        "endpoint": "Endpoint",
+        "ipAddress": "Dirección IP",
+        "response": "Respuesta",
+        "latency": "Latencia",
+        "entityId": "ID de entidad",
+        "logId": "ID de registro",
+        "device": "Dispositivo"
+    },
+    "buttons": {
+        "seeEverythingByPerson": "Ver todo lo que hizo esta persona",
+        "fields": "Campos",
+        "rawJson": "JSON sin procesar",
+        "copy": "Copiar",
+        "copied": "Copiado"
+    },
+    "payload": {
+        "before": "Antes",
+        "afterSubmitted": "Después (enviado)",
+        "noPayloadCaptured": "No se capturaron datos para esta acción.",
+        "null": "null",
+        "emptyList": "lista vacía",
+        "noFields": "sin campos",
+        "yes": "Sí",
+        "no": "No"
+    }
+}

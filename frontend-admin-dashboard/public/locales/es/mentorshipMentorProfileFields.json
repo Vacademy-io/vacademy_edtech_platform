@@ -1,0 +1,23 @@
+{
+    "tagSuggestions": {
+        "careerGuidance": "Orientación profesional",
+        "examStrategy": "Estrategia de examen",
+        "doubtSolving": "Resolución de dudas",
+        "interviewPrep": "Preparación de entrevistas",
+        "studyPlanning": "Planificación del estudio"
+    },
+    "maxMenteesPlaceholder": "Déjalo en blanco para no poner límite",
+    "maxMenteesLabel": "Máx. de mentorizados",
+    "maxMenteesHelp": "La asignación y el reparto por turnos dejan de añadir estudiantes cuando un mentor alcanza este número. En blanco significa sin límite.",
+    "capBelowCurrentWarning_one": "Ya tiene {{count}} mentorizado: los existentes se mantienen, pero no se pueden asignar nuevos estudiantes.",
+    "capBelowCurrentWarning_many": "Ya tiene {{count}} mentorizados: los existentes se mantienen, pero no se pueden asignar nuevos estudiantes.",
+    "capBelowCurrentWarning_other": "Ya tiene {{count}} mentorizados: los existentes se mantienen, pero no se pueden asignar nuevos estudiantes.",
+    "listInFindAMentorLabel": "Listar en Buscar un mentor",
+    "listInFindAMentorHelp": "Los estudiantes pueden ver el perfil de este mentor y solicitarlo. Las solicitudes te llegan para su aprobación: nadie se empareja automáticamente.",
+    "listInFindAMentorAriaLabel": "Listar a este mentor en Buscar un mentor",
+    "expertisePlaceholder": "p. ej., Física JEE — pulsa Intro para añadir",
+    "expertiseLabel": "Especialidad",
+    "expertiseHelp": "En qué ayuda este mentor. Los estudiantes buscan en el directorio con estos datos.",
+    "removeTagAriaLabel": "Quitar {{tag}}",
+    "tryLabel": "Prueba:"
+}

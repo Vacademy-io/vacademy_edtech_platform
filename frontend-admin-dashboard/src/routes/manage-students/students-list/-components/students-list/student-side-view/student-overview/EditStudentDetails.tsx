@@ -8,11 +8,14 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, FormProvider } from 'react-hook-form';
 import { z } from 'zod';
 import { useEffect, useRef, useState, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import EnrollFormUploadImage from '@/assets/svgs/enroll-form-upload-image.svg';
 import { FileUploadComponent } from '@/components/design-system/file-upload';
 import { useFileUpload } from '@/hooks/use-file-upload';
 
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
+import { contactLocked, useLearnerLoginRights } from '@/services/learner-login-rights';
 import { useEditStudentDetails } from '@/routes/manage-students/students-list/-services/editStudentDetails';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { useStudentSidebar } from '@/routes/manage-students/students-list/-context/selected-student-sidebar-context';
@@ -37,36 +40,72 @@ import { getTerminology } from '@/components/common/layout-container/sidebar/uti
 import {
     getCustomFieldSettingsFromCache,
     type CustomField,
+    type CustomFieldFullConfig,
+    type CustomFieldType,
     type FieldGroup,
 } from '@/services/custom-field-settings';
 import { getFieldsForLocation, type FieldForLocation } from '@/lib/custom-fields/utils';
+import { CustomFieldRenderer } from '@/components/common/custom-fields/CustomFieldRenderer';
 import { getSystemFieldColumnVisibility } from '@/components/design-system/utils/constants/system-field-columns';
 import { cn } from '@/lib/utils';
+import { toDateInputValue } from './date-of-birth';
+import { useUserIdentifierSetting } from '@/services/user-identifier-setting';
+import { isBlankPhone } from '@/lib/phone-validation';
+import { useNameSplitSetting } from '@/hooks/use-name-split-setting';
+import { composeName, withKnownLast } from '@/lib/name-split';
+import { FirstLastNameInputs } from '@/components/common/name-split/FirstLastNameInputs';
+import { SectionCard } from '@/components/design-system/section-card';
 
-const EditStudentDetailsFormSchema = z.object({
-    user_id: z.string().min(1, 'This field is required'),
-    username: z.string().optional(),
-    email: z.string().email('Invalid email address'),
-    full_name: z.string().min(1, 'This field is required'),
-    contact_number: z.string().min(1, 'This field is required'),
-    gender: z.string().optional(),
-    date_of_birth: z.string().optional(),
-    address_line: z.string().optional(),
-    state: z.string().optional(),
-    city: z.string().optional(),
-    pin_code: z.string().optional(),
-    institute_name: z.string().optional(),
-    fathers_name: z.string().optional(),
-    mothers_name: z.string().optional(),
-    father_mobile_number: z.string().optional(),
-    father_email: z.string().email('Invalid email').optional().or(z.literal('')),
-    mother_mobile_number: z.string().optional(),
-    mother_email: z.string().email('Invalid email').optional().or(z.literal('')),
-    face_file_id: z.string().optional().or(z.literal('')),
-    custom_fields: z.record(z.string()).optional(),
-});
+// Phone is only mandatory when the institute signs learners in by phone
+// (USER_IDENTIFIER = PHONE). Otherwise a learner without a number must still be
+// editable. The widget can hold a dial-code-only value ("+91"), so blankness is
+// judged by isBlankPhone, not by string length.
+const buildEditStudentDetailsFormSchema = (
+    t: TFunction,
+    phoneRequired = false,
+    contactIsLocked = false
+) =>
+    z.object({
+        user_id: z.string().min(1, t('manageStudentsEditStudentDetails:validation.required')),
+        username: z.string().optional(),
+        // A locked email is sent back as it is stored, which may be blank.
+        email: contactIsLocked
+            ? z.string()
+            : z.string().email(t('manageStudentsEditStudentDetails:validation.invalidEmail')),
+        full_name: z.string().min(1, t('manageStudentsEditStudentDetails:validation.required')),
+        contact_number: phoneRequired
+            ? z.string().refine((v) => !isBlankPhone(v), {
+                  message: t('manageStudentsEditStudentDetails:validation.required'),
+              })
+            : z.string().optional(),
+        gender: z.string().optional(),
+        date_of_birth: z.string().optional(),
+        address_line: z.string().optional(),
+        state: z.string().optional(),
+        city: z.string().optional(),
+        pin_code: z.string().optional(),
+        institute_name: z.string().optional(),
+        fathers_name: z.string().optional(),
+        mothers_name: z.string().optional(),
+        father_mobile_number: z.string().optional(),
+        father_email: z
+            .string()
+            .email(t('manageStudentsEditStudentDetails:validation.invalidEmailShort'))
+            .optional()
+            .or(z.literal('')),
+        mother_mobile_number: z.string().optional(),
+        mother_email: z
+            .string()
+            .email(t('manageStudentsEditStudentDetails:validation.invalidEmailShort'))
+            .optional()
+            .or(z.literal('')),
+        face_file_id: z.string().optional().or(z.literal('')),
+        custom_fields: z.record(z.string()).optional(),
+    });
 
-export type EditStudentDetailsFormValues = z.infer<typeof EditStudentDetailsFormSchema>;
+export type EditStudentDetailsFormValues = z.infer<
+    ReturnType<typeof buildEditStudentDetailsFormSchema>
+>;
 
 // ── Local presentational helpers ──────────────────────────────────────────────
 
@@ -81,18 +120,12 @@ const FormCard = ({
     helper?: string;
     children: React.ReactNode;
 }) => (
-    <section className="rounded-lg border border-neutral-200 bg-white p-5">
-        <header className="mb-4 flex items-start gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary-50 text-primary-600">
-                <Icon className="size-5" weight="duotone" />
-            </span>
-            <div className="flex min-w-0 flex-1 flex-col">
-                <h3 className="text-base font-semibold text-neutral-900">{title}</h3>
-                {helper && <p className="mt-0.5 text-xs text-neutral-500">{helper}</p>}
-            </div>
-        </header>
+    <SectionCard
+        title={title}
+        description={helper}
+    >
         <div className="flex flex-col gap-4">{children}</div>
-    </section>
+    </SectionCard>
 );
 
 const Grid2 = ({ children }: { children: React.ReactNode }) => (
@@ -105,7 +138,7 @@ const Grid3 = ({ children }: { children: React.ReactNode }) => (
 
 const SubGroupTitle = ({ children }: { children: React.ReactNode }) => (
     <div className="flex items-center gap-2 border-t border-neutral-100 pt-3 first:border-t-0 first:pt-0">
-        <span className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+        <span className="text-caption font-medium text-neutral-500">
             {children}
         </span>
     </div>
@@ -142,13 +175,72 @@ const FullWidth = ({ children }: { children: React.ReactNode }) => (
     <div className="efp-phone w-full">{children}</div>
 );
 
+// The parts of a custom field definition the edit form reads. CustomField,
+// FixedField, GroupField and FieldForLocation all satisfy it.
+type EditableCustomField = {
+    id: string;
+    name: string;
+    type?: CustomFieldType | string;
+    options?: string[];
+    fieldConfig?: CustomFieldFullConfig;
+    required: boolean;
+};
+
+// Which control to draw for a field, given what is already stored in it. A typed
+// control is used only when it can show the stored value as-is; anything it would
+// misread falls back to the plain text box this form always used, so opening the
+// dialog never blanks or rewrites an existing answer.
+//  - phone: always text. react-phone-input-2 reads a bare "98765…" as dial code +98
+//    and rewrites it on any keystroke; stored numbers are mixed-format.
+//  - email / url: text, so a stored value that fails the browser's format check
+//    can't block an Enter-key submit.
+//  - date / number / checkbox / multi_select: typed only when the value parses
+//    for that control (or is empty).
+const controlTypeFor = (fieldType: string | undefined, value: string): string => {
+    const raw = String(fieldType ?? 'text')
+        .trim()
+        .toLowerCase();
+    const type = raw === 'textfield' ? 'text' : raw;
+    const v = value.trim();
+    switch (type) {
+        case 'phone':
+        case 'email':
+        case 'url':
+            return 'text';
+        case 'date':
+            return !v || !Number.isNaN(new Date(v).getTime()) ? 'date' : 'text';
+        case 'number':
+            return !v || Number.isFinite(Number(v)) ? 'number' : 'text';
+        case 'checkbox':
+            return !v || v === 'true' || v === 'false' ? 'checkbox' : 'text';
+        case 'multi_select': {
+            if (!v) return 'multi_select';
+            try {
+                return Array.isArray(JSON.parse(v)) ? 'multi_select' : 'text';
+            } catch {
+                return 'text';
+            }
+        }
+        default:
+            return type || 'text';
+    }
+};
+
 // ── Main component ───────────────────────────────────────────────────────────
 
 export const EditStudentDetails = () => {
+    const { t } = useTranslation('manageStudentsEditStudentDetails');
+    const { data: userIdentifier } = useUserIdentifierSetting();
+    const contactIsLocked = contactLocked(useLearnerLoginRights().data);
+    const phoneRequired = userIdentifier === 'PHONE' && !contactIsLocked;
+    const editStudentDetailsFormSchema = useMemo(
+        () => buildEditStudentDetailsFormSchema(t, phoneRequired, contactIsLocked),
+        [t, phoneRequired, contactIsLocked]
+    );
     const { selectedStudent, setSelectedStudent } = useStudentSidebar();
     const { data: studentDetails } = useGetStudentDetails(selectedStudent?.user_id || '');
     const form = useForm<EditStudentDetailsFormValues>({
-        resolver: zodResolver(EditStudentDetailsFormSchema),
+        resolver: zodResolver(editStudentDetailsFormSchema),
         defaultValues: {},
     });
 
@@ -172,8 +264,17 @@ export const EditStudentDetails = () => {
     // Overview tab uses, so a field hidden there is also hidden here when editing.
     // (Previously this also merged in "Learner's Enrollment" fields, so a field
     // toggled off for the Learner's List still appeared in the edit form.)
+    // Split names: First Name / Last Name are edited in place of Full Name (below), so they
+    // are left out of the custom field list.
+    const { setting: nameSplit } = useNameSplitSetting();
+    const firstNameFieldId = nameSplit.enabled ? nameSplit.first_name_field_id ?? '' : '';
+    const lastNameFieldId = nameSplit.enabled ? nameSplit.last_name_field_id ?? '' : '';
+    const splitNameOn = !!firstNameFieldId && !!lastNameFieldId;
+    const isNameFieldId = (id: string) =>
+        splitNameOn && (id === firstNameFieldId || id === lastNameFieldId);
+
     const customFieldsData = useMemo(() => {
-        const fields = getFieldsForLocation("Learner's List");
+        const fields = getFieldsForLocation("Learner's List").filter((f) => !isNameFieldId(f.id));
 
         const settings = getCustomFieldSettingsFromCache();
         if (!settings) {
@@ -186,7 +287,9 @@ export const EditStudentDetails = () => {
         );
         const filteredGroups = visibleGroups.map((group) => ({
             ...group,
-            fields: group.fields.filter((field) => field.visibility[visibilityKey]),
+            fields: group.fields.filter(
+                (field) => field.visibility[visibilityKey] && !isNameFieldId(field.id)
+            ),
         }));
         const fieldIdsInGroups = new Set(
             filteredGroups.flatMap((group) => group.fields.map((f) => f.id))
@@ -194,10 +297,65 @@ export const EditStudentDetails = () => {
         const individualFields = fields.filter((field) => !fieldIdsInGroups.has(field.id));
 
         return { customFields: fields, fieldGroups: filteredGroups, individualFields };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [splitNameOn, firstNameFieldId, lastNameFieldId]);
+
+    // Full definition of every field the settings know about, keyed by id. The
+    // Learner's List lookup (FieldForLocation) drops fieldConfig, which a file
+    // field needs for its allowed types / size limit, so the renderer reads here.
+    const fieldDefsById = useMemo(() => {
+        const map = new Map<string, EditableCustomField>();
+        const settings = getCustomFieldSettingsFromCache();
+        if (!settings) return map;
+        [
+            ...settings.customFields,
+            ...settings.fixedFields,
+            ...settings.fieldGroups.flatMap((group) => group.fields),
+        ].forEach((field) => {
+            if (!map.has(field.id)) map.set(field.id, field);
+        });
+        return map;
     }, []);
 
+    // Fields switched off for the Learner's List (e.g. added only on an audience
+    // form / invite / product page) that this learner has filled. The Overview
+    // lists these too, so they must be editable here — otherwise a value the admin
+    // can see (e.g. a Branch dropdown from a lead form) cannot be changed. Same
+    // filter as the Overview: skip answers that only repeat the learner's name,
+    // email or phone. Only ids in settings.customFields are offered, because the
+    // save call drops every other id (see useEditStudentDetails).
+    const filledOtherFields = useMemo(() => {
+        const settings = getCustomFieldSettingsFromCache();
+        if (!settings || !selectedStudent) return [];
+        const shownIds = new Set([
+            ...customFieldsData.individualFields.map((f) => f.id),
+            ...customFieldsData.fieldGroups.flatMap((g) => g.fields.map((f) => f.id)),
+        ]);
+        // Same source the Overview reads, so both list exactly the same fields.
+        const stored = selectedStudent.custom_fields || studentDetails?.custom_fields || {};
+        const lastTen = (v?: string | null) => (v ?? '').replace(/\D/g, '').slice(-10);
+        const learnerPhone = lastTen(
+            studentDetails?.mobile_number || selectedStudent.mobile_number
+        );
+        const learnerNameAndEmail = [selectedStudent.full_name, selectedStudent.email]
+            .map((v) => (v || '').trim().toLowerCase())
+            .filter(Boolean);
+        const seen = new Set<string>();
+        return settings.customFields.filter((field) => {
+            if (shownIds.has(field.id) || seen.has(field.id)) return false;
+            if (isNameFieldId(field.id)) return false;
+            seen.add(field.id);
+            const value = String(stored[field.id] ?? '').trim();
+            if (!value) return false;
+            if (learnerNameAndEmail.includes(value.toLowerCase())) return false;
+            return !(learnerPhone.length === 10 && lastTen(value) === learnerPhone);
+        });
+    }, [customFieldsData, selectedStudent, studentDetails]);
+
     const hasCustomFields =
-        customFieldsData.fieldGroups.length > 0 || customFieldsData.individualFields.length > 0;
+        customFieldsData.fieldGroups.length > 0 ||
+        customFieldsData.individualFields.length > 0 ||
+        filledOtherFields.length > 0;
 
     // Gate the optional system fields (address, institute, parents/guardians) by
     // the SAME visibility toggle the Overview uses — a field turned off in
@@ -227,6 +385,17 @@ export const EditStudentDetails = () => {
                 });
             }
 
+            // Split names: First / Last come from the full name, using the stored Last Name
+            // answer when there is one ("Mary Anne Smith" + "Smith" -> "Mary Anne").
+            if (splitNameOn) {
+                const parts = withKnownLast(
+                    s.full_name || selectedStudent.full_name || '',
+                    customFieldsValues[lastNameFieldId]
+                );
+                customFieldsValues[firstNameFieldId] = parts.first;
+                customFieldsValues[lastNameFieldId] = parts.last;
+            }
+
             form.reset({
                 user_id: selectedStudent.user_id || '',
                 username: s.username || selectedStudent.username || '',
@@ -234,7 +403,9 @@ export const EditStudentDetails = () => {
                 full_name: s.full_name || selectedStudent.full_name || '',
                 contact_number: s.mobile_number || selectedStudent.mobile_number || '',
                 gender: s.gender || selectedStudent.gender || '',
-                date_of_birth: s.date_of_birth || selectedStudent.date_of_birth || '',
+                date_of_birth: toDateInputValue(
+                    s.date_of_birth || selectedStudent.date_of_birth
+                ),
                 address_line: s.address_line || selectedStudent.address_line || '',
                 city: s.city || selectedStudent.city || '',
                 state: s.region || selectedStudent.region || '',
@@ -276,7 +447,7 @@ export const EditStudentDetails = () => {
             setRemovedImage(false);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [selectedStudent, openDialog, studentDetails]);
+    }, [selectedStudent, openDialog, studentDetails, splitNameOn]);
 
     const handleFileSubmit = async (file: File) => {
         setIsUploading(true);
@@ -304,7 +475,7 @@ export const EditStudentDetails = () => {
 
     const handleDialogChange = (isOpen: boolean) => {
         if (!isOpen && form.formState.isDirty) {
-            const ok = window.confirm('Discard unsaved changes?');
+            const ok = window.confirm(t('discardConfirm'));
             if (!ok) return;
         }
         setOpenDialog(isOpen);
@@ -312,6 +483,17 @@ export const EditStudentDetails = () => {
 
     const editStudentDetailsMutation = useEditStudentDetails();
     const onSubmit = async (values: EditStudentDetailsFormValues) => {
+        if (splitNameOn) {
+            const first = (values.custom_fields?.[firstNameFieldId] || '').trim();
+            const last = (values.custom_fields?.[lastNameFieldId] || '').trim();
+            if (!first || !last) {
+                form.setError('full_name', {
+                    message: !first ? 'First Name is required' : 'Last Name is required',
+                });
+                return;
+            }
+            values = { ...values, full_name: composeName(first, last) };
+        }
         try {
             const face_file_id = form.getValues('face_file_id') ?? '';
             const payload = { ...values, face_file_id };
@@ -323,7 +505,7 @@ export const EditStudentDetails = () => {
                     ...selectedStudent,
                     ...payload,
                     id: selectedStudent.id,
-                    mobile_number: payload.contact_number,
+                    mobile_number: payload.contact_number ?? '',
                     region: payload.state ?? null,
                     linked_institute_name: payload.institute_name ?? null,
                     face_file_id: payload.face_file_id ?? '',
@@ -351,7 +533,7 @@ export const EditStudentDetails = () => {
             <span
                 className={cn(
                     'mr-auto flex items-center gap-1.5 text-xs font-medium',
-                    isDirty ? 'text-primary-600' : 'text-neutral-400'
+                    isDirty ? 'text-primary-600' : 'text-neutral-500'
                 )}
             >
                 <span
@@ -360,7 +542,7 @@ export const EditStudentDetails = () => {
                         isDirty ? 'bg-primary-500' : 'bg-success-500'
                     )}
                 />
-                {isDirty ? 'Unsaved changes' : 'All changes saved'}
+                {isDirty ? t('unsavedChanges') : t('allChangesSaved')}
             </span>
             <MyButton
                 type="button"
@@ -368,7 +550,7 @@ export const EditStudentDetails = () => {
                 scale="medium"
                 onClick={() => handleDialogChange(false)}
             >
-                Cancel
+                {t('cancel')}
             </MyButton>
             <MyButton
                 onAsyncClick={async () => {
@@ -376,16 +558,53 @@ export const EditStudentDetails = () => {
                     if (isValid) await form.handleSubmit(onSubmit)();
                 }}
                 disable={!isDirty}
-                loadingText="Saving..."
+                loadingText={t('saving')}
             >
-                Save Changes
+                {t('saveChanges')}
             </MyButton>
         </>
     );
 
     // ── Field cells — declared once, reused inside the layout ────────────────
 
-    const fullNameField = (
+    const fullNameField = splitNameOn ? (
+        <FormField
+            control={form.control}
+            name="custom_fields"
+            render={({ field }) => {
+                const values = field.value || {};
+                const nameError = form.formState.errors.full_name?.message;
+                return (
+                    <FormItem className="w-full sm:w-full">
+                        <FormControl className="w-full sm:w-full">
+                            <FirstLastNameInputs
+                                size="medium"
+                                first={values[firstNameFieldId] || ''}
+                                last={values[lastNameFieldId] || ''}
+                                firstError={!values[firstNameFieldId] ? nameError : undefined}
+                                lastError={
+                                    values[firstNameFieldId] && !values[lastNameFieldId]
+                                        ? nameError
+                                        : undefined
+                                }
+                                onChange={(first, last) => {
+                                    field.onChange({
+                                        ...values,
+                                        [firstNameFieldId]: first,
+                                        [lastNameFieldId]: last,
+                                    });
+                                    form.setValue('full_name', composeName(first, last), {
+                                        shouldDirty: true,
+                                        shouldValidate: true,
+                                    });
+                                }}
+                            />
+                        </FormControl>
+                    </FormItem>
+                );
+            }}
+        />
+    ) : (
         <FormField
             control={form.control}
             name="full_name"
@@ -396,11 +615,32 @@ export const EditStudentDetails = () => {
                             input={field.value}
                             onChangeFunction={(e) => field.onChange(e.target.value)}
                             inputType="text"
-                            inputPlaceholder="e.g. Himang Sharma"
+                            inputPlaceholder={t('fields.fullName.placeholder')}
                             className="w-full sm:w-full"
                             required={true}
-                            label="Full Name"
+                            label={t('fields.fullName.label')}
                             error={form.formState.errors.full_name?.message}
+                        />
+                    </FormControl>
+                </FormItem>
+            )}
+        />
+    );
+
+    const dateOfBirthField = (
+        <FormField
+            control={form.control}
+            name="date_of_birth"
+            render={({ field }) => (
+                <FormItem className="w-full sm:w-full">
+                    <FormControl className="w-full sm:w-full">
+                        <MyInput
+                            input={field.value}
+                            onChangeFunction={(e) => field.onChange(e.target.value)}
+                            inputType="date"
+                            className="w-full sm:w-full"
+                            label={t('fields.dateOfBirth.label', { defaultValue: 'Date of Birth' })}
+                            error={form.formState.errors.date_of_birth?.message}
                         />
                     </FormControl>
                 </FormItem>
@@ -424,8 +664,8 @@ export const EditStudentDetails = () => {
                     <FormItem className="w-full sm:w-full">
                         <FormControl>
                             <div className="flex w-full flex-col gap-1">
-                                <label className="text-sm font-medium text-neutral-700">
-                                    Gender
+                                <label className="text-body font-medium text-neutral-800">
+                                    {t('fields.gender.label')}
                                 </label>
                                 <MyDropdown
                                     currentValue={selectedGender}
@@ -437,7 +677,7 @@ export const EditStudentDetails = () => {
                                             field.onChange(value);
                                         }
                                     }}
-                                    placeholder="Select Gender"
+                                    placeholder={t('fields.gender.placeholder')}
                                     error={form.formState.errors.gender?.message}
                                     required={false}
                                 />
@@ -460,10 +700,11 @@ export const EditStudentDetails = () => {
                             input={field.value}
                             onChangeFunction={(e) => field.onChange(e.target.value)}
                             inputType="text"
-                            inputPlaceholder="name@example.com"
+                            inputPlaceholder={t('fields.email.placeholder')}
                             className="w-full sm:w-full"
-                            required={true}
-                            label="Email"
+                            required={!contactIsLocked}
+                            disabled={contactIsLocked}
+                            label={t('fields.email.label')}
                             error={form.formState.errors.email?.message}
                         />
                     </FormControl>
@@ -481,12 +722,18 @@ export const EditStudentDetails = () => {
                     <FormControl>
                         <FullWidth>
                             <PhoneInputField
-                                label="Mobile Number"
-                                placeholder="123 456 7890"
+                                label={t('fields.mobile.label')}
+                                placeholder={t('fields.mobile.placeholder')}
                                 name="contact_number"
                                 control={form.control}
-                                required={true}
+                                required={phoneRequired}
+                                disabled={contactIsLocked}
                             />
+                            {contactIsLocked && (
+                                <p className="mt-1 text-caption text-neutral-500">
+                                    {t('fields.contactLocked')}
+                                </p>
+                            )}
                             {form.formState.errors.contact_number?.message && (
                                 <p className="mt-1 text-caption text-danger-600">
                                     {form.formState.errors.contact_number?.message}
@@ -510,9 +757,9 @@ export const EditStudentDetails = () => {
                             input={field.value}
                             onChangeFunction={(e) => field.onChange(e.target.value)}
                             inputType="text"
-                            inputPlaceholder="House / street / locality"
+                            inputPlaceholder={t('fields.addressLine.placeholder')}
                             className="w-full sm:w-full"
-                            label="Address Line"
+                            label={t('fields.addressLine.label')}
                             error={form.formState.errors.address_line?.message}
                         />
                     </FormControl>
@@ -532,9 +779,9 @@ export const EditStudentDetails = () => {
                             input={field.value}
                             onChangeFunction={(e) => field.onChange(e.target.value)}
                             inputType="text"
-                            inputPlaceholder="City"
+                            inputPlaceholder={t('fields.city.placeholder')}
                             className="w-full sm:w-full"
-                            label="City"
+                            label={t('fields.city.label')}
                             error={form.formState.errors.city?.message}
                         />
                     </FormControl>
@@ -554,9 +801,9 @@ export const EditStudentDetails = () => {
                             input={field.value}
                             onChangeFunction={(e) => field.onChange(e.target.value)}
                             inputType="text"
-                            inputPlaceholder="State"
+                            inputPlaceholder={t('fields.state.placeholder')}
                             className="w-full sm:w-full"
-                            label="State"
+                            label={t('fields.state.label')}
                             error={form.formState.errors.state?.message}
                         />
                     </FormControl>
@@ -579,8 +826,8 @@ export const EditStudentDetails = () => {
                             inputType="text"
                             inputMode="numeric"
                             pattern="[0-9]*"
-                            label="Pincode"
-                            inputPlaceholder="e.g. 425562"
+                            label={t('fields.pincode.label')}
+                            inputPlaceholder={t('fields.pincode.placeholder')}
                             input={value}
                             onChangeFunction={onChange}
                             className="w-full sm:w-full"
@@ -604,9 +851,9 @@ export const EditStudentDetails = () => {
                             input={field.value}
                             onChangeFunction={(e) => field.onChange(e.target.value)}
                             inputType="text"
-                            inputPlaceholder="School / College / Institute"
+                            inputPlaceholder={t('fields.instituteName.placeholder')}
                             className="w-full sm:w-full"
-                            label="Institute Name"
+                            label={t('fields.instituteName.label')}
                             error={form.formState.errors.institute_name?.message}
                         />
                     </FormControl>
@@ -626,9 +873,9 @@ export const EditStudentDetails = () => {
                             input={field.value}
                             onChangeFunction={(e) => field.onChange(e.target.value)}
                             inputType="text"
-                            inputPlaceholder="Father / male guardian name"
+                            inputPlaceholder={t('fields.fatherName.placeholder')}
                             className="w-full sm:w-full"
-                            label="Name"
+                            label={t('fields.fatherName.label')}
                             error={form.formState.errors.fathers_name?.message}
                         />
                     </FormControl>
@@ -646,8 +893,8 @@ export const EditStudentDetails = () => {
                     <FormControl>
                         <FullWidth>
                             <PhoneInputField
-                                label="Mobile Number"
-                                placeholder="123 456 7890"
+                                label={t('fields.mobile.label')}
+                                placeholder={t('fields.mobile.placeholder')}
                                 name="father_mobile_number"
                                 control={form.control}
                                 required={false}
@@ -670,9 +917,9 @@ export const EditStudentDetails = () => {
                             input={field.value}
                             onChangeFunction={(e) => field.onChange(e.target.value)}
                             inputType="email"
-                            inputPlaceholder="name@example.com"
+                            inputPlaceholder={t('fields.email.placeholder')}
                             className="w-full sm:w-full"
-                            label="Email"
+                            label={t('fields.email.label')}
                             error={form.formState.errors.father_email?.message}
                         />
                     </FormControl>
@@ -692,9 +939,9 @@ export const EditStudentDetails = () => {
                             input={field.value}
                             onChangeFunction={(e) => field.onChange(e.target.value)}
                             inputType="text"
-                            inputPlaceholder="Mother / female guardian name"
+                            inputPlaceholder={t('fields.motherName.placeholder')}
                             className="w-full sm:w-full"
-                            label="Name"
+                            label={t('fields.motherName.label')}
                             error={form.formState.errors.mothers_name?.message}
                         />
                     </FormControl>
@@ -712,8 +959,8 @@ export const EditStudentDetails = () => {
                     <FormControl>
                         <FullWidth>
                             <PhoneInputField
-                                label="Mobile Number"
-                                placeholder="123 456 7890"
+                                label={t('fields.mobile.label')}
+                                placeholder={t('fields.mobile.placeholder')}
                                 name="mother_mobile_number"
                                 control={form.control}
                                 required={false}
@@ -736,9 +983,9 @@ export const EditStudentDetails = () => {
                             input={field.value}
                             onChangeFunction={(e) => field.onChange(e.target.value)}
                             inputType="email"
-                            inputPlaceholder="name@example.com"
+                            inputPlaceholder={t('fields.email.placeholder')}
                             className="w-full sm:w-full"
-                            label="Email"
+                            label={t('fields.email.label')}
                             error={form.formState.errors.mother_email?.message}
                         />
                     </FormControl>
@@ -747,103 +994,93 @@ export const EditStudentDetails = () => {
         />
     );
 
-    // Accepts EITHER shape — grouped fields come through as CustomField[] while
-    // ungrouped fields are FieldForLocation[]; the two differ only in fields this
-    // function never reads (e.g. groupName: string|null vs string|undefined). It
-    // only uses id/name/type/options/required, common to both, so the union is safe.
-    const renderCustomField = (customField: CustomField | FieldForLocation) => {
-        if (customField.type === 'dropdown') {
-            const dropdownOptions =
-                customField.options?.map((option) => ({ id: option, name: option })) || [];
-            return (
-                <FormField
-                    key={customField.id}
-                    control={form.control}
-                    name="custom_fields"
-                    render={({ field }) => {
-                        const currentValue = field.value?.[customField.id];
-                        const selectedOption = currentValue
-                            ? { id: currentValue, name: currentValue }
-                            : undefined;
-                        return (
-                            <FormItem className="w-full sm:w-full">
-                                <FormControl>
-                                    <div className="flex w-full flex-col gap-1">
-                                        <label className="text-sm font-medium text-neutral-700">
-                                            {customField.name}
-                                            {customField.required && (
-                                                <span className="ml-1 text-danger-500">*</span>
-                                            )}
-                                        </label>
-                                        <MyDropdown
-                                            currentValue={selectedOption}
-                                            dropdownList={dropdownOptions}
-                                            handleChange={(value) => {
-                                                if (typeof value === 'object' && 'id' in value) {
-                                                    const next = {
-                                                        ...(field.value || {}),
-                                                        [customField.id]: value.id,
-                                                    };
-                                                    field.onChange(next);
-                                                }
-                                            }}
-                                            placeholder={`Select ${customField.name}`}
-                                            required={customField.required}
-                                            disable={false}
-                                        />
-                                    </div>
-                                </FormControl>
-                            </FormItem>
-                        );
-                    }}
-                />
-            );
-        }
-
+    // Renders each field as the control its type calls for — dropdown, radio,
+    // file upload, date picker, multi-select, checkbox, textarea — through the
+    // shared CustomFieldRenderer (case-insensitive, so DROPDOWN and dropdown both
+    // work). Previously only lower-case 'dropdown' got a picker and every other
+    // type, including an upper-case DROPDOWN, fell back to a plain text box.
+    const renderCustomField = (listed: CustomField | FieldForLocation | EditableCustomField) => {
+        const customField: EditableCustomField = fieldDefsById.get(listed.id) ?? listed;
         return (
             <FormField
                 key={customField.id}
                 control={form.control}
                 name="custom_fields"
-                render={({ field }) => (
-                    <FormItem className="w-full sm:w-full">
-                        <FormControl>
-                            <MyInput
-                                inputType={customField.type === 'number' ? 'number' : 'text'}
-                                label={customField.name}
-                                inputPlaceholder={`Enter ${customField.name}`}
-                                input={field.value?.[customField.id] || ''}
-                                onChangeFunction={(e) => {
-                                    const next = {
-                                        ...(field.value || {}),
-                                        [customField.id]: e.target.value,
-                                    };
-                                    field.onChange(next);
-                                }}
-                                required={customField.required}
-                                className="w-full sm:w-full"
-                            />
-                        </FormControl>
-                    </FormItem>
-                )}
+                render={({ field }) => {
+                    const currentValue = field.value?.[customField.id] ?? '';
+                    // Pick the control from the value stored when the dialog opened, not
+                    // the live value, so the control never swaps while the admin types.
+                    const storedValue = String(
+                        form.formState.defaultValues?.custom_fields?.[customField.id] ?? ''
+                    );
+                    const controlType = controlTypeFor(customField.type, storedValue);
+                    // The checkbox control prints its own label next to the box.
+                    const showLabel = controlType !== 'checkbox';
+                    // Keep a stored answer selectable even when it is no longer one of
+                    // the configured options, so opening the dialog never blanks it.
+                    const baseOptions = customField.options ?? [];
+                    const options =
+                        (controlType === 'dropdown' || controlType === 'radio') &&
+                        storedValue &&
+                        !baseOptions.includes(storedValue)
+                            ? [storedValue, ...baseOptions]
+                            : baseOptions;
+                    return (
+                        <FormItem className="w-full sm:w-full">
+                            <FormControl>
+                                <div className="flex w-full flex-col gap-1">
+                                    {showLabel && (
+                                        <label className="text-sm font-medium text-neutral-700">
+                                            {customField.name}
+                                            {customField.required && (
+                                                <span className="ms-0.5 text-danger-600">*</span>
+                                            )}
+                                        </label>
+                                    )}
+                                    <CustomFieldRenderer
+                                        type={controlType}
+                                        name={customField.name}
+                                        value={currentValue}
+                                        onChange={(value) =>
+                                            field.onChange({
+                                                ...(field.value || {}),
+                                                [customField.id]: value,
+                                            })
+                                        }
+                                        options={options}
+                                        config={customField.fieldConfig}
+                                        // A file input can't be pre-filled, so a native
+                                        // `required` would block an Enter-key submit even
+                                        // when a file is already stored.
+                                        required={
+                                            controlType === 'file' ? false : customField.required
+                                        }
+                                    />
+                                </div>
+                            </FormControl>
+                        </FormItem>
+                    );
+                }}
             />
         );
     };
 
     // ── Render ───────────────────────────────────────────────────────────────
 
-    if (!selectedStudent) return <p>No Student Found</p>;
+    if (!selectedStudent) return <p>{t('noStudentFound')}</p>;
 
     return (
         <MyDialog
             trigger={
                 <MyButton buttonType="secondary" scale="medium">
                     <PencilSimple className="size-4" />
-                    Edit Details
+                    {t('trigger')}
                 </MyButton>
             }
             footer={footer}
-            heading={`Edit ${getTerminology(RoleTerms.Learner, SystemTerms.Learner)} Profile`}
+            heading={t('dialogHeading', {
+                term: getTerminology(RoleTerms.Learner, SystemTerms.Learner),
+            })}
             open={openDialog}
             onOpenChange={handleDialogChange}
             dialogWidth="max-w-2xl"
@@ -859,8 +1096,8 @@ export const EditStudentDetails = () => {
                     {/* PROFILE PHOTO */}
                     <FormCard
                         icon={ImageIcon}
-                        title="Profile photo"
-                        helper="Square image, at least 200×200. Max 5 MB."
+                        title={t('sections.photo.title')}
+                        helper={t('sections.photo.helper')}
                     >
                         <div className="flex items-center gap-4">
                             {isUploading ? (
@@ -870,11 +1107,11 @@ export const EditStudentDetails = () => {
                             ) : faceUrl ? (
                                 <img
                                     src={faceUrl}
-                                    alt="Profile"
+                                    alt={t('photo.alt')}
                                     className="size-20 shrink-0 rounded-full object-cover ring-2 ring-primary-100"
                                 />
                             ) : (
-                                <div className="flex size-20 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-neutral-200 bg-neutral-50">
+                                <div className="flex size-20 shrink-0 items-center justify-center rounded-full border border-dashed border-neutral-300 bg-neutral-50">
                                     <EnrollFormUploadImage />
                                 </div>
                             )}
@@ -888,7 +1125,7 @@ export const EditStudentDetails = () => {
                                     disable={isUploading}
                                 >
                                     <Upload className="size-4" />
-                                    {faceUrl ? 'Replace' : 'Upload'}
+                                    {faceUrl ? t('photo.replace') : t('photo.upload')}
                                 </MyButton>
                                 {faceUrl && (
                                     <MyButton
@@ -899,7 +1136,7 @@ export const EditStudentDetails = () => {
                                         disable={isUploading}
                                     >
                                         <Trash className="size-4" />
-                                        Remove
+                                        {t('photo.remove')}
                                     </MyButton>
                                 )}
                             </div>
@@ -917,20 +1154,21 @@ export const EditStudentDetails = () => {
                     {/* IDENTITY */}
                     <FormCard
                         icon={UserCircle}
-                        title="Identity"
-                        helper="Their name and basic info."
+                        title={t('sections.identity.title')}
+                        helper={t('sections.identity.helper')}
                     >
                         <Grid2>
                             {fullNameField}
                             {genderField}
+                            {dateOfBirthField}
                         </Grid2>
                     </FormCard>
 
                     {/* CONTACT */}
                     <FormCard
                         icon={Phone}
-                        title="Contact"
-                        helper="Primary channels for reach-out."
+                        title={t('sections.contact.title')}
+                        helper={t('sections.contact.helper')}
                     >
                         <Grid2>
                             {emailField}
@@ -944,7 +1182,11 @@ export const EditStudentDetails = () => {
                         showField('city') ||
                         showField('region') ||
                         showField('pin_code')) && (
-                        <FormCard icon={MapPin} title="Address" helper="Where they live.">
+                        <FormCard
+                            icon={MapPin}
+                            title={t('sections.address.title')}
+                            helper={t('sections.address.helper')}
+                        >
                             {showField('address_line') && addressLineField}
                             <Grid3>
                                 {showField('city') && cityField}
@@ -958,8 +1200,8 @@ export const EditStudentDetails = () => {
                     {showField('linked_institute_name') && (
                         <FormCard
                             icon={Buildings}
-                            title="Institute"
-                            helper="Their primary place of study."
+                            title={t('sections.institute.title')}
+                            helper={t('sections.institute.helper')}
                         >
                             {instituteField}
                         </FormCard>
@@ -975,15 +1217,15 @@ export const EditStudentDetails = () => {
                         showField('parents_to_mother_email')) && (
                         <FormCard
                             icon={UsersThree}
-                            title="Family"
-                            helper="Guardians and emergency contacts."
+                            title={t('sections.family.title')}
+                            helper={t('sections.family.helper')}
                         >
                             {/* Father */}
                             {(showField('fathers_name') ||
                                 showField('parents_mobile_number') ||
                                 showField('parents_email')) && (
                                 <>
-                                    <SubGroupTitle>Father / Male guardian</SubGroupTitle>
+                                    <SubGroupTitle>{t('subgroups.father')}</SubGroupTitle>
                                     {showField('fathers_name') && fathersNameField}
                                     <Grid2>
                                         {showField('parents_mobile_number') && fatherMobileField}
@@ -996,7 +1238,7 @@ export const EditStudentDetails = () => {
                                 showField('parents_to_mother_mobile_number') ||
                                 showField('parents_to_mother_email')) && (
                                 <>
-                                    <SubGroupTitle>Mother / Female guardian</SubGroupTitle>
+                                    <SubGroupTitle>{t('subgroups.mother')}</SubGroupTitle>
                                     {showField('mothers_name') && mothersNameField}
                                     <Grid2>
                                         {showField('parents_to_mother_mobile_number') &&
@@ -1012,8 +1254,8 @@ export const EditStudentDetails = () => {
                     {hasCustomFields && (
                         <FormCard
                             icon={SlidersHorizontal}
-                            title="Additional info"
-                            helper="Custom fields configured for your institute."
+                            title={t('sections.custom.title')}
+                            helper={t('sections.custom.helper')}
                         >
                             {customFieldsData.fieldGroups.map((group: FieldGroup) => (
                                 <div key={group.id} className="flex flex-col gap-3">
@@ -1030,6 +1272,11 @@ export const EditStudentDetails = () => {
                                     {customFieldsData.individualFields.map((cf) =>
                                         renderCustomField(cf)
                                     )}
+                                </div>
+                            )}
+                            {filledOtherFields.length > 0 && (
+                                <div className="flex flex-col gap-4">
+                                    {filledOtherFields.map((cf) => renderCustomField(cf))}
                                 </div>
                             )}
                         </FormCard>

@@ -1,0 +1,28 @@
+{
+    "summary": {
+        "learnersSelected_one": "Выбран {{count}} учащийся",
+        "learnersSelected_few": "Выбрано {{count}} учащихся",
+        "learnersSelected_many": "Выбрано {{count}} учащихся",
+        "learnersSelected_other": "Выбрано учащихся: {{count}}"
+    },
+    "chip": {
+        "editing": "(редактирование…)",
+        "newUser": "(новый пользователь)",
+        "editTitle": "Изменить",
+        "removeTitle": "Удалить"
+    },
+    "tabs": {
+        "search": "Поиск среди существующих",
+        "fromCourse": "Из раздела «{{term}}»",
+        "csv": "Импорт CSV",
+        "manual": "Добавить вручную"
+    },
+    "search": {
+        "placeholder": "Поиск по имени, эл. почте или имени пользователя…",
+        "searching": "Поиск…",
+        "added": "Добавлен",
+        "addAction": "+ Добавить",
+        "noResults": "Учащиеся по запросу \"{{query}}\" не найдены",
+        "minChars": "Введите минимум 2 символа для поиска"
+    }
+}

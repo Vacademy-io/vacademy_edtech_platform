@@ -1,0 +1,17 @@
+{
+    "selectTerm": "Seleccionar {{term}}",
+    "expandAll": "Expandir todo",
+    "collapseAll": "Contraer todo",
+    "addSlide": "Añadir diapositiva",
+    "noSlidesInChapter": "No hay diapositivas en este capítulo.",
+    "noSubjectsAvailable": "No hay asignaturas disponibles. Empieza añadiendo una nueva asignatura.",
+    "manageTeachers": "Gestionar profesores",
+    "viewAndManageTeachers": "Ver y gestionar los profesores asignados a este lote.",
+    "selectBatchLiveSessions": "Selecciona un lote para ver sus sesiones en vivo.",
+    "selectBatchReports": "Selecciona un lote para ver sus informes.",
+    "contentStructureHeading": "Estructura del contenido",
+    "navigateContentStructure": "Navega por la estructura del contenido de tu curso",
+    "contentStructureAvailableElsewhere": "La vista de estructura del contenido está disponible en la página principal de detalles del curso.",
+    "missingInformation": "Información faltante",
+    "missingIdsBody": "Falta el ID de {{course}} o el ID de {{level}}. Asegúrate de proporcionarlos para continuar."
+}

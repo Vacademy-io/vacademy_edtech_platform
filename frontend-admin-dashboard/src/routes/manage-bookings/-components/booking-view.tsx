@@ -1,12 +1,12 @@
-import { Button } from '@/components/ui/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ArrowLeft } from 'lucide-react';
+import { useState } from 'react';
+import { Plus } from '@phosphor-icons/react';
+import { MyButton } from '@/components/design-system/button';
+import { PageHeader } from '@/components/design-system/page-header';
+import { Segmented } from '@/components/design-system/segmented';
 import { BookingType } from '../-types/booking-types';
+import { AddEventDialog } from './add-event-dialog';
 import { BookingCalendarView } from './booking-calendar-view';
 import { BookingListView } from './booking-list-view';
-
-import { useState } from 'react';
-import { AddEventDialog } from './add-event-dialog';
 
 interface BookingViewProps {
     bookingType: BookingType;
@@ -15,34 +15,36 @@ interface BookingViewProps {
 
 export const BookingView = ({ bookingType, onBack }: BookingViewProps) => {
     const [isAddEventOpen, setIsAddEventOpen] = useState(false);
+    const [view, setView] = useState<'calendar' | 'list'>('calendar');
 
     return (
-        <div className="space-y-6">
-            <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                    <Button variant="ghost" size="icon" onClick={onBack}>
-                        <ArrowLeft className="size-4" />
-                    </Button>
-                    <div>
-                        <h2 className="text-2xl font-bold">{bookingType.type}</h2>
-                        <p className="text-muted-foreground">{bookingType.description}</p>
-                    </div>
-                </div>
-                <Button onClick={() => setIsAddEventOpen(true)}>+ Quick Add Event</Button>
-            </div>
+        <div className="flex flex-col gap-5">
+            <PageHeader
+                title={bookingType.type}
+                description={bookingType.description}
+                onBack={onBack}
+                actions={
+                    <MyButton scale="medium" onClick={() => setIsAddEventOpen(true)}>
+                        <Plus size={16} /> Add event
+                    </MyButton>
+                }
+            />
 
-            <Tabs defaultValue="calendar">
-                <TabsList>
-                    <TabsTrigger value="calendar">Calendar</TabsTrigger>
-                    <TabsTrigger value="list">List View</TabsTrigger>
-                </TabsList>
-                <TabsContent value="calendar" className="mt-4">
-                    <BookingCalendarView bookingType={bookingType} />
-                </TabsContent>
-                <TabsContent value="list" className="mt-4">
-                    <BookingListView bookingType={bookingType} />
-                </TabsContent>
-            </Tabs>
+            <Segmented
+                asTabs
+                label="View"
+                value={view}
+                onChange={setView}
+                options={[
+                    { value: 'calendar', label: 'Calendar' },
+                    { value: 'list', label: 'List' },
+                ]}
+            />
+            {view === 'calendar' ? (
+                <BookingCalendarView bookingType={bookingType} />
+            ) : (
+                <BookingListView bookingType={bookingType} />
+            )}
 
             <AddEventDialog
                 open={isAddEventOpen}

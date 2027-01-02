@@ -1,0 +1,22 @@
+{
+    "status": {
+        "success": "Correcto",
+        "failed": "Fallido",
+        "created": "Creado",
+        "unknownError": "Error desconocido"
+    },
+    "errors": {
+        "missingColumns": "Faltan columnas obligatorias: {{columns}}. Usa la fila de encabezado de la plantilla descargada.",
+        "titleRequired": "El título es obligatorio",
+        "startDateRequired": "start_date es obligatorio",
+        "invalidStartDate": "start_date no válido (usa AAAA-MM-DD)",
+        "startTimeRequired": "start_time es obligatorio",
+        "invalidStartTime": "start_time no válido (usa HH:mm en 24 h)",
+        "durationRequired": "La duración debe ser mayor que cero",
+        "unknownPlatform": "Plataforma desconocida o desactivada \"{{platform}}\". Permitidas: {{allowed}}",
+        "linkRequired": "El enlace es obligatorio para la plataforma \"{{platform}}\"",
+        "invalidLink": "URL de enlace no válida",
+        "unknownBatchId": "ID de lote desconocido: {{id}}",
+        "failedToReadCsv": "No se pudo leer el CSV"
+    }
+}

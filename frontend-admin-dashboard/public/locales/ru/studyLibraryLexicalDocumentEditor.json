@@ -1,0 +1,89 @@
+{
+    "placeholder": "Нажмите, чтобы начать писать...",
+    "customBlocks": {
+        "image": {
+            "title": "Изображение",
+            "description": "Загрузить изображение"
+        },
+        "video": {
+            "title": "Видео",
+            "description": "Загрузить видеофайл"
+        },
+        "embed": {
+            "title": "Встраивание",
+            "description": "YouTube, Vimeo, Loom или любой URL"
+        },
+        "file": {
+            "title": "Файл",
+            "description": "Прикрепить файл для скачивания"
+        },
+        "callout": {
+            "title": "Выноска",
+            "description": "Выделенный блок с заметкой"
+        },
+        "audio": {
+            "title": "Аудио",
+            "description": "Загрузить аудиозапись"
+        },
+        "pdfViewer": {
+            "title": "Просмотр PDF",
+            "description": "Встроенный PDF для учащихся"
+        },
+        "math": {
+            "title": "Формулы (LaTeX)",
+            "description": "Формула с отрисовкой KaTeX"
+        },
+        "mermaid": {
+            "title": "Диаграмма Mermaid",
+            "description": "Блок-схемы, диаграммы последовательностей и другое"
+        },
+        "fillBlanks": {
+            "title": "Заполнить пропуски",
+            "description": "Интерактивное упражнение с пропусками"
+        },
+        "toc": {
+            "title": "Оглавление",
+            "description": "Создаётся автоматически из заголовков"
+        },
+        "jupyter": {
+            "title": "Блокнот Jupyter",
+            "description": "Встроить блокнот из GitHub"
+        },
+        "scratch": {
+            "title": "Проект Scratch",
+            "description": "Встроить проект Scratch"
+        },
+        "flashcard": {
+            "title": "Карточка",
+            "description": "Перелистываемая двусторонняя карточка"
+        },
+        "tabs": {
+            "title": "Вкладки",
+            "description": "Разделы содержимого на вкладках"
+        },
+        "quiz": {
+            "title": "Тест",
+            "description": "Встроенный вопрос с вариантами или «верно/неверно»"
+        },
+        "timeline": {
+            "title": "Хронология",
+            "description": "Пошаговая временная шкала"
+        },
+        "columns": {
+            "title": "Колонки",
+            "description": "Расположение бок о бок"
+        },
+        "accordion": {
+            "title": "Аккордеон",
+            "description": "Сворачиваемые разделы — в каждом поддерживается расширенное содержимое"
+        },
+        "code": {
+            "title": "Код",
+            "description": "Фрагмент кода с подсветкой синтаксиса"
+        },
+        "codeEditor": {
+            "title": "Редактор кода (с запуском)",
+            "description": "Интерактивный запуск кода для учащихся"
+        }
+    }
+}

@@ -1,0 +1,66 @@
+{
+    "heading": "Данные ученика",
+    "studentFirstName": {
+        "label": "Имя ученика",
+        "placeholder": "Введите имя"
+    },
+    "middleName": {
+        "label": "Отчество",
+        "placeholder": "Введите отчество"
+    },
+    "lastName": {
+        "label": "Фамилия",
+        "placeholder": "Введите фамилию"
+    },
+    "gender": {
+        "label": "Пол",
+        "select": "Выберите пол",
+        "male": "Мужской",
+        "female": "Женский",
+        "other": "Другой"
+    },
+    "applicationNumber": {
+        "label": "Номер заявления",
+        "placeholder": "Создаётся автоматически / можно изменить"
+    },
+    "class": {
+        "label": "Класс",
+        "select": "Выберите класс"
+    },
+    "section": {
+        "label": "Параллель",
+        "select": "Выберите параллель"
+    },
+    "dateOfAdmission": {
+        "label": "Дата зачисления"
+    },
+    "dateOfBirth": {
+        "label": "Дата рождения"
+    },
+    "residentialPhone": {
+        "label": "Домашний телефон"
+    },
+    "studentType": {
+        "label": "Тип ученика",
+        "select": "Выберите тип",
+        "regular": "Обычный",
+        "transfer": "Переводной"
+    },
+    "admissionType": {
+        "label": "Тип зачисления",
+        "select": "Выберите тип",
+        "dayScholar": "Приходящий",
+        "hostel": "Пансион"
+    },
+    "transport": {
+        "label": "Нужен транспорт",
+        "no": "Нет",
+        "yes": "Да"
+    },
+    "aadhaarType": {
+        "label": "Тип Aadhaar ученика",
+        "select": "Выберите тип",
+        "standard": "Стандартный",
+        "temporary": "Временный"
+    }
+}

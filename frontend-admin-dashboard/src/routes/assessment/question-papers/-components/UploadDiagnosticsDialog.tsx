@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
     Dialog,
     DialogContent,
@@ -10,7 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { MyButton } from '@/components/design-system/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Warning, WarningCircle, Copy, CheckCircle } from '@phosphor-icons/react';
+import { WarningCircle, Copy, CheckCircle } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { QuestionIssue } from '../-utils/validate-uploaded-questions';
 
@@ -61,6 +62,7 @@ export const UploadDiagnosticsDialog = ({
     onKeepAllAndEdit,
     onCancel,
 }: UploadDiagnosticsDialogProps) => {
+    const { t } = useTranslation('assessmentUploadDiagnosticsDialog');
     const grouped = useMemo(() => groupByQuestion(issues), [issues]);
     const [skipChecked, setSkipChecked] = useState<Set<number>>(new Set());
 
@@ -107,9 +109,9 @@ export const UploadDiagnosticsDialog = ({
         };
         try {
             await navigator.clipboard.writeText(JSON.stringify(payload, null, 2));
-            toast.success('Diagnostic info copied to clipboard');
+            toast.success(t('toasts.copySuccess'));
         } catch {
-            toast.error('Could not copy to clipboard');
+            toast.error(t('toasts.copyFailed'));
         }
     };
 
@@ -120,29 +122,25 @@ export const UploadDiagnosticsDialog = ({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="w-[min(960px,95vw)] max-w-none gap-0 overflow-hidden p-0">
-                <DialogHeader className="bg-primary-50 px-6 py-4 pr-12">
-                    <DialogTitle className="flex items-center gap-2 text-primary-500">
-                        <Warning size={22} weight="fill" className="text-warning-500" />
-                        Review uploaded questions
+            <DialogContent className="w-dialog-xl max-w-none gap-0 overflow-hidden p-0">
+                <DialogHeader className="border-b border-neutral-200 px-6 py-4 pe-12">
+                    <DialogTitle>
+                        {t('header.title')}
                     </DialogTitle>
                     <p className="text-sm text-neutral-600">
-                        {grouped.length} of {totalQuestions} question
-                        {totalQuestions === 1 ? '' : 's'} need attention
+                        {t('header.summary', { count: totalQuestions, grouped: grouped.length })}
                         {errorCount > 0 && (
                             <>
                                 {' '}
-                                —{' '}
                                 <span className="font-medium text-danger-600">
-                                    {errorCount} with errors
+                                    {t('header.errorsCount', { count: errorCount })}
                                 </span>
                             </>
                         )}
                         {warningOnlyCount > 0 && (
                             <>
-                                ,{' '}
                                 <span className="font-medium text-warning-600">
-                                    {warningOnlyCount} with warnings
+                                    {t('header.warningsCount', { count: warningOnlyCount })}
                                 </span>
                             </>
                         )}
@@ -152,7 +150,7 @@ export const UploadDiagnosticsDialog = ({
 
                 <div className="flex items-center justify-between gap-2 border-b border-neutral-200 px-6 py-2 text-xs text-neutral-600">
                     <span>
-                        {skipCount} marked to skip · {proceedCount} will be added to the form
+                        {t('actionsBar.summary', { skipCount, proceedCount })}
                     </span>
                     <div className="flex gap-2">
                         <Button
@@ -162,7 +160,7 @@ export const UploadDiagnosticsDialog = ({
                             className="h-7 text-xs"
                             onClick={checkAll}
                         >
-                            Skip all
+                            {t('actionsBar.skipAll')}
                         </Button>
                         <Button
                             type="button"
@@ -171,12 +169,12 @@ export const UploadDiagnosticsDialog = ({
                             className="h-7 text-xs"
                             onClick={uncheckAll}
                         >
-                            Skip none
+                            {t('actionsBar.skipNone')}
                         </Button>
                     </div>
                 </div>
 
-                <ScrollArea className="max-h-[55vh]">
+                <ScrollArea className="max-h-[55vh]"> {/* design-lint-ignore: viewport-relative scroll-area height inside dialog, no token exists */}
                     <ul className="divide-y divide-neutral-100">
                         {grouped.map((g) => {
                             const isSkipped = skipChecked.has(g.questionIndex);
@@ -185,7 +183,9 @@ export const UploadDiagnosticsDialog = ({
                                     key={g.questionIndex}
                                     className={`flex gap-3 px-6 py-3 ${isSkipped ? 'bg-neutral-50' : ''}`}
                                 >
-                                    <Checkbox
+                                    <Checkbox aria-label={t('listItem.questionNumber', {
+                                                    number: g.questionIndex + 1,
+                                                })}
                                         id={`skip-${g.questionIndex}`}
                                         checked={isSkipped}
                                         onCheckedChange={() => toggleSkip(g.questionIndex)}
@@ -197,18 +197,20 @@ export const UploadDiagnosticsDialog = ({
                                     >
                                         <div className="mb-1 flex items-center gap-2">
                                             <span className="text-xs font-medium text-neutral-500">
-                                                Q{g.questionIndex + 1}
+                                                {t('listItem.questionNumber', {
+                                                    number: g.questionIndex + 1,
+                                                })}
                                             </span>
-                                            <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-neutral-600">
+                                            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium capitalize text-neutral-700">
                                                 {g.questionType}
                                             </span>
                                             {g.hasError ? (
-                                                <span className="rounded bg-danger-50 px-1.5 py-0.5 text-[10px] font-medium uppercase text-danger-600">
-                                                    Error
+                                                <span className="rounded-full bg-danger-50 px-2 py-0.5 text-caption font-medium text-danger-700">
+                                                    {t('listItem.errorBadge')}
                                                 </span>
                                             ) : (
-                                                <span className="rounded bg-warning-50 px-1.5 py-0.5 text-[10px] font-medium uppercase text-warning-600">
-                                                    Warning
+                                                <span className="rounded-full bg-warning-50 px-2 py-0.5 text-caption font-medium text-warning-700">
+                                                    {t('listItem.warningBadge')}
                                                 </span>
                                             )}
                                         </div>
@@ -216,8 +218,8 @@ export const UploadDiagnosticsDialog = ({
                                             {g.questionPreview}
                                         </p>
                                         <ul className="space-y-1.5">
-                                            {g.issues.map((iss, i) => (
-                                                <li key={i} className="flex gap-2 text-xs">
+                                            {g.issues.map((iss, idx) => (
+                                                <li key={idx} className="flex gap-2 text-xs">
                                                     <WarningCircle
                                                         size={14}
                                                         className={`mt-0.5 shrink-0 ${
@@ -244,7 +246,7 @@ export const UploadDiagnosticsDialog = ({
                     </ul>
                 </ScrollArea>
 
-                <DialogFooter className="flex flex-col gap-3 border-t border-neutral-200 px-6 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                <DialogFooter className="flex-col border-t border-neutral-200 px-6 py-3 sm:flex-wrap sm:items-center sm:justify-between">
                     <Button
                         type="button"
                         variant="ghost"
@@ -253,7 +255,7 @@ export const UploadDiagnosticsDialog = ({
                         onClick={copyDiagnostics}
                     >
                         <Copy size={14} />
-                        Copy diagnostic JSON
+                        {t('footer.copyDiagnostics')}
                     </Button>
                     <div className="flex flex-wrap justify-end gap-2">
                         <MyButton
@@ -263,7 +265,7 @@ export const UploadDiagnosticsDialog = ({
                             layoutVariant="default"
                             onClick={onCancel}
                         >
-                            Cancel
+                            {t('footer.cancel')}
                         </MyButton>
                         <MyButton
                             type="button"
@@ -272,7 +274,7 @@ export const UploadDiagnosticsDialog = ({
                             layoutVariant="default"
                             onClick={onKeepAllAndEdit}
                         >
-                            Keep all & edit
+                            {t('footer.keepAllAndEdit')}
                         </MyButton>
                         <MyButton
                             type="button"
@@ -283,7 +285,7 @@ export const UploadDiagnosticsDialog = ({
                             disabled={proceedCount === 0}
                         >
                             <CheckCircle size={16} weight="fill" />
-                            Skip &amp; proceed ({proceedCount})
+                            {t('footer.skipAndProceed', { count: proceedCount })}
                         </MyButton>
                     </div>
                 </DialogFooter>

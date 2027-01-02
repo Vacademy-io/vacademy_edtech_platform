@@ -1,0 +1,13 @@
+{
+    "emptyState": "Agregue una pregunta para mostrar sus detalles",
+    "comprehensionText": "Texto de comprensión",
+    "question": "Pregunta",
+    "questionLabel": "Pregunta {{number}}",
+    "writeQuestionPlaceholder": "Escriba la pregunta",
+    "explanationHint": "Se muestra a los estudiantes junto con su resultado.",
+    "explanationPlaceholder": "Explicación",
+    "defaults": {
+        "answer": "Respuesta",
+        "explanation": "Explicación"
+    }
+}

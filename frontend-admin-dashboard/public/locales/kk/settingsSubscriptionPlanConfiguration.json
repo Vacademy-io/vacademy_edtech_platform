@@ -1,0 +1,26 @@
+{
+    "title": "Жазылым жоспарының конфигурациясы",
+    "durationUnit": {
+        "label": "Ұзақтық бірлігі",
+        "days": "Күн",
+        "months": "Ай",
+        "hint": "Бұл бірлік төмендегі барлық баға аралықтарына қолданылады"
+    },
+    "pricingIntervals": {
+        "heading": "Баға аралықтары",
+        "addButton": "Аралық қосу",
+        "interval": {
+            "titleLabel": "Атауы",
+            "titlePlaceholder": "мысалы, Базалық жоспар",
+            "durationLabel": "Ұзақтығы ({{unit}})",
+            "priceLabel": "Бағасы",
+            "pricePlaceholder": "0",
+            "featuresHeading": "Мүмкіндіктер",
+            "addFeaturePlaceholder": "Мүмкіндік қосу",
+            "addFeatureButton": "Қосу",
+            "removeButton": "Аралықты жою",
+            "planChangeLabel": "Мүшелер осы жоспарға ауыса алады",
+            "planChangeHint": "(алдымен осы нұсқа үшін жоспар ауыстыруды қосыңыз)"
+        }
+    }
+}

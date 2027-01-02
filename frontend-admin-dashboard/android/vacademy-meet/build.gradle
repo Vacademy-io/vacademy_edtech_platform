@@ -1,0 +1,34 @@
+apply plugin: 'com.android.library'
+
+// Vacademy Meet: the BBB class inside the app, plus native screen sharing
+// (MediaProjection -> WebRTC -> bbb-webrtc-sfu, the same path a laptop browser uses).
+//
+// A separate module on purpose: only flavors whose mobile-flavors.json entry sets
+// "liveScreenShare": true depend on it (see app/build.gradle). Everything here — the code,
+// the WebRTC native libraries, and the manifest's foreground-service / microphone / camera
+// declarations — is merged into those flavors only. Evalezy and the Classroom panel app
+// don't depend on it, so their APK/AAB contents and Play declarations stay unchanged.
+android {
+    namespace = "io.vacademy.meet"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        minSdkVersion rootProject.ext.minSdkVersion
+        consumerProguardFiles 'consumer-rules.pro'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+}
+
+dependencies {
+    implementation project(':capacitor-android')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.core:core:$androidxCoreVersion"
+    // addDocumentStartJavaScript: BBB preferences that must be in place before the client starts.
+    implementation "androidx.webkit:webkit:$androidxWebkitVersion"
+    // Google's libwebrtc, packaged by the webrtc-sdk project (org.webrtc.* API, no transitive deps).
+    implementation 'io.github.webrtc-sdk:android:150.7871.09'
+    // WebSocket signalling to bbb-webrtc-sfu and the two small BBB HTTP calls.
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+}

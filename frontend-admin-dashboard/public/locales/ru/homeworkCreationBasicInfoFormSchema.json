@@ -1,0 +1,5 @@
+{
+    "assessmentNameRequired": "Укажите название теста",
+    "endDateAfterStartDate": "Дата окончания должна быть позже даты начала",
+    "reattemptCountPositive": "Число повторных попыток должно быть больше 0"
+}

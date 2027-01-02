@@ -1,0 +1,8 @@
+{
+    "success": {
+        "createCampaign": "Campaña creada correctamente"
+    },
+    "errors": {
+        "createCampaign": "No se pudo crear la campaña"
+    }
+}

@@ -3,6 +3,7 @@ import { DialogFooter } from '@/components/ui/dialog';
 import { Progress } from '@/components/ui/progress';
 import { useState, useRef, useEffect } from 'react';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import { FileUploadComponent } from '@/components/design-system/file-upload';
 import { Form } from '@/components/ui/form';
@@ -10,6 +11,7 @@ import { useSlides } from '@/routes/study-library/courses/course-details/subject
 import { useRouter } from '@tanstack/react-router';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { useContentStore } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-stores/chapter-sidebar-store';
 import * as pdfjs from 'pdfjs-dist';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
@@ -44,10 +46,10 @@ export async function convertPptToPdf(file: File): Promise<File> {
         // 1. Upload the presentation straight to S3 (bypasses the request-size limit).
         const accessToken = getTokenFromCookie(TokenKey.accessToken);
         const decoded = getTokenDecodedData(accessToken) as
-            | { userId?: string; sub?: string; authorities?: Record<string, unknown> }
+            | { userId?: string; sub?: string }
             | undefined;
         const userId = decoded?.userId || decoded?.sub || '';
-        const instituteId = (decoded?.authorities && Object.keys(decoded.authorities)[0]) || 'STUDENTS';
+        const instituteId = getCurrentInstituteId() || 'STUDENTS';
 
         const fileId = await UploadFileInS3(file, () => {}, userId, 'PPT_TO_PDF', instituteId, false);
         if (!fileId) {
@@ -101,9 +103,10 @@ export const AddPptDialog = ({
 }: {
     openState?: ((open: boolean) => void) | undefined;
 }) => {
+    const { t } = useTranslation('studyLibraryAddPptDialog');
     const accessToken = getTokenFromCookie(TokenKey.accessToken);
     const data = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = data && Object.keys(data.authorities)[0];
+    const INSTITUTE_ID = getCurrentInstituteId();
     const [file, setFile] = useState<File | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [uploadProgress, setUploadProgress] = useState(0);
@@ -152,14 +155,14 @@ export const AddPptDialog = ({
             }, 500);
         } catch (error) {
             console.error('Error reordering slides:', error);
-            toast.error('Slide created but reordering failed');
+            toast.error(t('toast.reorderFailed'));
         }
     };
 
     const handleFileSubmit = async (selectedFile: File) => {
         const ext = selectedFile.name.split('.').pop()?.toLowerCase();
         if (!['ppt', 'pptx'].includes(ext || '')) {
-            setError('Please upload only PPT or PPTX files');
+            setError(t('errors.onlyPptOrPptx'));
             return;
         }
 
@@ -169,7 +172,7 @@ export const AddPptDialog = ({
 
         const fileName = selectedFile.name.replace(/\.[^/.]+$/, '');
         form.setValue('pptTitle', fileName);
-        toast.success('PPT file selected successfully');
+        toast.success(t('toast.fileSelected'));
     };
 
     // Create a document slide. `data` is the slide payload — a PDF fileId, or for
@@ -213,7 +216,7 @@ export const AddPptDialog = ({
         const decoded = data as { userId?: string; sub?: string } | undefined;
         const userId = decoded?.userId || decoded?.sub || '';
 
-        setStatusMessage('Uploading presentation…');
+        setStatusMessage(t('status.uploadingPresentation'));
         setUploadProgress(15);
         const pptFileId = await UploadFileInS3(
             file!,
@@ -223,19 +226,19 @@ export const AddPptDialog = ({
             INSTITUTE_ID || 'STUDENTS',
             true // public — the worker fetches the source; the output is served to learners
         );
-        if (!pptFileId) throw new Error('Failed to upload presentation for conversion.');
+        if (!pptFileId) throw new Error(t('errors.uploadFailed'));
 
         const pptxUrl = await getPublicUrl(pptFileId);
-        if (!pptxUrl) throw new Error('Failed to resolve the uploaded presentation URL.');
+        if (!pptxUrl) throw new Error(t('errors.resolveUrlFailed'));
 
-        setStatusMessage('Converting (animations preserved)…');
+        setStatusMessage(t('status.convertingAnimated'));
         setUploadProgress(30);
         const submit = await authenticatedAxiosInstance.post(ANIMATE_PPTX_URL, {
             pptx_url: pptxUrl,
             dpi: 110,
         });
         const jobId: string | undefined = submit.data?.job_id;
-        if (!jobId) throw new Error('Conversion did not start.');
+        if (!jobId) throw new Error(t('errors.conversionDidNotStart'));
 
         // Poll the worker job (via the AI-service proxy) until it finishes. Bail
         // fast (→ PDF fallback) if the conversion service stops responding rather
@@ -254,13 +257,13 @@ export const AddPptDialog = ({
                 const status = await authenticatedAxiosInstance.get(`${ANIMATE_PPTX_URL}/${jobId}`);
                 job = status.data || {};
             } catch {
-                if (++unreachable >= 3) throw new Error('Lost contact with the conversion service.');
+                if (++unreachable >= 3) throw new Error(t('errors.lostContact'));
                 continue;
             }
             // "unknown" = the proxy couldn't reach the worker; a run of them means
             // a dead worker — fall back instead of waiting out the timeout.
             if (!job.status || job.status === 'unknown') {
-                if (++unreachable >= 3) throw new Error('Conversion service is not responding.');
+                if (++unreachable >= 3) throw new Error(t('errors.serviceNotResponding'));
                 continue;
             }
             unreachable = 0;
@@ -272,12 +275,12 @@ export const AddPptDialog = ({
                 break;
             }
             if (job.status === 'failed') {
-                throw new Error(job.error || 'Presentation conversion failed.');
+                throw new Error(job.error || t('errors.conversionFailed'));
             }
         }
-        if (!result?.deck_base) throw new Error('Presentation conversion timed out.');
+        if (!result?.deck_base) throw new Error(t('errors.conversionTimedOut'));
 
-        setStatusMessage('Creating slide…');
+        setStatusMessage(t('status.creatingSlide'));
         setUploadProgress(95);
         return createDocumentSlide('PPT_ANIM', result.deck_base, result.slide_count || 1);
     };
@@ -285,16 +288,16 @@ export const AddPptDialog = ({
     // Fallback path: the original static-PDF conversion (CloudConvert via
     // media-service). Used when the animated conversion is unavailable or fails.
     const uploadAsPdf = async (): Promise<string> => {
-        setStatusMessage('Converting PPT to PDF…');
+        setStatusMessage(t('status.convertingToPdf'));
         setUploadProgress(40);
         const pdfFile = await convertPptToPdf(file!);
 
-        setStatusMessage('Analyzing PDF pages…');
+        setStatusMessage(t('status.analyzingPdfPages'));
         const arrayBuffer = await pdfFile.arrayBuffer();
         const pdf = await pdfjs.getDocument({ data: arrayBuffer }).promise;
         const totalPages = pdf.numPages;
 
-        setStatusMessage('Uploading converted PDF…');
+        setStatusMessage(t('status.uploadingConvertedPdf'));
         setUploadProgress(70);
         const fileId = await uploadFile({
             file: pdfFile,
@@ -303,16 +306,16 @@ export const AddPptDialog = ({
             source: INSTITUTE_ID,
             sourceId: 'PDF_DOCUMENTS',
         });
-        if (!fileId) throw new Error('Failed to upload the converted PDF.');
+        if (!fileId) throw new Error(t('errors.uploadConvertedPdfFailed'));
 
-        setStatusMessage('Creating slide…');
+        setStatusMessage(t('status.creatingSlide'));
         setUploadProgress(90);
         return createDocumentSlide('PDF', fileId, totalPages);
     };
 
     const handleUpload = async () => {
         if (!file) {
-            toast.error('Please select a file first');
+            toast.error(t('toast.selectFileFirst'));
             return;
         }
 
@@ -322,6 +325,7 @@ export const AddPptDialog = ({
 
         try {
             let response: string;
+            let fellBackToPdf = false;
             try {
                 // Prefer the interactive animated slideshow.
                 response = await uploadAsAnimated();
@@ -329,19 +333,24 @@ export const AddPptDialog = ({
                 // Resilience: any failure (worker down, unsupported deck, timeout)
                 // degrades to the static PDF the product already shipped.
                 console.warn('Animated conversion failed; falling back to PDF.', animErr);
-                setStatusMessage('Falling back to PDF…');
+                setStatusMessage(t('status.fallingBackToPdf'));
                 response = await uploadAsPdf();
+                fellBackToPdf = true;
             }
 
             if (response) {
                 openState?.(false);
-                toast.success('PPT uploaded successfully!');
+                if (fellBackToPdf) {
+                    // Don't hide the downgrade: the teacher expected a PPT with animations.
+                    toast.warning(t('toast.uploadedAsPdf'), { duration: 10000 });
+                } else {
+                    toast.success(t('toast.uploadSuccess'));
+                }
             }
             setUploadProgress(100);
             setStatusMessage('');
         } catch (err) {
-            const errorMessage =
-                err instanceof Error ? err.message : 'Upload failed. Please try again.';
+            const errorMessage = err instanceof Error ? err.message : t('errors.uploadFailedRetry');
             setError(errorMessage);
             toast.error(errorMessage);
         } finally {
@@ -375,13 +384,11 @@ export const AddPptDialog = ({
                         isUploading={isUploading}
                         error={error}
                         disableClick={false}
-                        className={`
-              flex flex-col items-center rounded-xl border-2 border-dashed px-6 py-8
-              transition-all duration-300 ease-in-out
-              ${
+                        className={`flex flex-col items-center rounded-lg border border-dashed px-6 py-8
+ transition-colors ease-in-out ${
                   file
                       ? 'border-green-300 bg-green-50/50'
-                      : 'border-primary-300 bg-primary-50/30 hover:border-primary-400 hover:bg-primary-50/50'
+                      : 'border-primary-300 bg-primary-50 hover:border-primary-400 hover:bg-primary-50/50'
               }
               focus:outline-none focus:ring-2 focus:ring-primary-500/20
             `}
@@ -389,9 +396,7 @@ export const AddPptDialog = ({
                         <div className="pointer-events-none flex flex-col items-center gap-4">
                             {file ? (
                                 <div className="flex items-center gap-3 duration-500 animate-in fade-in slide-in-from-bottom-2">
-                                    <div className="rounded-full bg-green-100 p-3">
-                                        <CheckCircle className="size-6 text-green-600" />
-                                    </div>
+                                    <CheckCircle className="size-6 shrink-0 text-success-600" aria-hidden />
                                     <div>
                                         <p className="text-wrap font-medium text-green-700">
                                             {file.name}
@@ -403,15 +408,15 @@ export const AddPptDialog = ({
                                 </div>
                             ) : (
                                 <div className="space-y-3 text-center">
-                                    <div className="mx-auto w-fit animate-pulse rounded-full bg-primary-100 p-4">
-                                        <PresentationChart className="size-8 text-primary-600" />
+                                    <div className="mx-auto w-fit animate-pulse rounded-full bg-neutral-100 p-4 text-neutral-600">
+                                        <PresentationChart className="size-8" />
                                     </div>
                                     <div>
                                         <p className="mb-1 font-medium text-neutral-700">
-                                            Drop your PPT file here, or click to browse
+                                            {t('dropzone.title')}
                                         </p>
                                         <p className="text-sm text-neutral-500">
-                                            Supports .ppt and .pptx files (up to 20 MB)
+                                            {t('dropzone.subtitle')}
                                         </p>
                                     </div>
                                 </div>
@@ -433,11 +438,11 @@ export const AddPptDialog = ({
                     <div className="space-y-3 duration-300 animate-in fade-in slide-in-from-bottom-2">
                         <Progress
                             value={uploadProgress}
-                            className="h-2 bg-neutral-200 [&>div]:bg-gradient-to-r [&>div]:from-primary-500 [&>div]:to-primary-600"
+                            className="h-2 bg-neutral-200 [&>div]:bg-primary-500"
                         />
                         <div className="flex items-center justify-between text-sm">
                             <span className="text-neutral-600">
-                                {statusMessage || 'Processing...'}
+                                {statusMessage || t('status.processing')}
                             </span>
                             <span className="font-medium text-primary-600">{uploadProgress}%</span>
                         </div>
@@ -457,17 +462,17 @@ export const AddPptDialog = ({
     ${
         !file || isUploading
             ? 'cursor-not-allowed opacity-50'
-            : 'shadow-lg hover:scale-105 hover:shadow-xl active:scale-95'
+            : 'shadow-lg hover:shadow-md'
     }
   `}
                     >
                         {isUploading ? (
                             <div className="flex items-center justify-center gap-2">
                                 <div className="size-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                                {statusMessage || 'Processing...'}
+                                {statusMessage || t('status.processing')}
                             </div>
                         ) : (
-                            'Upload PPT'
+                            t('actions.uploadPpt')
                         )}
                     </MyButton>
                 </DialogFooter>

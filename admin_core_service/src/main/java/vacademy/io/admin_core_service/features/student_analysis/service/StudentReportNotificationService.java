@@ -36,7 +36,7 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class StudentReportNotificationService {
 
-    private static final String DEFAULT_THEME = "#ed7424";
+    private static final String DEFAULT_THEME = "#333333";
     private static final String REPORT_PATH = "/my-reports/";
     private static final String SOURCE = "STUDENT_REPORT_READY";
 
@@ -90,6 +90,7 @@ public class StudentReportNotificationService {
         // Deep-link data consumed by the learner app's notification click handler
         Map<String, String> data = new HashMap<>();
         data.put("type", "student_report");
+        data.put("push_use_case", "REPORT_READY"); // the system alert below replaces "type"
         data.put("action", "view_report");
         data.put("reportId", processId);
         data.put("actionUrl", reportUrl);
@@ -132,7 +133,8 @@ public class StudentReportNotificationService {
                 try {
                     String subject = "Your report \"" + reportName + "\" is ready";
                     String emailBody = StudentReportEmailBody.build(themeColor, instituteName, studentName, reportName, reportUrl);
-                    notificationService.sendHtmlEmailViaUnified(email, subject, emailBody, instituteId, null, null, "UTILITY_EMAIL");
+                    notificationService.sendHtmlEmailViaUnified(email, subject, emailBody, instituteId,
+                            null, null, "UTILITY_EMAIL", "STUDENT_REPORT");
                 } catch (Exception e) {
                     log.warn("[ReportNotify] Email failed for userId={} process={}: {}", userId, processId, e.getMessage());
                 }

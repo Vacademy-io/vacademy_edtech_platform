@@ -1,16 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { LeadBoardEnhancedStrip } from './LeadBoardEnhancedStrip';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import {
-    CalendarBlank,
-    CircleNotch,
-    Clock,
-    Flame,
-    MagnifyingGlass,
-    Megaphone,
-    Phone,
-    X,
-} from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { CircleNotch, X } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -31,12 +25,27 @@ import { StudentSidebar } from '@/routes/manage-students/students-list/-componen
 import { StudentSidebarProvider } from '@/routes/manage-students/students-list/-providers/student-sidebar-provider';
 import { useStudentSidebar } from '@/routes/manage-students/students-list/-context/selected-student-sidebar-context';
 import { useLeadSettings } from '@/hooks/use-lead-settings';
-import { NO_STATUS_KEY, useLeadStatuses, type LeadStatus } from '@/hooks/use-lead-statuses';
+import {
+    NO_STATUS_KEY,
+    buildStatusTree,
+    hasHierarchy,
+    useLeadStatuses,
+    type LeadStatus,
+} from '@/hooks/use-lead-statuses';
+import { useLeadTiers } from '@/hooks/use-lead-tiers';
+import { useLeadTerminology } from '@/hooks/use-lead-terminology';
 import { useLeadCounsellorOptions } from '@/hooks/use-lead-counsellor-options';
 import { CounsellorFilter } from '@/components/shared/leads/counsellor-filter';
 import { MultiSelectFilter } from '@/components/shared/leads/multi-select-filter';
 import { CustomFieldMultiSelectFilter } from '@/components/shared/leads/custom-field-multi-select-filter';
 import { ManageListFiltersLink } from '@/components/shared/leads/manage-list-filters-link';
+import { UtmFilterControls } from '@/components/shared/leads/utm-filter-controls';
+import { toUtmFiltersPayload, utmValueLabel } from '@/components/shared/leads/utm-filter-encoding';
+import {
+    UTM_FILTER_DIMENSIONS,
+    type UtmFilterDimension,
+    type UtmFilterSelection,
+} from '@/services/utm-list-filters';
 import { CustomFieldRangeFilter } from '@/components/shared/leads/custom-field-range-filter';
 import {
     decodeSelectionToEntries,
@@ -70,6 +79,8 @@ import {
     CUSTOM_DATE_VALUE,
     DEFAULT_RANGE_DAYS,
 } from '../../recent-leads/-components/recent-leads-search';
+import { PageHeader } from '@/components/design-system/page-header';
+import { SearchField } from '@/components/design-system/search-field';
 
 /**
  * Lead Board — the Kanban twin of Recent Leads. Same URL-driven filters (they
@@ -85,12 +96,15 @@ type SlaFilter =
     | 'FOLLOW_UP_DUE'
     | 'FOLLOW_UP_OVERDUE'
     | 'ANY_OVERDUE';
-const SLA_OPTIONS: { value: string; label: string }[] = [
-    { value: 'ANY_OVERDUE', label: 'Any deadline missed' },
-    { value: 'TAT_OVERDUE', label: 'First contact missed' },
-    { value: 'TAT_BEFORE', label: 'First contact coming up' },
-    { value: 'FOLLOW_UP_DUE', label: 'Follow-up coming up' },
-    { value: 'FOLLOW_UP_OVERDUE', label: 'Follow-up missed' },
+// Factory-with-parameter: these are module-scope (referenced from useMemo
+// below before any component has necessarily rendered), so the labels are
+// resolved lazily from the translator rather than baked in at import time.
+const buildSlaOptions = (t: TFunction): { value: string; label: string }[] => [
+    { value: 'ANY_OVERDUE', label: t('slaOptions.anyOverdue') },
+    { value: 'TAT_OVERDUE', label: t('slaOptions.firstContactMissed') },
+    { value: 'TAT_BEFORE', label: t('slaOptions.firstContactComingUp') },
+    { value: 'FOLLOW_UP_DUE', label: t('slaOptions.followUpComingUp') },
+    { value: 'FOLLOW_UP_OVERDUE', label: t('slaOptions.followUpMissed') },
 ];
 const SEARCH_DEBOUNCE_MS = 500;
 
@@ -110,13 +124,13 @@ const toDateInputValue = (d: Date) => {
     const day = String(d.getDate()).padStart(2, '0');
     return `${y}-${m}-${day}`;
 };
-const DATE_RANGE_OPTIONS: { value: string; label: string }[] = [
-    { value: '1', label: 'Last 24 hours' },
-    { value: '7', label: 'Last 7 days' },
-    { value: '15', label: 'Last 15 days' },
-    { value: '30', label: 'Last 30 days' },
-    { value: ALL_DATE_VALUE, label: 'All time' },
-    { value: CUSTOM_DATE_VALUE, label: 'Custom range' },
+const buildDateRangeOptions = (t: TFunction): { value: string; label: string }[] => [
+    { value: '1', label: t('dateRangeOptions.last24Hours') },
+    { value: '7', label: t('dateRangeOptions.last7Days') },
+    { value: '15', label: t('dateRangeOptions.last15Days') },
+    { value: '30', label: t('dateRangeOptions.last30Days') },
+    { value: ALL_DATE_VALUE, label: t('dateRangeOptions.allTime') },
+    { value: CUSTOM_DATE_VALUE, label: t('dateRangeOptions.customRange') },
 ];
 const rangeForPreset = (preset: string): { from: string; to: string } => {
     if (preset === ALL_DATE_VALUE) return { from: '', to: '' };
@@ -129,10 +143,11 @@ const rangeForPreset = (preset: string): { from: string; to: string } => {
 };
 
 export const LeadBoardPage = () => {
+    const { t } = useTranslation('audienceManagerLeadBoardPage');
     const { setNavHeading } = useNavHeadingStore();
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">Lead Board</h1>);
-    }, [setNavHeading]);
+        setNavHeading(t('heading.title'));
+    }, [setNavHeading, t]);
     return (
         <StudentSidebarProvider>
             <LeadBoardContent />
@@ -141,6 +156,17 @@ export const LeadBoardPage = () => {
 };
 
 const LeadBoardContent = () => {
+    const { t } = useTranslation('audienceManagerLeadBoardPage');
+    // Built every render (cheap): a memo could keep raw keys from before the catalog loaded.
+    const slaOptions = buildSlaOptions(t);
+    const dateRangeOptions = buildDateRangeOptions(t);
+    // Institute tier catalog (custom tiers + labels) and its own name for "Tier".
+    const tierCatalog = useLeadTiers();
+    const terminology = useLeadTerminology();
+    const tierLabels: Record<string, string> = useMemo(
+        () => Object.fromEntries(tierCatalog.tiers.map((tier) => [tier.tier_key, tier.label])),
+        [tierCatalog.tiers]
+    );
     const { instituteDetails } = useInstituteDetailsStore();
     const instituteId = instituteDetails?.id;
     const { setSelectedStudent } = useStudentSidebar();
@@ -210,6 +236,20 @@ const LeadBoardContent = () => {
         [customFieldFilters]
     );
 
+    // Campaign (UTM) filters — one value list per dimension. The controls
+    // render nothing while the institute's UTM setting is off.
+    const [utmFilters, setUtmFilters] = useState<UtmFilterSelection>({});
+    const { t: tUtm } = useTranslation('utmListFilters');
+    const setUtmFilter = (dimension: UtmFilterDimension, values: string[]) => {
+        setUtmFilters((prev) => {
+            const next = { ...prev };
+            if (values.length === 0) delete next[dimension];
+            else next[dimension] = values;
+            return next;
+        });
+    };
+    const utmFiltersPayload = useMemo(() => toUtmFiltersPayload(utmFilters), [utmFilters]);
+
     // Write applied filters back to the URL (replace — filter tweaks shouldn't
     // pollute browser history). The board has no status param: columns ARE the
     // statuses, and the column picker below owns visibility.
@@ -252,14 +292,24 @@ const LeadBoardContent = () => {
 
     // Status catalog → board columns. The picker persists hidden status keys per
     // user, same mechanism as the table's "Manage Column".
+    // Full catalog on purpose: `show_in_filter` governs the FILTER dropdowns only.
+    // The board already has its own per-user column hiding below, and dropping a
+    // column here would strand every lead carrying that status with no way back.
     const { statuses: leadStatusCatalog, isLoading: statusesLoading } = useLeadStatuses();
     const { hiddenColumns, toggleColumn, resetColumns } = useLeadColumnPrefs(
         'crm-lead-board:hidden-statuses'
     );
+    const activeStatuses = useMemo(
+        () => leadStatusCatalog.filter((s) => s.is_active),
+        [leadStatusCatalog]
+    );
+    const grouped = hasHierarchy(activeStatuses);
     const orderedStatuses = useMemo(() => {
-        const catalog = [...leadStatusCatalog]
-            .filter((s) => s.is_active)
-            .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0));
+        // Grouped catalog: one column per STAGE. The server expands a stage key to its
+        // sub-statuses, so a stage column also holds the leads on its sub-statuses.
+        const catalog = grouped
+            ? buildStatusTree(activeStatuses).map((node) => node.status)
+            : [...activeStatuses].sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0));
         if (catalog.length === 0) return catalog;
         // Synthetic first column: leads that were never staged (no lead_status_id
         // and no legacy conversion_status) — the backend matches these via the
@@ -268,7 +318,7 @@ const LeadBoardContent = () => {
         const noStatusColumn: LeadStatus = {
             id: NO_STATUS_KEY,
             status_key: NO_STATUS_KEY,
-            label: 'No status',
+            label: t('board.noStatusColumnLabel'),
             color: '',
             display_order: 0,
             is_default: false,
@@ -276,7 +326,7 @@ const LeadBoardContent = () => {
             is_system: true,
         };
         return [noStatusColumn, ...catalog];
-    }, [leadStatusCatalog]);
+    }, [activeStatuses, grouped, t]);
     const visibleStatuses = useMemo(
         () => orderedStatuses.filter((s) => !hiddenColumns.has(s.status_key)),
         [orderedStatuses, hiddenColumns]
@@ -305,10 +355,10 @@ const LeadBoardContent = () => {
             (audiencesQuery.data?.content ?? [])
                 .map((c) => ({
                     id: c.id || c.campaign_id || c.audience_id || '',
-                    name: c.campaign_name || 'Untitled audience',
+                    name: c.campaign_name || t('filters.audience.untitled'),
                 }))
                 .filter((opt) => opt.id !== ''),
-        [audiencesQuery.data]
+        [audiencesQuery.data, t]
     );
 
     // Joined once so the basePayload memo can depend on a stable primitive.
@@ -338,6 +388,7 @@ const LeadBoardContent = () => {
             custom_field_filters: customFieldFiltersPayload.length
                 ? customFieldFiltersPayload
                 : undefined,
+            utm_filters: utmFiltersPayload,
         }),
         [
             instituteId,
@@ -352,9 +403,21 @@ const LeadBoardContent = () => {
             sourceFilter,
             callHistoryFilter,
             customFieldFiltersPayload,
+            utmFiltersPayload,
         ]
     );
 
+    // The summary strip above the board pushes it down; take its height off the board so
+    // the columns still end at the bottom of the screen (no second page scroll).
+    const stripRef = useRef<HTMLDivElement>(null);
+    const [stripHeight, setStripHeight] = useState(0);
+    useEffect(() => {
+        const el = stripRef.current;
+        if (!el || typeof ResizeObserver === 'undefined') return;
+        const ro = new ResizeObserver(() => setStripHeight(el.offsetHeight));
+        ro.observe(el);
+        return () => ro.disconnect();
+    }, []);
     const invalidateKeys = [['lead-board'], ['recent-leads'], ['lead-profiles-batch']];
     const updateTier = useUpdateLeadTier({ invalidateKeys });
     const placeCall = usePlaceCall({ invalidateKeys });
@@ -378,14 +441,17 @@ const LeadBoardContent = () => {
                     responseId: vm.responseId,
                     userId: vm.userId ?? undefined,
                     preferredNumberId,
+                    // Names the post-call panel; without it the panel says "Lead".
+                    leadName: vm.name || undefined,
                 });
             },
             canCall: (vm) => {
-                if (!vm.responseId) return { allowed: false, reason: 'Lead has no submission id' };
+                if (!vm.responseId)
+                    return { allowed: false, reason: t('callReasons.noSubmissionId') };
                 const phone = vm.phone && vm.phone !== '-' ? vm.phone : '';
-                if (!phone) return { allowed: false, reason: 'Lead has no phone on file' };
+                if (!phone) return { allowed: false, reason: t('callReasons.noPhone') };
                 if (placeCall.isPending)
-                    return { allowed: false, reason: 'Another call is starting…' };
+                    return { allowed: false, reason: t('callReasons.callInProgress') };
                 return { allowed: true };
             },
             onAiCallLead: showAiButton
@@ -399,7 +465,7 @@ const LeadBoardContent = () => {
                   }
                 : undefined,
         }),
-        [setSelectedStudent, updateTier, placeCall, showAiButton]
+        [setSelectedStudent, updateTier, placeCall, showAiButton, t]
     );
 
     // A board drop mirrors the inline status chip: refresh the table + profile
@@ -420,6 +486,7 @@ const LeadBoardContent = () => {
         setSourceFilter('');
         setCallHistoryFilter('');
         setCustomFieldFilters({});
+        setUtmFilters({});
         setRangeDays(DEFAULT_RANGE_DAYS);
         setCustomFrom('');
         setCustomTo('');
@@ -440,7 +507,7 @@ const LeadBoardContent = () => {
     const chips: { label: string; onRemove: () => void }[] = [];
     if (appliedSearch)
         chips.push({
-            label: `Search: ${appliedSearch}`,
+            label: t('chips.search', { query: appliedSearch }),
             onRemove: () => {
                 setSearchInput('');
                 setAppliedSearch('');
@@ -448,41 +515,54 @@ const LeadBoardContent = () => {
         });
     if (audienceFilters.length > 0) {
         const names = audienceFilters.map(
-            (id) => audienceOptions.find((o) => o.id === id)?.name ?? 'Selected'
+            (id) => audienceOptions.find((o) => o.id === id)?.name ?? t('chips.fallbackSelected')
         );
         chips.push({
-            label: `Audience: ${names.join(', ')}`,
+            label: t('chips.audience', { names: names.join(', ') }),
             onRemove: () => setAudienceFilters([]),
         });
     }
     if (tierFilters.length > 0)
         chips.push({
-            label: `Tier: ${tierFilters.join(', ')}`,
+            // tierFilters holds raw enum values (HOT/WARM/COLD) — map through
+            // tierLabels so the chip shows the translated label, not the enum.
+            label: t('chips.tier', {
+                tiers: tierFilters.map((v) => tierLabels[v] ?? v).join(', '),
+            }),
             onRemove: () => setTierFilters([]),
         });
     if (slaFilters.length > 0)
         chips.push({
-            label: `SLA: ${slaFilters.map((v) => SLA_OPTIONS.find((o) => o.value === v)?.label ?? v).join(', ')}`,
+            label: t('chips.sla', {
+                states: slaFilters
+                    .map((v) => slaOptions.find((o) => o.value === v)?.label ?? v)
+                    .join(', '),
+            }),
             onRemove: () => setSlaFilters([]),
         });
     if (counsellorFilters.length > 0) {
         const cLabels = counsellorFilters.map((id) =>
             id === UNASSIGNED_COUNSELLOR_VALUE
-                ? 'Unassigned'
-                : counsellorOptions.find((c) => c.id === id)?.full_name ?? 'Selected'
+                ? t('chips.unassigned')
+                : counsellorOptions.find((c) => c.id === id)?.full_name ??
+                  t('chips.fallbackSelected')
         );
         chips.push({
-            label: `Counsellor: ${cLabels.join(', ')}`,
+            label: t('chips.counsellor', { names: cLabels.join(', ') }),
             onRemove: () => setCounsellorFilters([]),
         });
     }
     if (sourceFilter)
-        chips.push({ label: `Source: ${sourceFilter}`, onRemove: () => setSourceFilter('') });
+        chips.push({
+            label: t('chips.source', { source: sourceFilter }),
+            onRemove: () => setSourceFilter(''),
+        });
     customFieldFiltersPayload.forEach((f) => {
         const fieldName =
-            filterCustomFields.find((cf) => cf.customFieldId === f.field_id)?.fieldName ?? 'Field';
+            filterCustomFields.find((cf) => cf.customFieldId === f.field_id)?.fieldName ??
+            t('chips.fallbackField');
         chips.push({
-            label: `${fieldName}: ${filterEntryValueLabel(f)}`,
+            label: t('chips.customField', { field: fieldName, value: filterEntryValueLabel(f) }),
             onRemove: () =>
                 setCustomFieldFilter(
                     f.field_id,
@@ -490,13 +570,34 @@ const LeadBoardContent = () => {
                 ),
         });
     });
+    UTM_FILTER_DIMENSIONS.forEach((dimension) => {
+        (utmFilters[dimension] ?? []).forEach((value) => {
+            chips.push({
+                label: tUtm('chip', {
+                    dimension: tUtm(
+                        `dimensions.${dimension === 'source_type' ? 'sourceType' : dimension}`
+                    ),
+                    value: utmValueLabel(value, tUtm('untagged')),
+                }),
+                onRemove: () =>
+                    setUtmFilter(
+                        dimension,
+                        (utmFilters[dimension] ?? []).filter((v) => v !== value)
+                    ),
+            });
+        });
+    });
     if (rangeDays !== DEFAULT_RANGE_DAYS) {
         let label: string;
         if (rangeDays === CUSTOM_DATE_VALUE) {
             label =
-                customFrom && customTo ? `Date: ${customFrom} → ${customTo}` : 'Date: custom range';
+                customFrom && customTo
+                    ? t('chips.dateRangeCustomWithDates', { from: customFrom, to: customTo })
+                    : t('chips.dateRangeCustomFallback');
         } else {
-            label = DATE_RANGE_OPTIONS.find((o) => o.value === rangeDays)?.label ?? 'Date range';
+            label =
+                dateRangeOptions.find((o) => o.value === rangeDays)?.label ??
+                t('chips.dateRangeFallback');
         }
         chips.push({
             label,
@@ -510,169 +611,193 @@ const LeadBoardContent = () => {
 
     return (
         <div className="flex w-full flex-col gap-4">
-            <div>
-                <h1 className="text-2xl font-semibold text-neutral-900">Lead Board</h1>
-                <p className="mt-0.5 text-sm text-neutral-500">
-                    Drag a lead into another column to change its status.
-                </p>
-            </div>
+            <PageHeader
+                title={t('heading.title')}
+                description={t('heading.subtitle')}
+                actions={
+                    <>
+                        <SettingsQuickAccessButton
+                            settingsKey={SettingsTabs.LeadSettings}
+                            label={t('toolbar.leadSettings')}
+                        />
+                        <ManageColumnsPopover
+                            columns={columnToggles}
+                            hiddenColumns={hiddenColumns}
+                            onToggle={toggleColumn}
+                            onReset={resetColumns}
+                        />
+                    </>
+                }
+            />
 
             {/* Toolbar — same filters as Recent Leads (minus the status dropdown:
                 columns ARE the statuses; the picker on the right owns visibility). */}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                    {showOps && (
-                        <MultiSelectFilter
-                            label="All tiers"
-                            icon={<Flame className="size-4 shrink-0 text-neutral-400" />}
-                            options={[
-                                { value: 'HOT', label: 'Hot' },
-                                { value: 'WARM', label: 'Warm' },
-                                { value: 'COLD', label: 'Cold' },
-                            ]}
-                            selected={tierFilters}
-                            onChange={setTierFilters}
-                            widthClass="w-36"
-                        />
-                    )}
-                    {showOps && (
-                        <MultiSelectFilter
-                            label="All SLA states"
-                            icon={<Clock className="size-4 shrink-0 text-neutral-400" />}
-                            options={SLA_OPTIONS}
-                            selected={slaFilters}
-                            onChange={setSlaFilters}
-                            widthClass="w-44"
-                        />
-                    )}
-                    {showOps && (
-                        <CounsellorFilter
-                            values={counsellorFilters}
-                            onChange={setCounsellorFilters}
-                            unassignedValue={UNASSIGNED_COUNSELLOR_VALUE}
-                            options={counsellorOptions}
-                            isLoading={counsellorOptionsLoading}
-                        />
-                    )}
+            <div className="flex flex-wrap items-center gap-2">
+                <SearchField
+                    value={searchInput}
+                    onChange={(e) => setSearchInput(e.target.value)}
+                    placeholder={t('search.placeholder')}
+                    aria-label={t('search.ariaLabel')}
+                />
+                {showOps && (
                     <MultiSelectFilter
-                        label="All audiences"
-                        icon={<Megaphone className="size-4 shrink-0 text-neutral-400" />}
-                        options={audienceOptions.map((opt) => ({
-                            value: opt.id,
-                            label: opt.name,
+                        label={terminology.tier}
+                        options={tierCatalog.tiers.map((tier) => ({
+                            value: tier.tier_key,
+                            label: tier.label,
                         }))}
-                        selected={audienceFilters}
-                        onChange={setAudienceFilters}
-                        widthClass="w-44"
+                        selected={tierFilters}
+                        onChange={setTierFilters}
+                        widthClass="w-auto"
                     />
-                    <Select
-                        value={callHistoryFilter || 'ANY'}
-                        onValueChange={(v) => setCallHistoryFilter(v === 'ANY' ? '' : v)}
-                    >
-                        <SelectTrigger className="h-10 w-44">
-                            <Phone className="mr-1.5 size-4 shrink-0 text-neutral-400" />
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="ANY">Call history</SelectItem>
-                            <SelectItem value="NOT_CALLED">Not called</SelectItem>
-                            <SelectItem value="CALLED">Called (any)</SelectItem>
-                            <SelectItem value="CALLED_ONCE">Called once</SelectItem>
-                            <SelectItem value="CALLED_TWICE_PLUS">Called 2+ times</SelectItem>
-                            <SelectItem value="AI_CALLED">AI called</SelectItem>
-                            <SelectItem value="MANUAL_CALLED">Manually called</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    {filterCustomFields.map((f) =>
-                        isRangeFieldType(f.fieldType) ? (
-                            <CustomFieldRangeFilter
-                                key={f.customFieldId}
-                                fieldId={f.customFieldId}
-                                fieldName={f.fieldName}
-                                fieldType={f.fieldType}
-                                selected={customFieldFilters[f.customFieldId] ?? []}
-                                onChange={(vals) => setCustomFieldFilter(f.customFieldId, vals)}
-                            />
-                        ) : (
-                            <CustomFieldMultiSelectFilter
-                                key={f.customFieldId}
-                                instituteId={instituteId ?? ''}
-                                fieldId={f.customFieldId}
-                                fieldName={f.fieldName}
-                                selected={customFieldFilters[f.customFieldId] ?? []}
-                                onChange={(vals) => setCustomFieldFilter(f.customFieldId, vals)}
-                            />
-                        )
-                    )}
-                    <ManageListFiltersLink surface="LEADS" />
-                    <Select value={rangeDays} onValueChange={setDateRange}>
-                        <SelectTrigger className="h-10 w-40">
-                            <CalendarBlank className="mr-1.5 size-4 text-neutral-400" />
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {DATE_RANGE_OPTIONS.map((opt) => (
-                                <SelectItem key={opt.value} value={opt.value}>
-                                    {opt.label}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    {rangeDays === CUSTOM_DATE_VALUE && (
-                        <Popover open={customOpen} onOpenChange={setCustomOpen}>
-                            <PopoverTrigger asChild>
-                                <Button variant="outline" size="sm" className="h-10">
-                                    <CalendarBlank className="mr-1.5 size-4 text-neutral-400" />
-                                    {customFrom && customTo
-                                        ? `${customFrom} → ${customTo}`
-                                        : 'Set dates'}
-                                </Button>
-                            </PopoverTrigger>
-                            <PopoverContent align="start" className="w-72 space-y-3">
-                                <div className="grid grid-cols-2 gap-2">
-                                    <div className="space-y-1.5">
-                                        <Label className="text-xs text-neutral-600">From</Label>
-                                        <Input
-                                            type="date"
-                                            value={customFrom}
-                                            onChange={(e) => setCustomFrom(e.target.value)}
-                                            className="h-9"
-                                        />
-                                    </div>
-                                    <div className="space-y-1.5">
-                                        <Label className="text-xs text-neutral-600">To</Label>
-                                        <Input
-                                            type="date"
-                                            value={customTo}
-                                            onChange={(e) => setCustomTo(e.target.value)}
-                                            className="h-9"
-                                        />
-                                    </div>
+                )}
+                {showOps && (
+                    <MultiSelectFilter
+                        label={t('filters.sla.label')}
+                        options={slaOptions}
+                        selected={slaFilters}
+                        onChange={setSlaFilters}
+                        widthClass="w-auto max-w-52"
+                    />
+                )}
+                {showOps && (
+                    <CounsellorFilter
+                        values={counsellorFilters}
+                        onChange={setCounsellorFilters}
+                        unassignedValue={UNASSIGNED_COUNSELLOR_VALUE}
+                        options={counsellorOptions}
+                        isLoading={counsellorOptionsLoading}
+                    />
+                )}
+                <MultiSelectFilter
+                    label={t('filters.audience.label', { term: terminology.leadSource })}
+                    options={audienceOptions.map((opt) => ({
+                        value: opt.id,
+                        label: opt.name,
+                    }))}
+                    selected={audienceFilters}
+                    onChange={setAudienceFilters}
+                    widthClass="w-auto max-w-52"
+                />
+                <Select
+                    value={callHistoryFilter || 'ANY'}
+                    onValueChange={(v) => setCallHistoryFilter(v === 'ANY' ? '' : v)}
+                >
+                    <SelectTrigger className="h-9 w-auto gap-2">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="ANY">{t('filters.callHistory.any')}</SelectItem>
+                        <SelectItem value="NOT_CALLED">
+                            {t('filters.callHistory.notCalled')}
+                        </SelectItem>
+                        <SelectItem value="CALLED">{t('filters.callHistory.calledAny')}</SelectItem>
+                        <SelectItem value="NOT_CONNECTED">
+                            {t('filters.callHistory.notConnected')}
+                        </SelectItem>
+                        <SelectItem value="CALLED_ONCE">
+                            {t('filters.callHistory.calledOnce')}
+                        </SelectItem>
+                        <SelectItem value="CALLED_TWICE_PLUS">
+                            {t('filters.callHistory.calledTwicePlus')}
+                        </SelectItem>
+                        <SelectItem value="AI_CALLED">
+                            {t('filters.callHistory.aiCalled')}
+                        </SelectItem>
+                        <SelectItem value="MANUAL_CALLED">
+                            {t('filters.callHistory.manualCalled')}
+                        </SelectItem>
+                    </SelectContent>
+                </Select>
+                {filterCustomFields.map((f) =>
+                    isRangeFieldType(f.fieldType) ? (
+                        <CustomFieldRangeFilter
+                            key={f.customFieldId}
+                            fieldId={f.customFieldId}
+                            fieldName={f.fieldName}
+                            fieldType={f.fieldType}
+                            selected={customFieldFilters[f.customFieldId] ?? []}
+                            onChange={(vals) => setCustomFieldFilter(f.customFieldId, vals)}
+                        />
+                    ) : (
+                        <CustomFieldMultiSelectFilter
+                            key={f.customFieldId}
+                            instituteId={instituteId ?? ''}
+                            fieldId={f.customFieldId}
+                            fieldName={f.fieldName}
+                            selected={customFieldFilters[f.customFieldId] ?? []}
+                            onChange={(vals) => setCustomFieldFilter(f.customFieldId, vals)}
+                        />
+                    )
+                )}
+                <UtmFilterControls
+                    surface="LEADS"
+                    instituteId={instituteId ?? ''}
+                    selection={utmFilters}
+                    onChange={setUtmFilter}
+                />
+                <ManageListFiltersLink surface="LEADS" />
+                <Select value={rangeDays} onValueChange={setDateRange}>
+                    <SelectTrigger className="h-9 w-auto gap-2">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {dateRangeOptions.map((opt) => (
+                            <SelectItem key={opt.value} value={opt.value}>
+                                {opt.label}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+                {rangeDays === CUSTOM_DATE_VALUE && (
+                    <Popover open={customOpen} onOpenChange={setCustomOpen}>
+                        <PopoverTrigger asChild>
+                            <Button variant="outline">
+                                {customFrom && customTo
+                                    ? t('filters.customDate.rangeDisplay', {
+                                          from: customFrom,
+                                          to: customTo,
+                                      })
+                                    : t('filters.customDate.setDates')}
+                            </Button>
+                        </PopoverTrigger>
+                        <PopoverContent align="start" className="w-72 space-y-3">
+                            <div className="grid grid-cols-2 gap-2">
+                                <div className="space-y-1.5">
+                                    <Label className="text-caption text-neutral-600">
+                                        {t('filters.customDate.from')}
+                                    </Label>
+                                    <Input
+                                        aria-label={t('filters.customDate.from')}
+                                        type="date"
+                                        value={customFrom}
+                                        onChange={(e) => setCustomFrom(e.target.value)}
+                                        className="h-9"
+                                    />
                                 </div>
-                                <Button
-                                    size="sm"
-                                    className="w-full"
-                                    onClick={() => setCustomOpen(false)}
-                                >
-                                    Done
-                                </Button>
-                            </PopoverContent>
-                        </Popover>
-                    )}
-                </div>
-
-                <div className="flex shrink-0 items-center gap-2">
-                    <SettingsQuickAccessButton
-                        settingsKey={SettingsTabs.LeadSettings}
-                        label="Lead settings"
-                    />
-                    <ManageColumnsPopover
-                        columns={columnToggles}
-                        hiddenColumns={hiddenColumns}
-                        onToggle={toggleColumn}
-                        onReset={resetColumns}
-                    />
-                </div>
+                                <div className="space-y-1.5">
+                                    <Label className="text-caption text-neutral-600">
+                                        {t('filters.customDate.to')}
+                                    </Label>
+                                    <Input
+                                        aria-label={t('filters.customDate.to')}
+                                        type="date"
+                                        value={customTo}
+                                        onChange={(e) => setCustomTo(e.target.value)}
+                                        className="h-9"
+                                    />
+                                </div>
+                            </div>
+                            <Button
+                                size="sm"
+                                className="w-full"
+                                onClick={() => setCustomOpen(false)}
+                            >
+                                {t('filters.customDate.done')}
+                            </Button>
+                        </PopoverContent>
+                    </Popover>
+                )}
             </div>
 
             {/* Active filter chips */}
@@ -688,7 +813,7 @@ const LeadBoardContent = () => {
                                 type="button"
                                 onClick={chip.onRemove}
                                 className="text-neutral-400 hover:text-neutral-700"
-                                aria-label={`Remove ${chip.label}`}
+                                aria-label={t('chips.removeAriaLabel', { label: chip.label })}
                             >
                                 <X className="size-3" />
                             </button>
@@ -699,23 +824,10 @@ const LeadBoardContent = () => {
                         onClick={handleClearFilter}
                         className="px-1 text-xs font-medium text-primary-600 hover:underline"
                     >
-                        Clear all
+                        {t('chips.clearAll')}
                     </button>
                 </div>
             )}
-
-            {/* Search — filters every column at once */}
-            <div className="relative w-full sm:w-80">
-                <MagnifyingGlass className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-                <Input
-                    type="text"
-                    value={searchInput}
-                    onChange={(e) => setSearchInput(e.target.value)}
-                    placeholder="Search leads across all columns"
-                    className="h-10 w-full pl-8"
-                    aria-label="Search leads"
-                />
-            </div>
 
             {/* Board */}
             <SidebarProvider
@@ -725,20 +837,30 @@ const LeadBoardContent = () => {
                 onOpenChange={setIsSidebarOpen}
             >
                 <div className="min-w-0 flex-1">
+                    {/* Board summary strip; its height is taken off the board below. */}
+                    <div ref={stripRef} className="flow-root">
+                        {!statusesLoading && visibleStatuses.length > 0 && (
+                            <LeadBoardEnhancedStrip
+                                statuses={visibleStatuses}
+                                scopeId={instituteId ?? ''}
+                                basePayload={basePayload}
+                            />
+                        )}
+                    </div>
                     {statusesLoading ? (
                         <div className="flex items-center gap-2 py-16 text-sm text-neutral-500">
                             <CircleNotch className="size-5 animate-spin text-neutral-400" />
-                            Loading board…
+                            {t('board.loading')}
                         </div>
                     ) : orderedStatuses.length === 0 ? (
                         <LeadEmptyState
-                            title="No lead statuses configured"
-                            description="Set up your pipeline statuses in Lead settings to use the board."
+                            title={t('board.noStatusesTitle')}
+                            description={t('board.noStatusesDescription')}
                         />
                     ) : visibleStatuses.length === 0 ? (
                         <LeadEmptyState
-                            title="All columns hidden"
-                            description='Every status column is hidden — use "Manage Column" to show some.'
+                            title={t('board.allHiddenTitle')}
+                            description={t('board.allHiddenDescription')}
                             onClear={resetColumns}
                         />
                     ) : (
@@ -747,7 +869,7 @@ const LeadBoardContent = () => {
                             // Viewport-relative height (no spacing token exists for it): the
                             // board fills the space below the toolbar so each column scrolls
                             // internally — required for per-column infinite scroll.
-                            style={{ height: 'calc(100vh - 330px)' }}
+                            style={{ height: `calc(100vh - ${330 + stripHeight}px)` }} // design-lint-ignore: viewport height minus the strip
                         >
                             <LeadStatusBoard
                                 statuses={visibleStatuses}
@@ -764,6 +886,7 @@ const LeadBoardContent = () => {
                                 toVM={(raw) => recentLeadToVM(raw as RecentLeadDetail)}
                                 actions={actions}
                                 onStatusChanged={handleStatusChanged}
+                                allStatuses={grouped ? activeStatuses : undefined}
                             />
                         </div>
                     )}

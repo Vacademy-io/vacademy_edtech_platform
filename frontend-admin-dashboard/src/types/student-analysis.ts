@@ -12,6 +12,8 @@ export interface InitiateAnalysisRequest {
     name?: string;
     /** Email the learner when ready. Default true (opt-out). Push + in-app alerts are always sent. */
     send_email?: boolean;
+    /** False: no push, in-app alert or email to the learner. Default true. */
+    notify_learner?: boolean;
 }
 
 export interface InitiateAnalysisResponse {
@@ -45,6 +47,8 @@ export interface StudentReport {
     report_version?: 'v1' | 'v2';
     /** Admin-supplied or auto-generated report name from the backend. */
     name?: string;
+    /** The batch the report was run for; none when it covers all of the learner batches. */
+    batch_id?: string | null;
 }
 
 export interface ReportListResponse {

@@ -1,9 +1,11 @@
 import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useDropzone, FileRejection, DropEvent } from 'react-dropzone';
 import { UploadSimple, File, X } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
+import { actionName } from '@/lib/action-names';
 
 interface FileUploaderProps {
     onFileSelected: (file: File) => void;
@@ -32,8 +34,10 @@ export function FileUploader({
         'audio/mp4': ['.m4a'],
         'audio/ogg': ['.ogg'],
     },
-    acceptMsg = 'Supported formats: MP3, WAV, M4A, OGG',
+    acceptMsg,
 }: FileUploaderProps) {
+    const { t } = useTranslation('instructorCopilotFileUploader');
+    const resolvedAcceptMsg = acceptMsg ?? t('defaultAcceptMsg');
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
     const [uploadProgress, setUploadProgress] = useState(0);
     const [error, setError] = useState<string | null>(null);
@@ -45,11 +49,11 @@ export function FileUploader({
             if (fileRejections.length > 0) {
                 const rejection = fileRejections[0];
                 if (rejection?.errors[0]?.code === 'file-too-large') {
-                    setError(`File is too large. Maximum size is ${maxSize}MB.`);
+                    setError(t('errors.fileTooLarge', { maxSize }));
                 } else if (rejection?.errors[0]?.code === 'file-invalid-type') {
-                    setError(`Invalid file type. ${acceptMsg}`);
+                    setError(t('errors.invalidFileType', { formats: resolvedAcceptMsg }));
                 } else {
-                    setError('Failed to upload file. Please try again.');
+                    setError(t('errors.uploadFailed'));
                 }
                 return;
             }
@@ -62,7 +66,7 @@ export function FileUploader({
                 }
             }
         },
-        [maxSize, onFileSelected]
+        [maxSize, onFileSelected, resolvedAcceptMsg, t]
     );
 
     const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -79,9 +83,9 @@ export function FileUploader({
     };
 
     const formatFileSize = (bytes: number) => {
-        if (bytes === 0) return '0 Bytes';
+        if (bytes === 0) return `0 ${t('units.bytes')}`;
         const k = 1024;
-        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const sizes = [t('units.bytes'), t('units.kb'), t('units.mb'), t('units.gb')];
         const i = Math.floor(Math.log(bytes) / Math.log(k));
         return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + ' ' + sizes[i];
     };
@@ -92,7 +96,7 @@ export function FileUploader({
                 <div
                     {...getRootProps()}
                     className={cn(
-                        'cursor-pointer rounded-lg border-2 border-dashed p-4 text-center transition-colors sm:p-8',
+                        'cursor-pointer rounded-lg border border-dashed p-4 text-center transition-colors sm:p-8',
                         isDragActive
                             ? 'border-primary-500 bg-primary-50'
                             : 'border-gray-300 hover:border-primary-400 hover:bg-gray-50'
@@ -101,19 +105,19 @@ export function FileUploader({
                     <input {...getInputProps()} />
                     <UploadSimple size={48} className="mx-auto mb-4 text-gray-400" />
                     <p className="mb-2 text-lg font-medium text-gray-700">
-                        {isDragActive ? 'Drop the file here' : 'Drag & drop a file here'}
+                        {isDragActive ? t('dropHere') : t('dragDrop')}
                     </p>
-                    <p className="mb-4 text-sm text-gray-500">or click to browse</p>
-                    <p className="text-xs text-gray-400">
-                        {acceptMsg} (Max {maxSize}MB)
+                    <p className="mb-4 text-sm text-gray-500">{t('clickToBrowse')}</p>
+                    <p className="text-xs text-neutral-500">
+                        {t('formatsAndMaxSize', { formats: resolvedAcceptMsg, maxSize })}
                     </p>
                 </div>
             ) : (
                 <div className="rounded-lg border border-gray-200 p-4">
                     <div className="mb-3 flex items-start justify-between">
                         <div className="flex flex-1 items-center gap-3">
-                            <div className="rounded bg-primary-100 p-2">
-                                <File size={24} className="text-primary-600" />
+                            <div className="rounded bg-neutral-100 p-2 text-neutral-600">
+                                <File size={24} />
                             </div>
                             <div className="min-w-0 flex-1">
                                 <p className="truncate text-sm font-medium text-gray-900">
@@ -124,7 +128,12 @@ export function FileUploader({
                                 </p>
                             </div>
                         </div>
-                        <Button variant="ghost" size="sm" onClick={handleRemoveFile}>
+                        <Button
+                            title={actionName('remove')}
+                            variant="ghost"
+                            size="sm"
+                            onClick={handleRemoveFile}
+                        >
                             <X size={18} />
                         </Button>
                     </div>
@@ -133,7 +142,7 @@ export function FileUploader({
                         <div className="space-y-2">
                             <Progress value={uploadProgress} className="h-2" />
                             <p className="text-center text-xs text-gray-500">
-                                Uploading... {uploadProgress}%
+                                {t('uploading', { percent: uploadProgress })}
                             </p>
                         </div>
                     )}

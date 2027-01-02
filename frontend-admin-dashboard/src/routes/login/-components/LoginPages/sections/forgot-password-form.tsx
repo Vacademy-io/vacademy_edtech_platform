@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { FormContainer } from '@/routes/login/-components/LoginPages/layout/form-container';
-import { Heading } from '@/routes/login/-components/LoginPages/ui/heading';
+import { SignInFrame } from '../layout/sign-in-frame';
+import { OrLine, OtherWays, QuietLink, quietLink, Working } from '../ui/sign-in-parts';
 import { MyInput } from '@/components/design-system/input';
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { forgotPasswordSchema } from '@/schemas/login/login';
 import { z } from 'zod';
 import { forgotPassword } from '@/hooks/login/send-link-button';
@@ -16,12 +16,18 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Form, FormControl, FormField, FormItem } from '@/components/ui/form';
 import { EnvelopeSimple, WhatsappLogo } from '@phosphor-icons/react';
 import { goToMailSupport, goToWhatsappSupport } from '@/lib/utils';
+import { useTranslation } from 'react-i18next';
+import { uniformAuthAnswer } from '@/lib/auth/uniform-auth-answer';
 
 type FormValues = z.infer<typeof forgotPasswordSchema>;
 
 export function ForgotPassword() {
+    const { t } = useTranslation('loginForgotPasswordForm');
+    const navigate = useNavigate();
     const [cooldown, setCooldown] = useState(0);
     const [showSuccessModal, setShowSuccessModal] = useState(false);
+    // auth_service's uniform answer (switch on), shown instead of "credentials sent".
+    const [uniformNote, setUniformNote] = useState<string | null>(null);
 
     const form = useForm<FormValues>({
         resolver: zodResolver(forgotPasswordSchema),
@@ -47,11 +53,12 @@ export function ForgotPassword() {
         },
         onSuccess: (response) => {
             if (response.status === 'success') {
+                setUniformNote(uniformAuthAnswer(response.message));
                 setCooldown(60);
                 setShowSuccessModal(true);
                 form.reset();
             } else {
-                toast.error("We couldn't find an account with that email address.", {
+                toast.error(t('accountNotFound'), {
                     description: response.message,
                     className: 'error-toast',
                     duration: 4000,
@@ -60,8 +67,8 @@ export function ForgotPassword() {
         },
         onError: (error: unknown) => {
             const errorMessage =
-                error instanceof Error ? error.message : 'Unable to process your request';
-            toast.error('Something went wrong', {
+                error instanceof Error ? error.message : t('unableToProcessRequest');
+            toast.error(t('somethingWentWrong'), {
                 description: errorMessage,
                 className: 'error-toast',
                 duration: 3000,
@@ -76,156 +83,106 @@ export function ForgotPassword() {
     const isSending = forgotPasswordMutation.isPending;
     const cooldownActive = cooldown > 0;
 
+    if (showSuccessModal) {
+        return (
+            <SignInFrame
+                title={t('checkYourEmail')}
+                subtitle={uniformNote ?? t('credentialsSentMessage')}
+            >
+                <div className="flex flex-col gap-3">
+                    <MyButton
+                        type="button"
+                        scale="large"
+                        className="h-10 w-full"
+                        onClick={() => navigate({ to: '/login' })}
+                    >
+                        {t('backToLogin')}
+                    </MyButton>
+                    <OtherWays>
+                        <QuietLink onClick={() => setShowSuccessModal(false)}>
+                            {t('tryAgain')}
+                        </QuietLink>
+                    </OtherWays>
+                </div>
+            </SignInFrame>
+        );
+    }
+
     return (
-        <div>
-            <FormContainer>
-                <div className="flex w-full flex-col items-center justify-center gap-20">
-                    <Heading
-                        heading="Forgot Password"
-                        subHeading="Enter your email, and we'll send your password to your inbox"
+        <SignInFrame title={t('forgotPasswordHeading')} subtitle={t('forgotPasswordSubHeading')}>
+            <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="flex w-full flex-col gap-4">
+                    <FormField
+                        control={form.control}
+                        name="email"
+                        render={({ field: { onChange, value, ...field } }) => (
+                            <FormItem>
+                                <FormControl>
+                                    <MyInput
+                                        inputType="email"
+                                        inputPlaceholder="you@email.com"
+                                        input={value}
+                                        onChangeFunction={onChange}
+                                        error={form.formState.errors.email?.message}
+                                        required={true}
+                                        size="large"
+                                        label={t('emailLabel')}
+                                        // Account identifier — keep browser fill.
+                                        autoComplete="email"
+                                        {...field}
+                                        className="h-10 w-full"
+                                    />
+                                </FormControl>
+                            </FormItem>
+                        )}
                     />
-                    <Form {...form}>
-                        <form onSubmit={form.handleSubmit(onSubmit)} className="w-full">
-                            <div className="flex w-full flex-col items-center justify-center gap-8">
-                                <FormField
-                                    control={form.control}
-                                    name="email"
-                                    render={({ field: { onChange, value, ...field } }) => (
-                                        <FormItem>
-                                            <FormControl>
-                                                <MyInput
-                                                    inputType="email"
-                                                    inputPlaceholder="you@email.com"
-                                                    input={value}
-                                                    onChangeFunction={onChange}
-                                                    error={form.formState.errors.email?.message}
-                                                    required={true}
-                                                    size="large"
-                                                    label="Email"
-                                                    // Account identifier — keep browser fill.
-                                                    autoComplete="email"
-                                                    {...field}
-                                                />
-                                            </FormControl>
-                                        </FormItem>
-                                    )}
-                                />
-
-                                <div className="flex flex-col items-center gap-4">
-                                    {isSending || cooldownActive ? (
-                                        <MyButton
-                                            type="button"
-                                            scale="large"
-                                            buttonType="primary"
-                                            layoutVariant="default"
-                                            className="pointer-events-none opacity-50"
-                                        >
-                                            {isSending ? (
-                                                <div className="flex items-center gap-2">
-                                                    <span className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                                                    Sending...
-                                                </div>
-                                            ) : (
-                                                `Resend in ${cooldown}s`
-                                            )}
-                                        </MyButton>
-                                    ) : (
-                                        <MyButton
-                                            type="submit"
-                                            scale="large"
-                                            buttonType="primary"
-                                            layoutVariant="default"
-                                        >
-                                            Send Reset Link
-                                        </MyButton>
-                                    )}
-
-                                    <div className="flex gap-1 text-body font-regular">
-                                        <div className="text-neutral-500">
-                                            Remember your password?
-                                        </div>
-                                        <Link
-                                            to="/login"
-                                            className="cursor-pointer text-primary-500"
-                                        >
-                                            Back to Login
-                                        </Link>
-                                    </div>
-                                </div>
-
-                                <div className="space-y-2">
-                                    <div className="relative">
-                                        <div className="absolute inset-0 flex items-center">
-                                            <span className="w-full border-t border-black" />
-                                        </div>
-                                        <div className="relative flex justify-center text-xs uppercase">
-                                            <span className="bg-background px-2 text-muted-foreground">
-                                                Or connect with us
-                                            </span>
-                                        </div>
-                                    </div>
-
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <MyButton
-                                            buttonType="secondary"
-                                            type="button"
-                                            className="w-full"
-                                            onClick={goToWhatsappSupport}
-                                        >
-                                            <WhatsappLogo className="size-6" />
-                                            WhatsApp
-                                        </MyButton>
-                                        <MyButton
-                                            buttonType="secondary"
-                                            type="button"
-                                            className="w-full"
-                                            onClick={goToMailSupport}
-                                        >
-                                            <EnvelopeSimple className="size-6" />
-                                            Email
-                                        </MyButton>
-                                    </div>
-                                </div>
-                            </div>
-                        </form>
-                    </Form>
-                </div>
-            </FormContainer>
-
-            {/* ✅ Modal shown on success */}
-            {showSuccessModal && (
-                <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50">
-                    <div className="relative w-[90%] max-w-md rounded-xl bg-white p-6 text-center shadow-lg">
-                        {/* ❌ Close button */}
-                        <button
-                            className="absolute right-4 top-4 text-neutral-500 hover:text-neutral-700"
-                            onClick={() => setShowSuccessModal(false)}
-                            aria-label="Close"
-                        >
-                            ×
-                        </button>
-
-                        <h2 className="mb-2 text-xl font-semibold text-neutral-800">
-                            Check Your Email
-                        </h2>
-                        <p className="mb-6 text-neutral-600">
-                            Your username and password have been sent to your email address.
-                        </p>
-
-                        {/* ✅ Replace "Got it" with "Back to Login" */}
-                        <Link to="/login">
-                            <MyButton
-                                buttonType="primary"
-                                scale="medium"
-                                layoutVariant="default"
-                                className="mx-auto"
-                            >
-                                Back to Login
-                            </MyButton>
+                    <MyButton
+                        type="submit"
+                        scale="large"
+                        className="h-10 w-full"
+                        buttonType="primary"
+                        layoutVariant="default"
+                        disabled={isSending || cooldownActive}
+                    >
+                        {isSending ? (
+                            <Working>{t('sending')}</Working>
+                        ) : cooldownActive ? (
+                            t('resendIn', { count: cooldown })
+                        ) : (
+                            t('sendResetLink')
+                        )}
+                    </MyButton>
+                    <p className="text-center text-body text-neutral-600">
+                        {t('rememberYourPassword')}{' '}
+                        <Link to="/login" className={quietLink}>
+                            {t('backToLogin')}
                         </Link>
-                    </div>
-                </div>
-            )}
-        </div>
+                    </p>
+                </form>
+            </Form>
+
+            <OrLine>{t('orConnectWithUs')}</OrLine>
+
+            <div className="grid grid-cols-2 gap-3">
+                <MyButton
+                    buttonType="secondary"
+                    type="button"
+                    className="h-10 w-full"
+                    onClick={goToWhatsappSupport}
+                >
+                    <WhatsappLogo className="size-4" />
+                    WhatsApp
+                </MyButton>
+                <MyButton
+                    buttonType="secondary"
+                    type="button"
+                    className="h-10 w-full"
+                    onClick={goToMailSupport}
+                >
+                    <EnvelopeSimple className="size-4" />
+                    {t('emailLabel')}
+                </MyButton>
+            </div>
+        </SignInFrame>
     );
 }

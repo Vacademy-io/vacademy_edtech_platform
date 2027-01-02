@@ -1,0 +1,8 @@
+{
+    "qrCodeNotFound": "QR-код не найден!",
+    "defaultRegistrationFields": {
+        "fullName": "Полное имя",
+        "email": "Email",
+        "phoneNumber": "Номер телефона"
+    }
+}

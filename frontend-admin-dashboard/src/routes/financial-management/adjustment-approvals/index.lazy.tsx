@@ -3,7 +3,9 @@ import { LayoutContainer } from '@/components/common/layout-container/layout-con
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { useEffect } from 'react';
 import { Helmet } from 'react-helmet';
+import { useTranslation } from 'react-i18next';
 import { AdjustmentApprovalsMain } from './-components/AdjustmentApprovalsMain';
+import { PageHeader } from '@/components/design-system/page-header';
 
 export const Route = createLazyFileRoute('/financial-management/adjustment-approvals/')({
     component: () => (
@@ -15,17 +17,19 @@ export const Route = createLazyFileRoute('/financial-management/adjustment-appro
 
 function AdjustmentApprovalsPage() {
     const { setNavHeading } = useNavHeadingStore();
+    const { t } = useTranslation('financialManagementAdjustmentApprovalsIndex');
 
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">Adjustment Approvals</h1>);
-    }, [setNavHeading]);
+        setNavHeading(t('heading'));
+    }, [setNavHeading, t]);
 
     return (
         <>
             <Helmet>
-                <title>Adjustment Approvals</title>
+                <title>{t('heading')}</title>
             </Helmet>
-            <div className="flex flex-col gap-6 p-6 animate-in fade-in duration-300 w-full max-w-[1400px] mx-auto flex-1 min-h-0 h-full">
+            <div className="flex flex-col gap-6 animate-in fade-in duration-300 w-full flex-1 min-h-0 h-full">
+                <PageHeader title={t('heading')} />
                 <AdjustmentApprovalsMain />
             </div>
         </>

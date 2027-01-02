@@ -21,7 +21,8 @@ from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urlparse
 from uuid import uuid4
 
-import httpx
+from .browser_guard import PublicPagesOnly
+from .safe_http import WEB_PORTS, safe_fetch
 
 logger = logging.getLogger(__name__)
 
@@ -46,6 +47,7 @@ _NAV_TIMEOUT_LOAD_MS = 15_000
 _POST_NAV_SETTLE_MS = 1_500
 _HTTP_TIMEOUT_S = 10.0
 _MIN_IMAGE_DIM_PX = 100
+_MAX_IMAGE_BYTES = 25 * 1024 * 1024
 _VIEWPORT = {"width": 1440, "height": 900}
 _USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
@@ -162,6 +164,7 @@ class WebContentCaptureService:
             viewport=_VIEWPORT,
             user_agent=_USER_AGENT,
         )
+        guard = await PublicPagesOnly().attach(context)
         page = await context.new_page()
 
         try:
@@ -203,6 +206,10 @@ class WebContentCaptureService:
 
             # ── Screenshots: above-fold, mid, footer ──
             screenshots = await self._take_screenshots(page, out_dir, slug, run_id)
+
+            # Nothing read from the page is used unless all of it came from
+            # public websites (raises otherwise; capture() skips the URL).
+            await guard.check()
 
             # ── Top inline images ──
             inline_paths = await self._download_inline_images(
@@ -363,26 +370,21 @@ class WebContentCaptureService:
             return []
 
         results: List[Path] = []
-        try:
-            async with httpx.AsyncClient(
-                timeout=_HTTP_TIMEOUT_S,
-                follow_redirects=True,
-                headers={"User-Agent": _USER_AGENT},
-            ) as client:
-                for idx, img in enumerate(picked):
-                    src = img["src"]
-                    try:
-                        resp = await client.get(src)
-                        if resp.status_code != 200 or not resp.content:
-                            continue
-                        ext = _guess_image_ext(src, resp.headers.get("content-type", ""))
-                        path = out_dir / f"{slug}-{run_id}-img{idx}{ext}"
-                        path.write_bytes(resp.content)
-                        results.append(path)
-                    except Exception as e:
-                        logger.warning(f"[WebCapture] Inline image fetch failed for {src}: {e}")
-        except Exception as e:
-            logger.warning(f"[WebCapture] httpx client failed: {e}")
+        for idx, img in enumerate(picked):
+            src = img["src"]
+            try:
+                resp = await safe_fetch(
+                    src, max_bytes=_MAX_IMAGE_BYTES, max_redirects=5, timeout=_HTTP_TIMEOUT_S,
+                    allow_http=True, allowed_ports=WEB_PORTS, headers={"User-Agent": _USER_AGENT},
+                )
+                if resp.status_code != 200 or not resp.content:
+                    continue
+                ext = _guess_image_ext(src, resp.headers.get("content-type", ""))
+                path = out_dir / f"{slug}-{run_id}-img{idx}{ext}"
+                path.write_bytes(resp.content)
+                results.append(path)
+            except Exception as e:
+                logger.warning(f"[WebCapture] Inline image fetch failed for {src}: {e}")
         return results
 
 

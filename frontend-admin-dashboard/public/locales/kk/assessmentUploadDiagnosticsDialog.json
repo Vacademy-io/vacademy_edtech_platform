@@ -1,0 +1,31 @@
+{
+    "header": {
+        "title": "Жүктелген сұрақтарды қарау",
+        "summary_one": "{{count}} сұрақтың {{grouped}} назар аударуды қажет етеді",
+        "summary_other": "{{count}} сұрақтың {{grouped}} назар аударуды қажет етеді",
+        "errorsCount_one": "— {{count}} қатемен",
+        "errorsCount_other": "— {{count}} қатемен",
+        "warningsCount_one": ", {{count}} ескертумен",
+        "warningsCount_other": ", {{count}} ескертумен"
+    },
+    "actionsBar": {
+        "summary": "{{skipCount}} өткізіп жіберуге белгіленген · {{proceedCount}} формаға қосылады",
+        "skipAll": "Барлығын өткізу",
+        "skipNone": "Ешқайсысын өткізбеу"
+    },
+    "listItem": {
+        "questionNumber": "{{number}}-сұрақ",
+        "errorBadge": "Қате",
+        "warningBadge": "Ескерту"
+    },
+    "footer": {
+        "copyDiagnostics": "Диагностикалық JSON көшіру",
+        "cancel": "Бас тарту",
+        "keepAllAndEdit": "Барлығын сақтап, өңдеу",
+        "skipAndProceed": "Өткізіп, жалғастыру ({{count}})"
+    },
+    "toasts": {
+        "copySuccess": "Диагностикалық ақпарат буферге көшірілді",
+        "copyFailed": "Буферге көшіру мүмкін болмады"
+    }
+}

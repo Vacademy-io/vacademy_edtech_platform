@@ -1,83 +1,24 @@
-import { Pie, PieChart } from 'recharts';
-import {
-    ChartConfig,
-    ChartContainer,
-    ChartTooltip,
-    ChartTooltipContent,
-} from '@/components/ui/chart';
+import { OverviewSummary } from '@/routes/assessment/-components/overview-summary';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { handleGetOverviewData } from '../-services/assessment-details-services';
 import { Route } from '..';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { convertToLocalDateTime, getInstituteId } from '@/constants/helper';
 import { useInstituteQuery } from '@/services/student-list-section/getInstituteDetails';
-import { getSubjectNameById } from '@/routes/assessment/question-papers/-utils/helper';
-import { AssessmentOverviewDataInterface } from '@/types/assessment-overview';
+import {
+    resolveSubjectName,
+    unresolvedSubjectIds,
+    useSubjectNamesByIds,
+} from '@/services/subject-names';
 import AssessmentStudentLeaderboard from './AssessmentStudentLeaderboard';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { Card, CardContent } from '@/components/ui/card';
-import {
-    CalendarPlus,
-    PlayCircle,
-    StopCircle,
-    BookOpen,
-    Timer,
-    Users,
-    Gauge,
-    Trophy,
-} from 'lucide-react';
-
-const chartConfig = {
-    ongoing: {
-        label: 'Ongoing',
-        color: 'hsl(var(--chart-2))',
-    },
-    pending: {
-        label: 'Pending',
-        color: 'hsl(var(--chart-3))',
-    },
-    attempted: {
-        label: 'Attempted',
-        color: 'hsl(var(--chart-4))',
-    },
-} satisfies ChartConfig;
-
-export function AssessmentDetailsPieChart({
-    assessmentOverviewData,
-}: {
-    assessmentOverviewData: AssessmentOverviewDataInterface;
-}) {
-    const chartData = [
-        {
-            browser: 'ongoing',
-            visitors: assessmentOverviewData.total_ongoing,
-            fill: '#97D4B4',
-        },
-        {
-            browser: 'pending',
-            visitors:
-                assessmentOverviewData.total_participants -
-                (assessmentOverviewData.total_ongoing + assessmentOverviewData.total_attempted),
-            fill: '#FAD6AE',
-        },
-        {
-            browser: 'attempted',
-            visitors: assessmentOverviewData.total_attempted,
-            fill: '#E5F5EC',
-        },
-    ];
-    return (
-        <ChartContainer config={chartConfig} className="mx-auto aspect-square h-[250px]">
-            <PieChart>
-                <ChartTooltip cursor={false} content={<ChartTooltipContent hideLabel />} />
-                <Pie data={chartData} dataKey="visitors" nameKey="browser" />
-            </PieChart>
-        </ChartContainer>
-    );
-}
+import { Warning } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 
 export function QuestionsPieChart() {
+    const { t } = useTranslation('assessmentQuestionsPieChart');
     const instituteId = getInstituteId();
     const { assessmentId, examType } = Route.useParams();
     const { data: instituteDetails } = useSuspenseQuery(useInstituteQuery());
@@ -85,174 +26,87 @@ export function QuestionsPieChart() {
         handleGetOverviewData({ assessmentId, instituteId })
     );
 
+    // Before the early return. The institute list keeps one subject per distinct name and
+    // drops subjects whose course was deleted, so most stored ids need the direct lookup.
+    const overviewSubjectId = data.assessment_overview_dto?.subject_id;
+    const subjectNamesById = useSubjectNamesByIds(
+        unresolvedSubjectIds(instituteDetails?.subjects, [overviewSubjectId])
+    );
     if (isLoading) return <DashboardLoader />;
 
     const overview = data.assessment_overview_dto;
+    // The backend answers with a null overview when the institute it was asked
+    // for has no mapping to this assessment. That happens in practice: the
+    // selected institute lives in localStorage shared by every tab, so a
+    // switch in another tab sends this page's queries out under the wrong
+    // institute. Say so instead of crashing the whole app on
+    // `null.total_participants`.
+    if (!overview) {
+        return (
+            <Card className="mt-6 border-warning-200 bg-warning-50 shadow-sm">
+                <CardContent className="flex items-start gap-3 p-5">
+                    <Warning className="mt-0.5 size-5 shrink-0 text-warning-600" />
+                    <div className="flex flex-col gap-1">
+                        <p className="text-sm font-semibold text-neutral-700">
+                            {t('unavailable.title')}
+                        </p>
+                        <p className="text-sm text-neutral-600">{t('unavailable.body')}</p>
+                    </div>
+                </CardContent>
+            </Card>
+        );
+    }
     const subjectLabel = getTerminology(ContentTerms.Subjects, SystemTerms.Subjects);
     const subjectName =
-        getSubjectNameById(instituteDetails?.subjects || [], overview.subject_id || '') || 'N/A';
-    const pendingCount =
-        overview.total_participants - (overview.total_ongoing + overview.total_attempted);
-    const avgDurationMin = (Math.floor(overview.average_duration) / 60).toFixed(2);
+        resolveSubjectName(instituteDetails?.subjects, subjectNamesById, overviewSubjectId) ||
+        t('info.subjectFallback');
+    const durationHours = Math.floor(overview.duration_in_min / 60);
+    const durationMinutesRemainder = overview.duration_in_min % 60;
     const durationLabel =
         overview.duration_in_min >= 60
-            ? `${Math.floor(overview.duration_in_min / 60)} hr${
-                  overview.duration_in_min % 60 > 0
-                      ? ` ${overview.duration_in_min % 60} min`
-                      : ''
-              }`
-            : `${overview.duration_in_min} min`;
+            ? durationMinutesRemainder > 0
+                ? t('durationLabel.hoursMinutes', {
+                      hours: durationHours,
+                      minutes: durationMinutesRemainder,
+                  })
+                : t('durationLabel.hoursOnly', { hours: durationHours })
+            : t('durationLabel.minutesOnly', { minutes: overview.duration_in_min });
 
     const infoItems = [
         {
-            icon: CalendarPlus,
-            label: 'Created on',
+            label: t('info.createdOn'),
             value: convertToLocalDateTime(overview.created_on),
             show: true,
         },
         {
-            icon: PlayCircle,
-            label: 'Start Date & Time',
+            label: t('info.startDateTime'),
             value: convertToLocalDateTime(overview.start_date_and_time),
             show: examType === 'EXAM' || examType === 'SURVEY',
         },
         {
-            icon: StopCircle,
-            label: 'End Date & Time',
+            label: t('info.endDateTime'),
             value: convertToLocalDateTime(overview.end_date_and_time),
             show: examType === 'EXAM' || examType === 'SURVEY',
         },
         {
-            icon: BookOpen,
             label: subjectLabel,
             value: subjectName,
             show: true,
         },
         {
-            icon: Timer,
-            label: 'Duration',
+            label: t('info.duration'),
             value: durationLabel,
             show: examType === 'EXAM' || examType === 'MOCK',
-        },
-        {
-            icon: Users,
-            label: 'Total Participants',
-            value: String(overview.total_participants),
-            show: true,
         },
     ].filter((item) => item.show);
 
     return (
         <div className="mt-6 flex w-full flex-col gap-6 lg:flex-row lg:gap-8">
-            <div className="flex w-full flex-col gap-6 lg:w-1/2">
-                {/* Assessment metadata grid */}
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    {infoItems.map((item) => {
-                        const Icon = item.icon;
-                        return (
-                            <Card
-                                key={item.label}
-                                className="border-slate-200 shadow-sm transition-shadow hover:shadow-md"
-                            >
-                                <CardContent className="flex items-start gap-3 p-4">
-                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                                        <Icon className="h-4 w-4" />
-                                    </div>
-                                    <div className="flex min-w-0 flex-col">
-                                        <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
-                                            {item.label}
-                                        </p>
-                                        <p className="truncate text-sm font-semibold text-slate-900">
-                                            {item.value}
-                                        </p>
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        );
-                    })}
-                </div>
-
-                {/* Key stat tiles */}
-                <div className="grid grid-cols-2 gap-3">
-                    <Card className="border-0 bg-gradient-to-br from-primary-50 to-white shadow-sm">
-                        <CardContent className="p-5">
-                            <div className="flex items-center gap-2 text-slate-500">
-                                <Gauge className="h-4 w-4" />
-                                <p className="text-xs font-medium uppercase tracking-wider">
-                                    Avg. Duration
-                                </p>
-                            </div>
-                            <p className="mt-2 text-3xl font-bold tabular-nums text-primary-600">
-                                {avgDurationMin}
-                                <span className="ml-1 text-base font-medium text-slate-500">
-                                    min
-                                </span>
-                            </p>
-                        </CardContent>
-                    </Card>
-                    <Card className="border-0 bg-gradient-to-br from-amber-50 to-white shadow-sm">
-                        <CardContent className="p-5">
-                            <div className="flex items-center gap-2 text-slate-500">
-                                <Trophy className="h-4 w-4" />
-                                <p className="text-xs font-medium uppercase tracking-wider">
-                                    Avg. Marks
-                                </p>
-                            </div>
-                            <p className="mt-2 text-3xl font-bold tabular-nums text-amber-600">
-                                {overview.average_marks.toFixed(2)}
-                            </p>
-                        </CardContent>
-                    </Card>
-                </div>
-
-                {/* Participation breakdown */}
-                <Card className="border-slate-200 shadow-sm">
-                    <CardContent className="p-6">
-                        <div className="mb-2 flex items-center justify-between">
-                            <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-700">
-                                Participation Breakdown
-                            </h3>
-                            <span className="text-xs text-slate-500">
-                                {overview.total_participants} total
-                            </span>
-                        </div>
-                        <div className="flex items-center gap-6">
-                            <AssessmentDetailsPieChart assessmentOverviewData={overview} />
-                            <div className="flex flex-col gap-3">
-                                <LegendItem
-                                    color="bg-[#97D4B4]"
-                                    label="Ongoing"
-                                    count={overview.total_ongoing}
-                                />
-                                <LegendItem
-                                    color="bg-[#FAD6AE]"
-                                    label="Pending"
-                                    count={pendingCount}
-                                />
-                                <LegendItem
-                                    color="bg-[#E5F5EC]"
-                                    label="Attempted"
-                                    count={overview.total_attempted}
-                                />
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
+            <div className="w-full lg:w-1/2">
+                <OverviewSummary overview={overview} facts={infoItems} />
             </div>
             {/* Assessment Student Leaderboard */}
             <AssessmentStudentLeaderboard />
-        </div>
-    );
-}
-
-function LegendItem({ color, label, count }: { color: string; label: string; count: number }) {
-    return (
-        <div className="flex items-center gap-2.5">
-            <span className={`h-3 w-3 rounded-sm ${color}`} />
-            <span className="text-sm text-slate-700">{label}</span>
-            <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-700">
-                {count}
-            </span>
         </div>
     );
 }

@@ -1,0 +1,8 @@
+{
+    "title": "{{term}} электрондық пошта арқылы",
+    "emailInput": {
+        "label": "Шақырылушының электрондық поштасын енгізіңіз",
+        "placeholder": "you@email.com"
+    },
+    "addButton": "Қосу"
+}

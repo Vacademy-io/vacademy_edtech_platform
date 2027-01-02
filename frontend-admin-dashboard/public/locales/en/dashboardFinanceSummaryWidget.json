@@ -1,0 +1,12 @@
+{
+    "header": {
+        "title": "Finance snapshot",
+        "description": "Fees still to come, and what waits for your approval.",
+        "openButton": "Open"
+    },
+    "tiles": {
+        "outstanding": "Outstanding",
+        "overdue": "Overdue",
+        "approvals": "Approvals"
+    }
+}

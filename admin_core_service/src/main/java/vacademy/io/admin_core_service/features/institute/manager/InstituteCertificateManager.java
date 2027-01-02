@@ -59,6 +59,26 @@ public class InstituteCertificateManager {
     }
 
     public ResponseEntity<String> generateAutomatedCourseCompletionCertificate(CustomUserDetails userDetails, String learnerId, String packageSessionId, String instituteId, CertificationGenerationRequest request) {
+        return generateAutomatedCourseCompletionCertificate(userDetails, learnerId, packageSessionId, instituteId, request, false);
+    }
+
+    /**
+     * @param bypassCriteria admin "Issue anyway" - skip the course's earning rule
+     *                       (progress and/or test marks). A parameter rather than a
+     *                       request-body field on purpose: the learner endpoint shares
+     *                       {@link CertificationGenerationRequest}, and a body flag would
+     *                       let any learner switch the gate off.
+     */
+    public ResponseEntity<String> generateAutomatedCourseCompletionCertificate(CustomUserDetails userDetails, String learnerId, String packageSessionId, String instituteId, CertificationGenerationRequest request, boolean bypassCriteria) {
+        return generateAutomatedCourseCompletionCertificate(userDetails, learnerId, packageSessionId, instituteId, request, bypassCriteria, true);
+    }
+
+    /**
+     * @param notify false re-renders or issues without sending the "your certificate is ready"
+     *               email (an admin refreshing the design of certificates already in learners'
+     *               hands). Every other caller passes true and behaves exactly as before.
+     */
+    public ResponseEntity<String> generateAutomatedCourseCompletionCertificate(CustomUserDetails userDetails, String learnerId, String packageSessionId, String instituteId, CertificationGenerationRequest request, boolean bypassCriteria, boolean notify) {
         Optional<StudentSessionInstituteGroupMapping> instituteStudentMapping = studentSessionInstituteGroupMappingRepository.findByUserIdAndPackageSessionIdAndInstituteId(learnerId, packageSessionId, instituteId);
         if(instituteStudentMapping.isEmpty()) throw new VacademyException(HttpStatus.NOT_FOUND, "Student Mapping Not Present");
 
@@ -79,7 +99,7 @@ public class InstituteCertificateManager {
         }
 
         if(forceRegenerate || !StringUtils.hasText(instituteStudentMapping.get().getAutomatedCompletionCertificateFileId())){
-            return handleCaseWhereCertificateNotPresent(learnerId,packageSessionId,instituteId, instituteStudentMapping, request);
+            return handleCaseWhereCertificateNotPresent(learnerId,packageSessionId,instituteId, instituteStudentMapping, request, bypassCriteria, notify);
         }
 
         // Self-heal the issued_certificate audit table for legacy issuances
@@ -118,14 +138,18 @@ public class InstituteCertificateManager {
         return mediaService.getFilePublicUrlById(automatedCompletionCertificateFileId);
     }
 
-    private ResponseEntity<String> handleCaseWhereCertificateNotPresent(String learnerId, String packageSessionId, String instituteId, Optional<StudentSessionInstituteGroupMapping> instituteStudentMapping, CertificationGenerationRequest request) {
-        Optional<FileDetailsDTO> file = instituteSettingService.ifEligibleForCourseCertificationForUserAndPackageSession(learnerId,packageSessionId,instituteId,instituteStudentMapping, request);
+    private ResponseEntity<String> handleCaseWhereCertificateNotPresent(String learnerId, String packageSessionId, String instituteId, Optional<StudentSessionInstituteGroupMapping> instituteStudentMapping, CertificationGenerationRequest request, boolean bypassCriteria, boolean notify) {
+        Optional<FileDetailsDTO> file = instituteSettingService.ifEligibleForCourseCertificationForUserAndPackageSession(learnerId,packageSessionId,instituteId,instituteStudentMapping, request, bypassCriteria);
         if(instituteStudentMapping.isEmpty()) throw new VacademyException("Mapping Not Found");
         if(file.isEmpty()) throw new VacademyException(HttpStatus.NOT_FOUND, "Failed To Fetch Certificate");
 
         StudentSessionInstituteGroupMapping mapping = instituteStudentMapping.get();
         mapping.setAutomatedCompletionCertificateFileId(file.get().getId());
         studentSessionInstituteGroupMappingRepository.save(mapping);
+
+        if (!notify) {
+            return new ResponseEntity<>(file.get().getUrl(), HttpStatus.OK);
+        }
 
         // Fire the certificate-issued email asynchronously of failure: never block
         // the response or surface a failure to the learner if the email fails.

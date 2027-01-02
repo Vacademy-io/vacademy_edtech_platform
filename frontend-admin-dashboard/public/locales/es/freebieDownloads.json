@@ -1,0 +1,46 @@
+{
+    "title": "Descargas de material gratuito",
+    "days": "{{count}} días",
+    "unnamed": "Lead sin nombre",
+    "more": "+{{count}} más",
+    "error": "No se pudieron cargar las descargas de material gratuito.",
+    "retry": "Reintentar",
+    "columns": {
+        "lead": "Lead",
+        "freebies": "Material gratuito",
+        "took": "Lo que obtuvo",
+        "last": "Última descarga"
+    },
+    "empty": {
+        "title": "Aún no se ha descargado material gratuito",
+        "body": "Cada archivo que un visitante abre desde una sección de Recursos de su sitio web aparece aquí, con el nombre del lead que lo obtuvo."
+    },
+    "stats": {
+        "downloads": "Descargas y vistas",
+        "leads": "Leads que descargaron",
+        "files": "Material gratuito descargado"
+    },
+    "top": {
+        "title": "Material gratuito más popular",
+        "hint": "Haga clic en uno para ver quién lo obtuvo.",
+        "counts": "{{downloads}} · {{leads}} leads"
+    },
+    "leads": {
+        "title": "Quién descargó qué",
+        "filteredBy": "Solo: {{name}}",
+        "search": "Buscar nombre, teléfono o correo",
+        "noneYet": "Hasta ahora, las descargas provienen de visitantes que aún no han completado un formulario.",
+        "noMatch": "Ningún lead coincide con esta búsqueda.",
+        "capped": "Mostrando los 500 leads más activos."
+    },
+    "summary": "{{downloads}} descargas de {{leads}} leads",
+    "kind": {
+        "youtube": "Video de YouTube",
+        "drive": "Google Drive",
+        "pdf": "PDF",
+        "link": "Enlace"
+    },
+    "leadCard": {
+        "title": "Material gratuito obtenido"
+    }
+}

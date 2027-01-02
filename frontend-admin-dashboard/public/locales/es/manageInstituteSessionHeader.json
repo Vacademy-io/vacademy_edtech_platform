@@ -1,0 +1,15 @@
+{
+    "manageYourSessions": "Gestione sus {{session}}",
+    "description": "Organice, suba y haga seguimiento de los recursos educativos en un solo lugar. Ofrezca a sus {{learnerPlural}} un acceso sencillo a los materiales que necesitan para tener éxito, garantizando una experiencia de aprendizaje fluida.",
+    "add": "Agregar",
+    "addNew": "Agregar {{session}} nueva",
+    "noCourseDialog": {
+        "type": "Agregar sesiones",
+        "content": "Debe crear un curso antes"
+    },
+    "toast": {
+        "added": " {{session}} agregada correctamente",
+        "addFailed": "No se pudo agregar {{session}}"
+    },
+    "subtitle": "Cada {{session}} enumera los niveles de {{course}} que se imparten en ella. Cada combinación de {{course}} × {{level}} × {{session}} es un {{batch}}."
+}

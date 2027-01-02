@@ -4,20 +4,32 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { enrollLearnerV2, searchPackages, fetchPackageSessionDetails } from '@/services/enrollment-actions';
 import { toast } from 'sonner';
-import { CircleNotch, CheckCircle, CurrencyInr, BookOpen, UserPlus, ShoppingCart, MagnifyingGlass, XCircle } from '@phosphor-icons/react';
+import {
+    CircleNotch,
+    CheckCircle,
+    CurrencyInr,
+    BookOpen,
+    UserPlus,
+    ShoppingCart,
+    XCircle,
+} from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { useState, useEffect, useMemo } from 'react';
 import { useDebounce } from 'use-debounce';
 import { getAccessiblePackageFilters } from '@/lib/auth/facultyAccessUtils';
+import { EmptyState } from '@/components/design-system/empty-state';
+import { SearchField } from '@/components/design-system/search-field';
+import { actionName } from '@/lib/action-names';
+import { MyButton } from '@/components/design-system/button';
 
 // Simplified Item Card Component
 const ItemCard = ({ item, isSelected, onClick }: any) => (
     <div
         onClick={onClick}
         className={cn(
-            'cursor-pointer rounded-xl border p-4 transition-all hover:shadow-md flex flex-col justify-between h-full bg-white',
+            'cursor-pointer rounded-xl border p-4 transition-colors flex flex-col justify-between h-full bg-white hover:border-neutral-300',
             isSelected
-                ? 'border-primary-500 bg-primary-50/10 ring-2 ring-primary-100'
+                ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
                 : 'border-neutral-200 hover:border-primary-200'
         )}
     >
@@ -25,19 +37,19 @@ const ItemCard = ({ item, isSelected, onClick }: any) => (
             <div>
                 <h4 className="font-semibold text-neutral-800 line-clamp-2" title={item.name}>{item.name}</h4>
                 <div className="flex flex-wrap gap-2 mt-2">
-                    <span className="inline-flex items-center rounded-md bg-neutral-100 px-2 py-1 text-xs font-medium text-neutral-600 ring-1 ring-inset ring-neutral-500/10">
+                    <span className="inline-flex items-center rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                         {item.type}
                     </span>
-                    <span className="inline-flex items-center rounded-md bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 ring-1 ring-inset ring-blue-700/10">
+                    <span className="inline-flex items-center rounded-full bg-neutral-100 px-2 py-0.5 text-caption font-medium text-neutral-700">
                         {item.session}
                     </span>
                 </div>
             </div>
             <div className={cn(
-                "size-5 rounded-md border flex items-center justify-center transition-all",
-                isSelected ? "bg-primary-600 border-primary-600 text-white" : "border-neutral-300"
+                "size-5 rounded-xs border flex items-center justify-center transition-all",
+                isSelected ? "border-primary-500 bg-primary-500 text-primary-foreground" : "border-neutral-300"
             )}>
-                {isSelected && <CheckCircle className="size-4" weight="bold" />}
+                {isSelected && <CheckCircle className="size-4" />}
             </div>
         </div>
         <div className="mt-4 flex items-center gap-2 text-sm font-medium text-neutral-700">
@@ -253,7 +265,7 @@ export const SimpleEnrollmentWizard = () => {
             return enrollLearnerV2(payload as any);
         },
         onSuccess: () => {
-            toast.success("Enrolled successfully!");
+            toast.success("Enrolled");
             queryClient.invalidateQueries({ queryKey: ['user-plans', selectedStudentId] });
             closeModal();
         },
@@ -264,7 +276,7 @@ export const SimpleEnrollmentWizard = () => {
     });
 
     const getTitleAndIcon = () => {
-        if (enrollmentType === 'RENT') return { title: 'Rent Books', icon: <BookOpen className="size-5 text-blue-600" /> };
+        if (enrollmentType === 'RENT') return { title: 'Rent Books', icon: <BookOpen className="size-5 text-neutral-500" /> };
         if (enrollmentType === 'BUY') return { title: 'Buy Books', icon: <ShoppingCart className="size-5 text-emerald-600" /> };
         return { title: 'Assign Memberships', icon: <UserPlus className="size-5 text-primary-600" /> };
     };
@@ -276,10 +288,10 @@ export const SimpleEnrollmentWizard = () => {
             <DialogContent className="max-w-xl p-0 gap-0 overflow-hidden rounded-2xl">
                 <div className="bg-neutral-50 px-5 py-4 border-b border-neutral-100 flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                        <div className="p-2 bg-white rounded-lg shadow-sm border border-neutral-200">
+                        <div className="p-2 bg-white rounded-lg border border-neutral-200">
                             {icon}
                         </div>
-                        <DialogTitle className="text-lg font-bold text-neutral-800">
+                        <DialogTitle>
                             {title}
                         </DialogTitle>
                     </div>
@@ -287,24 +299,18 @@ export const SimpleEnrollmentWizard = () => {
 
                 <div className="p-4 flex flex-col gap-4">
                     <div className="flex flex-col gap-3 bg-neutral-50/50 p-3 rounded-xl border border-neutral-100">
-                        <div className="relative">
-                            <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-neutral-400" />
-                            <input
-                                type="text"
-                                placeholder="Search packages..."
-                                className="w-full h-9 rounded-lg border border-neutral-200 pl-9 pr-4 py-2 text-xs focus:border-primary-500 focus:outline-none"
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                autoFocus
-                            />
-                            {isSearching && (
-                                <CircleNotch className="absolute right-3 top-1/2 -translate-y-1/2 size-3 animate-spin text-primary-500" />
-                            )}
-                        </div>
+                        <SearchField
+                            fill
+                            placeholder="Search packages..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            autoFocus
+                            trailing={isSearching && <CircleNotch className="size-4 animate-spin text-neutral-500" />}
+                        />
 
                         <div className="flex gap-2">
                             <select
-                                className="flex-1 h-8 rounded-lg border border-neutral-200 px-2 text-[11px] font-medium bg-white focus:outline-none focus:border-primary-500"
+                                className="flex-1 h-8 rounded-lg border border-neutral-200 px-2 text-2xs font-medium bg-white focus:outline-none focus:border-primary-500"
                                 value={levelFilter}
                                 onChange={(e) => setLevelFilter(e.target.value)}
                             >
@@ -313,7 +319,7 @@ export const SimpleEnrollmentWizard = () => {
                             </select>
 
                             <select
-                                className="flex-1 h-8 rounded-lg border border-neutral-200 px-2 text-[11px] font-medium bg-white focus:outline-none focus:border-primary-500"
+                                className="flex-1 h-8 rounded-lg border border-neutral-200 px-2 text-2xs font-medium bg-white focus:outline-none focus:border-primary-500"
                                 value={sessionFilter}
                                 onChange={(e) => setSessionFilter(e.target.value)}
                             >
@@ -322,7 +328,7 @@ export const SimpleEnrollmentWizard = () => {
                             </select>
 
                             {(levelFilter !== 'all' || sessionFilter !== 'all') && (
-                                <button onClick={() => { setLevelFilter('all'); setSessionFilter('all'); }} className="p-1 text-neutral-400 hover:text-rose-500 transition-colors">
+                                <button title={actionName('clear')} onClick={() => { setLevelFilter('all'); setSessionFilter('all'); }} className="p-1 text-neutral-400 hover:text-rose-500 transition-colors">
                                     <XCircle className="size-5" weight="fill" />
                                 </button>
                             )}
@@ -331,7 +337,7 @@ export const SimpleEnrollmentWizard = () => {
 
                     <div className="min-h-[250px] flex flex-col mt-1">
                         <div className="flex items-center justify-between mb-2 px-1">
-                            <h3 className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider">
+                            <h3 className="text-caption font-medium text-neutral-500">
                                 {filteredItems.length} Result{filteredItems.length !== 1 ? 's' : ''}
                             </h3>
                         </div>
@@ -346,47 +352,47 @@ export const SimpleEnrollmentWizard = () => {
                                             className={cn(
                                                 'cursor-pointer rounded-xl border px-3 py-2.5 transition-all flex items-center gap-3',
                                                 selectedItems.some(i => i.id === item.id)
-                                                    ? 'border-primary-500 bg-primary-50/20 ring-1 ring-primary-100'
+                                                    ? 'border-primary-500 ring-1 ring-inset ring-primary-500'
                                                     : 'border-neutral-100 bg-white hover:border-neutral-200'
                                             )}
                                         >
                                             <div className={cn(
-                                                "size-5 rounded-md border flex items-center justify-center transition-all shrink-0",
-                                                selectedItems.some(i => i.id === item.id) ? "bg-primary-600 border-primary-600 text-white" : "border-neutral-300"
+                                                "size-5 rounded-xs border flex items-center justify-center transition-all shrink-0",
+                                                selectedItems.some(i => i.id === item.id) ? "border-primary-500 bg-primary-500 text-primary-foreground" : "border-neutral-300"
                                             )}>
                                                 {selectedItems.some(i => i.id === item.id) && <CheckCircle className="size-3.5" weight="bold" />}
                                             </div>
                                             <div className="flex-1 min-w-0">
-                                                <h4 className="text-[13px] font-semibold text-neutral-800 truncate">{item.name}</h4>
+                                                <h4 className="truncate text-body font-semibold text-neutral-900">{item.name}</h4>
                                                 <div className="flex gap-2 mt-0.5">
-                                                    <span className="text-[10px] font-medium text-neutral-500">{item.type}</span>
-                                                    <span className="text-[10px] text-neutral-300">•</span>
-                                                    <span className="text-[10px] font-medium text-blue-600">{item.session}</span>
+                                                    <span className="text-2xs font-medium text-neutral-500">{item.type}</span>
+                                                    <span className="text-2xs text-neutral-300">•</span>
+                                                    <span className="text-2xs font-medium text-primary-600">{item.session}</span>
                                                 </div>
                                             </div>
                                         </div>
                                     ))}
                                 </div>
                             ) : (
-                                <div className="h-[200px] flex flex-col items-center justify-center text-neutral-400 border-2 border-dashed border-neutral-100 rounded-2xl">
-                                    <MagnifyingGlass className="size-8 mb-2 opacity-10" />
-                                    <p className="text-xs">{debouncedQuery ? "No matches found" : "Search to see packages"}</p>
-                                </div>
+                                <EmptyState
+                                    title={debouncedQuery ? "No matches found" : "Search to see packages"}
+                                    className="h-[200px]"
+                                />
                             )}
                         </div>
                     </div>
 
                     {selectedItems.length > 0 && (
-                        <div className="px-4 py-3 bg-primary-50/30 border-y border-primary-100/50">
+                        <div className="px-4 py-3 bg-neutral-50 border-y border-neutral-200">
                             <div className="flex items-center justify-between mb-2">
-                                <span className="text-[10px] font-bold text-primary-700 uppercase tracking-tight">SELECTED PACKAGES ({selectedItems.length})</span>
-                                <button onClick={clearSelection} className="text-[10px] font-bold text-rose-500 hover:underline">Remove All</button>
+                                <span className="text-caption font-medium text-primary-700 tracking-tight">SELECTED PACKAGES ({selectedItems.length})</span>
+                                <button onClick={clearSelection} className="text-2xs font-semibold text-rose-500 hover:underline">Remove All</button>
                             </div>
                             <div className="flex flex-wrap gap-1.5 max-h-[80px] overflow-y-auto custom-scrollbar">
                                 {selectedItems.map(item => (
-                                    <div key={item.id} className="flex items-center gap-1.5 px-2 py-1 bg-white border border-primary-200 rounded-lg shadow-sm animate-in fade-in zoom-in duration-200">
-                                        <span className="text-[11px] font-medium text-neutral-700 truncate max-w-[120px]">{item.name}</span>
-                                        <button onClick={(e) => { e.stopPropagation(); toggleItem(item); }} className="text-neutral-400 hover:text-rose-500 transition-colors">
+                                    <div key={item.id} className="flex items-center gap-1.5 px-2 py-1 bg-white border border-primary-200 rounded-lg animate-in fade-in zoom-in duration-200">
+                                        <span className="text-2xs font-medium text-neutral-700 truncate max-w-[120px]">{item.name}</span>
+                                        <button title={actionName('close')} onClick={(e) => { e.stopPropagation(); toggleItem(item); }} className="text-neutral-400 hover:text-rose-500 transition-colors">
                                             <XCircle className="size-3.5" weight="fill" />
                                         </button>
                                     </div>
@@ -399,25 +405,23 @@ export const SimpleEnrollmentWizard = () => {
                 <div className="px-5 py-4 border-t border-neutral-100 bg-neutral-50/50 flex justify-between items-center mt-auto">
                     <div className="text-xs font-semibold text-neutral-500">
                         {selectedItems.length > 0 ? (
-                            <span className="text-primary-600 font-bold">{selectedItems.length} selected</span>
+                            <span className="text-primary-600 font-semibold">{selectedItems.length} selected</span>
                         ) : (
                             "No items selected"
                         )}
                     </div>
                     <div className="flex gap-2">
-                        <button onClick={closeModal} className="px-4 py-2 rounded-lg text-xs font-bold text-neutral-600 hover:bg-neutral-200/50 transition-colors">
+                        <MyButton onClick={closeModal} buttonType="secondary" scale="medium">
                             Cancel
-                        </button>
-                        <button
+                        </MyButton>
+                        <MyButton
                             onClick={() => enrollMutation.mutate()}
                             disabled={selectedItems.length === 0 || enrollMutation.isPending}
-                            className={cn(
-                                "px-6 py-2 rounded-lg text-xs font-bold text-white shadow-md transition-all active:scale-95 flex items-center gap-2",
-                                selectedItems.length === 0 || enrollMutation.isPending ? "bg-neutral-300 cursor-not-allowed text-neutral-500 shadow-none" : "bg-primary-600 hover:bg-primary-700"
-                            )}
+                            buttonType="primary"
+                            scale="medium"
                         >
                             {enrollMutation.isPending ? <CircleNotch className="animate-spin size-3" /> : `Enroll ${selectedItems.length > 0 ? `(${selectedItems.length})` : ''}`}
-                        </button>
+                        </MyButton>
                     </div>
                 </div>
             </DialogContent>

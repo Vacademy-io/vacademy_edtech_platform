@@ -1,10 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
-import {
-    getSubOrgsWithDetails,
-    type SubOrgListItem,
-} from '../../-services/custom-team-services';
+import { getSubOrgsWithDetails, type SubOrgListItem } from '../../-services/custom-team-services';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import {
     Table,
@@ -14,58 +12,69 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { getTerminology, getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
+import {
+    getTerminology,
+    getTerminologyPlural,
+} from '@/components/common/layout-container/sidebar/utils';
 import { OtherTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { MyButton } from '@/components/design-system/button';
 import { Input } from '@/components/ui/input';
 import { MultiSelectFilter } from '@/components/shared/leads/multi-select-filter';
+import { ManageColumnsPopover } from '@/components/shared/leads/manage-columns-popover';
 import {
-    Plus,
-    Buildings,
-    Copy,
-    DownloadSimple,
-    LinkSimple,
-    MagnifyingGlass,
-    MapPin,
-    X,
-} from '@phosphor-icons/react';
-import { buildCsv, downloadCsv, formatDate } from '../../-utils/list-export';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+    useLeadColumnPrefs,
+    useColumnOrderPrefs,
+    useColumnWidthPrefs,
+    orderColumnIds,
+    type LeadColumnToggle,
+} from '@/components/shared/leads/use-lead-column-prefs';
+import { ColumnResizeHandle } from '@/components/shared/leads/column-resize-handle';
+import { CaretDown, CaretUp, CaretUpDown, DownloadSimple } from '@phosphor-icons/react';
+import { buildCsv, downloadCsv } from '../../-utils/list-export';
+import {
+    buildSubOrgColumns,
+    compareSubOrgs,
+    subOrgCsvHeaders,
+    subOrgCsvRows,
+    DEFAULT_HIDDEN_SUB_ORG_COLUMNS,
+    type SortDirection,
+    type SubOrgColumn,
+} from '../../-utils/sub-org-columns';
 import { CreateSubOrgModal } from './create-sub-org-modal';
-import { DashboardLoader } from '@/components/core/dashboard-loader';
+import { SubOrgPlanCounts } from './SubOrgPlanCounts';
+import { ShareAdminCredentialsDialog } from './share-admin-credentials-dialog';
+import { SubOrgStatusDialog, isSubOrgActive } from './sub-org-status-dialog';
+import { FilterChip } from '../../-components/filter-chip';
+import { Skeleton } from '@/components/ui/skeleton';
 import { MyPagination } from '@/components/design-system/pagination';
-import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { buildSubOrgSlug } from '@/routes/manage-suborg-teams/-utils/sub-org-slug';
-import { humanizeStatus, statusToneClass } from '../../-utils/status-display';
+import { humanizeStatus, subOrgDisplayStatus } from '../../-utils/status-display';
 import createInviteLink from '@/routes/manage-students/invite/-utils/createInviteLink';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { subOrgPermission } from '@/lib/display-settings/sub-org-module';
+import { isCallerSubOrgMember } from '@/lib/auth/facultyAccessUtils';
+import { cn } from '@/lib/utils';
+import { EmptyState, ErrorState } from '@/components/design-system/empty-state';
+import { SearchField } from '@/components/design-system/search-field';
 
-/** Rows-per-page for the Manage VLEs listing. */
+
+/** Default rows-per-page; the footer's selector can change it. */
 const SUB_ORG_PAGE_SIZE = 10;
 
-/** Facet key for rows whose admin has no plan yet (plan_status null). */
+/** Facet key for rows with no status at all (no admin plan and no sub-org status). */
 const NO_PLAN = '__NO_PLAN__';
 
-const SUB_ORG_CSV_HEADERS = [
-    'Name',
-    'Admin',
-    'Email',
-    'Phone',
-    'City',
-    'State',
-    'Pincode',
-    'Status',
-    'Learners',
-    'Seats Used',
-    'Seats Total',
-    'Invite Code',
-    'Created On',
-] as const;
+/** Per-browser column layout, same keys convention as Manage Payments / submissions. */
+const COLUMN_PREFS_KEY = 'sub-orgs:hidden-columns';
+const COLUMN_ORDER_KEY = 'sub-orgs:column-order';
+const COLUMN_WIDTH_KEY = 'sub-orgs:column-widths';
 
 /** Distinct, sorted non-blank values of one field across the rows → filter options. */
-const facetOptions = (rows: SubOrgListItem[], pick: (row: SubOrgListItem) => string | null | undefined) => {
+const facetOptions = (
+    rows: SubOrgListItem[],
+    pick: (row: SubOrgListItem) => string | null | undefined
+) => {
     const values = new Set<string>();
     rows.forEach((row) => {
         const v = pick(row)?.trim();
@@ -74,14 +83,53 @@ const facetOptions = (rows: SubOrgListItem[], pick: (row: SubOrgListItem) => str
     return [...values].sort((a, b) => a.localeCompare(b)).map((value) => ({ value, label: value }));
 };
 
-export function SubOrgList() {
-    const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+/**
+ * Placeholder rows while the list loads. Replaces a full-page spinner: the toolbar and the
+ * column headers are already known, so blanking the whole screen (and then reflowing it)
+ * costs more than it communicates.
+ */
+function SkeletonRows({ columns }: { columns: number }) {
+    return (
+        <>
+            {Array.from({ length: 5 }, (_, row) => (
+                <TableRow key={row}>
+                    {Array.from({ length: columns }, (_, col) => (
+                        <TableCell key={col}>
+                            <Skeleton className="h-4 w-full" />
+                        </TableCell>
+                    ))}
+                </TableRow>
+            ))}
+        </>
+    );
+}
+
+export function SubOrgList({
+    createOpen,
+    onCreateOpenChange,
+}: {
+    /** The page's header holds the button that opens the create dialog. */
+    createOpen: boolean;
+    onCreateOpenChange: (open: boolean) => void;
+}) {
+    const { t } = useTranslation('manageCustomTeamsSubOrgList');
+    const { t: tColumns } = useTranslation('manageCustomTeamsSubOrgColumns');
+    /** Row whose admin is about to be re-sent their login details; null = dialog closed. */
+    const [credentialsTarget, setCredentialsTarget] = useState<SubOrgListItem | null>(null);
+    const [statusTarget, setStatusTarget] = useState<SubOrgListItem | null>(null);
+    const { t: tStatus } = useTranslation('manageCustomTeamsSubOrgStatusDialog');
     const [searchInput, setSearchInput] = useState('');
     const [statusFilter, setStatusFilter] = useState<string[]>([]);
     const [cityFilter, setCityFilter] = useState<string[]>([]);
     const [stateFilter, setStateFilter] = useState<string[]>([]);
-    const [pincodeFilter, setPincodeFilter] = useState<string[]>([]);
+    /** Free text, matched as a prefix — typing "20" narrows to the 20xxxx pincodes. */
+    const [pincodeFilter, setPincodeFilter] = useState('');
     const [page, setPage] = useState(0);
+    const [pageSize, setPageSize] = useState(SUB_ORG_PAGE_SIZE);
+    /** Ties the search label to its input; useId keeps it unique if the list ever repeats. */
+    const searchId = useId();
+    /** Which column the table is ordered by; null = the backend's newest-first order. */
+    const [sort, setSort] = useState<{ id: string; direction: SortDirection } | null>(null);
     const navigate = useNavigate();
 
     const instituteId = getCurrentInstituteId();
@@ -91,6 +139,12 @@ export function SubOrgList() {
     // Per-role capabilities (institute admins and sub-org admins always pass).
     const canCreate = subOrgPermission('canCreate');
     const canExport = subOrgPermission('canExport');
+    // Mirrors the backend's PERM_MANAGE_TEAM gate on resend-admin-credentials, so a role
+    // without it never sees a menu item that would only 403.
+    const canShareCredentials = subOrgPermission('canManageTeam');
+    // Mirrors the backend's gates on deactivate / activate: PERM_EDIT_CONFIG, and never a
+    // sub-org's own people.
+    const canChangeStatus = subOrgPermission('canEditConfig') && !isCallerSubOrgMember();
     // Prefer the institute's white-label learner domain so the invite opens on
     // the institute's own portal; a backend `short_url` (already domain-correct)
     // still wins when present.
@@ -109,45 +163,50 @@ export function SubOrgList() {
     const allSubOrgs = useMemo(() => data?.content ?? [], [data?.content]);
 
     // Status filter options come from the data itself (nothing hardcoded): the
-    // distinct plan statuses present, plus "No plan" only when such rows exist.
+    // distinct statuses present (admin plan status, else the sub-org's own), plus
+    // "No plan" only when such rows exist.
     const statusOptions = useMemo(() => {
         const present = new Set<string>();
         let hasNoPlan = false;
         allSubOrgs.forEach((o) => {
-            if (o.plan_status) present.add(o.plan_status);
+            const status = subOrgDisplayStatus(o);
+            if (status) present.add(status);
             else hasNoPlan = true;
         });
         const options = [...present]
             .sort()
             .map((value) => ({ value, label: humanizeStatus(value) }));
-        if (hasNoPlan) options.push({ value: NO_PLAN, label: 'No plan' });
+        if (hasNoPlan) options.push({ value: NO_PLAN, label: t('filters.noPlanOption') });
         return options;
-    }, [allSubOrgs]);
+    }, [allSubOrgs, t]);
 
-    // City/State/Pincode options come from the loaded rows too (address stamped on the
-    // spawned institute at registration) — a filter only appears when values exist.
+    // City/State options come from the loaded rows (address stamped on the spawned
+    // institute at registration) — a filter only appears when values exist. Address and
+    // pincode deliberately get no facet: both are near-unique per row, so every option
+    // would match exactly one VLE. Free-text search and the pincode box cover them.
     const cityOptions = useMemo(() => facetOptions(allSubOrgs, (o) => o.city), [allSubOrgs]);
     const stateOptions = useMemo(() => facetOptions(allSubOrgs, (o) => o.state), [allSubOrgs]);
-    const pincodeOptions = useMemo(() => facetOptions(allSubOrgs, (o) => o.pincode), [allSubOrgs]);
 
     const q = searchInput.trim().toLowerCase();
     const filteredSubOrgs = useMemo(
         () =>
             allSubOrgs.filter((o) => {
                 if (statusFilter.length) {
-                    const key = o.plan_status || NO_PLAN;
+                    const key = subOrgDisplayStatus(o) || NO_PLAN;
                     if (!statusFilter.includes(key)) return false;
                 }
                 if (cityFilter.length && !cityFilter.includes(o.city?.trim() || '')) return false;
-                if (stateFilter.length && !stateFilter.includes(o.state?.trim() || '')) return false;
-                if (pincodeFilter.length && !pincodeFilter.includes(o.pincode?.trim() || ''))
+                if (stateFilter.length && !stateFilter.includes(o.state?.trim() || ''))
                     return false;
+                const pin = pincodeFilter.trim();
+                if (pin && !(o.pincode?.trim() || '').startsWith(pin)) return false;
                 if (q) {
                     const haystack = [
                         o.name,
                         o.admin_name,
                         o.admin_email,
                         o.admin_phone,
+                        o.address_line,
                         o.city,
                         o.state,
                         o.pincode,
@@ -167,83 +226,189 @@ export function SubOrgList() {
         statusFilter.length > 0 ||
         cityFilter.length > 0 ||
         stateFilter.length > 0 ||
-        pincodeFilter.length > 0;
+        pincodeFilter.trim().length > 0;
 
     // Any filter change jumps back to the first page.
     useEffect(() => {
         setPage(0);
     }, [q, statusFilter, cityFilter, stateFilter, pincodeFilter]);
 
-    const totalPages = Math.max(1, Math.ceil(filteredSubOrgs.length / SUB_ORG_PAGE_SIZE));
-    const subOrgs = filteredSubOrgs.slice(
-        page * SUB_ORG_PAGE_SIZE,
-        (page + 1) * SUB_ORG_PAGE_SIZE
-    );
-
     // Row click navigates to the institute-admin deep page for that sub-org.
-    const openSubOrg = (org: SubOrgListItem) => {
-        const id = org.suborg_id;
-        if (!id) return;
-        navigate({
-            to: '/manage-custom-teams/sub-orgs/$subOrgSlug',
-            params: { subOrgSlug: buildSubOrgSlug({ id, name: org.name || '' }) },
-        });
-    };
+    const openSubOrg = useCallback(
+        (org: SubOrgListItem) => {
+            const id = org.suborg_id;
+            if (!id) return;
+            navigate({
+                to: '/manage-custom-teams/sub-orgs/$subOrgSlug',
+                params: { subOrgSlug: buildSubOrgSlug({ id, name: org.name || '' }) },
+            });
+        },
+        [navigate]
+    );
 
     // Full invite URL for a row: backend short_url when present, otherwise built
     // from the invite code (never the bare code — that's not a usable link).
-    const buildInviteUrl = (org: SubOrgListItem): string =>
-        org.short_url ||
-        (org.invite_code
-            ? createInviteLink(org.invite_code, instituteDetails?.learner_portal_base_url)
-            : '');
+    const buildInviteUrl = useCallback(
+        (org: SubOrgListItem): string =>
+            org.short_url ||
+            (org.invite_code
+                ? createInviteLink(org.invite_code, instituteDetails?.learner_portal_base_url)
+                : ''),
+        [instituteDetails?.learner_portal_base_url]
+    );
 
-    const copyInviteLink = (e: React.MouseEvent, org: SubOrgListItem) => {
-        e.stopPropagation();
-        const url = buildInviteUrl(org);
-        if (url) {
-            navigator.clipboard.writeText(url);
-            toast.success('Invite link copied');
-        }
+    const copyInviteLink = useCallback(
+        (e: React.MouseEvent, org: SubOrgListItem) => {
+            e.stopPropagation();
+            const url = buildInviteUrl(org);
+            if (url) {
+                navigator.clipboard.writeText(url);
+                toast.success(t('toasts.inviteLinkCopied'));
+            }
+        },
+        [buildInviteUrl, t]
+    );
+
+    // Column layout, remembered per browser: which columns are on, and their order.
+    const { hiddenColumns, toggleColumn, resetColumns } = useLeadColumnPrefs(
+        COLUMN_PREFS_KEY,
+        DEFAULT_HIDDEN_SUB_ORG_COLUMNS
+    );
+    const { columnOrder, setColumnOrder, resetColumnOrder } = useColumnOrderPrefs(COLUMN_ORDER_KEY);
+    const {
+        columnWidths,
+        setColumnWidth,
+        commitColumnWidths,
+        clearColumnWidth,
+        resetColumnWidths,
+    } = useColumnWidthPrefs(COLUMN_WIDTH_KEY);
+
+    /** Every column this table can render, in their natural order. */
+    const naturalColumns = useMemo<SubOrgColumn[]>(
+        () =>
+            buildSubOrgColumns({
+                t: tColumns,
+                inviteTerm: getTerminology(OtherTerms.Invite, SystemTerms.Invite),
+                buildInviteUrl,
+                copyInviteLink,
+                openSubOrg,
+                shareCredentials: canShareCredentials ? setCredentialsTarget : undefined,
+                statusAction: canChangeStatus
+                    ? {
+                          label: (o) =>
+                              isSubOrgActive(o.status)
+                                  ? tStatus('action.deactivate')
+                                  : tStatus('action.activate'),
+                          onSelect: setStatusTarget,
+                      }
+                    : undefined,
+            }),
+        [
+            tColumns,
+            tStatus,
+            buildInviteUrl,
+            copyInviteLink,
+            openSubOrg,
+            canShareCredentials,
+            canChangeStatus,
+        ]
+    );
+
+    /** Natural ids reconciled against the saved order — the on-screen left-to-right order. */
+    const orderedColumns = useMemo(() => {
+        const byId = new Map(naturalColumns.map((c) => [c.id, c]));
+        return orderColumnIds([...byId.keys()], columnOrder)
+            .map((id) => byId.get(id))
+            .filter((c): c is SubOrgColumn => !!c);
+    }, [naturalColumns, columnOrder]);
+
+    // The popover lists every column (locked ones included, so they can still be dragged);
+    // the table and the CSV render only the ones left visible.
+    const columnToggles = useMemo<LeadColumnToggle[]>(
+        () => orderedColumns.map(({ id, label, locked }) => ({ id, label, locked })),
+        [orderedColumns]
+    );
+    const visibleColumns = useMemo(
+        () => orderedColumns.filter((c) => c.locked || !hiddenColumns.has(c.id)),
+        [orderedColumns, hiddenColumns]
+    );
+
+    /**
+     * Rows in the order the table shows them. Sorting is client-side like every other filter
+     * on this screen — the whole caller-scoped list is already in memory, and the sortable
+     * fields include enrichment (plan status, seats, learner count) that the backend query
+     * cannot ORDER BY anyway.
+     */
+    const sortedSubOrgs = useMemo(() => {
+        if (!sort) return filteredSubOrgs;
+        const column = naturalColumns.find((c) => c.id === sort.id);
+        if (!column?.sortValue) return filteredSubOrgs;
+        // Copy first: Array.prototype.sort mutates, and filteredSubOrgs is a memo other
+        // derivations (the stat cards, the export) read.
+        return [...filteredSubOrgs].sort(compareSubOrgs(column, sort.direction));
+    }, [filteredSubOrgs, naturalColumns, sort]);
+
+    const totalPages = Math.max(1, Math.ceil(sortedSubOrgs.length / pageSize));
+    const firstRowIndex = page * pageSize;
+    const subOrgs = sortedSubOrgs.slice(firstRowIndex, firstRowIndex + pageSize);
+
+    /**
+     * Header click cycles ascending → descending → back to the default order, so the third
+     * click is an undo rather than a state the admin can only escape by reloading.
+     */
+    const toggleSort = (id: string) => {
+        setPage(0);
+        setSort((prev) => {
+            if (prev?.id !== id) return { id, direction: 'asc' };
+            if (prev.direction === 'asc') return { id, direction: 'desc' };
+            return null;
+        });
     };
 
-    // Export every row matching the current filters (all pages, not just the visible one).
+    /** "Reset" restores all three halves of the layout — visibility, order and widths. */
+    const handleResetColumns = () => {
+        resetColumns();
+        resetColumnOrder();
+        resetColumnWidths();
+    };
+
+    /**
+     * Pixel width for a column: what the user dragged it to, else its natural default, else
+     * nothing (the column sizes to its content as before). Returned as a style object
+     * rather than classes because a dragged width is a per-user number with no token.
+     */
+    const widthStyle = (c: SubOrgColumn) => {
+        const w = columnWidths[c.id] ?? c.defaultWidth;
+        // width alone is only a hint to the auto table layout; min+max are what actually
+        // pin the column so a long name can't stretch it back open.
+        return w ? { width: w, minWidth: w, maxWidth: w } : undefined;
+    };
+
+    /**
+     * Export every row matching the current filters (all pages, not just the visible one),
+     * with exactly the columns the table is showing, in the order it is showing them — so
+     * what an admin arranged on screen is what lands in the spreadsheet.
+     */
     const handleExport = () => {
         if (filteredSubOrgs.length === 0) {
-            toast.info('Nothing to export.');
+            toast.info(t('toasts.nothingToExport'));
             return;
         }
         const csv = buildCsv(
-            SUB_ORG_CSV_HEADERS,
-            filteredSubOrgs.map((o) => [
-                o.name,
-                o.admin_name,
-                o.admin_email,
-                o.admin_phone,
-                o.city,
-                o.state,
-                o.pincode,
-                o.plan_status ? humanizeStatus(o.plan_status) : '',
-                o.learner_count ?? o.used_seats ?? '',
-                o.used_seats ?? '',
-                o.total_seats ?? '',
-                o.invite_code,
-                formatDate(o.created_at),
-            ])
+            subOrgCsvHeaders(visibleColumns),
+            subOrgCsvRows(visibleColumns, filteredSubOrgs)
         );
-        const safeName = getTerminologyPlural(OtherTerms.SubOrg, SystemTerms.SubOrg)
-            .replace(/[^\w.-]+/g, '_');
+        const safeName = getTerminologyPlural(OtherTerms.SubOrg, SystemTerms.SubOrg).replace(
+            /[^\w.-]+/g,
+            '_'
+        );
         downloadCsv(csv, `${safeName}_list.csv`);
-        toast.success(
-            `Exported ${filteredSubOrgs.length} ${
-                filteredSubOrgs.length === 1
-                    ? getTerminology(OtherTerms.SubOrg, SystemTerms.SubOrg).toLowerCase()
-                    : getTerminologyPlural(OtherTerms.SubOrg, SystemTerms.SubOrg).toLowerCase()
-            }.`
-        );
+        const term =
+            filteredSubOrgs.length === 1
+                ? getTerminology(OtherTerms.SubOrg, SystemTerms.SubOrg).toLowerCase()
+                : getTerminologyPlural(OtherTerms.SubOrg, SystemTerms.SubOrg).toLowerCase();
+        toast.success(t('toasts.exported', { count: filteredSubOrgs.length, term }));
     };
-
-    if (isLoading) return <DashboardLoader />;
 
     // A failed fetch must NOT fall through to the empty table. React Query leaves `data`
     // undefined on error, which previously rendered "No <partners> found." — telling an
@@ -253,258 +418,359 @@ export function SubOrgList() {
     if (isError) {
         const status = (error as { response?: { status?: number } })?.response?.status;
         return (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-danger-200 bg-danger-50 p-8 text-center">
-                <Buildings className="size-8 text-danger-400" />
-                <p className="text-subtitle font-semibold text-danger-700">
-                    Couldn&apos;t load {getTerminologyPlural(
-                        OtherTerms.SubOrg,
-                        SystemTerms.SubOrg
-                    ).toLowerCase()}
-                </p>
-                <p className="text-caption text-danger-600">
-                    {status === 403
-                        ? 'Your role does not have access to this data. Ask an institute admin to check the Display Settings for your role.'
-                        : 'Something went wrong fetching the list. Please retry in a moment.'}
-                </p>
-            </div>
+            <ErrorState
+                title={t('error.title', {
+                    term: getTerminologyPlural(OtherTerms.SubOrg, SystemTerms.SubOrg).toLowerCase(),
+                })}
+                message={status === 403 ? t('error.forbidden') : t('error.generic')}
+            />
         );
     }
 
     return (
         <div className="space-y-4">
-            {/* Search + Status filter left, Create button right. The status options are
-                derived from the loaded rows (see statusOptions) — nothing hardcoded. */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-1 flex-wrap items-center gap-2">
-                    <div className="relative min-w-0 flex-1 sm:max-w-xs">
-                        <MagnifyingGlass className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
-                        <Input
-                            value={searchInput}
-                            onChange={(e) => setSearchInput(e.target.value)}
-                            placeholder={`Search ${getTerminology(OtherTerms.SubOrg, SystemTerms.SubOrg).toLowerCase()}, email or phone`}
-                            className="h-9 pl-8"
-                        />
-                    </div>
+            <SubOrgPlanCounts
+                rows={allSubOrgs}
+                loading={isLoading}
+                noPlanKey={NO_PLAN}
+                selected={statusFilter}
+                onSelect={setStatusFilter}
+            />
+            <div className="flex flex-col gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                    <SearchField
+                        id={searchId}
+                        aria-label={t('filters.searchAriaLabel')}
+                        value={searchInput}
+                        onChange={(e) => setSearchInput(e.target.value)}
+                        placeholder={t('filters.searchPlaceholder')}
+                        onClear={() => setSearchInput('')}
+                        clearLabel={t('filters.clearSearchAriaLabel')}
+                    />
                     {statusOptions.length > 0 && (
                         <MultiSelectFilter
-                            label="Status"
+                            label={t('filters.status')}
                             options={statusOptions}
                             selected={statusFilter}
                             onChange={setStatusFilter}
-                            placeholder="Search status…"
-                            widthClass="w-36"
+                            placeholder={t('filters.statusSearchPlaceholder')}
+                            widthClass="w-auto"
                         />
                     )}
                     {cityOptions.length > 0 && (
                         <MultiSelectFilter
-                            label="City"
-                            icon={<MapPin className="size-4 text-neutral-400" />}
+                            label={t('filters.city')}
                             options={cityOptions}
                             selected={cityFilter}
                             onChange={setCityFilter}
-                            placeholder="Search city…"
-                            widthClass="w-36"
+                            placeholder={t('filters.citySearchPlaceholder')}
+                            widthClass="w-auto"
                         />
                     )}
                     {stateOptions.length > 0 && (
                         <MultiSelectFilter
-                            label="State"
+                            label={t('filters.state')}
                             options={stateOptions}
                             selected={stateFilter}
                             onChange={setStateFilter}
-                            placeholder="Search state…"
-                            widthClass="w-36"
+                            placeholder={t('filters.stateSearchPlaceholder')}
+                            widthClass="w-auto"
                         />
                     )}
-                    {pincodeOptions.length > 0 && (
-                        <MultiSelectFilter
-                            label="Pincode"
-                            options={pincodeOptions}
-                            selected={pincodeFilter}
-                            onChange={setPincodeFilter}
-                            placeholder="Search pincode…"
-                            widthClass="w-36"
+                    {/* The placeholder is the field's name, not a sample value: "110001" read as a
+                        pincode that was already applied. */}
+                    <Input
+                        aria-label={t('filters.pincodeAriaLabel')}
+                        value={pincodeFilter}
+                        onChange={(e) => setPincodeFilter(e.target.value)}
+                        placeholder={t('filters.pincodePlaceholder')}
+                        inputMode="numeric"
+                        className={cn(
+                            'h-9 w-24',
+                            pincodeFilter.trim() && 'border-primary-300 bg-primary-50'
+                        )}
+                    />
+                    <div className="ms-auto flex shrink-0 items-center gap-2">
+                        <ManageColumnsPopover
+                            compact
+                            columns={columnToggles}
+                            hiddenColumns={hiddenColumns}
+                            onToggle={toggleColumn}
+                            onReset={handleResetColumns}
+                            onReorder={setColumnOrder}
                         />
-                    )}
-                    {hasActiveFilters && (
+                        {canExport && (
+                            <MyButton
+                                buttonType="secondary"
+                                onClick={handleExport}
+                                disable={filteredSubOrgs.length === 0}
+                            >
+                                <DownloadSimple className="size-4" />
+                                {t('actions.export')}
+                            </MyButton>
+                        )}
+                    </div>
+                </div>
+
+                {hasActiveFilters && (
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-caption text-neutral-600">
+                            {t('summary.filteredCount', {
+                                filtered: filteredSubOrgs.length,
+                                total: allSubOrgs.length,
+                                term: getTerminologyPlural(
+                                    OtherTerms.SubOrg,
+                                    SystemTerms.SubOrg
+                                ).toLowerCase(),
+                            })}
+                        </span>
+                        {!!q && (
+                            <FilterChip
+                                label={t('filters.search')}
+                                value={searchInput.trim()}
+                                onRemove={() => setSearchInput('')}
+                            />
+                        )}
+                        {statusFilter.map((value) => (
+                            <FilterChip
+                                key={`status-${value}`}
+                                label={t('filters.status')}
+                                value={
+                                    value === NO_PLAN
+                                        ? t('filters.noPlanOption')
+                                        : humanizeStatus(value)
+                                }
+                                onRemove={() =>
+                                    setStatusFilter(statusFilter.filter((v) => v !== value))
+                                }
+                            />
+                        ))}
+                        {cityFilter.map((value) => (
+                            <FilterChip
+                                key={`city-${value}`}
+                                label={t('filters.city')}
+                                value={value}
+                                onRemove={() =>
+                                    setCityFilter(cityFilter.filter((v) => v !== value))
+                                }
+                            />
+                        ))}
+                        {stateFilter.map((value) => (
+                            <FilterChip
+                                key={`state-${value}`}
+                                label={t('filters.state')}
+                                value={value}
+                                onRemove={() =>
+                                    setStateFilter(stateFilter.filter((v) => v !== value))
+                                }
+                            />
+                        ))}
+                        {!!pincodeFilter.trim() && (
+                            <FilterChip
+                                label={t('filters.pincodeAriaLabel')}
+                                value={pincodeFilter.trim()}
+                                onRemove={() => setPincodeFilter('')}
+                            />
+                        )}
                         <MyButton
-                            buttonType="secondary"
+                            buttonType="text"
                             scale="small"
                             onClick={() => {
                                 setSearchInput('');
                                 setStatusFilter([]);
                                 setCityFilter([]);
                                 setStateFilter([]);
-                                setPincodeFilter([]);
+                                setPincodeFilter('');
                             }}
                         >
-                            <X className="mr-1 size-3.5" />
-                            Clear
+                            {t('filters.clearAll')}
                         </MyButton>
-                    )}
-                </div>
-                <div className="flex items-center gap-2">
-                    {canExport && (
-                        <MyButton
-                            buttonType="secondary"
-                            onClick={handleExport}
-                            disable={filteredSubOrgs.length === 0}
-                        >
-                            <DownloadSimple className="mr-2 size-4" />
-                            Export CSV
-                        </MyButton>
-                    )}
-                    {canCreate && (
-                        <MyButton onClick={() => setIsCreateModalOpen(true)}>
-                            <Plus className="mr-2 h-4 w-4" />
-                            Create {getTerminology(OtherTerms.SubOrg, SystemTerms.SubOrg)}
-                        </MyButton>
-                    )}
-                </div>
-            </div>
+                    </div>
+                )}
 
-            {hasActiveFilters && (
-                <p className="text-xs text-muted-foreground">
-                    {filteredSubOrgs.length} of {allSubOrgs.length}{' '}
-                    {getTerminologyPlural(OtherTerms.SubOrg, SystemTerms.SubOrg).toLowerCase()}{' '}
-                    match your filters
-                </p>
-            )}
-
-            <div className="rounded-md border">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Name</TableHead>
-                            <TableHead>Email</TableHead>
-                            <TableHead>Phone</TableHead>
-                            <TableHead>City</TableHead>
-                            <TableHead>State</TableHead>
-                            <TableHead>Pincode</TableHead>
-                            <TableHead>Status</TableHead>
-                            <TableHead>Learners</TableHead>
-                            <TableHead>Seats</TableHead>
-                            <TableHead>{getTerminology(OtherTerms.Invite, SystemTerms.Invite)}</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {!subOrgs || subOrgs.length === 0 ? (
-                            <TableRow>
-                                <TableCell colSpan={10} className="h-24 text-center">
-                                    <div className="flex flex-col items-center justify-center gap-2 text-gray-500">
-                                        <Buildings className="h-8 w-8 opacity-50" />
-                                        <p>
-                                            {hasActiveFilters
-                                                ? `No ${getTerminologyPlural(
-                                                      OtherTerms.SubOrg,
-                                                      SystemTerms.SubOrg
-                                                  ).toLowerCase()} match your filters.`
-                                                : `No ${getTerminologyPlural(
-                                                      OtherTerms.SubOrg,
-                                                      SystemTerms.SubOrg
-                                                  ).toLowerCase()} found.`}
-                                        </p>
-                                    </div>
-                                </TableCell>
+                {/* Eleven columns need more width than a laptop has: the table scrolls in its frame. */}
+                {!isLoading && (!subOrgs || subOrgs.length === 0) ? (
+<EmptyState
+                                            title={t(
+                                                hasActiveFilters ? 'empty.filtered' : 'empty.none',
+                                                {
+                                                    term: getTerminologyPlural(
+                                                        OtherTerms.SubOrg,
+                                                        SystemTerms.SubOrg
+                                                    ).toLowerCase(),
+                                                }
+                                            )}
+                                        />
+                ) : (
+                <div>
+                    <Table>
+                        <TableHeader>
+                            <TableRow className="hover:bg-transparent">
+                                {visibleColumns.map((c) => {
+                                    const active = sort?.id === c.id;
+                                    if (!c.sortValue) {
+                                        return (
+                                            <TableHead
+                                                key={c.id}
+                                                /* eslint-disable-next-line -- a dragged width is a per-user
+                                                   pixel value; no design token can express it. */
+                                                style={widthStyle(c)}
+                                                className={cn('relative', c.headClassName)}
+                                            >
+                                                <span className="block truncate">{c.label}</span>
+                                                <ColumnResizeHandle
+                                                    columnId={c.id}
+                                                    label={c.label}
+                                                    onResize={setColumnWidth}
+                                                    onCommit={commitColumnWidths}
+                                                    onClear={clearColumnWidth}
+                                                />
+                                            </TableHead>
+                                        );
+                                    }
+                                    return (
+                                        <TableHead
+                                            key={c.id}
+                                            /* eslint-disable-next-line -- see above */
+                                            style={widthStyle(c)}
+                                            className={cn('relative', c.headClassName)}
+                                            // Announces the direction to screen readers, which
+                                            // otherwise get no hint that the order changed.
+                                            aria-sort={
+                                                active
+                                                    ? sort.direction === 'asc'
+                                                        ? 'ascending'
+                                                        : 'descending'
+                                                    : 'none'
+                                            }
+                                        >
+                                            <button
+                                                type="button"
+                                                onClick={() => toggleSort(c.id)}
+                                                className={cn(
+                                                    '-mx-2 flex items-center gap-1 rounded-sm px-2 py-1 text-left transition-colors hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400',
+                                                    c.headClassName?.includes('text-right') &&
+                                                        'ml-auto flex-row-reverse'
+                                                )}
+                                                // The visible text is just the column name, which
+                                                // does not say the control sorts. The label keeps
+                                                // that visible text inside it, so voice control
+                                                // ("click Name") still targets the right button.
+                                                aria-label={t('table.sortBy', { label: c.label })}
+                                                title={t('table.sortBy', { label: c.label })}
+                                            >
+                                                {c.label}
+                                                {!active && (
+                                                    <CaretUpDown
+                                                        className="size-3.5 text-neutral-500"
+                                                        aria-hidden="true"
+                                                    />
+                                                )}
+                                                {active && sort.direction === 'asc' && (
+                                                    <CaretUp
+                                                        className="size-3.5 text-neutral-900"
+                                                        weight="bold"
+                                                        aria-hidden="true"
+                                                    />
+                                                )}
+                                                {active && sort.direction === 'desc' && (
+                                                    <CaretDown
+                                                        className="size-3.5 text-neutral-900"
+                                                        weight="bold"
+                                                        aria-hidden="true"
+                                                    />
+                                                )}
+                                            </button>
+                                            <ColumnResizeHandle
+                                                columnId={c.id}
+                                                label={c.label}
+                                                onResize={setColumnWidth}
+                                                onCommit={commitColumnWidths}
+                                                onClear={clearColumnWidth}
+                                            />
+                                        </TableHead>
+                                    );
+                                })}
                             </TableRow>
-                        ) : (
-                            subOrgs.map((org) => {
-                                const name = org.name || 'Unknown';
-                                return (
+                        </TableHeader>
+                        <TableBody>
+                            {isLoading ? (
+                                <SkeletonRows columns={visibleColumns.length} />
+                            ) : (
+                                subOrgs?.map((org) => (
                                     <TableRow
-                                        key={org.suborg_id || name}
-                                        className="cursor-pointer hover:bg-muted/50"
+                                        key={org.suborg_id || org.name || 'Unknown'}
+                                        // Click-anywhere is a mouse affordance only; the row keeps
+                                        // its native `row` semantics and the keyboard route in is
+                                        // the name button inside the first cell. Overriding this
+                                        // <tr> with role="button" would buy keyboard access at the
+                                        // cost of the row no longer being announced as a row.
                                         onClick={() => openSubOrg(org)}
+                                        className="cursor-pointer focus-within:bg-neutral-50"
                                     >
-                                        <TableCell className="font-medium">
-                                            <div className="flex items-center gap-2">
-                                                <Avatar className="h-8 w-8">
-                                                    <AvatarFallback className="text-xs">
-                                                        {String(name).charAt(0).toUpperCase()}
-                                                    </AvatarFallback>
-                                                </Avatar>
-                                                <div className="min-w-0">
-                                                    <p className="truncate">{name}</p>
-                                                    {org.admin_name && (
-                                                        <p className="truncate text-xs text-muted-foreground">
-                                                            {org.admin_name}
-                                                        </p>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        </TableCell>
-                                        <TableCell>{org.admin_email || '-'}</TableCell>
-                                        <TableCell>{org.admin_phone || '-'}</TableCell>
-                                        <TableCell>{org.city || '-'}</TableCell>
-                                        <TableCell>{org.state || '-'}</TableCell>
-                                        <TableCell>{org.pincode || '-'}</TableCell>
-                                        <TableCell>
-                                            {org.plan_status ? (
-                                                <Badge
-                                                    variant="outline"
-                                                    className={statusToneClass(org.plan_status)}
-                                                >
-                                                    {humanizeStatus(org.plan_status)}
-                                                </Badge>
-                                            ) : (
-                                                <span className="text-sm text-muted-foreground">
-                                                    -
-                                                </span>
-                                            )}
-                                        </TableCell>
-                                        <TableCell>
-                                            <span className="text-sm">
-                                                {org.learner_count ?? org.used_seats ?? 0}
-                                            </span>
-                                        </TableCell>
-                                        <TableCell>
-                                            {org.used_seats == null && org.total_seats == null ? (
-                                                <span className="text-sm text-muted-foreground">
-                                                    -
-                                                </span>
-                                            ) : (
-                                                <span className="text-sm">
-                                                    {org.used_seats ?? 0}
-                                                    {org.total_seats != null
-                                                        ? `/${org.total_seats}`
-                                                        : ''}
-                                                </span>
-                                            )}
-                                        </TableCell>
-                                        <TableCell>
-                                            {org.invite_code ? (
-                                                <button
-                                                    type="button"
-                                                    onClick={(e) => copyInviteLink(e, org)}
-                                                    className="flex items-center gap-1 text-sm text-primary hover:underline"
-                                                    title={buildInviteUrl(org)}
-                                                >
-                                                    <LinkSimple className="h-3.5 w-3.5" />
-                                                    <span className="w-20 truncate">
-                                                        {org.invite_code}
-                                                    </span>
-                                                    <Copy className="h-3 w-3" />
-                                                </button>
-                                            ) : (
-                                                <span className="text-sm text-muted-foreground">
-                                                    -
-                                                </span>
-                                            )}
-                                        </TableCell>
+                                        {visibleColumns.map((c) => (
+                                            <TableCell
+                                                key={c.id}
+                                                /* eslint-disable-next-line -- matches the header width. */
+                                                style={widthStyle(c)}
+                                                className={cn(
+                                                    // Without this a long value re-widens the column
+                                                    // and the drag looks like it was ignored.
+                                                    widthStyle(c) && 'overflow-hidden',
+                                                    c.cellClassName
+                                                )}
+                                            >
+                                                {c.cell(org)}
+                                            </TableCell>
+                                        ))}
                                     </TableRow>
-                                );
-                            })
-                        )}
-                    </TableBody>
-                </Table>
-            </div>
+                                ))
+                            )}
+                        </TableBody>
+                    </Table>
+                </div>
+                )}
 
-            {totalPages > 1 && (
-                <MyPagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
-            )}
+                {!isLoading && sortedSubOrgs.length > 0 && (
+                    // MyPagination already renders "Showing 1 to 10 of 16 entries" plus the
+                    // per-page selector when given totalElements/pageSize — no need to
+                    // hand-roll a second footer next to it.
+                    <MyPagination
+                        currentPage={page}
+                        totalPages={totalPages}
+                        onPageChange={setPage}
+                        totalElements={sortedSubOrgs.length}
+                        pageSize={pageSize}
+                        onPageSizeChange={(size) => {
+                            setPageSize(size);
+                            // Page 3 of 10-per-page does not exist at 100-per-page.
+                            setPage(0);
+                        }}
+                    />
+                )}
+            </div>
 
             {canCreate && (
-                <CreateSubOrgModal open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen} />
+                <CreateSubOrgModal open={createOpen} onOpenChange={onCreateOpenChange} />
+            )}
+
+            <ShareAdminCredentialsDialog
+                org={credentialsTarget}
+                onOpenChange={(open) => {
+                    if (!open) setCredentialsTarget(null);
+                }}
+            />
+
+            {statusTarget?.suborg_id && (
+                <SubOrgStatusDialog
+                    open
+                    onOpenChange={(open) => {
+                        if (!open) setStatusTarget(null);
+                    }}
+                    subOrgId={statusTarget.suborg_id}
+                    subOrgName={statusTarget.name || ''}
+                    status={statusTarget.status}
+                />
             )}
         </div>
     );

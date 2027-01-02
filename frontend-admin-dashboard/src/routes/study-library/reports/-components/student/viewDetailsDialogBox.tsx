@@ -1,5 +1,6 @@
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
+import { useTranslation } from 'react-i18next';
 import { useState, useEffect } from 'react';
 import { Row } from '@tanstack/react-table';
 import {
@@ -28,15 +29,26 @@ import { Export } from '@phosphor-icons/react';
 /** Small labelled pill for the report's course/session/level/date metadata. */
 const MetaChip = ({ label, value }: { label: string; value: string }) => (
     <span className="inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-caption">
-        <span className="font-medium uppercase tracking-wide text-neutral-400">{label}</span>
+        <span className="font-medium text-neutral-500">{label}</span>
         <span className="font-semibold text-neutral-700">{value || '—'}</span>
     </span>
 );
 
 export const ViewDetails = ({ row }: { row: Row<SubjectOverviewColumnType> }) => {
+    const { t } = useTranslation([
+        'studyLibraryStudentViewDetailsDialogBox',
+        'studyLibraryExportModuleDetailPdf',
+    ]);
     const [viewDetailsState, setViewDetailsState] = useState(false);
     const [chapterReportData, setChapterReportData] = useState<ChapterReport>();
-    const { pacageSessionId, course, session, level, learnerName } = usePacageDetails();
+    const store = usePacageDetails();
+    // Multi-batch reports tag every row with its own batch; the store only
+    // remembers the first batch generated, so prefer the row.
+    const pacageSessionId = row.original.package_session_id || store.pacageSessionId;
+    const course = row.original.course_name ?? store.course;
+    const session = row.original.session_name ?? store.session;
+    const level = row.original.level_name ?? store.level;
+    const learnerName = store.learnerName;
     const instituteDetails = useInstituteDetailsStore((s) => s.instituteDetails);
     const ChapterWiseMutation = useMutation({
         mutationFn: fetchChapterWiseProgress,
@@ -88,7 +100,7 @@ export const ViewDetails = ({ row }: { row: Row<SubjectOverviewColumnType> }) =>
     const [isExporting, setIsExporting] = useState(false);
     const handleExportPDF = async () => {
         if (!chapterReportData?.length) {
-            toast.error('No data to export yet');
+            toast.error(t('toast.noDataToExport'));
             return;
         }
         setIsExporting(true);
@@ -112,11 +124,12 @@ export const ViewDetails = ({ row }: { row: Row<SubjectOverviewColumnType> }) =>
                     chapterTerm: getTerminology(ContentTerms.Chapters, SystemTerms.Chapters),
                     batchTerm: getTerminology(ContentTerms.Batch, SystemTerms.Batch),
                 },
-                chapterReportData
+                chapterReportData,
+                t
             );
-            toast.success('Report exported');
+            toast.success(t('toast.exportSuccess'));
         } catch {
-            toast.error('Failed to export PDF');
+            toast.error(t('toast.exportFailed'));
         } finally {
             setIsExporting(false);
         }
@@ -143,9 +156,9 @@ export const ViewDetails = ({ row }: { row: Row<SubjectOverviewColumnType> }) =>
                 setViewDetailsState(!viewDetailsState);
             }}
         >
-            View Details
+            {t('viewDetails')}
             <MyDialog
-                heading="Module Details Report"
+                heading={t('heading')}
                 open={viewDetailsState}
                 onOpenChange={setViewDetailsState}
                 dialogWidth="max-w-4xl"
@@ -156,7 +169,7 @@ export const ViewDetails = ({ row }: { row: Row<SubjectOverviewColumnType> }) =>
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                             <div className="min-w-0 space-y-2.5">
                                 {!isDefaultLevel(row.getValue('module')) && (
-                                    <h3 className="break-words text-h3 font-semibold text-primary-500">
+                                    <h3 className="break-words text-h3 font-semibold text-neutral-900">
                                         {row.getValue('module') as string}
                                     </h3>
                                 )}
@@ -188,7 +201,7 @@ export const ViewDetails = ({ row }: { row: Row<SubjectOverviewColumnType> }) =>
                                             value={row.getValue('subject') as string}
                                         />
                                     )}
-                                    <MetaChip label="Date" value={currDate} />
+                                    <MetaChip label={t('date')} value={currDate} />
                                 </div>
                             </div>
                             <MyButton
@@ -204,12 +217,12 @@ export const ViewDetails = ({ row }: { row: Row<SubjectOverviewColumnType> }) =>
                                 {isExporting ? (
                                     <div className="flex items-center gap-2">
                                         <div className="size-4 animate-spin rounded-full border-2 border-neutral-300 border-t-primary-500"></div>
-                                        <span>Exporting…</span>
+                                        <span>{t('exporting')}</span>
                                     </div>
                                 ) : (
                                     <div className="flex items-center gap-1.5">
                                         <Export className="size-4" />
-                                        <span>Export PDF</span>
+                                        <span>{t('exportPdf')}</span>
                                     </div>
                                 )}
                             </MyButton>
@@ -221,23 +234,23 @@ export const ViewDetails = ({ row }: { row: Row<SubjectOverviewColumnType> }) =>
                     {chapterReportData &&
                         chapterReportData.length === 0 &&
                         !(isChapterPending || isLearnerPending) && (
-                            <div className="rounded-lg border border-dashed border-neutral-200 p-8 text-center text-body text-neutral-400">
-                                No activity found for this{' '}
-                                {getTerminology(
-                                    ContentTerms.Module,
-                                    SystemTerms.Module
-                                ).toLowerCase()}
-                                .
+                            <div className="text-center px-4 py-8 text-body text-neutral-600">
+                                {t('noActivity', {
+                                    term: getTerminology(
+                                        ContentTerms.Module,
+                                        SystemTerms.Module
+                                    ).toLowerCase(),
+                                })}
                             </div>
                         )}
 
                     {chapterReportData?.map((chapter) => (
                         <div
                             key={chapter.chapter_id}
-                            className="overflow-hidden rounded-lg border border-neutral-200 shadow-sm [&_table]:!w-full [&_table]:!min-w-full"
+                            className="[&_table]:!w-full [&_table]:!min-w-full"
                         >
                             {!isDefaultLevel(chapter.chapter_name) && (
-                                <div className="flex items-center gap-2 border-b border-neutral-200 bg-primary-50 px-4 py-2.5">
+                                <div className="flex items-center gap-2 border-b border-neutral-200 bg-neutral-50 px-4 py-2.5">
                                     <span className="h-4 w-1 rounded-full bg-primary-500" />
                                     <span className="text-body font-semibold text-primary-600">
                                         {nameHasTermPrefix(

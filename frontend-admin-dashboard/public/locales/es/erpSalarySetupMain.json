@@ -1,0 +1,12 @@
+{
+    "restricted": {
+        "title": "La configuración salarial es restringida",
+        "description": "Las estructuras salariales y los componentes de pago solo son visibles para roles de RR. HH. Solicite a un administrador que le otorgue acceso de Gerente de RR. HH. o Administrador de RR. HH. en esta institución."
+    },
+    "intro": "Defina qué paga su institución, cómo se calcula cada elemento y qué empleado pertenece a qué estructura. La nómina lee esta configuración en cada ejecución: un cambio aquí afecta a la próxima ejecución, nunca a una ya procesada.",
+    "tabs": {
+        "components": "Componentes",
+        "templates": "Plantillas",
+        "assign": "Asignar"
+    }
+}

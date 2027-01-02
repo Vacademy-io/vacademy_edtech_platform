@@ -1,95 +1,103 @@
-# Vacademy Design System & UI Governance
+# Vacademy design system
 
-This is the **single source of truth** for how UI is built across the Vacademy platform
-(`frontend-admin-dashboard` and `frontend-learner-dashboard-app`). It exists to stop UI drift:
-inconsistent buttons, random colors, font/alignment issues, uneven spacing, ad-hoc dropdowns,
-weak forms, cluttered tables, and "developer-built admin panel" feel.
+How we build screens in `frontend-admin-dashboard` and `frontend-learner-dashboard-app`, so the
+product looks and reads as if one person made it.
 
-It is **forward-looking**: follow it for all *new* and *changed* UI. Existing screens are not
-retro-fixed here — that work is tracked separately in [08-modernization.md](./08-modernization.md).
+These pages describe the admin app as it is since the revamp of December 2026. New and changed
+screens follow them. What is still old is listed in [08-modernization.md](./08-modernization.md).
 
-> These docs are also read by the **`ui-design-guardian`** agent (`.claude/agents/ui-design-guardian.md`),
-> which builds and reviews UI against them automatically. See [How enforcement works](#how-enforcement-works).
+> The `ui-design-guardian` agent (`.claude/agents/ui-design-guardian.md`) reads these pages too.
 
 ---
 
-## Golden rules (the TL;DR)
+## The look in five lines
 
-1. **Reuse, don't rebuild.** Use the canonical components in
-   `src/components/design-system/*` and `src/components/ui/*`. Never hand-roll a button, input,
-   dropdown, modal, or table. → [02-components.md](./02-components.md)
-2. **Tokens only, never raw values.** Use theme tokens (`bg-primary-500`, `text-body`,
-   `text-danger-600`). Never raw hex (`#3b82f6`), never arbitrary Tailwind (`bg-[#fff]`, `p-[7px]`,
-   `text-[13px]`), never inline `style={{ color: '#...' }}`. → [01-foundations.md](./01-foundations.md)
-3. **One icon library:** `@phosphor-icons/react`. Do not add `lucide-react`, `react-icons`, or the
-   legacy `phosphor-react` v1 to new code. → [06-governance.md](./06-governance.md)
-4. **Forms** use `react-hook-form` + `zod` + `Form`/`FormField` + `SelectField`/`MultiSelectField`.
-   → [03-forms.md](./03-forms.md)
-5. **Tables** use `MyTable` (TanStack v8) + `MyPagination`. → [04-tables-lists.md](./04-tables-lists.md)
-6. **Every screen handles 4 states:** loading, empty, error, and success. → [07-qa-checklist.md](./07-qa-checklist.md)
-7. **Merge classes with `cn()`** from `src/lib/utils.ts`. Never string-concatenate classNames.
-8. **Responsive by default** — mobile, tablet, desktop. → [05-responsive.md](./05-responsive.md)
+1. **A white sheet on a pale desk, with an ink rail beside it.** Greys carry almost everything.
+2. **Colour has three jobs**: what to press, what is good or bad, what a chart shows.
+3. **One slanted stroke** in the institute's colour marks where you are. There is no other ornament.
+   Before signing in, the same strokes stand large on the ink panel.
+4. **Type does the work**: titles are type alone, without icons, tiles, washes or capitals.
+5. **Plain words.** The page says what is there and what to do next.
 
-If you only read one thing, read those eight lines and [06-governance.md](./06-governance.md).
+## Golden rules
+
+1. **Start every page the same way**: `PageHeader`, then one `StatStrip` if there are numbers, then the
+   work. → [10-pages.md](./10-pages.md)
+2. **One filled button on a screen**: the next thing to do. → [02-components.md](./02-components.md)
+3. **Use the shared component.** If it lacks something, add it there. → [02-components.md](./02-components.md)
+4. **Tokens, never raw values.** No `#3b82f6`, `bg-[#fff]`, `p-[7px]`, `violet-500`, `style={{…}}`.
+   → [01-foundations.md](./01-foundations.md)
+5. **Four states**: loading, nothing yet, did not load, there. → [04-tables-lists.md](./04-tables-lists.md)
+6. **Forms** with `react-hook-form`, `zod` and the shared fields. → [03-forms.md](./03-forms.md)
+7. **Every text in seven languages, every layout mirrored for Arabic.** → [11-words.md](./11-words.md)
+8. **Works at 360px.** → [05-responsive.md](./05-responsive.md)
 
 ---
 
-## Index
+## The pages
 
-| Doc | What it covers |
+| Page | What is in it |
 |---|---|
-| [01-foundations.md](./01-foundations.md) | Color, typography, spacing, radius, shadow, z-index tokens + usage rules |
-| [02-components.md](./02-components.md) | Canonical component reuse map + per-component standards |
-| [03-forms.md](./03-forms.md) | Form & data-entry UX standards |
-| [04-tables-lists.md](./04-tables-lists.md) | Table & list experience standards |
-| [05-responsive.md](./05-responsive.md) | Mobile / tablet / desktop rules |
-| [06-governance.md](./06-governance.md) | Hard dev rules + frontend architecture conventions |
-| [07-qa-checklist.md](./07-qa-checklist.md) | Mandatory pre-merge UI review checklist |
-| [08-modernization.md](./08-modernization.md) | Modernization strategy + future-remediation backlog |
-| [09-learner-app.md](./09-learner-app.md) | Learner-app-specific token contract (themes, tertiary, play-theme) |
+| [01-foundations.md](./01-foundations.md) | colour, type, space, shape, depth, icons |
+| [02-components.md](./02-components.md) | which component for what, and how to use it |
+| [03-forms.md](./03-forms.md) | forms |
+| [04-tables-lists.md](./04-tables-lists.md) | tables and lists |
+| [05-responsive.md](./05-responsive.md) | phones, tablets, laptops |
+| [06-governance.md](./06-governance.md) | the rules the checker enforces, folders, names |
+| [07-qa-checklist.md](./07-qa-checklist.md) | what to look at before merging |
+| [08-modernization.md](./08-modernization.md) | what the revamp did, and what is left |
+| [09-learner-app.md](./09-learner-app.md) | what is different in the learner app |
+| [10-pages.md](./10-pages.md) | how a page is put together |
+| [11-words.md](./11-words.md) | how we write, seven languages |
 
 ---
 
 ## Which app am I in?
 
-Rules are **app-aware**. Most tokens are shared, but the learner app has extras.
+The rules are shared, the values are not.
 
 | | `frontend-admin-dashboard` | `frontend-learner-dashboard-app` |
 |---|---|---|
-| Primary scale | `primary-50…600` | `primary-50…500` |
-| Secondary / Tertiary | `secondary` (DEFAULT only) | `secondary-50…500`, `tertiary-50…500` |
-| Font weights | 400, 500 | 300–700 |
-| Radius extras | `sm/md/lg` | + `xl`, `2xl` |
-| Breakpoints | Tailwind defaults | + `xs` (350px), `md-tablets` (769px) |
-| Themes | none | 9 catalogue themes + `play-theme` (gamified) |
-
-`tertiary-*`, theme classes, and `play-*` tokens are **valid only in the learner app**. Using them
-in admin is a violation. See [09-learner-app.md](./09-learner-app.md).
+| Values live in | `src/styles/look.css` | `src/index.css`, `src/styles/*` |
+| Brand scale | `primary-50 … 900` | `primary-50 … 500` |
+| Second and third scale | none | `secondary-50 … 500`, `tertiary-50 … 500` |
+| Font | Plus Jakarta Sans, or the institute's | the same |
+| Weights | 400, 500, 600 | 300 to 700 |
+| Corners | 6, 8, 10, 12, 14 (`sm` to `2xl`) | all from one `--radius` |
+| Tailwind's own colours | read the house values | stock |
+| Extra breakpoints | none | `xs` (350px), `md-tablets` (769px) |
+| Looks | one | 12 for the app, 9 for the catalogue |
 
 ---
 
-## How enforcement works
+## How the rules are kept
 
-Three layers keep UI conformant **without anyone remembering to do it**:
-
-1. **`CLAUDE.md`** in each frontend tells every Claude Code session to build in Vacademy format and
-   delegate UI work to the `ui-design-guardian` agent. (Automatic for AI-assisted work.)
-2. **A `PostToolUse` hook** (`.claude/settings.json`) runs `scripts/design-lint.mjs` after any
-   `.tsx`/`.css` edit and surfaces violations immediately. (Automatic, no command typed.)
-3. **ESLint + lint-staged** gate **changed files** at commit time so even hand-written code can't
-   introduce raw hex / arbitrary values. (Automatic for everyone; legacy files untouched.)
-
-You can also run the checker manually:
+1. **While you edit with Claude Code**: `CLAUDE.md` points here, and a hook in
+   `.claude/settings.json` runs `scripts/design-lint.mjs` on every file it changes.
+2. **When you commit**: `.husky/pre-commit` runs the same checker on the staged files, then
+   `scripts/i18n-lint.mjs` on the lines you added. An error stops the commit. It is switched on once
+   per clone, by the install or with `node scripts/setup-hooks.mjs`.
+3. **Old code is let through, new code is not.** `scripts/design-lint-baseline.json` holds how many
+   old spots each admin file may still have. One more than that is an error; the message shows the
+   lines you added.
 
 ```bash
-node scripts/design-lint.mjs <path-to-file-or-dir>
+node scripts/design-lint.mjs <files or folders>        # what the hook and the commit see
+node scripts/design-lint.mjs --all <files or folders>  # the old spots too
+node scripts/design-lint.mjs --update-baseline         # after a clean-up: lowers the numbers
 ```
+
+Numbers in the baseline only go down. `--accept <file>` raises them, for a file that was moved or
+comes in from elsewhere; use it in a commit of its own, so a reviewer sees it.
+
+When a rule is wrong for one line, say why on that line:
+`{/* design-lint-ignore: a fade over scrolling text */}`.
 
 ---
 
-## Maintaining these docs
+## Changing the system
 
-- When a token or canonical component changes, update [01-foundations.md](./01-foundations.md) /
-  [02-components.md](./02-components.md) **and** the inline rules in `.claude/agents/ui-design-guardian.md`
-  (its rules are a distilled mirror of these docs).
-- Keep examples copy-pasteable and grounded in real file paths.
+- A value: change it in `src/styles/look.css`, and in [01-foundations.md](./01-foundations.md) if a
+  number there moves.
+- A component: change the shared one, then its lines in [02-components.md](./02-components.md).
+- A rule: change it here, in `scripts/design-lint.mjs`, and in `.claude/agents/ui-design-guardian.md`.

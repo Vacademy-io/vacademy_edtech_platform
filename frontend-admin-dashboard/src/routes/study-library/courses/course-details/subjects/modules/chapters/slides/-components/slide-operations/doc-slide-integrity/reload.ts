@@ -5,6 +5,7 @@
  * so the round-trip matches what the real app does on load.
  */
 import { stripAwsQueryParamsFromUrls } from '../formatHtmlString';
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 
 // Wrapper elements to flatten (they carry no block meaning to Yoopta). AI-generated
 // and pasted HTML nests content in these; Yoopta's html.deserialize does NOT reliably
@@ -335,7 +336,7 @@ export function appReloadPreprocess(storedHtml: string): string {
             contentForDeserialization = doc.body.innerHTML.trim();
 
             const wrapper = document.createElement('div');
-            wrapper.innerHTML = contentForDeserialization;
+            wrapper.innerHTML = sanitizeContentHtml(contentForDeserialization);
             let current: Element = wrapper;
             while (current.children.length === 1) {
                 const firstChild = current.children[0];

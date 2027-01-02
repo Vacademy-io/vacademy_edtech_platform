@@ -1,0 +1,7 @@
+{
+    "editDialogHeading": "Редактировать: {{term}}",
+    "deleteDialogHeading": "Удалить: {{term}}",
+    "cancel": "Отмена",
+    "confirmDelete": "Да, я уверен",
+    "deleteConfirmMessage": "Вы действительно хотите удалить главу «{{chapterName}}»?"
+}

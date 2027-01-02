@@ -32,5 +32,13 @@ public class UserAccessDetailsDTO {
         private String subjectId;
         private String status;
         private String name;
+        /**
+         * Display name of the {@code suborgId} institute. Use this, not {@code name}, to label
+         * a sub-org: {@code name} is whatever the grant was saved with, and a sub-org team
+         * member's grants carry the member's own name. Null when the row has no sub-org.
+         */
+        private String suborgName;
+        /** Logo of the {@code suborgId} institute; null when it has none or the row has no sub-org. */
+        private String instituteLogoFileId;
     }
 }

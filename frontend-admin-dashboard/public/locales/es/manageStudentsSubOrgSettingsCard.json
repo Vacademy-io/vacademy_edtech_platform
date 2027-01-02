@@ -1,0 +1,31 @@
+{
+    "title": "Configuración de suborganización",
+    "toggle": {
+        "label": "Invitación de suborganización",
+        "description": "Inscribirse con esta invitación en un lote asociado a una suborganización crea una suborganización. Configura abajo sus roles de administrador, permisos y límite de plazas."
+    },
+    "authRoles": {
+        "label": "Roles de administrador (servicio de autenticación)",
+        "description": "Roles asignados al usuario que se une mediante esta invitación."
+    },
+    "allowedTeamRoles": {
+        "label": "Roles de equipo permitidos",
+        "description": "Roles que el administrador de la suborganización puede asignar a su propio equipo. Déjalo vacío para permitir cualquier rol personalizado."
+    },
+    "adminPermissions": {
+        "label": "Permisos de administrador",
+        "description": "Lo que puede hacer el administrador de la suborganización. Déjalo vacío para conceder acceso TOTAL.",
+        "options": {
+            "FULL": "Acceso total",
+            "CREATE_COURSE": "Crear curso"
+        }
+    },
+    "seatLimit": {
+        "label": "Límite de plazas",
+        "placeholder": "p. ej. 10",
+        "description": "Número máximo de miembros en la suborganización. Déjalo en blanco para no fijar un tope explícito."
+    },
+    "common": {
+        "noRolesFound": "No se encontraron roles"
+    }
+}

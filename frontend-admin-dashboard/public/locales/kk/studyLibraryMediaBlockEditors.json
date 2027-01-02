@@ -1,0 +1,20 @@
+{
+    "uploading": "Жүктеп салынуда…",
+    "noImage": "Сурет жоқ",
+    "uploadImage": "Сурет жүктеп салу",
+    "imageUploadFailed": "Суретті жүктеп салу сәтсіз болды",
+    "altTextPlaceholder": "Балама мәтін (міндетті емес)",
+    "noVideo": "Бейне жоқ",
+    "uploadVideo": "Бейне жүктеп салу",
+    "videoUploadFailed": "Бейнені жүктеп салу сәтсіз болды",
+    "noFile": "Файл жоқ",
+    "uploadFile": "Файл жүктеп салу",
+    "fileUploadFailed": "Файлды жүктеп салу сәтсіз болды",
+    "downloadFile": "Файлды жүктеп алу",
+    "noEmbed": "Ендірілген мазмұн жоқ",
+    "embedUrlPlaceholder": "YouTube / Vimeo / Loom / кез келген URL қойыңыз",
+    "embed": "Ендіру",
+    "embeddedContentTitle": "Ендірілген мазмұн",
+    "calloutPlaceholder": "Ерекше ескертпе жазыңыз…",
+    "themeAriaLabel": "{{theme}} тақырыбы"
+}

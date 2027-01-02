@@ -38,8 +38,13 @@ public class StripeWebHookService {
     private ObjectMapper objectMapper;
     @Autowired
     private PaymentLogService paymentLogService;
+    /** Not present in tests that build this class by hand; every use is null-safe. */
+    @Autowired(required = false)
+    private PaymentCheckRule paymentCheckRule;
     @Autowired
     private RenewalPaymentService renewalPaymentService;
+    @Autowired
+    private vacademy.io.admin_core_service.features.plan_change.service.PlanChangeService planChangeService;
 
     public ResponseEntity<String> processWebHook(String payload, String sigHeader) {
         log.info("Received Stripe webhook payload.");
@@ -51,6 +56,17 @@ public class StripeWebHookService {
 
             String instituteId = extractInstituteId(payload);
             if (instituteId == null) {
+                // Our checkout puts both instituteId and orderId in the metadata. With neither there
+                // is nothing to act on (a Stripe Payment Link or another site on the same account,
+                // a customer.* event, an intent Stripe makes for a subscription), as before, but it
+                // is not an error; with an orderId only, something of ours went wrong.
+                if (!hasOurOrderId(payload)) {
+                    log.info("Stripe webhook ignored: no instituteId or orderId in metadata.");
+                    updateWebhookStatus(webhookId, WebHookStatus.IGNORED,
+                            "Ignored: no instituteId or orderId in metadata, not a Vacademy checkout ("
+                                    + eventTypeOf(payload) + ")");
+                    return ResponseEntity.ok("Webhook ignored: No instituteId found.");
+                }
                 log.warn("Webhook ignored: Missing or invalid 'instituteId' in metadata.");
                 updateWebhookStatus(webhookId, WebHookStatus.FAILED, "Missing instituteId in metadata");
                 // Return 200 OK to Stripe to prevent retries for irrelevant events.
@@ -191,6 +207,15 @@ public class StripeWebHookService {
         // Update our internal records with the final event type and order ID
         webHookService.updateWebHook(webhookId, payload, orderId, event.getType());
 
+        // The institute whose secret signed the event is the one the payment belongs to.
+        if (paymentCheckRule != null && !paymentCheckRule.passes("webhook",
+                () -> paymentCheckRule.requireSameInstitute("webhook", instituteId,
+                        paymentLogService.owningInstitutesOfOrder(orderId)))) {
+            // 200: the same event delivered again would be refused again.
+            updateWebhookStatus(webhookId, WebHookStatus.FAILED, "The payment belongs to another institute");
+            return ResponseEntity.ok("Webhook acknowledged, payment refused.");
+        }
+
         // Extract payment_type from metadata
         String paymentType = paymentIntent.getMetadata().get("payment_type");
 
@@ -198,6 +223,11 @@ public class StripeWebHookService {
         if (paymentType != null && PaymentType.RENEWAL.name().equals(paymentType)) {
             log.info("Processing RENEWAL payment webhook for orderId: {}", orderId);
             handleRenewalPayment(event, paymentIntent, orderId, instituteId);
+        } else if (paymentType != null && PaymentType.PLAN_CHANGE.name().equals(paymentType)) {
+            // Must be its own branch: the else below routes to handleInitialPayment, which
+            // would treat an upgrade as a first enrollment and never apply the plan swap.
+            log.info("Processing PLAN_CHANGE payment webhook for orderId: {}", orderId);
+            handlePlanChangePayment(paymentIntent, orderId, instituteId);
         } else {
             log.info("Processing INITIAL payment webhook for orderId: {}", orderId);
             handleInitialPayment(event, orderId, instituteId);
@@ -216,6 +246,25 @@ public class StripeWebHookService {
     /**
      * UPDATED: Extracts instituteId from PaymentIntent or Invoice metadata.
      */
+    /** True when the event's object carries the orderId our checkout puts in the metadata. */
+    boolean hasOurOrderId(String payload) {
+        try {
+            JsonNode metadata = objectMapper.readTree(payload).at("/data/object/metadata");
+            return metadata.hasNonNull("orderId") && !metadata.get("orderId").asText().isBlank();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private String eventTypeOf(String payload) {
+        try {
+            String type = objectMapper.readTree(payload).path("type").asText(null);
+            return type != null && !type.isBlank() ? type : "unknown event";
+        } catch (Exception e) {
+            return "unknown event";
+        }
+    }
+
     private String extractInstituteId(String payload) {
         try {
             JsonNode dataObject = objectMapper.readTree(payload).at("/data/object");
@@ -303,6 +352,17 @@ public class StripeWebHookService {
         }
     }
     
+    /** An upgrade payment settled. Applying the change is idempotent inside PlanChangeService. */
+    private void handlePlanChangePayment(PaymentIntent paymentIntent, String orderId, String instituteId) {
+        try {
+            PaymentStatusEnum paymentStatus = determinePaymentStatus(paymentIntent.getStatus());
+            log.info("Processing plan-change payment: orderId={}, status={}", orderId, paymentStatus);
+            planChangeService.handlePlanChangePaymentConfirmation(orderId, instituteId, paymentStatus);
+        } catch (Exception e) {
+            log.error("Error processing plan-change payment webhook for orderId {}", orderId, e);
+        }
+    }
+
     private PaymentStatusEnum determinePaymentStatus(String stripeStatus) {
         if ("succeeded".equals(stripeStatus)) {
             return PaymentStatusEnum.PAID;

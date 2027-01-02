@@ -45,6 +45,10 @@ public class NotificationEventConfig {
     @Column(name = "template_name", length = 255)
     private String templateName;
 
+    /** WhatsApp bindings: channel id of the number to send from; null = the default number. */
+    @Column(name = "whatsapp_sender", length = 255)
+    private String whatsappSender;
+
     @Column(name = "is_active", nullable = false)
     private Boolean isActive = true;
 

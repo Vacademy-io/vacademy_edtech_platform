@@ -15,7 +15,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useAiCreditsQuery } from '@/services/ai-credits/get-ai-credits';
 import { AiCreditsPanel } from '@/components/common/ai-credits/AiCreditsPanel';
-import { removeCookiesAndLogout } from '@/lib/auth/sessionUtility';
+import { endLoginOnServer, removeCookiesAndLogout } from '@/lib/auth/sessionUtility';
 import { useStudioName } from './hooks/useStudioName';
 import { HelpMenu } from '../tour/HelpMenu';
 import { useVimotionRole } from '../auth/useVimotionRole';
@@ -78,6 +78,7 @@ export function SidebarContent({
     const navItems = NAV_ITEMS.filter((item) => !item.adminOnly || isAdmin);
 
     const handleLogout = () => {
+        endLoginOnServer();
         removeCookiesAndLogout();
         navigate({ to: '/vim/login' });
     };

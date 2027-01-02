@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { pickBatch } from '@/stores/study-library/active-batch';
 import {
     InstituteDetailsType,
     LevelType,
@@ -223,11 +224,18 @@ export const useInstituteDetailsStore = create<InstituteDetailsStore>((set, get)
         const { instituteDetails } = get();
         if (!instituteDetails) return null;
 
-        const matchingBatch = instituteDetails.batches_for_sessions.find(
-            (batch) =>
-                batch.package_dto.id === params.courseId &&
-                batch.level.id === params.levelId &&
-                batch.session.id === params.sessionId
+        // Several batches can share course + session + level: prefer the one picked on the
+        // course page (see active-batch.ts), else the first as before.
+        const matchingBatch = pickBatch(
+            instituteDetails.batches_for_sessions.filter(
+                (batch) =>
+                    batch.package_dto.id === params.courseId &&
+                    batch.level.id === params.levelId &&
+                    batch.session.id === params.sessionId
+            ),
+            params.courseId,
+            params.sessionId,
+            params.levelId
         );
 
         return matchingBatch?.id || null;

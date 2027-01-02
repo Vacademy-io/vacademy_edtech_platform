@@ -1,0 +1,42 @@
+{
+    "header": {
+        "quizBlock": "Блок теста",
+        "mcq": "Выбор ответа",
+        "trueFalse": "Верно/Неверно",
+        "preview": "Предпросмотр",
+        "edit": "Изменить"
+    },
+    "toolbar": {
+        "bold": "Жирный",
+        "italic": "Курсив",
+        "underline": "Подчёркнутый",
+        "bulletList": "Маркированный список",
+        "numberedList": "Нумерованный список",
+        "insertLink": "Вставить ссылку",
+        "insertImage": "Вставить изображение"
+    },
+    "prompts": {
+        "linkUrl": "URL ссылки:"
+    },
+    "labels": {
+        "question": "Вопрос",
+        "options": "Варианты (нажмите на кружок, чтобы отметить правильный ответ)",
+        "explanation": "Объяснение (показывается после ответа)"
+    },
+    "actions": {
+        "markCorrect": "Отметить как правильный ответ",
+        "removeOption": "Удалить вариант",
+        "addOption": "+ Добавить вариант"
+    },
+    "placeholders": {
+        "question": "Введите вопрос…",
+        "option": "Вариант {{label}}",
+        "explanation": "Объясните правильный ответ…"
+    },
+    "preview": {
+        "noQuestion": "Вопрос не задан",
+        "checkAnswer": "Проверить ответ",
+        "tryAgain": "Попробовать снова",
+        "explanationLabel": "Объяснение:"
+    }
+}

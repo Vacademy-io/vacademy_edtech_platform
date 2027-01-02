@@ -1,0 +1,18 @@
+{
+    "employmentType": {
+        "fullTime": "Tiempo completo",
+        "partTime": "Tiempo parcial",
+        "contract": "Contrato",
+        "intern": "Pasante"
+    },
+    "employmentStatus": {
+        "active": "Activo",
+        "probation": "En prueba",
+        "noticePeriod": "En preaviso",
+        "onLeave": "De licencia",
+        "terminated": "Despedido",
+        "relieved": "Desvinculado",
+        "absconding": "Abandono de empleo"
+    },
+    "unchangedPlaceholder": "sin cambios"
+}

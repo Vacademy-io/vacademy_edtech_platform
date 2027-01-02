@@ -1,0 +1,35 @@
+{
+    "scopePicker": {
+        "noun": {
+            "batch": "топтар",
+            "subject": "пәндер",
+            "faculty": "оқытушылар"
+        },
+        "whichNoun": "Қандай {{noun}}?",
+        "clearCount": "{{count}} таңдауды тазалау",
+        "emptyWarning": {
+            "prefix": "Ештеңе таңдалмаса,",
+            "every": "барлығы",
+            "suffix": "қамтылады, бұл бір іске қосу шегінен асып кетуі мүмкін. Қажетті {{noun}} таңдаңыз."
+        },
+        "searchPlaceholder": "Іздеу: {{noun}}…",
+        "loading": "Жүктелуде…",
+        "errorLoad": "{{noun}} жүктелмеді. Байланысты тексеріп, қайталап көріңіз.",
+        "emptyNoMatch": "«{{query}}» сұрауына сәйкес {{noun}} табылмады.",
+        "emptyNoneAtInstitute": "Бұл институтта {{noun}} жоқ.",
+        "truncatedNotice": "{{total}} ішінен {{shown}} көрсетілуде — тарылту үшін іздеңіз."
+    },
+    "recipientPicker": {
+        "pickPeopleLabel": "Немесе нақты адамдарды таңдаңыз",
+        "clearCount": "{{count}} таңдауды тазалау",
+        "searchPlaceholder": "Аты немесе электрондық поштасы бойынша іздеу…",
+        "noEmailWarning_one": "Таңдалған {{count}} адамның электрондық поштасы жоқ және ол ештеңе алмайды.",
+        "noEmailWarning_other": "Таңдалған {{count}} адамның электрондық поштасы жоқ және олар ештеңе алмайды.",
+        "loading": "Жүктелуде…",
+        "errorLoad": "Адамдарды жүктеу мүмкін болмады.",
+        "emptyNoMatch": "«{{query}}» сұрауына ешкім сәйкес келмейді.",
+        "emptyNoneFound": "Лайықты алушылар табылмады.",
+        "unnamed": "(атаусыз)",
+        "noEmail": "электрондық пошта жоқ"
+    }
+}

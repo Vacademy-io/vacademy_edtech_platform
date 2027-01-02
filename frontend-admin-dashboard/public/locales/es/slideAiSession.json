@@ -1,0 +1,168 @@
+{
+    "title": "Sesión con IA",
+    "mode": {
+        "heading": "¿Qué debe hacer la IA?",
+        "teach": {
+            "label": "Lección",
+            "description": "La IA enseña un tema paso a paso en una pizarra y comprueba la comprensión.",
+            "placeholder": "Tema: interés simple. Enseña la fórmula con dos ejemplos resueltos de la vida diaria y luego comprueba con tres preguntas cortas."
+        },
+        "quiz": {
+            "label": "Cuestionario oral",
+            "description": "La IA hace preguntas en voz alta y califica cada respuesta. Sin enseñar antes.",
+            "placeholder": "Haz 8 preguntas sobre la fotosíntesis: 3 de memoria, 3 de razonamiento y 2 de aplicación. Acepta respuestas con las palabras del estudiante."
+        },
+        "interview": {
+            "label": "Entrevista simulada",
+            "description": "La IA entrevista al estudiante para un puesto que tú describes y da retroalimentación.",
+            "placeholder": "Puesto: contador junior en una empresa mediana. Enfócate en conceptos básicos de impuestos, conciliación y una pregunta de comportamiento."
+        },
+        "roleplay": {
+            "label": "Conversación de juego de rol",
+            "description": "La IA interpreta a un personaje en una escena; el estudiante debe hablar para mantenerla.",
+            "placeholder": "Escena: pedir comida en un café de París. La IA es el camarero y habla solo en francés sencillo. El estudiante debe pedir una bebida y una comida y pedir la cuenta."
+        },
+        "explain": {
+            "label": "Explícalo tú",
+            "description": "El estudiante explica el tema; la IA indaga lo que le falta.",
+            "placeholder": "Tema: cómo un proyecto de ley se convierte en ley en la India. El estudiante debe cubrir ambas cámaras, la etapa de comités y la aprobación del Presidente."
+        }
+    },
+    "brief": {
+        "label": "Descripción",
+        "hint": "Describe la sesión con tus propias palabras. Mínimo 20 caracteres, salvo que agregues material abajo.",
+        "level": "¿Quién es el estudiante?",
+        "levelPlaceholder": "Por ejemplo: principiantes A1, estudiantes de 8.º grado, último año de Contabilidad",
+        "material": "Material (opcional)",
+        "materialShow": "Agregar notas o un banco de preguntas",
+        "materialHide": "Ocultar material",
+        "materialPlaceholder": "Pega notas, un banco de preguntas o una guía de calificación. La IA se limitará a ello.",
+        "materialHint": "{{count}} de {{max}} caracteres"
+    },
+    "language": {
+        "label": "Idioma",
+        "en": "Inglés",
+        "hi": "Hindi",
+        "bn": "Bengalí",
+        "kn": "Canarés"
+    },
+    "experience": {
+        "heading": "Cómo participan los estudiantes",
+        "text": {
+            "label": "Solo texto",
+            "description": "El estudiante escribe; la IA responde por escrito."
+        },
+        "voice": {
+            "label": "Voz",
+            "description": "El estudiante habla con la IA."
+        },
+        "avatar": {
+            "label": "Voz con profesor animado",
+            "description": "Un profesor con sincronización labial dirige la sesión."
+        },
+        "noCharge": "Sin cargo por minuto",
+        "rate": "{{credits}} créditos por minuto"
+    },
+    "limits": {
+        "heading": "Límites",
+        "minutes": "Minutos por intento",
+        "minutesOption": "{{count}} minutos",
+        "attempts": "Intentos por estudiante",
+        "unlimited": "Ilimitados",
+        "attemptsOption_one": "{{count}} intento",
+        "attemptsOption_many": "{{count}} intentos",
+        "attemptsOption_other": "{{count}} intentos",
+        "estimateLearner": "Hasta {{credits}} créditos por estudiante",
+        "estimateAttempt": "Hasta {{credits}} créditos por intento",
+        "estimateNone": "Sin cargo por minuto"
+    },
+    "scoring": {
+        "heading": "Puntuación",
+        "scored": "La puntuación cuenta para completar esta diapositiva",
+        "passMark": "Nota mínima para aprobar (porcentaje)",
+        "practice": "Solo práctica: la diapositiva se completa al terminar la sesión."
+    },
+    "camera": {
+        "label": "Ofrecer la puntuación de atención (usa la cámara del estudiante; el video permanece en su dispositivo)"
+    },
+    "errors": {
+        "brief": "Escribe una descripción de al menos 20 caracteres o agrega material de 200 caracteres o más."
+    },
+    "build": {
+        "heading": "Creación de la sesión",
+        "publishFirst": "Publica la diapositiva y luego crea la sesión.",
+        "notBuilt": "Aún no se ha creado. Los estudiantes podrán comenzar cuando la sesión esté creada.",
+        "ready": "Lista para los estudiantes",
+        "compiling": "Creando la sesión…",
+        "stale": "La diapositiva cambió después de la última creación. Vuelve a crearla para actualizar la sesión.",
+        "failed": "Falló la creación.",
+        "build": "Crear sesión",
+        "rebuild": "Volver a crear",
+        "building": "Creando…",
+        "cost": "La creación usa créditos de IA",
+        "unsaved": "Publica primero tus cambios; la creación usa la diapositiva publicada.",
+        "done": "Sesión creada",
+        "error": "No se pudo crear la sesión",
+        "statusError": "No se pudo cargar el estado de la creación.",
+        "progress": {
+            "started": "Planificando la sesión…",
+            "working": "Trabajando en ello…",
+            "needsDetails": "La IA necesita más detalles. Amplía la descripción, publica y vuelve a crear.",
+            "inProgress": "Ya hay una creación en curso para esta diapositiva."
+        }
+    },
+    "results": {
+        "tab": "Resultados",
+        "loading": "Cargando resultados…",
+        "error": "No se pudieron cargar los resultados.",
+        "retry": "Intentar de nuevo",
+        "empty": "Aún no hay intentos",
+        "emptyHint": "Los intentos aparecerán aquí cuando los estudiantes realicen la sesión.",
+        "totals": {
+            "learners": "Estudiantes",
+            "attempts": "Intentos",
+            "minutes": "Minutos",
+            "averageBest": "Promedio de mejores puntuaciones",
+            "passed": "Aprobados"
+        },
+        "columns": {
+            "name": "Estudiante",
+            "attempts": "Intentos",
+            "best": "Mejor puntuación",
+            "latest": "Última puntuación",
+            "passed": "Aprobado",
+            "minutes": "Minutos",
+            "last": "Último intento"
+        },
+        "yes": "Sí",
+        "no": "No",
+        "notScored": "Sin puntuar",
+        "unnamed": "Estudiante",
+        "dialog": {
+            "heading": "{{name}}: intentos",
+            "attempts": "Intentos",
+            "attempt": "Intento {{n}}",
+            "minutes_one": "{{count}} minuto",
+            "minutes_many": "{{count}} minutos",
+            "minutes_other": "{{count}} minutos",
+            "pick": "Elige un intento para leer lo que se dijo.",
+            "noAttempts": "No hay intentos registrados.",
+            "loading": "Cargando la transcripción…",
+            "error": "No se pudo cargar la transcripción.",
+            "empty": "No se dijo nada en este intento.",
+            "teacher": "IA",
+            "learner": "Estudiante",
+            "score": "Puntuación {{score}}",
+            "passed": "Aprobado",
+            "failed": "No aprobado"
+        }
+    },
+    "teacher": {
+        "name": "Nombre del profesor",
+        "namePlaceholder": "Déjalo en blanco para usar el profesor del curso",
+        "avatar": "Profesor animado",
+        "avatarAuto": "Elegir por mí",
+        "avatarHint": "El rostro que los estudiantes ven y con el que hablan.",
+        "avatarNone": "Tu institución aún no tiene un profesor animado configurado. Crea uno en Configuración, en los valores predeterminados del tutor de IA."
+    }
+}

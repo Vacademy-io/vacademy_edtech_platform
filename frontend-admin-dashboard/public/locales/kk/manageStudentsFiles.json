@@ -1,0 +1,127 @@
+{
+    "mediaTypes": {
+        "video": "Бейне",
+        "audio": "Аудио",
+        "pdf": "PDF құжаты",
+        "doc": "Word құжаты",
+        "image": "Сурет",
+        "note": "Жазба",
+        "other": "Басқа"
+    },
+    "fileTypes": {
+        "file": "Файл",
+        "url": "Сілтеме",
+        "note": "Жазба"
+    },
+    "folders": {
+        "uncategorized": "Санатсыз",
+        "addToFolder": "Қалтаға қосу",
+        "fileCount_one": "{{count}} файл",
+        "fileCount_other": "{{count}} файл"
+    },
+    "row": {
+        "viewNote": "Жазбаны көру",
+        "download": "Жүктеп алу",
+        "openLink": "Сілтемені ашу",
+        "manageAccess": "Қолжетімділікті басқару",
+        "delete": "Жою"
+    },
+    "toasts": {
+        "loadFilesFailed": "Білім алушы файлдарын жүктеу сәтсіз аяқталды",
+        "noStudentSelected": "Білім алушы таңдалмаған",
+        "enterFileName": "Файл атауын енгізіңіз",
+        "selectFile": "Файлды таңдаңыз",
+        "fileUploaded": "Файл сәтті жүктеп салынды",
+        "enterUrl": "URL мекенжайын енгізіңіз",
+        "urlAdded": "URL сәтті қосылды",
+        "enterNoteContent": "Жазба мазмұнын енгізіңіз",
+        "noteCreated": "Жазба сәтті жасалды",
+        "addFileFailed": "Файл қосу сәтсіз аяқталды",
+        "fileDeleted": "Файл сәтті жойылды",
+        "deleteFileFailed": "Файлды жою сәтсіз аяқталды",
+        "filesRefreshed": "Файлдар жаңартылды",
+        "loadAccessFailed": "Файлға қолжетімділік мәліметтерін жүктеу сәтсіз аяқталды",
+        "viewAccessRevoked": "Көру рұқсаты кері қайтарылды",
+        "viewAccessGranted": "Көру рұқсаты берілді",
+        "updateViewAccessFailed": "Көру рұқсатын жаңарту сәтсіз аяқталды",
+        "editAccessRevoked": "Өңдеу рұқсаты кері қайтарылды",
+        "editAccessGranted": "Өңдеу рұқсаты берілді",
+        "updateEditAccessFailed": "Өңдеу рұқсатын жаңарту сәтсіз аяқталды",
+        "getFileUrlFailed": "Файл URL мекенжайын алу сәтсіз аяқталды",
+        "openFileFailed": "Файлды ашу сәтсіз аяқталды"
+    },
+    "empty": {
+        "title": "Әзірге файлдар жоқ",
+        "hint": "Осы білім алушыға файл жүктеп салыңыз, URL қосыңыз немесе жазба жасаңыз.",
+        "addFirstFile": "Алғашқы файлды қосу"
+    },
+    "error": {
+        "title": "Файлдарды жүктеу мүмкін болмады",
+        "hint": "Білім алушының файлдарын алу кезінде бірдеңе дұрыс болмады."
+    },
+    "heroStats": {
+        "totalFiles": "Барлық файлдар",
+        "folders": "Қалталар",
+        "recent": "Соңғылары (7 күн)"
+    },
+    "actionBar": {
+        "uploadFile": "Файл жүктеп салу",
+        "addLink": "Сілтеме қосу",
+        "addNote": "Жазба қосу",
+        "refreshFiles": "Файлдарды жаңарту"
+    },
+    "addDialog": {
+        "titleFor": "{{term}} үшін файл қосу",
+        "descriptionFor": "Осы {{term}} үшін файл жүктеп салыңыз, URL қосыңыз немесе жазба жасаңыз",
+        "tabs": {
+            "file": "Файл",
+            "url": "URL",
+            "note": "Жазба"
+        },
+        "selectFileLabel": "Файлды таңдаңыз *",
+        "selected": "Таңдалды: {{name}} ({{size}} МБ)",
+        "mediaTypeLabel": "Медиа түрі *",
+        "urlLabel": "URL *",
+        "urlPlaceholder": "https://example.com/resource",
+        "urlHint": "Сыртқы ресурстың жарамды URL мекенжайын енгізіңіз",
+        "noteContentLabel": "Жазба мазмұны *",
+        "notePlaceholder": "Жазбаңызды осында жазыңыз...",
+        "noteHint": "Осы білім алушыға пішімделген мәтіндік жазба жасаңыз",
+        "fileNameLabel": "Файл атауы *",
+        "fileNamePlaceholder": "мысалы, Оқу бейнесі - React негіздері",
+        "folderNameLabel": "Қалта атауы",
+        "folderNamePreselected": "Алдын ала таңдалған",
+        "folderNamePlaceholder": "мысалы, Тапсырмалар, Сертификаттар, Ресурстар",
+        "folderNameHintPreselected": "Файл таңдалған қалтаға қосылуда",
+        "folderNameHintDefault": "Міндетті емес: файлдарды қалталарға реттеңіз (әріп регистрі ескерілмейді)",
+        "grantEditAccessLabel": "Білім алушыға өңдеу рұқсатын да беру",
+        "cancel": "Бас тарту",
+        "uploading": "Жүктеп салынуда...",
+        "adding": "Қосылуда...",
+        "addSubmit": "{{type}} қосу"
+    },
+    "viewNoteDialog": {
+        "titleFallback": "Жазбаны көру",
+        "description": "Осы білім алушының жазба мазмұнын көру",
+        "noContent": "Мазмұн жоқ",
+        "close": "Жабу"
+    },
+    "deleteDialog": {
+        "title": "Файлды жою",
+        "description": "Бұл файлды жоятыныңызға сенімдісіз бе? Бұл әрекетті болдырмау мүмкін емес.",
+        "cancel": "Бас тарту",
+        "confirm": "Жою"
+    },
+    "accessDialog": {
+        "titleFor": "{{term}} қолжетімділігін басқару",
+        "description": "Білім алушының бұл файлға қандай қолжетімділігі болатынын басқарыңыз",
+        "viewAccessTitle": "Көру рұқсаты",
+        "viewAccessHint": "{{term}} бұл файлды көре алады",
+        "editAccessTitle": "Өңдеу рұқсаты",
+        "editAccessHint": "{{term}} бұл файлды өңдей алады",
+        "grant": "Беру",
+        "revoke": "Қайтарып алу",
+        "helpText": "Өңдеу рұқсаты білім алушыға файлды өзгертуге мүмкіндік береді.",
+        "close": "Жабу"
+    }
+}

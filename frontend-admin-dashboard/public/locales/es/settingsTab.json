@@ -1,0 +1,40 @@
+{
+    "header": {
+        "title": "Ajustes de pestañas",
+        "subtitle": "Configura qué pestañas son visibles en tu panel",
+        "reset": "Restablecer",
+        "save": "Guardar ajustes"
+    },
+    "footer": {
+        "reset": "Restablecer",
+        "save": "Guardar"
+    },
+    "errors": {
+        "parentMustBeVisible": "La pestaña principal debe ser visible para alternar sus subelementos",
+        "atLeastOneSubItemVisible": "Debe quedar visible al menos un subelemento",
+        "saveFailed": "No se pudieron guardar los ajustes de pestañas"
+    },
+    "toasts": {
+        "saveSuccess": "¡Ajustes de pestañas guardados correctamente!",
+        "resetSuccess": "Ajustes restablecidos a los valores predeterminados"
+    },
+    "status": {
+        "visible": "Visible",
+        "hidden": "Oculta",
+        "disabled": "Desactivada"
+    },
+    "subItems": {
+        "label": "Subelementos:",
+        "hintVisible": "Debe quedar visible al menos un subelemento",
+        "hintHidden": "Los subelementos se desactivan cuando la pestaña principal está oculta"
+    },
+    "tabs": {
+        "institutePulse": "Pulso del instituto",
+        "reports": "Informes",
+        "doubtManagement": "Gestión de dudas",
+        "evaluationCentre": "Centro de evaluación",
+        "evaluations": "Evaluaciones",
+        "evaluationTool": "Herramienta de evaluación",
+        "communityCentre": "Centro de comunidad"
+    }
+}

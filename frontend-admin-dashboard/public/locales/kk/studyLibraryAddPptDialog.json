@@ -1,0 +1,38 @@
+{
+    "toast": {
+        "reorderFailed": "Слайд құрылды, бірақ ретін өзгерту сәтсіз аяқталды",
+        "fileSelected": "PPT файлы сәтті таңдалды",
+        "selectFileFirst": "Алдымен файлды таңдаңыз",
+        "uploadSuccess": "PPT сәтті жүктеп салынды!",
+        "uploadedAsPdf": "PDF ретінде жүктеп салынды. Бұл презентацияның анимацияларын сақтау мүмкін болмады."
+    },
+    "errors": {
+        "onlyPptOrPptx": "Тек PPT немесе PPTX файлдарын жүктеп салыңыз",
+        "uploadFailed": "Презентацияны түрлендіруге жүктеп салу сәтсіз аяқталды.",
+        "resolveUrlFailed": "Жүктеп салынған презентацияның URL мекенжайын алу сәтсіз аяқталды.",
+        "conversionDidNotStart": "Түрлендіру басталмады.",
+        "lostContact": "Түрлендіру қызметімен байланыс үзілді.",
+        "serviceNotResponding": "Түрлендіру қызметі жауап бермей тұр.",
+        "conversionFailed": "Презентацияны түрлендіру сәтсіз аяқталды.",
+        "conversionTimedOut": "Презентацияны түрлендіру уақыты бітті.",
+        "uploadConvertedPdfFailed": "Түрлендірілген PDF файлын жүктеп салу сәтсіз аяқталды.",
+        "uploadFailedRetry": "Жүктеп салу сәтсіз аяқталды. Қайталап көріңіз."
+    },
+    "status": {
+        "uploadingPresentation": "Презентация жүктеп салынуда…",
+        "convertingAnimated": "Түрлендірілуде (анимациялар сақталады)…",
+        "creatingSlide": "Слайд құрылуда…",
+        "convertingToPdf": "PPT файлы PDF-ке түрлендірілуде…",
+        "analyzingPdfPages": "PDF беттері талдануда…",
+        "uploadingConvertedPdf": "Түрлендірілген PDF жүктеп салынуда…",
+        "fallingBackToPdf": "PDF нұсқасына ауысуда…",
+        "processing": "Өңделуде..."
+    },
+    "dropzone": {
+        "title": "PPT файлын осында тастаңыз немесе шолу үшін басыңыз",
+        "subtitle": ".ppt және .pptx файлдарына қолдау көрсетіледі (20 МБ-қа дейін)"
+    },
+    "actions": {
+        "uploadPpt": "PPT жүктеп салу"
+    }
+}

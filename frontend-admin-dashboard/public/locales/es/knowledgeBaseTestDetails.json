@@ -1,0 +1,49 @@
+{
+    "title": {
+        "label": "Nombre del examen",
+        "placeholder": "p. ej., Ciencias de 10.º grado — Prueba de unidad 2",
+        "help": "Se imprime en la parte superior del examen. Si lo deja en blanco, el planificador lo nombra a partir del temario."
+    },
+    "duration": {
+        "label": "Duración de la prueba",
+        "help": "Se imprime como «Tiempo permitido».",
+        "minutes_one": "{{count}} minuto",
+        "minutes_many": "{{count}} de minutos",
+        "minutes_other": "{{count}} minutos"
+    },
+    "difficulty": {
+        "label": "Nivel de dificultad",
+        "help": "Nivel general de las preguntas.",
+        "easy": "Fácil",
+        "medium": "Media",
+        "hard": "Difícil",
+        "mixed": "Mixta"
+    },
+    "grade": {
+        "label": "Grado o nivel",
+        "placeholder": "p. ej., 10.º grado"
+    },
+    "language": {
+        "label": "Idioma del examen",
+        "help": "El idioma en que se redactan las preguntas.",
+        "english": "Inglés",
+        "hindi": "Hindi"
+    },
+    "examStyle": {
+        "label": "Seguir un patrón (opcional)",
+        "placeholder": "p. ej., patrón de la junta CBSE"
+    },
+    "instructions": {
+        "label": "Instrucciones generales",
+        "reset": "Usar predeterminadas",
+        "help": "Una instrucción por línea, impresa como (i), (ii)… bajo la franja de puntos. Edite libremente."
+    },
+    "diagrams": {
+        "label": "Generar diagramas cuando una pregunta lo necesite",
+        "help": "Siempre se usan los diagramas del libro. Active esta opción para dibujar también una figura rotulada en las preguntas que necesiten una que el libro no tiene: aproximadamente un minuto por figura, facturado por imagen. Revise cada figura dibujada antes de imprimir."
+    },
+    "examDate": {
+        "label": "Fecha del examen (opcional)",
+        "help": "Se imprime en el campo Fecha del examen. Si lo deja en blanco, se imprime una línea para que la complete el estudiante."
+    }
+}

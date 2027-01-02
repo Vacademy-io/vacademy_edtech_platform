@@ -1,0 +1,91 @@
+{
+    "dialogTitle": "Gestionar acceso al curso",
+    "unlimitedLabel": "Ilimitado",
+    "modes": {
+        "extend": {
+            "label": "Ampliar por días",
+            "hint": "Suma días al vencimiento actual. Los estudiantes cuyo acceso ya venció se cuentan desde hoy para que reciban la ampliación completa."
+        },
+        "setFromEnrollment": {
+            "label": "Fijar total de días desde la inscripción",
+            "hint": "Recalcula el vencimiento como fecha de inscripción + estos días, ignorando el valor actual."
+        },
+        "setDate": {
+            "label": "Fijar una fecha de vencimiento exacta",
+            "hint": "Sustituye el vencimiento por esta fecha exacta."
+        },
+        "unlimited": {
+            "label": "Dar acceso ilimitado",
+            "hint": "Elimina el vencimiento por completo: el estudiante conserva el acceso indefinidamente."
+        }
+    },
+    "config": {
+        "changePrompt": "Cambia cuánto tiempo conserva <strong>{{name}}</strong> el acceso a los cursos seleccionados.",
+        "noEnrollments": "No hay inscripciones que gestionar",
+        "unnamedCourse": "Curso sin nombre",
+        "expiresExpired": "Vence el {{date}}: vencido",
+        "expiresRemaining_one": "Vence el {{date}}: queda {{count}} día",
+        "expiresRemaining_many": "Vence el {{date}}: quedan {{count}} días",
+        "expiresRemaining_other": "Vence el {{date}}: quedan {{count}} días",
+        "unlimitedAccess": "Acceso ilimitado",
+        "whatToChange": "Qué cambiar",
+        "daysToAdd": "Días que añadir",
+        "totalDaysOfAccess": "Total de días de acceso",
+        "negativeHint": "Usa un número negativo para acortar el acceso.",
+        "newExpiryDate": "Nueva fecha de vencimiento",
+        "reasonLabel": "Motivo (opcional)",
+        "reasonPlaceholder": "p. ej. Compensación por la reprogramación del lote",
+        "reasonHint": "Se guarda con el cambio para que quien revise el historial vea el motivo."
+    },
+    "resultList": {
+        "enrollmentFallback": "Inscripción",
+        "daysDelta_one": "({{sign}}{{count}} día)",
+        "daysDelta_many": "({{sign}}{{count}} días)",
+        "daysDelta_other": "({{sign}}{{count}} días)"
+    },
+    "preview": {
+        "willChange_one": "Cambiará {{count}} inscripción",
+        "willChange_many": "Cambiarán {{count}} inscripciones",
+        "willChange_other": "Cambiarán {{count}} inscripciones",
+        "skippedCount_one": "{{count}} omitida",
+        "skippedCount_many": "{{count}} omitidas",
+        "skippedCount_other": "{{count}} omitidas",
+        "notSaved": "Aún no se ha guardado nada."
+    },
+    "results": {
+        "updatedCount_one": "{{count}} actualizada",
+        "updatedCount_many": "{{count}} actualizadas",
+        "updatedCount_other": "{{count}} actualizadas",
+        "skippedCount_one": "{{count}} omitida",
+        "skippedCount_many": "{{count}} omitidas",
+        "skippedCount_other": "{{count}} omitidas",
+        "failedCount_one": "{{count}} fallida",
+        "failedCount_many": "{{count}} fallidas",
+        "failedCount_other": "{{count}} fallidas"
+    },
+    "history": {
+        "loading": "Cargando historial…",
+        "empty": "Aún no se han registrado cambios de acceso.",
+        "byActor": " · por {{name}}",
+        "reasonQuote": "“{{reason}}”"
+    },
+    "footer": {
+        "backToChanges": "Volver a los cambios",
+        "viewHistory": "Ver historial",
+        "checking": "Comprobando…",
+        "previewChanges": "Previsualizar cambios",
+        "back": "Atrás",
+        "applying": "Aplicando…",
+        "applyChanges": "Aplicar cambios",
+        "done": "Listo"
+    },
+    "toasts": {
+        "previewFailed": "Falló la previsualización",
+        "accessChangeFailed": "Falló el cambio de acceso",
+        "accessUpdated_one": "Acceso actualizado para {{count}} inscripción",
+        "accessUpdated_many": "Acceso actualizado para {{count}} inscripciones",
+        "accessUpdated_other": "Acceso actualizado para {{count}} inscripciones",
+        "partialUpdate": "{{updated}} actualizadas, {{failed}} fallidas.",
+        "noChanges": "No se cambió ninguna inscripción."
+    }
+}

@@ -14,12 +14,11 @@ import AITasksList from '@/routes/ai-center/-components/AITasksList';
 import { UseFormReturn } from 'react-hook-form';
 import { SectionFormType } from '@/types/assessments/assessment-steps';
 import { getRandomTaskName } from '@/routes/ai-center/-utils/helper';
-import { ArrowRight, FilePdf, Sparkle, UploadSimple, X } from '@phosphor-icons/react';
+import { ArrowRight, FilePdf, X } from '@phosphor-icons/react';
 import { AITaskIndividualListInterface } from '@/types/ai/generate-assessment/generate-complete-assessment';
 import {
     relativeTime,
     statusLabel,
-    statusStyles,
     taskDisplayName,
 } from '@/routes/ai-center/-utils/format';
 import { GeneratingState } from '@/routes/ai-center/-components/GeneratingState';
@@ -30,6 +29,9 @@ import {
     QuestionConfigPanel,
     buildQuestionPrompt,
 } from '@/routes/ai-center/-components/QuestionConfigPanel';
+import { useTranslation } from 'react-i18next';
+import { PageHeader } from '@/components/design-system/page-header';
+import { DropHint } from '@/components/design-system/drop-hint';
 
 const ACCEPTED_FORMATS = '.pdf,.doc,.docx,.ppt,.pptx,.html';
 const ACCEPTED_EXTENSIONS = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'html'];
@@ -43,6 +45,7 @@ const GenerateAIAssessmentComponent = ({
     form?: UseFormReturn<SectionFormType>;
     currentSectionIndex?: number;
 }) => {
+    const { t } = useTranslation(['aiCenterGenerateAssessment', 'aiCenterQuestionConfigPanel']);
     const queryClient = useQueryClient();
     const instituteId = getInstituteId();
     const { setLoader, setKey } = useAICenter();
@@ -85,7 +88,7 @@ const GenerateAIAssessmentComponent = ({
         if (match.status === 'COMPLETED') {
             setReadyTask(match);
         } else if (match.status === 'FAILED') {
-            setErrorMessage("We couldn't finish your paper. Want to try again?");
+            setErrorMessage(t('errors.taskFailed'));
             setPendingTaskId(null);
         }
     }, [recentTasksData, pendingTaskId]);
@@ -109,7 +112,7 @@ const GenerateAIAssessmentComponent = ({
     const processFile = async (file: File) => {
         const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
         if (!ACCEPTED_EXTENSIONS.includes(ext)) {
-            setErrorMessage(`We can't read .${ext} files yet. Try PDF, Word, or PowerPoint.`);
+            setErrorMessage(t('errors.unsupportedFileType', { ext }));
             return;
         }
         setErrorMessage(null);
@@ -125,7 +128,7 @@ const GenerateAIAssessmentComponent = ({
                 sourceId: 'STUDENTS',
             });
             if (!fileId) {
-                setErrorMessage("Upload didn't complete. Want to try again?");
+                setErrorMessage(t('errors.uploadIncomplete'));
                 resetFile();
                 return;
             }
@@ -135,12 +138,12 @@ const GenerateAIAssessmentComponent = ({
                 setUploadedFilePDFId(response.pdf_id);
                 setPhase('ready');
             } else {
-                setErrorMessage("We couldn't read this file. Try a different one?");
+                setErrorMessage(t('errors.fileUnreadable'));
                 resetFile();
             }
         } catch (err) {
             console.error(err);
-            setErrorMessage('Something went wrong while reading your file. Try again?');
+            setErrorMessage(t('errors.genericReadError'));
             resetFile();
         }
     };
@@ -208,14 +211,14 @@ const GenerateAIAssessmentComponent = ({
             console.log(error);
             setPhase('ready');
             setLoader(false);
-            setErrorMessage("We couldn't draft questions from this file. Want to try again?");
+            setErrorMessage(t('errors.generateFailed'));
         },
     });
 
     const pollGenerateAssessment = (_prompt?: string, taskId?: string) => {
         generateAssessmentMutation.mutate({
             pdfId: uploadedFilePDFId,
-            userPrompt: buildQuestionPrompt(numQuestions, questionType, difficulty, language),
+            userPrompt: buildQuestionPrompt(t, numQuestions, questionType, difficulty, language),
             taskName: getRandomTaskName(),
             taskId,
         });
@@ -305,26 +308,18 @@ const GenerateAIAssessmentComponent = ({
         phase === 'uploading' || phase === 'processing' || phase === 'generating';
     const workingLabel =
         phase === 'uploading'
-            ? 'Reading your file…'
+            ? t('workingStatus.uploading')
             : phase === 'processing'
-              ? 'Getting your document ready…'
+              ? t('workingStatus.processing')
               : phase === 'generating'
-                ? 'Drafting your paper — usually takes ~30 seconds.'
+                ? t('workingStatus.generating')
                 : pageWiseGenerateQuestionsStatus
-                  ? 'Preparing pages for you to pick…'
+                  ? t('workingStatus.preparingPages')
                   : '';
 
     return (
-        <div className="flex w-full flex-col gap-8 px-4 pb-12 sm:px-8">
-            <header className="flex flex-col gap-1">
-                <h1 className="text-2xl font-semibold text-gray-900 sm:text-3xl">
-                    Create a Question Paper
-                </h1>
-                <p className="text-sm text-gray-500">
-                    Drop a PDF, Word, or PowerPoint file. We&apos;ll draft questions you can
-                    edit before sending.
-                </p>
-            </header>
+        <div className="flex w-full flex-col gap-8 pb-12">
+            <PageHeader title={t('header.title')} description={t('header.subtitle')} />
 
             {!fileChosen ? (
                 <div
@@ -332,40 +327,28 @@ const GenerateAIAssessmentComponent = ({
                     onDragLeave={handleDragLeave}
                     onDrop={handleDrop}
                     onClick={() => fileInputRef.current?.click()}
-                    className={`flex w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed bg-white p-10 text-center transition-colors sm:p-14 ${
+                    className={`flex w-full cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed bg-white p-4 text-center transition-colors sm:p-8 ${
                         isDragActive
                             ? 'border-primary-400 bg-primary-50'
                             : 'border-neutral-200 hover:border-primary-300 hover:bg-neutral-50'
                     }`}
                 >
-                    <div className="flex size-14 items-center justify-center rounded-full bg-primary-50 text-primary-500">
-                        <UploadSimple size={26} weight="bold" />
-                    </div>
-                    <div className="flex flex-col gap-1">
-                        <p className="text-base font-medium text-gray-900">
-                            Drop your file here, or click to choose
-                        </p>
-                        <p className="text-xs text-neutral-500">
-                            PDF, Word, or PowerPoint — up to a few hundred pages.
-                        </p>
-                    </div>
+                    <DropHint hint={t('dropzone.subtitle')}>{t('dropzone.title')}</DropHint>
                 </div>
             ) : (
                 <div className="flex w-full flex-col gap-4">
                     <div className="flex items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-white p-4">
                         <div className="flex min-w-0 items-center gap-3">
-                            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
-                                <FilePdf size={20} weight="fill" />
-                            </div>
+                            <FilePdf className="size-5 shrink-0 text-neutral-500" />
                             <div className="flex min-w-0 flex-col">
                                 <span className="truncate text-sm font-medium text-gray-900">
                                     {fileName}
                                 </span>
                                 <span className="text-xs text-neutral-500">
-                                    {phase === 'uploading' && 'Uploading…'}
-                                    {phase === 'processing' && 'Reading…'}
-                                    {phase === 'ready' && 'Ready to draft'}
-                                    {phase === 'generating' && 'Drafting in progress'}
+                                    {phase === 'uploading' && t('fileCard.status.uploading')}
+                                    {phase === 'processing' && t('fileCard.status.processing')}
+                                    {phase === 'ready' && t('fileCard.status.ready')}
+                                    {phase === 'generating' && t('fileCard.status.generating')}
                                 </span>
                             </div>
                         </div>
@@ -374,7 +357,7 @@ const GenerateAIAssessmentComponent = ({
                                 type="button"
                                 onClick={resetFile}
                                 className="rounded-md p-1.5 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700"
-                                aria-label="Remove file"
+                                aria-label={t('fileCard.removeFile')}
                             >
                                 <X size={18} />
                             </button>
@@ -386,7 +369,7 @@ const GenerateAIAssessmentComponent = ({
                             readyTask={readyTask}
                             openPreview={openPreviewDialog}
                             setOpenPreview={setOpenPreviewDialog}
-                            heading="Vsmart Upload"
+                            tool="upload"
                             pollGenerateAssessment={pollGenerateAssessment}
                             sectionsForm={form}
                             currentSectionIndex={currentSectionIndex}
@@ -403,18 +386,18 @@ const GenerateAIAssessmentComponent = ({
                         />
                     ) : phase === 'generating' || (pendingTaskId && !readyTask) ? (
                         <GeneratingState
-                            title="Drafting your paper"
-                            subtitle="Reading your document and crafting questions. Usually ~30 seconds."
+                            title={t('generatingState.draftingTitle')}
+                            subtitle={t('generatingState.draftingSubtitle')}
                         />
                     ) : phase === 'uploading' || phase === 'processing' ? (
-                        <div className="flex items-center gap-3 rounded-xl border border-blue-100 bg-blue-50 p-4">
-                            <div className="size-4 shrink-0 animate-spin rounded-full border-2 border-blue-500 border-t-transparent" />
-                            <p className="text-sm text-blue-900">{workingLabel}</p>
+                        <div className="flex items-center gap-3 rounded-xl border border-neutral-200 bg-neutral-50 p-4">
+                            <div className="size-4 shrink-0 animate-spin rounded-full border-2 border-primary-500 border-t-transparent" />
+                            <p className="text-sm text-neutral-700">{workingLabel}</p>
                         </div>
                     ) : pageWiseGenerateQuestionsStatus ? (
                         <GeneratingState
-                            title="Preparing pages"
-                            subtitle="Getting your document ready to pick from."
+                            title={t('generatingState.preparingPagesTitle')}
+                            subtitle={t('generatingState.preparingPagesSubtitle')}
                         />
                     ) : (
                         phase === 'ready' && (
@@ -428,9 +411,9 @@ const GenerateAIAssessmentComponent = ({
                                 language={language}
                                 setLanguage={setLanguage}
                                 onSubmit={() => pollGenerateAssessment()}
-                                ctaLabel="Draft my paper"
+                                ctaLabel={t('questionConfig.ctaLabel')}
                                 secondary={{
-                                    label: 'or pick specific pages →',
+                                    label: t('questionConfig.pickPagesLabel'),
                                     onClick: handlePickPages,
                                 }}
                             />
@@ -455,9 +438,9 @@ const GenerateAIAssessmentComponent = ({
 
             <RecentFilesPanel
                 tasks={recentTasks}
-                title="Your recent drafts"
-                fallbackLabel="Untitled draft"
-                emptyHint="Your drafts will appear here. Drop a file above to start your first one."
+                title={t('recentFiles.title')}
+                fallbackLabel={t('recentFiles.fallbackLabel')}
+                emptyHint={t('recentFiles.emptyHint')}
                 onOpenAll={() => setEnableTasksDialog(true)}
             />
 
@@ -468,7 +451,7 @@ const GenerateAIAssessmentComponent = ({
             />
 
             <AITasksList
-                heading="Vsmart Upload"
+                tool="upload"
                 enableDialog={enableTasksDialog}
                 setEnableDialog={setEnableTasksDialog}
                 pollGenerateAssessment={pollGenerateAssessment}

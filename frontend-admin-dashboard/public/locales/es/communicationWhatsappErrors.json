@@ -1,0 +1,132 @@
+{
+    "byCode": {
+        "131047": {
+            "title": "Ventana de respuesta de 24 horas cerrada",
+            "detail": "Esta persona le escribió por última vez hace más de 24 horas, por lo que WhatsApp ya no permite una respuesta libre. Envíe una plantilla aprobada para reabrir la conversación."
+        },
+        "131026": {
+            "title": "Mensaje no entregable",
+            "detail": "WhatsApp no pudo entregar el mensaje a este número: puede que no esté en WhatsApp, que se haya escrito mal o que la persona nunca haya aceptado mensajes de esta empresa."
+        },
+        "131049": {
+            "title": "Retenido por WhatsApp",
+            "detail": "WhatsApp limita cuántos mensajes de marketing recibe una persona. Nada está roto: intente de nuevo más tarde o use una plantilla de utilidad si el mensaje es transaccional."
+        },
+        "130472": {
+            "title": "Excluido por un experimento de WhatsApp",
+            "detail": "Este número está en un grupo de experimento de Meta que no recibe mensajes de marketing. Las plantillas de utilidad y de autenticación no se ven afectadas."
+        },
+        "131021": {
+            "title": "No se puede enviar mensajes a este número",
+            "detail": "El destinatario es el mismo que el remitente, o el número no puede recibir mensajes de esta cuenta."
+        },
+        "131051": {
+            "title": "Tipo de mensaje no compatible",
+            "detail": "WhatsApp no acepta este tipo de mensaje en esta cuenta."
+        },
+        "131052": {
+            "title": "No se pudo descargar el archivo multimedia",
+            "detail": "WhatsApp no pudo obtener el archivo adjunto desde su URL. Verifique que el archivo siga siendo público y vuelva a enviarlo."
+        },
+        "131053": {
+            "title": "No se pudo subir el archivo multimedia",
+            "detail": "WhatsApp rechazó el archivo adjunto, normalmente por el formato o el tamaño. Vuelva a enviarlo en un tipo compatible y por debajo del límite de tamaño."
+        },
+        "131042": {
+            "title": "Problema de facturación en la cuenta de WhatsApp",
+            "detail": "Meta no tiene un método de pago válido para esta cuenta de WhatsApp Business, por lo que se rechazan todos los mensajes de este número. Corrija la tarjeta en WhatsApp Manager → Facturación."
+        },
+        "131031": {
+            "title": "Cuenta de WhatsApp restringida",
+            "detail": "Meta bloqueó o restringió esta cuenta de WhatsApp Business, normalmente por motivos de política o de calidad. Revise la página de calidad de la cuenta en WhatsApp Manager."
+        },
+        "131045": {
+            "title": "Número no registrado correctamente",
+            "detail": "Este número de WhatsApp no está completamente registrado en Meta, o su certificado es incorrecto. Vuelva a registrarlo en Configuración → WhatsApp."
+        },
+        "133010": {
+            "title": "Número no registrado",
+            "detail": "Este número de WhatsApp no ha completado el registro en Meta y todavía no puede enviar nada."
+        },
+        "190": {
+            "title": "Token de acceso de WhatsApp caducado",
+            "detail": "El token de acceso de Meta de este instituto ya no es válido, por lo que no se puede enviar ningún mensaje. Actualícelo en Configuración → WhatsApp."
+        },
+        "368": {
+            "title": "Cuenta bloqueada temporalmente",
+            "detail": "Meta bloqueó temporalmente esta cuenta por motivos de política. El envío se reanuda solo cuando el bloqueo expire o se apele."
+        },
+        "132000": {
+            "title": "Cantidad incorrecta de valores de la plantilla",
+            "detail": "La plantilla se completó con una cantidad de valores distinta a la de sus marcadores."
+        },
+        "132001": {
+            "title": "Plantilla no encontrada",
+            "detail": "No existe en la cuenta una plantilla aprobada con este nombre e idioma. Sincronice las plantillas o elija otra."
+        },
+        "132005": {
+            "title": "Texto de la plantilla demasiado largo",
+            "detail": "La plantilla completada supera la longitud que permite WhatsApp. Acorte los valores."
+        },
+        "132007": {
+            "title": "Contenido de la plantilla rechazado",
+            "detail": "Los valores incumplieron las reglas de formato de WhatsApp, normalmente por un salto de línea, una tabulación o cuatro espacios seguidos dentro de un marcador."
+        },
+        "132012": {
+            "title": "Formato de valor de la plantilla no coincide",
+            "detail": "Uno de los valores no coincide con el formato con el que se aprobó la plantilla."
+        },
+        "132015": {
+            "title": "Plantilla en pausa por baja calidad",
+            "detail": "WhatsApp puso en pausa esta plantilla porque los destinatarios la marcaron como no deseada. Use otra plantilla hasta que se recupere."
+        },
+        "132016": {
+            "title": "Plantilla deshabilitada",
+            "detail": "WhatsApp deshabilitó de forma permanente esta plantilla por motivos de calidad. No se puede volver a usar."
+        },
+        "rateLimit": {
+            "title": "Límite de solicitudes alcanzado",
+            "detail": "Esta cuenta alcanzó su límite de solicitudes de WhatsApp. Espere unos minutos y vuelva a intentarlo."
+        },
+        "131056": {
+            "title": "Demasiados mensajes a esta persona",
+            "detail": "WhatsApp limitó la cantidad de mensajes entre esta cuenta y este destinatario. Intente de nuevo más tarde."
+        }
+    },
+    "byText": {
+        "outOfCredits": {
+            "title": "Sin créditos de WhatsApp",
+            "detail": "La cuenta de mensajería se quedó sin créditos. Recárguela con el proveedor antes de volver a enviar."
+        },
+        "sessionWindowClosed": {
+            "title": "Ventana de respuesta de 24 horas cerrada",
+            "detail": "Esta persona le escribió por última vez hace más de 24 horas, por lo que ahora solo se le puede contactar con una plantilla aprobada."
+        }
+    },
+    "notDelivered": "No entregado",
+    "offline": {
+        "title": "Sin conexión",
+        "detail": "Vuelva a conectarse e intente de nuevo."
+    },
+    "timedOut": {
+        "title": "La solicitud agotó el tiempo de espera",
+        "detail": "El servidor tardó demasiado en responder. Intente de nuevo."
+    },
+    "couldNotReachServer": "No se pudo conectar con el servidor. Verifique su conexión e intente de nuevo.",
+    "unexpectedError": "Error inesperado: {{message}}",
+    "noAccess": {
+        "title": "No tiene acceso a esta bandeja de entrada",
+        "detail": "Es posible que su sesión haya caducado: recargue la página e inicie sesión de nuevo."
+    },
+    "conversationGone": "El servidor ya no tiene esta conversación.",
+    "fileTooLarge": {
+        "title": "El archivo es demasiado grande",
+        "detail": "WhatsApp rechaza los archivos adjuntos que superan su límite de tamaño."
+    },
+    "tooManyRequests": {
+        "title": "Demasiadas solicitudes",
+        "detail": "Espere un momento e intente de nuevo."
+    },
+    "serverError": "El servidor devolvió un error ({{status}}). Intente de nuevo en un momento.",
+    "requestFailed": "La solicitud falló con el estado {{status}}."
+}

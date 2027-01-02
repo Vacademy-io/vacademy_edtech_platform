@@ -1,0 +1,8 @@
+{
+    "addQuestion": "Добавить вопрос",
+    "addManually": "Добавить вручную",
+    "uploadDocument": "Загрузить документ",
+    "createWithAi": "Создать с ИИ",
+    "uploadCsvExcel": "Загрузить CSV/Excel",
+    "fromQuestionBank": "Из банка вопросов / варианта"
+}

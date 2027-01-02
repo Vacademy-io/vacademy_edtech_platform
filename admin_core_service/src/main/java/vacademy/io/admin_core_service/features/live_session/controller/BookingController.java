@@ -5,6 +5,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import vacademy.io.admin_core_service.core.security.ReadRule;
+import vacademy.io.admin_core_service.core.security.ReadTestsB2;
 import vacademy.io.admin_core_service.features.admin_activity_logs.annotation.Auditable;
 import vacademy.io.admin_core_service.features.live_session.dto.*;
 import vacademy.io.admin_core_service.features.live_session.entity.BookingType;
@@ -23,6 +25,8 @@ public class BookingController {
 
     private final BookingManagementService bookingManagementService;
     private final LiveSessionBookingService liveSessionBookingService;
+    private final ReadRule readRule;
+    private final ReadTestsB2 readTests;
 
     // ==================== CREATE BOOKING ====================
 
@@ -108,6 +112,9 @@ public class BookingController {
     public ResponseEntity<BookingDetailDTO> getBookingById(
             @PathVariable("sessionId") String sessionId,
             @RequestAttribute("user") CustomUserDetails user) {
+        // A booking, with its join link and the people booked, is for the staff of its institute.
+        readRule.require("booking.byId", "not_staff", user,
+                () -> readTests.isStaffOfLiveClass(user, sessionId, null));
         return ResponseEntity.ok(bookingManagementService.getBookingById(sessionId));
     }
 
@@ -161,6 +168,7 @@ public class BookingController {
     public ResponseEntity<Page<BookingType>> getAllBookingTypes(
             Pageable pageable,
             @RequestAttribute("user") CustomUserDetails user) {
+        readRule.require("booking.typesAll", "not_staff", user, () -> readTests.isPlatformSuperAdmin(user));
         return ResponseEntity.ok(bookingManagementService.getAllBookingTypes(pageable));
     }
 

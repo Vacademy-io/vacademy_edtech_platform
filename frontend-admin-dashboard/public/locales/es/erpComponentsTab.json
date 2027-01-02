@@ -1,0 +1,27 @@
+{
+    "boolYes": "Sí",
+    "boolNo": "No",
+    "intro": "Cada línea que puede aparecer en un recibo de nómina. El motor de nómina se guía por los códigos, así que trátelos como identificadores y no como etiquetas.",
+    "addComponent": "Agregar componente",
+    "loadError": "No se pudieron cargar los componentes salariales.",
+    "retry": "Reintentar",
+    "retrying": "Reintentando…",
+    "emptyTitle": "Aún no hay componentes",
+    "emptyDescription": "Comience con los ingresos que realmente paga: BASIC y HRA suelen ser los primeros. Las deducciones legales (TDS, PF, ESI, PT) las crea la propia nómina, así que no necesita agregarlas.",
+    "columns": {
+        "component": "Componente",
+        "code": "Código",
+        "type": "Tipo",
+        "category": "Categoría",
+        "taxable": "Gravable",
+        "statutory": "Legal",
+        "glAccount": "Cuenta contable",
+        "state": "Estado"
+    },
+    "glTooltip": "Dónde se registra este componente en el diario contable; en blanco usa el valor predeterminado de su tipo",
+    "glDefault": "Predeterminada",
+    "stateActive": "Activo",
+    "stateInactive": "Inactivo",
+    "editAriaLabel": "Editar {{name}}",
+    "defaultComponentName": "componente"
+}

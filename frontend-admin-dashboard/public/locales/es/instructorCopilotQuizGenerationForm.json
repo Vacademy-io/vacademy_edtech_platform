@@ -1,0 +1,16 @@
+{
+    "title": "Generar cuestionario a partir de la transcripción",
+    "description": "Genere preguntas de cuestionario a partir de la transcripción del instructor",
+    "numberOfQuestions": "Número de preguntas",
+    "classLevel": "Nivel de la clase",
+    "classLevelPlaceholder": "p. ej., 9.º NCERT, Grado 10, Bachillerato",
+    "classLevelHint": "Indique el nivel educativo o estándar",
+    "questionType": "Tipo de pregunta",
+    "language": "Idioma",
+    "generateButton": "Generar cuestionario a partir de la transcripción",
+    "generatingButton": "Generando cuestionario...",
+    "errors": {
+        "noTranscript": "No hay transcripción disponible. Asegúrese de haber transcrito primero el audio.",
+        "classLevelRequired": "Ingrese un nivel de clase"
+    }
+}

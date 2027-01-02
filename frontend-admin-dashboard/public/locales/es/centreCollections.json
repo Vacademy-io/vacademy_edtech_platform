@@ -1,0 +1,25 @@
+{
+    "title": "Recaudación por centro",
+    "subtitle": "Cuotas cobradas y pendientes, centro por centro.",
+    "loading": "Cargando recaudaciones…",
+    "error": "No se pudieron cargar las recaudaciones.",
+    "retry": "Intentar de nuevo",
+    "empty": "Aún no hay registros de cuotas.",
+    "noCentre": "Oficina central / sin centro",
+    "royaltyLabel": "Regalías %",
+    "royaltyNote": "Estimación sobre el importe cobrado. Las reglas de regalías por centro y los estados de liquidación mensual se configuran por separado.",
+    "exportCsv": "Exportar CSV",
+    "totalRow": "Total",
+    "kpi": {"total": "Cuota total", "collected": "Cobrado", "outstanding": "Pendiente", "overdue": "Vencido"},
+    "col": {
+        "centre": "Centro",
+        "students": "Estudiantes",
+        "total": "Cuota total",
+        "collected": "Cobrado",
+        "outstanding": "Pendiente",
+        "overdue": "Vencido",
+        "percent": "% de cobro",
+        "royalty": "Regalías"
+    },
+    "student": {"name": "Estudiante", "phone": "Teléfono", "plan": "Plan", "total": "Total", "paid": "Pagado", "due": "Adeudado", "status": "Estado"}
+}

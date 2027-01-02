@@ -1,0 +1,40 @@
+{
+    "title": "{{package}} Management",
+    "badge_one": "{{count}} {{packages}}",
+    "badge_other": "{{count}} {{packages}}",
+    "subtitle": "Every {{batch}} you sell — pricing, offers, invites, content and faculty in one table.",
+    "actions": {
+        "offers": "Apply Offer Price",
+        "bulkCreate": "Bulk Create"
+    },
+    "empty": {
+        "title": "No {{packages}} found",
+        "text": "No {{packages}} match your current filters. Try adjusting your search criteria.",
+        "clear": "Clear filters"
+    },
+    "loading": "Loading {{packages}}…",
+    "showing": "Showing {{from}} – {{to}} of {{total}} {{packages}}",
+    "table": {
+        "status": "Status",
+        "readTime": "Reading time",
+        "startDate": "Start date",
+        "group": "Group",
+        "depth": "Depth",
+        "tags": "Tags",
+        "published": "Published",
+        "yes": "Yes",
+        "no": "No",
+        "hours": "{{hours}}h {{minutes}}m",
+        "minutes": "{{minutes}}m"
+    },
+    "filters": {
+        "search": "Search {{packages}}",
+        "apply": "Apply",
+        "count": "{{count, number}} {{batches}}",
+        "sort": "Sort: {{by}}",
+        "name": "{{term}} name",
+        "created": "Date created",
+        "smallest": "Smallest first",
+        "largest": "Largest first"
+    }
+}

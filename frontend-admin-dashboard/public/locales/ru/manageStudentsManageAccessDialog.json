@@ -1,0 +1,99 @@
+{
+    "dialogTitle": "Управление доступом к курсам",
+    "unlimitedLabel": "Без ограничений",
+    "modes": {
+        "extend": {
+            "label": "Продлить на несколько дней",
+            "hint": "Добавляет дни к текущему сроку. Для учащихся с истёкшим доступом отсчёт идёт с сегодняшнего дня, чтобы они получили полное продление."
+        },
+        "setFromEnrollment": {
+            "label": "Задать общее число дней с зачисления",
+            "hint": "Пересчитывает срок как дата зачисления + указанное число дней независимо от текущего значения."
+        },
+        "setDate": {
+            "label": "Задать точную дату окончания",
+            "hint": "Заменяет срок окончания этой датой."
+        },
+        "unlimited": {
+            "label": "Дать бессрочный доступ",
+            "hint": "Полностью убирает срок окончания — доступ сохраняется бессрочно."
+        }
+    },
+    "config": {
+        "changePrompt": "Измените, как долго <strong>{{name}}</strong> сохраняет доступ к выбранным курсам.",
+        "noEnrollments": "Нет зачислений для управления",
+        "unnamedCourse": "Курс без названия",
+        "expiresExpired": "Окончание {{date}} — истёк",
+        "expiresRemaining_one": "Окончание {{date}} — остался {{count}} день",
+        "expiresRemaining_few": "Окончание {{date}} — осталось {{count}} дня",
+        "expiresRemaining_many": "Окончание {{date}} — осталось {{count}} дней",
+        "expiresRemaining_other": "Окончание {{date}} — осталось {{count}} дня",
+        "unlimitedAccess": "Бессрочный доступ",
+        "whatToChange": "Что изменить",
+        "daysToAdd": "Сколько дней добавить",
+        "totalDaysOfAccess": "Всего дней доступа",
+        "negativeHint": "Чтобы сократить доступ, введите отрицательное число.",
+        "newExpiryDate": "Новая дата окончания",
+        "reasonLabel": "Причина (необязательно)",
+        "reasonPlaceholder": "напр. Компенсация за перенос занятий группы",
+        "reasonHint": "Сохраняется вместе с изменением, чтобы при просмотре истории была понятна причина."
+    },
+    "resultList": {
+        "enrollmentFallback": "Зачисление",
+        "daysDelta_one": "({{sign}}{{count}} день)",
+        "daysDelta_few": "({{sign}}{{count}} дня)",
+        "daysDelta_many": "({{sign}}{{count}} дней)",
+        "daysDelta_other": "({{sign}}{{count}} дня)"
+    },
+    "preview": {
+        "willChange_one": "Изменится {{count}} зачисление",
+        "willChange_few": "Изменятся {{count}} зачисления",
+        "willChange_many": "Изменятся {{count}} зачислений",
+        "willChange_other": "Изменятся {{count}} зачисления",
+        "skippedCount_one": "Пропущено: {{count}}",
+        "skippedCount_few": "Пропущено: {{count}}",
+        "skippedCount_many": "Пропущено: {{count}}",
+        "skippedCount_other": "Пропущено: {{count}}",
+        "notSaved": "Пока ничего не сохранено."
+    },
+    "results": {
+        "updatedCount_one": "Обновлено: {{count}}",
+        "updatedCount_few": "Обновлено: {{count}}",
+        "updatedCount_many": "Обновлено: {{count}}",
+        "updatedCount_other": "Обновлено: {{count}}",
+        "skippedCount_one": "Пропущено: {{count}}",
+        "skippedCount_few": "Пропущено: {{count}}",
+        "skippedCount_many": "Пропущено: {{count}}",
+        "skippedCount_other": "Пропущено: {{count}}",
+        "failedCount_one": "С ошибкой: {{count}}",
+        "failedCount_few": "С ошибкой: {{count}}",
+        "failedCount_many": "С ошибкой: {{count}}",
+        "failedCount_other": "С ошибкой: {{count}}"
+    },
+    "history": {
+        "loading": "Загрузка истории…",
+        "empty": "Изменений доступа пока нет.",
+        "byActor": " · автор: {{name}}",
+        "reasonQuote": "«{{reason}}»"
+    },
+    "footer": {
+        "backToChanges": "Назад к изменениям",
+        "viewHistory": "История",
+        "checking": "Проверка…",
+        "previewChanges": "Предпросмотр изменений",
+        "back": "Назад",
+        "applying": "Применение…",
+        "applyChanges": "Применить изменения",
+        "done": "Готово"
+    },
+    "toasts": {
+        "previewFailed": "Не удалось выполнить предпросмотр",
+        "accessChangeFailed": "Не удалось изменить доступ",
+        "accessUpdated_one": "Доступ обновлён для {{count}} зачисления",
+        "accessUpdated_few": "Доступ обновлён для {{count}} зачислений",
+        "accessUpdated_many": "Доступ обновлён для {{count}} зачислений",
+        "accessUpdated_other": "Доступ обновлён для {{count}} зачисления",
+        "partialUpdate": "Обновлено: {{updated}}, с ошибкой: {{failed}}.",
+        "noChanges": "Ни одно зачисление не изменено."
+    }
+}

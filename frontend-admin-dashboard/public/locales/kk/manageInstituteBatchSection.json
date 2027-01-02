@@ -1,0 +1,57 @@
+{
+    "toast": {
+        "batchDeletedSuccess": "Топ сәтті жойылды",
+        "batchDeleteFailed": "Топты жою сәтсіз аяқталды",
+        "inviteLinkCopied": "Шақыру сілтемесі буферге көшірілді",
+        "noInviteForBatch": "Бұл топта әлі шақыру сілтемесі жоқ, сондықтан бапталатын төлем жоспары жоқ"
+    },
+    "batchCard": {
+        "studentCount_one": "{{count}} {{term}}",
+        "studentCount_other": "{{count}} {{term}}",
+        "inviteCodeLabel": "Шақыру коды:",
+        "enrollButton": "{{term}} тіркеу",
+        "viewBatchButton": "Топты қарау",
+        "enrollShort": "Тіркеу",
+        "viewShort": "Қарау",
+        "startsOn": "Басталуы {{date}}",
+        "startedOn": "Басталған күні {{date}}"
+    },
+    "deleteDialog": {
+        "heading": "Топты жою",
+        "cancel": "Бас тарту",
+        "confirm": "Иә, жою",
+        "confirmMessage": "\"{{batchName}}\" тобын жойғыңыз келетініне сенімдісіз бе? Бұл әрекетті болдырмау мүмкін емес.",
+        "learnerWarning_one": "Бұл топқа {{count}} {{learner}} тіркелген.",
+        "learnerWarning_other": "Бұл топқа {{count}} {{learners}} тіркелген."
+    },
+    "section": {
+        "noBatches": "Бұл пакет үшін топтар табылмады.",
+        "noBatchesInSession": "Таңдалған сессияда бұл пакет үшін топтар табылмады.",
+        "showAll": "Барлық {{count}} көрсету"
+    },
+    "status": {
+        "active": "Белсенді",
+        "upcoming": "Алдағы",
+        "inactive": "Белсенді емес"
+    },
+    "menu": {
+        "label": "Қосымша әрекеттер",
+        "view": "Топты қарау",
+        "copyInvite": "Шақыру сілтемесін көшіру",
+        "paymentConfiguration": "Төлем баптауы",
+        "delete": "Топты жою"
+    },
+    "course": {
+        "totalBatches": "Барлығы {{term}}: {{count}}",
+        "totalLearners": "Барлығы {{term}}: {{count}}",
+        "createBatch": "{{term}} осында жасау",
+        "openCourse": "{{term}} ашу",
+        "addBatch": "{{term}} қосу"
+    },
+    "list": {
+        "name": "Атауы",
+        "status": "Күйі",
+        "inviteCode": "Шақыру коды",
+        "startDate": "Басталуы"
+    }
+}
