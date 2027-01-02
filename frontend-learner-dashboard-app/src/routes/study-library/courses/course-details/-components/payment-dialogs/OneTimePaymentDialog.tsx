@@ -6,7 +6,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { SpinnerGap, Lock } from "@phosphor-icons/react";
+import { SpinnerGap, Lock, WarningCircle } from "@phosphor-icons/react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { EnvelopeSimple } from "@phosphor-icons/react";
 import { SiStripe } from "react-icons/si"; // design-lint-ignore: Stripe brand logo (Simple Icons; no Phosphor equivalent)
 import { Preferences } from "@capacitor/preferences";
@@ -1330,6 +1331,16 @@ export const OneTimePaymentDialog: React.FC<OneTimePaymentDialogProps> = ({
                     </div>
                   )}
                 </div>
+              )}
+
+              {/* The error box above only shows on the plan step, and only the
+                  Razorpay form shows errors here itself: show Pay Now errors
+                  (e.g. "add your phone number") for every other gateway. */}
+              {error && !isRazorpay && (
+                <Alert variant="destructive" className="mb-2">
+                  <WarningCircle size={16} />
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
               )}
 
               <div className="space-y-4">
